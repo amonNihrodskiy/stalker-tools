@@ -46,8 +46,8 @@ test('mod factions use the community ordinal, profile links and inherited sectio
   catalog.byClass.set('mine', [{ community: 'digger' }, { community: 'digger' }])
   const label = (values) => group(0, r.cls, '', metadata(r, values))
   assert.equal(label({ community_index: '4294967295' }), 'Диггеры')
-  assert.equal(label({ community_index: '2', character_profile: 'camp' }), 'Диггеры')
-  assert.equal(label({ community_index: '1' }), 'Сталкеры')
+  assert.equal(label({ community_index: '2', character_profile: 'camp' }), 'Бандиты')
+  assert.equal(label({ community_index: '1', character_profile: 'unknown' }), 'Сталкеры')
   catalog.byClass.set('mixed', [
     { community: 'stalker', visual: 'common' },
     { community: 'digger', visual: 'common' },
@@ -55,4 +55,24 @@ test('mod factions use the community ordinal, profile links and inherited sectio
   assert.equal(label({ character_profile: 'mixed', visual_name: 'common' }), 'Не определено')
   catalog.portraits.set('custom_digger', { community: 'digger' })
   assert.equal(label({ character_profile: 'mixed', specific_character: 'custom_digger' }), 'Диггеры')
+})
+test('explicit Monolith community takes precedence over a generic stalker ordinal', () => {
+  catalog.portraits.set('guard', { community: 'monolith' })
+  const r = { cls: 'stalker', fields: new Map() }
+  readLtx(catalog, '[game_relations]\ncommunities=actor,0,stalker,5')
+  assert.equal(
+    group(0, r.cls, '', metadata(r, { specific_character: 'guard', community_index: '1' })),
+    'Монолит',
+  )
+})
+test('distinguish stashes and combine explosive props', () => {
+  for (const [model, label] of [
+    ['equipment_box_01_case', 'Ящики'],
+    ['box_metall_01', 'Кейсы'],
+    ['equipment_instrument_case_01_case', 'Дипломаты'],
+  ])
+    assert.equal(group(2, 'inventory_box', model), label)
+  for (const type of ['fuelcan', 'barrel', 'mobiltank'])
+    assert.equal(group(12, 'explosive_' + type), 'Взрывные объекты')
+  assert.equal(group(12, 'physic_object', 'kanistra_01', { sign: 'canister' }), 'Канистры')
 })

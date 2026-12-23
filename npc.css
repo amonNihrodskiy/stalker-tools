@@ -267,15 +267,31 @@
     flex-wrap: wrap;
   }
 }
-@media (min-width: 901px) and (max-height: 850px) {
-  .shell:has(#npcTool) aside:after {
-    height: max(0px, calc(100% - 390px));
-  }
-}
 main:has(#npc:not([hidden])) {
   display: block;
 }
 #npcBody button {
   overflow-wrap: anywhere;
   max-width: 100%;
+}
+.npcHeading {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.npcOrigin {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+  letter-spacing: 0;
+}
+@media (min-width: 901px) {
+  aside button,
+  aside #settings {
+    margin-top: 3px;
+    padding: 8px 4px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .shell:has(#npcTool) aside:after {
+    height: clamp(0px, 100% - 490px, 385px);
+  }
 }

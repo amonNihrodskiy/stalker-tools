@@ -33,8 +33,7 @@
   function name(values) {
     const key = values.name
     if (/^GENERATE_NAME/i.test(key)) return 'Случайное имя'
-    const known = socNames[key.replace(/_name$/, '')]
-    return (src.cat.standardPortraits && known) || src.cat.strings.get(key) || known || key || 'Без имени'
+    return src.cat.strings.get(key) || key || 'Без имени'
   }
   const group = (a) => communityLabels.get(a.community) || a.community || 'Без группировки'
   function controls() {
@@ -80,7 +79,7 @@
     else message('Выберите gamedata в настройках ТЧ.')
   }
   $('npcReload').onclick = configured
-  gamedata.register({
+  const editor = {
     name: 'Редактор НПС',
     dirty,
     busy: () => busy,
@@ -104,9 +103,11 @@
       $('npcSearch').value = ''
       controls()
     },
-  })
+  }
+  gamedata.register(editor)
   async function load(root) {
     if (busy || !leave()) return
+    editor.reset()
     const ticket = ++loading
     panel.querySelector('.npcLayout').inert = true
     for (const id of ['npcNew', 'npcClone', 'npcReset', 'npcSave']) $(id).disabled = true
@@ -128,7 +129,7 @@
       $('npcErrors').querySelector('pre').textContent = src.errors.join('\n')
       file.replaceChildren()
       for (const [path, d] of src.docs)
-        file.add(new Option(path.split('/').at(-1) + ' · ' + d.people.length, path))
+        file.add(new Option(path.slice('config/gameplay/'.length) + ' · ' + d.people.length, path))
       file.value = [...src.docs.keys()].find((p) => p.endsWith('character_desc_escape.xml')) || file.value
       switchFile()
       const hint = el($('npcSource'), 'span', '   ·   загрузка ресурсов…')
@@ -255,6 +256,13 @@
     const title = el(body, 'div', undefined, 'npcHeading')
     el(title, 'strong', name(v))
     el(title, 'small', group(v) + ' · ' + doc.encoding)
+    const line = doc.text.slice(0, person.start).split(/\r\n|\n|\r/).length
+    el(
+      title,
+      'small',
+      src.paths.get(file.value) + (copyId !== undefined ? ' · новый профиль' : ' · строка ' + line),
+      'npcOrigin',
+    )
     ;[main, model, inventory, dialogs, contacts][page]()
   }
   function suggest(parent, label, options, value = '') {

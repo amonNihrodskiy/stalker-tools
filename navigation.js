@@ -119,14 +119,20 @@ function chooseDestination(existing, origin) {
     const coords = points.map((p) => nums(p.position)),
       xs = coords.map((a) => a[0]),
       zs = coords.map((a) => a[2])
-    rect = validTerrain(info?.rect, info?.texture)
+    rect = validTerrain(info?.rect)
       ? info.rect
-      : [Math.min(...xs) - 10, Math.min(...zs) - 10, Math.max(...xs) + 10, Math.max(...zs) + 10]
+      : !xs.length
+        ? [-100, -100, 100, 100]
+        : [Math.min(...xs) - 10, Math.min(...zs) - 10, Math.max(...xs) + 10, Math.max(...zs) + 10]
     fit()
     $('destSource').textContent = 'Загрузка карты…'
-    const layer = await terrainFor(state, info?.rect, info?.texture)
+    const layer = await terrainFor(state, info?.rect, info?.texture, k, rect)
     if (id !== token) return
     texture = layer
+    if (layer?.rect) {
+      rect = layer.rect
+      fit()
+    }
     $('destSource').textContent = layer?.label || 'Схема по объектам уровня'
     paint()
   }

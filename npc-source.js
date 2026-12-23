@@ -90,18 +90,48 @@ class NpcSource {
         await walk(await child(await child(this.root, 'meshes', true), 'actors', true), 'meshes/actors')
       } catch {}
     }
-    const profiles = [...this.paths.keys()]
-      .filter((p) => /^config\/gameplay\/(?:.*\/)?character_desc[^/]*\.xml$/.test(p))
-      .sort()
-    await this.pool(profiles, async (path) => {
+    const online = typeof this.root === 'string'
+    let system = ''
+    if (online || this.paths.has('config/system.ltx')) {
       try {
-        const doc = NpcXml.open(await this.read(path))
-        this.docs.set(path, doc)
-        for (const p of doc.people) if (p.values.visual) this.models.add(p.values.visual)
+        system = decodeConfig(await this.read('config/system.ltx'))
       } catch (e) {
-        this.errors.push(path + ' · ' + e.message)
+        if (!online) throw e
       }
-    })
+    }
+    const registered = profilePaths(system, true)
+    const profiles = new Set(
+      registered ??
+        [...this.paths.keys()]
+          .filter((p) => /^config\/gameplay\/(?:.*\/)?character_desc[^/]*\.xml$/.test(p))
+          .sort(),
+    )
+    const processed = new Set()
+    while (profiles.size > processed.size) {
+      await this.pool(
+        [...profiles].filter((path) => !processed.has(path)),
+        async (path) => {
+          processed.add(path)
+          try {
+            if (online) this.paths.set(path, path)
+            const data = await this.read(path)
+            const text = decodeConfig(data)
+            for (const ref of includedProfiles(text, path)) {
+              if ((!online && this.paths.has(ref)) || (online && profiles.size < 512)) profiles.add(ref)
+            }
+            if (!/<specific_character\s/.test(text) && !path.split('/').at(-1).startsWith('character_desc'))
+              return
+            const doc = NpcXml.open(data)
+            if (!doc.people.length && !registered?.includes(path)) return
+            this.docs.set(path, doc)
+            for (const p of doc.people) if (p.values.visual) this.models.add(p.values.visual)
+          } catch (e) {
+            this.errors.push(path + ' · ' + e.message)
+          }
+        },
+      )
+      if (this.signal?.aborted) return
+    }
     this.docs = new Map([...this.docs].sort(([a], [b]) => a.localeCompare(b)))
     if (!this.docs.size) throw Error(this.errors[0] || 'Не найдены config/gameplay/character_desc*.xml')
   }

@@ -137,6 +137,45 @@ function settingsFor(cat, key, seen = new Set()) {
   seen.add(key)
   return Object.assign(Object.create(null), ...s.parents.map((p) => settingsFor(cat, p, seen)), s.props)
 }
+// Restrict local profiles to the game's manifest when it is present.
+// Includes can introduce additional files, including mod-specific names.
+function profilePaths(system, descriptionsOnly = false) {
+  const cat = { sections: new Map() }
+  readLtx(cat, system)
+  const list = cat.sections.get('profiles')?.props
+  if (list?.specific_characters_files === undefined) return null
+  const entries = [list.specific_characters_files]
+  if (!descriptionsOnly && list.files) entries.push(list.files)
+  return entries
+    .flatMap((line) => line.split(','))
+    .map((id) =>
+      id
+        .trim()
+        .toLowerCase()
+        .replaceAll('\\', '/')
+        .replace(/^gameplay\//, '')
+        .replace(/\.xml$/, ''),
+    )
+    .filter(Boolean)
+    .map((id) => 'config/gameplay/' + id + '.xml')
+}
+function includedProfiles(text, path) {
+  const clean = text.replace(/<!--[\s\S]*?-->/g, '')
+  return Array.from(clean.matchAll(/^\s*#include\s*["<]([^">]+\.xml)[">]/gim), (m) => {
+    const name = m[1].toLowerCase().replaceAll('\\', '/')
+    return name.startsWith('gameplay/') ? 'config/' + name : path.slice(0, path.lastIndexOf('/') + 1) + name
+  }).filter((p) => p.startsWith('config/gameplay/') && !p.split('/').includes('..'))
+}
+function indexProfiles(cat, system, xmlFiles) {
+  const roots = profilePaths(system)
+  const paths = new Set(roots ?? [...xmlFiles.keys()].sort())
+  for (const path of paths) {
+    const text = xmlFiles.get(path)
+    if (!text) continue
+    for (const ref of includedProfiles(text, path)) paths.add(ref)
+    if (/<(?:specific_character|character)\s/.test(text)) readXml(cat, path, text)
+  }
+}
 function readXml(cat, path, text) {
   // X-Ray accepts fragments, include directives and long dashed comments.
   const xml = text
@@ -194,14 +233,16 @@ function readXml(cat, path, text) {
 function finishMaps(cat) {
   const active = cat.sections.get('level_maps_single')?.props
   const keys = new Set([...Object.keys(active || {}), ...(cat.vertices || [])])
-  if (!active)
-    for (const [k, s] of cat.sections)
-      if (k !== 'global_map' && s.props.texture && s.props.bound_rect) keys.add(k)
+  for (const [k, s] of cat.sections)
+    if (k !== 'global_map' && s.props.bound_rect && s.props.texture) keys.add(k)
   for (const k of keys) {
     const s = settingsFor(cat, k)
     cat.maps.set(k, {
       texture: s.texture,
-      rect: s.bound_rect?.split(',').map(Number),
+      rect: s.bound_rect
+        ?.trim()
+        .split(/[,\s]+/)
+        .map(Number),
       label: cat.strings.get(s.caption || k) || names[levels.indexOf(k)] || k,
     })
   }
@@ -210,7 +251,10 @@ function finishMaps(cat) {
       const s = settingsFor(cat, k)
       cat.maps.set(k, {
         texture: s.texture,
-        rect: s.bound_rect?.split(',').map(Number),
+        rect: s.bound_rect
+          ?.trim()
+          .split(/[,\s]+/)
+          .map(Number),
         label: names[levels.indexOf(k)],
       })
     }
@@ -224,17 +268,18 @@ async function loadCatalog(bytes, token) {
     } catch (e) {
       if (e.name !== 'NotFoundError') cat.warning = e.message
     }
+    const xmlFiles = new Map()
+    let system = ''
     const load = async (path, file) => {
       if (token !== request) return
       if (!path.endsWith('.ltx') && !/^config\/(text\/rus\/|gameplay\/|ui\/).*\.xml$/.test(path)) return
       try {
         const text = decodeConfig(await (file.getFile ? await file.getFile() : file).arrayBuffer())
-        if (
-          path.includes('/gameplay/') &&
-          path.endsWith('.xml') &&
-          !/<(?:specific_character|character)\s/.test(text)
-        )
+        if (path === 'config/system.ltx') system = text
+        if (path.includes('/gameplay/') && path.endsWith('.xml')) {
+          if (/<(?:specific_character|character)\s|#include/.test(text)) xmlFiles.set(path, text)
           return
+        }
         if (path.endsWith('.ltx')) readLtx(cat, text)
         else readXml(cat, path, text)
       } catch {}
@@ -258,6 +303,7 @@ async function loadCatalog(bytes, token) {
         if (e.name !== 'NotFoundError') cat.warning = e.message
       }
     } else for (const [path, f] of files) if (path.startsWith('config/')) await load(path, f)
+    indexProfiles(cat, system, xmlFiles)
   } else {
     if (sourceUrl !== defaultSource)
       try {
@@ -301,13 +347,17 @@ async function loadCatalog(bytes, token) {
   return cat
 }
 function metadata(r, fields) {
+  const config = settingsFor(catalog, r.cls)
   const sign =
     typeof objectSign === 'function' &&
-    objectSign(r.cls, fields?.visual_name ?? r.fields.get('visual_name')?.value)
+    objectSign(
+      r.cls,
+      fields?.visual_name || r.fields.get('visual_name')?.value || config.visual,
+      fields?.name || r.name,
+    )
   if (sign) return { title: objectSigns[sign][0], sprite: null, sign }
   if (/^zone_flame(?:_small)?$/.test(r.cls)) return { title: 'Костёр', sprite: null }
-  const k = r.cls,
-    config = settingsFor(catalog, k)
+  const k = r.cls
   const npc = characterInfo(catalog, r, fields, config)
   const translate = (key) => catalog.strings.get(key) || (/[а-яё]/i.test(key || '') ? key : '')
   const title =
@@ -451,33 +501,6 @@ function modelKey(value = '') {
     .replace(/\.ogf$/, '')
 }
 
-const socNames = {
-  actor: 'Меченый',
-  escape_trader: 'Сидорович',
-  esc_wolf: 'Волк',
-  esc_fox: 'Лис',
-  esc_tolik: 'Толик',
-  esc_shustryi: 'Шустрый',
-  esc_petruha: 'Петруха',
-  esc_fanat: 'Фанат',
-  esc_provodnik: 'Проводник',
-  agr_krot: 'Крот',
-  gar_seryi: 'Серый',
-  gar_hellcar: 'Бес',
-  bar_barmen: 'Бармен',
-  bar_voronin: 'Воронин',
-  bar_petrenko: 'Петренко',
-  bar_arny: 'Арни',
-  bar_lisiy: 'Лысый',
-  val_borov: 'Боров',
-  val_pulia: 'Пуля',
-  yan_saharov: 'Сахаров',
-  yan_ghost: 'Призрак',
-  ros_kruglov: 'Круглов',
-  mil_svoboda_leader: 'Лукаш',
-  mil_svoboda_master_max: 'Макс',
-  cit_doctor: 'Доктор',
-}
 // The partial maxfu tree has the two DDS files but omits their XML rectangles.
 const totalPortraits =
   'soldier_bandana_6 stalker_neytral_rukzak_4 soldier_beret stalker_neytral_balon_6 stalker_bar_security barman stalker_do_balon_1 stalker_do_balon_5 stalker_do_balon_3 stalker_do_komandir ucheniy_2 stalker_ki_head_5 stalker_bandit_borov stalker_do_balon_7 stalker_do_balon_6 stalker_neytral_balon_4 soldier_beret_1 green_stalker_8 green_stalker_1 trader stalker_neytral_balon_1 stalker_neytral_balon_5 stalker_do_balon_4 green_stalker_11 stalker_neytral_hood_4 stalker_sv_balon_10 stalker_sv_leader stalker_sv_max stalker_sv_cook stalker_sv_balon_1 stalker_ki_informator soldier_beret_2 soldier_beret_3 soldier_beret_5 stalker_neytral_rukzak_1 stalker_neytral_rukzak_3 stalker_prizrak green_stalker_7 stalker_sv_rukzak_1'.split(
@@ -515,7 +538,6 @@ function characterInfo(cat, r, fields, config = settingsFor(cat, r.cls)) {
       ? relations.toLowerCase().split(/\s*,\s*/)[2 * Number(index)]
       : undefined
   const [community, factionSource] = [
-    [indexed, 'community_index ' + index + ' · game_relations.ltx'],
     [exact?.community, 'Персонаж · ' + (cat.portraits.has(specific) ? specific : link?.ref || profile)],
     [link?.community, 'Профиль · ' + profile],
     [named?.community, 'Имя объекта · ' + objectName],
@@ -524,6 +546,7 @@ function characterInfo(cat, r, fields, config = settingsFor(cat, r.cls)) {
       'Класс · ' + group + (matches.length ? ' · модель' : ''),
     ],
     [config.community?.toLowerCase(), 'Секция · ' + r.cls],
+    [indexed, 'community_index ' + index + ' · game_relations.ltx'],
   ].find(([code]) => code) || [
     undefined,
     communities.size > 1 ? 'Несколько группировок у класса ' + group : '',
@@ -532,17 +555,11 @@ function characterInfo(cat, r, fields, config = settingsFor(cat, r.cls)) {
   const explicit = read('character_name')
   function nameOf(id) {
     if (!id || /^generate_name/i.test(id)) return ''
-    return (
-      (cat.standardPortraits && socNames[id.toLowerCase().replace(/_name$/, '')]) ||
-      cat.strings.get(id) ||
-      socNames[id.toLowerCase().replace(/_name$/, '')] ||
-      (!/_/.test(id) || /[а-яё]/i.test(id) ? id : '')
-    )
+    return cat.strings.get(id) || (!/_/.test(id) || /[а-яё]/i.test(id) ? id : '')
   }
   const name =
     (explicit && !/^generate_name/i.test(explicit) && (cat.strings.get(explicit) || explicit)) ||
     nameOf(key) ||
-    (!key && socNames[profile]) ||
     ''
   const icon = person?.icon || cat.byVisual.get(visual) || link?.icon || ''
   const base = icon.replace(/^ui_npc_u_|^ui_iconsnpc_/, '') || visual.split('/').at(-1)
@@ -605,16 +622,37 @@ async function onlineCharacters(cat, token) {
       'ui/ui_icons_npc',
       'text/rus/stable_bio_name',
     )
+  let system = ''
+  try {
+    system = decodeConfig(await asset('config/system.ltx'))
+  } catch {}
+  const configured = profilePaths(system)
+  if (configured) {
+    for (let i = paths.length - 1; i >= 0; i--) if (paths[i].startsWith('gameplay/')) paths.splice(i, 1)
+    paths.push(...configured.map((p) => p.slice(7, -4)))
+  }
+  const seen = new Set(paths),
+    xmlFiles = new Map()
   async function worker() {
     while (token === request && paths.length) {
       const path = 'config/' + paths.shift() + '.xml'
       try {
         const xml = decodeConfig(await asset(path))
-        readXml(cat, path, xml)
+        if (path.includes('/gameplay/')) {
+          xmlFiles.set(path, xml)
+          for (const ref of includedProfiles(xml, path)) {
+            const id = ref.slice(7, -4)
+            if (!seen.has(id) && seen.size < 512) {
+              seen.add(id)
+              paths.push(id)
+            }
+          }
+        } else readXml(cat, path, xml)
       } catch {}
     }
   }
   await Promise.all(Array.from({ length: 6 }, worker))
+  indexProfiles(cat, system, xmlFiles)
   cat.npcLoaded = true
 }
 
@@ -626,7 +664,12 @@ const undergroundParents = new Map([
   ['l12u_control_monolith', ['l12_stancia', 'l12_stancia_2']],
 ])
 function levelMap(cat, key) {
+  const compact = (k) => k.toLowerCase().replace(/[_-]/g, '')
   const info = cat.maps.get(key)
+  if (!info?.rect && !undergroundParents.has(key)) {
+    const aliases = [...cat.maps].filter(([k, m]) => m.rect && compact(k) === compact(key))
+    if (aliases.length === 1) return { ...aliases[0][1], texture: info?.texture || aliases[0][1].texture }
+  }
   const surface = undergroundParents.get(key)
   if (!surface) return info
   const normalize = (s) =>
@@ -640,7 +683,26 @@ function levelMap(cat, key) {
     key === 'l10u_bunker' ? /(^|\/)(map_)?(l10_)?radar$/ : /(^|\/)(map_)?(l12_)?(aes|stancia)(_?[12])?$/
   if (!wrong.test(texture)) return info
 }
+function mapTextures(key, configured) {
+  const names = new Set()
+  if (configured)
+    names.add(
+      configured
+        .replaceAll('\\', '/')
+        .replace(/^(?:c?textures\/)/i, '')
+        .replace(/\.dds$/i, ''),
+    )
+  if (key && key !== 'unknown') {
+    for (const id of new Set([key, key.replace(/[_-]/g, '')])) {
+      names.add('map/map_' + id)
+      names.add('map/' + id)
+    }
+  }
+  return [...names].map((n) => 'textures/' + n + '.dds')
+}
 function levelLabel(cat, key) {
+  if (/^dead_?city$/i.test(key) && (!cat.maps.get(key)?.label || cat.maps.get(key).label === key))
+    return 'Мёртвый город'
   if (key === 'l10u_bunker') return 'Лаборатория X-10'
   if (key === 'l12u_sarcofag') return 'Саркофаг'
   if (key === 'l12u_control_monolith') return 'Управление Монолитом'

@@ -152,28 +152,48 @@ async function loadTerrain(token, level) {
   imageMap = terrainRect = null
   $('mapNote').textContent = 'Загрузка карты…'
   const { rect, texture } = levelMap(catalog, level) || {}
-  if (validTerrain(rect, texture)) {
+  if (validTerrain(rect)) {
     bounds = rect
     fitMap()
   }
-  const background = await terrainFor(state, rect, texture)
+  const background = await terrainFor(state, rect, texture, level, bounds)
   if (token !== loadId) return
+  const warning = ' Границы карты приблизительные · нет корректного bound_rect.'
+  const note = $('mapWarning')
+  note.textContent = note.textContent.replace(warning, '') + (background?.estimated ? warning : '')
   imageMap = background?.image
   terrainRect = background?.rect
   $('mapNote').textContent = background?.label || 'Координатная сетка · нет отдельной карты уровня'
   draw()
 }
-function validTerrain(rect, texture) {
-  return (
-    texture && rect?.length === 4 && rect.every(Number.isFinite) && rect[2] > rect[0] && rect[3] > rect[1]
-  )
+function validTerrain(rect) {
+  return rect?.length === 4 && rect.every(Number.isFinite) && rect[2] > rect[0] && rect[3] > rect[1]
 }
-async function terrainFor(state, rect, texture) {
-  if (validTerrain(rect, texture)) {
-    const path = 'textures/' + texture.replaceAll('\\', '/').replace(/\.dds$/i, '') + '.dds'
+async function terrainFor(state, rect, texture, level, fallback) {
+  const source = catalog
+  for (const path of mapTextures(level, texture)) {
+    if (source !== catalog) return
     try {
       const image = await cachedResource(path, (b) => dds(b, true))
-      return { image, rect, label: path + ' · X / Z в метрах' }
+      const estimated = !validTerrain(rect)
+      if (estimated) {
+        const ai = await state.extent
+        const [a, b, c, d] = validTerrain(ai)
+          ? ai
+          : validTerrain(fallback)
+            ? fallback
+            : [-100, -100, 100, 100]
+        const ratio = image.width / image.height
+        const h = Math.max(d - b, (c - a) / ratio),
+          w = h * ratio
+        rect = [(a + c - w) / 2, (b + d - h) / 2, (a + c + w) / 2, (b + d + h) / 2]
+      }
+      return {
+        image,
+        rect,
+        estimated,
+        label: path + (estimated ? ' · примерная привязка' : ' · X / Z в метрах'),
+      }
     } catch {}
   }
   const plan = await state.plan

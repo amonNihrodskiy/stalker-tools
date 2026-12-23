@@ -52,7 +52,15 @@ async function asset(path) {
     'Некорректный путь',
   )
   if (local) {
-    const file = directory ? await localFile(directory, path) : files.get(path)
+    let file
+    for (const candidate of path.startsWith('textures/') ? [path, 'c' + path] : [path]) {
+      try {
+        file = directory ? await localFile(directory, candidate) : files.get(candidate)
+      } catch (e) {
+        if (e.name !== 'NotFoundError') throw e
+      }
+      if (file) break
+    }
     check(file, 'Нет файла ' + path)
     return file.arrayBuffer()
   }

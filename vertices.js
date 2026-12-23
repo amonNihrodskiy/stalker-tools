@@ -72,6 +72,12 @@ function prepareLevel(level) {
   cache.set(level, state)
   while (cache.size > 3) cache.delete(cache.keys().next().value)
   const aiFile = asset(base + 'ai')
+  state.extent = aiFile
+    .then((buffer) => {
+      const header = new DataView(buffer)
+      if (header.getUint32(0, true) === 8) return [16, 24, 28, 36].map((i) => header.getFloat32(i, true))
+    })
+    .catch(() => null)
   if (undergroundParents.has(level)) state.plan = aiFile.then(walkablePlan).catch(() => null)
   Promise.all([aiFile, asset(base + 'gct')])
     .then(([ai, gct]) => {

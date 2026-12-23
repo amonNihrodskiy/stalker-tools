@@ -1,13 +1,23 @@
 const assert = require('node:assert/strict')
 const test = require('node:test')
 const fs = require('node:fs')
-const { graphLevels, readLtx, finishMaps, catalog, metadata, levelMap, levelLabel, serviceLevel } = Function(
+const {
+  graphLevels,
+  readLtx,
+  finishMaps,
+  catalog,
+  metadata,
+  levelMap,
+  levelLabel,
+  mapTextures,
+  serviceLevel,
+} = Function(
   'check',
   'local',
   'levels',
   'names',
   fs.readFileSync('catalog.js', 'utf8') +
-    ';return { graphLevels, readLtx, finishMaps, catalog, metadata, levelMap, levelLabel, serviceLevel }',
+    ';return { graphLevels, readLtx, finishMaps, catalog, metadata, levelMap, levelLabel, mapTextures, serviceLevel }',
 )(assert.ok, true, [], [])
 
 test('map and inherited inventory fields from custom LTX', () => {
@@ -92,4 +102,48 @@ test('underground levels reject surface maps, preserve custom maps and have dist
   assert.equal(levelMap(cat, 'l10_radar').texture, 'map/mod_surface')
   assert.ok(['stohe_selo', 'ai_test', 'plecha_selo', 'unknown'].every(serviceLevel))
   assert.equal(serviceLevel('new_forest'), false)
+})
+test('mod maps prefer configured texture then literal and compact IDs', () => {
+  assert.deepEqual(mapTextures('dead_city', 'map/custom.dds'), [
+    'textures/map/custom.dds',
+    'textures/map/map_dead_city.dds',
+    'textures/map/dead_city.dds',
+    'textures/map/map_deadcity.dds',
+    'textures/map/deadcity.dds',
+  ])
+  readLtx(catalog, '[deadcity]\ntexture=map/map_deadcity\nbound_rect=-60 -30 60 30')
+  finishMaps(catalog)
+  assert.deepEqual(levelMap(catalog, 'dead_city').rect, [-60, -30, 60, 30])
+  assert.equal(levelLabel(catalog, 'dead_city'), 'Мёртвый город')
+})
+test('only the selected manifest and its includes supply NPCs, regardless of display name', async () => {
+  const Source = Function(
+    'local',
+    'defaultSource',
+    'NpcXml',
+    fs.readFileSync('catalog.js', 'utf8') +
+      ';' +
+      fs.readFileSync('npc-source.js', 'utf8') +
+      ';return NpcSource',
+  )(true, '', require('./npc-xml.js'))
+  const files = new Map([
+    ['config/system.ltx', new Blob(['[profiles]\nspecific_characters_files=active'])],
+    ['config/gameplay/active.xml', new Blob(['#include "parts/p.xml"'])],
+    [
+      'config/gameplay/parts/p.xml',
+      new Blob(['<xml><specific_character id="guard"><name>delete</name></specific_character></xml>']),
+    ],
+    [
+      'config/gameplay/character_desc_escape.xml',
+      new Blob(['<xml><specific_character id="esc_ranger"><name>Old</name></specific_character></xml>']),
+    ],
+  ])
+  const source = new Source(files)
+  await source.index()
+  assert.deepEqual(
+    [...source.docs.values()].flatMap((doc) => doc.people.map((p) => [p.id, p.values.name])),
+    [['guard', 'delete']],
+  )
+  files.delete('config/gameplay/parts/p.xml')
+  await assert.rejects(new Source(files).index())
 })

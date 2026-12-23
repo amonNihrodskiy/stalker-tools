@@ -50,6 +50,7 @@ async function cacheProject() {
       [...files].filter(
         ([path]) =>
           paths.has(path) ||
+          /^c?textures\/map\/.*\.dds$/.test(path) ||
           path.startsWith('config/') ||
           path.startsWith('meshes/actors/') ||
           path.startsWith('textures/ui/'),
@@ -81,7 +82,7 @@ function saveView() {
     modeTool,
     hidden: [...hiddenKinds],
     expanded: [...expandedKinds],
-    groupVersion: 1,
+    groupVersion: 2,
     types: [...typeFilters].map(([k, v]) => [k, [...v]]),
     x: cx,
     z: cz,
@@ -201,8 +202,21 @@ async function restore() {
     for (const i of view.expanded || []) expandedKinds.add(i)
     typeFilters.clear()
     for (const [i, keys] of view.types || [])
-      if (!flatCategories.has(i) && (view.groupVersion === 1 || i === 4 || i === 5))
-        typeFilters.set(i, new Set(keys))
+      if (
+        !flatCategories.has(i) &&
+        (view.groupVersion === 2 || view.groupVersion === 1 || i === 4 || i === 5)
+      ) {
+        const oldLabels =
+          i === 2
+            ? { Кейсы: 'Дипломаты', 'Металлические ящики': 'Кейсы', 'Ящики-тайники': 'Ящики' }
+            : i === 12
+              ? { 'Взрывоопасные бочки': 'Взрывные объекты' }
+              : {}
+        const selected = new Set(view.groupVersion === 1 ? keys.map((k) => oldLabels[k] || k) : keys)
+        if (view.groupVersion === 1 && i === 12 && (selected.has('Канистры') || selected.has('Взрывчатка')))
+          selected.add('Взрывные объекты')
+        typeFilters.set(i, selected)
+      }
     hiddenKinds.clear()
     for (const i of view.hidden) hiddenKinds.add(i)
     showTab(view.tab)

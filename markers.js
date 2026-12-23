@@ -72,6 +72,11 @@ function anomalyType(cls) {
   return typeof type === 'string' ? type : 'unknown'
 }
 const objectSigns = {
+  cylinder: [
+    'Взрывоопасный баллон',
+    '#ff6251',
+    'M10 2H15M12 2V5M7 10Q7 5 12 5T17 10V22H7ZM7 10H17M7 19H17M10 12V16',
+  ],
   canister: ['Канистра', '#bbc982', 'M4 7L8 3H15L20 8V21H4ZM8 6H14M8 10L16 18M16 10L8 18M17 3L21 6'],
   ladder: ['Поверхность для подъёма', '#a0e3fc', 'M6 2V22M18 2V22M6 5H18M6 10H18M6 15H18M6 20H18'],
   breakable: ['Разрушаемый объект', '#ffd594', 'M3 3H21V21H3ZM14 3L9 11L15 13L10 21M3 14L9 11M15 13L21 9'],
@@ -81,11 +86,17 @@ const objectSigns = {
     'M5 5C5 1 19 1 19 5V19C19 23 5 23 5 19ZM5 5Q12 8 19 5M4 9H20M4 17H20M12 11L10 14H14Z',
   ],
 }
-function objectSign(cls, visual = '') {
-  if (/mobiltank|mobil_tank|kanistr|canister/i.test(cls + ' ' + visual)) return 'canister'
+function objectSign(cls, visual = '', name = '') {
+  const id = cls + ' ' + visual + ' ' + name
+  if (
+    /fuel_?can|gas_?cylinder|explosive_(?:gas_?)?bal{1,2}on/i.test(id) ||
+    (/explosive/i.test(cls) && /bal{1,2}on/i.test(visual))
+  )
+    return 'cylinder'
+  if (/mobiltank|mobil_tank|kanistr|canister/i.test(id)) return 'canister'
   if (cls === 'climable_object' || cls === 'climbable_object') return 'ladder'
   if (cls === 'breakable_object' || /brkbl#\d+/i.test(visual)) return 'breakable'
-  if (/^explosive_barrel/.test(cls) || /bochka_fuel/i.test(visual)) return 'barrel'
+  if (/explosive_barrel/i.test(id) || /bochka_fuel/i.test(visual)) return 'barrel'
 }
 const anomalyCache = new Map()
 function anomalyIcon(type) {
@@ -210,19 +221,33 @@ const stashArt = {
     ['#b09975', 'M1 7H23V13H1Z'],
     ['#e7d2a0', 'M5 11H8V16H5ZM16 11H19V16H16Z'],
   ],
-  cross: [['#d2ac76', 'M10 1H14V5H21V9H14V14L18 16L17 19L14 18V23H10V17L6 15L7 12L10 13V9H3V5H10Z']],
+  cross: [
+    ['#998674', 'M10 1H14V6L22 7V11L14 10V23H10V19L6 17L7 15L10 16V10L2 9V5L10 6Z'],
+    ['#cdc1a4', 'M11 2H12V6H11ZM3 6L9 7V8L3 7Z'],
+    ['#41463b', 'M7 7Q12 3 17 7L16 12L13 15H10L7 11Z'],
+    ['#c9dfd7', 'M8 8H11V11H8ZM13 8H16V11H13Z'],
+    ['#898671', 'M10 12H14V16H10ZM14 13L17 11L19 14L16 16Z'],
+  ],
   safe: [
-    ['#777d75', 'M3 2H21V22H3Z'],
-    ['#3f4843', 'M5 4H19V20H5Z'],
-    ['#ccc3a4', 'M13 10a3 3 0 1 0 .1 0M6 9H8V16H6Z'],
+    ['#777876', 'M3 1H21V23H3Z'],
+    ['#383940', 'M5 3H19V21H5Z'],
+    ['#979089', 'M18 5H21V9H18ZM18 16H21V20H18ZM6 4H16V5H6Z'],
+    ['#b7bab5', 'M8 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M6 14H8V18H6Z'],
+    ['#343035', 'M10 9H12V11H10Z'],
   ],
   hatch: [
-    ['#88887a', 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0'],
-    ['#323933', 'M6 8H18V10H6ZM6 13H18V15H6Z'],
+    ['#9a4935', 'M1 15L12 10L23 15V17L12 22L1 17Z'],
+    ['#dcd4bd', 'M1 15L12 10L23 15L12 20Z'],
+    ['#ce9c31', 'M4 11V15Q12 20 20 15V11Z'],
+    ['#f7d778', 'M4 11Q5 5 12 6Q19 5 20 11Q12 16 4 11Z'],
+    ['#ede6d3', 'M6 9Q12 4 18 9Q12 13 6 9Z'],
+    ['#985838', 'M9 9V4H15V9H13V6H11V9Z'],
   ],
   stump: [
-    ['#815634', 'M6 6H19L20 16L23 21H1L5 16Z'],
-    ['#d7ad77', 'M5 6a7 3 0 1 0 14 0a7 3 0 1 0 -14 0'],
+    ['#674930', 'M4 5L8 3L11 5L15 2L20 5L19 14L23 21L15 20L10 23L2 21L5 14Z'],
+    ['#bd9366', 'M4 5L8 3L11 5L15 2L20 5L18 9L10 11L5 9Z'],
+    ['#291e16', 'M7 6L16 5L18 7L11 9L7 8Z'],
+    ['#987557', 'M7 11L6 19L9 17ZM12 12L10 21L13 18ZM16 10L16 17L20 20Z'],
   ],
   car: [
     ['#7a886f', 'M1 11L5 5H18L23 12V19H1Z'],
@@ -236,29 +261,37 @@ const stashArt = {
   ],
 
   pipe: [
-    ['#865138', 'M3 10L15 3C21 1 26 13 20 16L9 22Z'],
-    ['#d99863', 'M4 11L16 4L19 5L8 12Z'],
-    ['#533d32', 'M8 19L22 11L20 16L9 22Z'],
-    ['#ae7350', 'M12 5C17 3 24 14 18 18L16 19C21 14 15 5 10 6Z'],
-    ['#e7aa76', 'M4 9C11 7 17 20 10 22C3 24 -2 12 4 9Z'],
-    ['#241e1a', 'M5 11C10 10 14 19 9 20C4 21 1 12 5 11Z'],
+    ['#a57455', 'M11 5C17 -3 28 10 21 15L17 17Z'],
+    ['#70422f', 'M4 9L13 4C18 2 25 12 19 15L11 21Z'],
+    ['#bc8968', 'M4 10L13 4L16 5L7 12Z'],
+    ['#c49979', 'M4 8C12 5 18 19 10 22C3 25 -3 11 4 8Z'],
+    [
+      '#291f1c',
+      'M5 11C10 9 14 18 9 19C4 21 1 13 5 11ZM5 9h1v1H5ZM9 20h1v1H9ZM1 14h1v1H1ZM12 14h1v1H12ZM18 3h1v1H18ZM21 9h1v1H21Z',
+    ],
+  ],
+  metal: [
+    ['#526578', 'M1 10L15 13L23 10V18L15 22L1 19Z'],
+    ['#938879', 'M1 10L2 6L10 3L22 5L23 10L15 14Z'],
+    ['#d8d3bf', 'M2 6L10 3L22 5L15 9Z'],
+    ['#b7af9c', 'M2 6L15 9V13L1 10Z'],
+    ['#634a39', 'M1 10L15 13L23 9V11L15 15L1 12ZM16 9L17 8V11L16 12ZM19 8L20 7V10L19 11Z'],
+    ['#bda88c', 'M4 14L12 16V20H10V17L6 16V18H4Z'],
   ],
   chest: [
-    ['#386da1', 'M1 7L17 9L23 6V17L17 21L1 18Z'],
-    ['#7db7e1', 'M1 7L7 3L23 5L17 10Z'],
-    ['#1b3859', 'M17 10L23 5V17L17 21Z'],
-    ['#172936', 'M1 10L17 13L23 9V11L17 15L1 12Z'],
-    ['#b1c4cb', 'M2 8L4 8V18L2 18ZM14 10L16 10V20L14 20Z'],
-    ['#eacb85', 'M7 10L11 11V15L7 14Z'],
-    ['#253647', 'M8 12H10V14H8Z'],
+    ['#437fa4', 'M1 7H23V21H1Z'],
+    ['#83b6cd', 'M1 7L4 3H20L23 7Z'],
+    ['#76513c', 'M1 10H23V12H1ZM1 20H23V21H1Z'],
+    ['#c7c7b8', 'M4 9H8L7 16H5ZM16 9H20L19 16H17Z'],
+    ['#503d32', 'M5 11H7V13H5ZM17 11H19V13H17Z'],
   ],
   pack: [
-    ['#382e24', 'M8 6V1H16V6H14V3H10V6Z'],
-    ['#716049', 'M4 8Q4 3 12 3T20 8L23 19Q22 23 12 23T1 19Z'],
-    ['#a09065', 'M2 12H6V20H2ZM18 12H22V20H18ZM6 13H18V21H6Z'],
-    ['#c3b186', 'M4 6Q12 2 20 6L18 11Q12 14 6 11Z'],
-    ['#3e372b', 'M7 5H9L10 17H8ZM15 5H17L16 17H14Z'],
-    ['#e6d4ad', 'M7 11H10V14H7ZM14 11H17V14H14Z'],
+    ['#897b52', 'M8 5V1H16V5H14V3H10V5Z'],
+    ['#525739', 'M4 8Q4 3 12 3T20 8L22 19Q12 25 2 19Z'],
+    ['#82865a', 'M2 10L6 11L5 19H1ZM18 10L22 9L23 19H19ZM6 12H18V21H6Z'],
+    ['#b1ab73', 'M4 6Q12 1 20 6L17 11L12 13L6 11Z'],
+    ['#b99e6e', 'M8 5H10L9 19H7ZM14 5H16L17 20H15Z'],
+    ['#4a412d', 'M7 10H10V13H7ZM14 10H17V13H14Z'],
   ],
 }
 const stashImages = new Map()
@@ -268,14 +301,15 @@ function stashIcon(group) {
     Трубы: 'pipe',
     'Деревянные ящики': 'wood',
     Кресты: 'cross',
-    Кейсы: 'case',
+    Дипломаты: 'case',
+    Кейсы: 'metal',
     Сейфы: 'safe',
     Люки: 'hatch',
     'Пни и брёвна': 'stump',
     'Тайники в машинах': 'car',
     Электрощиты: 'panel',
-    'Ящики-тайники': 'chest',
-    'Металлические ящики': 'chest',
+    Ящики: 'chest',
+
     'Лабораторные ящики': 'safe',
   }[group]
   if (!id) return markerIcon(2)
@@ -292,6 +326,11 @@ function stashIcon(group) {
       c.stroke(path)
       c.fillStyle = color
       c.fill(path)
+    }
+    c.globalCompositeOperation = 'source-atop'
+    for (let i = 1; i < 110; i++) {
+      c.fillStyle = i % 3 ? '#42230d55' : '#fff4d251'
+      c.fillRect(((i * 71) % 97) / 4, ((i * i * 13) % 101) / 4, 0.7, 0.45)
     }
     stashImages.set(id, canvas)
   }

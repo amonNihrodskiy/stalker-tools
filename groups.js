@@ -59,17 +59,17 @@ const cacheTypes = [
   [/cross/, 'Кресты'],
   [/pipe|truba/, 'Трубы'],
   [/seif|safe/, 'Сейфы'],
-  [/hatch/, 'Люки'],
-  [/stump|trees_log/, 'Пни и брёвна'],
+  [/hatch|lyuk|luk_0/, 'Люки'],
+  [/stump|trees_log|penek/, 'Пни и брёвна'],
   [/zaz|car_body/, 'Тайники в машинах'],
-  [/instrument|briefcase|chemodan/, 'Кейсы'],
+  [/instrument|briefcase|chemodan/, 'Дипломаты'],
   [/electric_box/, 'Электрощиты'],
-  [/equipment_box/, 'Ящики-тайники'],
-  [/box_metal|metal_box/, 'Металлические ящики'],
+  [/equipment_box/, 'Ящики'],
+  [/box_metal|metal_box/, 'Кейсы'],
   [/box_wood|wood_box|box_1[a-c]|yashik/, 'Деревянные ящики'],
   [/box_lab/, 'Лабораторные ящики'],
   [/box/, 'Другие ящики'],
-  [/case/, 'Кейсы'],
+  [/case/, 'Дипломаты'],
 ]
 const vehicleTypes = [
   [/helicopter|mi24|mi_24|heli_/, 'Вертолёт'],
@@ -145,15 +145,21 @@ function subgroup(it, cat) {
   if (kind === 0) return factionLabel(it, cat)
   if (kind === 2) return match(cacheTypes, model || cls, 'Другие тайники')
   if (kind === 9) return match(vehicleTypes, cls + ' ' + model, 'Другой транспорт')
-  if (kind === 12)
+  if (kind === 12) {
+    if (
+      /explosive/i.test(cls + ' ' + (it.name || '') + ' ' + (model || '')) ||
+      meta.sign === 'barrel' ||
+      meta.sign === 'cylinder'
+    )
+      return 'Взрывные объекты'
     return (
       {
         canister: 'Канистры',
         ladder: 'Лестницы',
         breakable: 'Разрушаемые объекты',
-        barrel: 'Взрывоопасные бочки',
       }[meta.sign] || match(physicalTypes, cls + ' ' + model)
     )
+  }
   if (kind === 13) return match(mutantTypes, cls.replace(/^m_/, ''), 'Другие мутанты')
   if (kind === 10 || kind === 14) {
     const cfg = settingsFor(cat, cls)
