@@ -740,6 +740,7 @@ function properties(it, restored = {}) {
     field(key, label, value, true)
     const input = controls.get(key).input
     input.placeholder = 'Введите содержимое без [' + key + '] и END'
+    if (key === 'spawn' || key === 'drop_box') inventoryPanel(input, key, label, restored[key] ?? value)
     return input
   }
   for (const [key, label] of Object.entries(sections)) {
@@ -754,7 +755,7 @@ function properties(it, restored = {}) {
     button.textContent = label.includes('[') ? label : label + ' · [' + key + ']'
     button.onclick = () => {
       const input = sectionField(key, label, '')
-      picker.before(input.parentElement)
+      picker.before(input.closest('.inventory') || input.parentElement)
       button.remove()
       picker.open = false
       if (picker.childElementCount === 1) picker.remove()

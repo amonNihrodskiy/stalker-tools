@@ -841,3 +841,72 @@ canvas.panning {
 .sectionPicker button {
   margin: 4px 6px 4px 0;
 }
+.inventory {
+  grid-column: 1/-1;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.inventoryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 48px);
+  grid-auto-rows: 48px;
+  grid-auto-flow: dense;
+  min-height: 96px;
+  background-color: #181d19;
+  background-image:
+    linear-gradient(#354035 1px, transparent 1px), linear-gradient(90deg, #354035 1px, transparent 1px);
+  background-size: 48px 48px;
+  border-radius: 5px;
+  overflow: auto;
+  max-height: 336px;
+}
+.inventoryItem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(#434a3d, #252c25);
+  border: 1px solid #57614e;
+  color: #eee9da;
+  border-radius: 3px;
+  min-width: 0;
+  cursor: help;
+}
+.inventoryItem:hover,
+.inventoryItem:focus-visible {
+  background: #52462b;
+  outline: 2px solid #efbe69;
+  outline-offset: -2px;
+}
+.inventoryItem canvas {
+  position: absolute;
+  width: 96%;
+  height: 96%;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px #000);
+}
+.inventoryItem span {
+  font-size: 10px;
+  overflow-wrap: anywhere;
+  text-align: center;
+  max-height: 44px;
+  overflow: hidden;
+}
+.inventoryItem canvas + span {
+  display: none;
+}
+.inventoryItem b {
+  position: absolute;
+  bottom: 1px;
+  right: 1px;
+  background: #101411dc;
+  color: #ffda86;
+  padding: 1px 3px;
+  font: bold 13px monospace;
+  border-radius: 3px;
+}
+.inventoryInfo {
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
