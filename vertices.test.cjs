@@ -66,3 +66,28 @@ test('SoC cross-table lookup checks floors, graph IDs and GUIDs', () => {
   spawn[28] = 1
   assert.throws(index)
 })
+test('off-grid props use a nearby node or keep their references, NPCs and routes stay strict', () => {
+  const state = {
+    lookup: ([x, , z]) =>
+      x === 0.7 && z === 0 ? { level_vertex_id: 42, game_vertex_id: 7, distance: 1 } : undefined,
+  }
+  const api = Function(
+    'check',
+    '$',
+    'categoryOf',
+    'state',
+    fs.readFileSync('vertices.js', 'utf8') + ';prepareLevel=()=>state;return {objectVertices,movedVertices}',
+  )(
+    assert.ok,
+    () => ({ value: 'l01_escape' }),
+    (r) => r.kind,
+    state,
+  )
+  const prop = { kind: 12, fields: new Map() },
+    pos = [0, 2, 0]
+  assert.equal(api.objectVertices(prop, pos).level_vertex_id, 42)
+  assert.deepEqual(pos, [0, 2, 0])
+  assert.deepEqual(api.objectVertices(prop, [100, 0, 100]), {})
+  for (const kind of [0, 13]) assert.throws(() => api.objectVertices({ ...prop, kind }, pos), /AI-сетки/)
+  assert.throws(() => api.movedVertices(pos, 'p0:'), /AI-сетки/)
+})

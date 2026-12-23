@@ -167,3 +167,17 @@
   font-size: 11px;
   justify-content: safe center;
 }
+#flight :is(#walkMode, #flyMode) svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#flight :is(#walkMode, #flyMode).on {
+  color: #ffcf70;
+  background: #493b23;
+  border-color: #d4a548;
+}

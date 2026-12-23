@@ -328,6 +328,21 @@
   <section hidden id="flight" aria-labelledby="flightName">
     <header>
       <strong id="flightName"></strong>
+      <button
+        id="flyMode"
+        title="Свободный полёт"
+        aria-label="Свободный полёт"
+        aria-pressed="true"
+        class="on"
+      >
+        <svg viewBox="0 0 24 24"><path d="M12 2 22 21 12 16 2 21Z M12 16V8" /></svg>
+      </button>
+      <button id="walkMode" title="Пешком" aria-label="Пешком" aria-pressed="false">
+        <svg viewBox="0 0 24 24">
+          <circle cx="14" cy="4" r="2" />
+          <path d="m5 12 2-4 5-1 4 5h4 M12 7l-2 7 5 3 1 5 M10 14l-2 5-4 3" />
+        </svg>
+      </button>
       <button id="flightHome">Обзор</button>
       <button id="flightFocus">К объекту</button>
       <button id="flightPins" class="on">Метки</button>
@@ -363,8 +378,8 @@
       <div id="flightStatus"></div>
     </div>
     <footer>
-      WASD · полёт　 Q/E · высота　 Перемещение · тянуть ЛКМ　 ПКМ по модели · поворот　 Shift · точнее　 Esc ·
-      отмена
+      WASD · полёт　 Q/E · высота　 Перемещение · тянуть ЛКМ　 ПКМ по модели · поворот　 Shift · точнее　 Esc
+      · отмена
     </footer>
   </section>
   <input hidden type="file" id="cformFile" multiple />
@@ -387,5 +402,6 @@
   <script src="npc-source.js"></script>
   <script src="npc.js"></script>
   <script src="cform.js"></script>
+  <script src="walking.js"></script>
   <script src="flight.js"></script>
 </html>

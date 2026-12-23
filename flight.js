@@ -4,6 +4,8 @@
     view = $('flightView'),
     hud = $('flightHud'),
     status = $('flightStatus')
+  const guide = dialog.querySelector('footer'),
+    flightGuide = guide.textContent
   let library,
     worker,
     dispose,
@@ -419,7 +421,42 @@
     function request() {
       if (!frame && id === serial) frame = requestAnimationFrame(drawFrame)
     }
+    const walker = groundWalker(T, meshes)
+    let walking = false
+    function cameraMode(on) {
+      if (on === walking) return
+      if (on && !walker.snap(cam.position)) {
+        ray.setFromCamera({ x: 0, y: 0 }, cam)
+        const hit = ray.intersectObjects(meshes, false)[0]
+        const landing = hit?.point.clone()
+        if (landing) landing.y += 0.2
+        if (!landing || !walker.snap(landing)) {
+          status.textContent = 'Нет подходящей поверхности под камерой. Направьте камеру на землю.'
+          return
+        }
+        cam.position.copy(landing)
+      }
+      walking = on
+      keys.clear()
+      status.textContent = ''
+      if (on) cam.rotation.x = Math.max(-0.2, Math.min(0.2, cam.rotation.x))
+      for (const [key, active] of [
+        ['walkMode', on],
+        ['flyMode', !on],
+      ]) {
+        $(key).classList.toggle('on', active)
+        $(key).setAttribute('aria-pressed', String(active))
+      }
+      guide.textContent = on
+        ? 'WASD · идти　 Shift · бег　 Тяните фон мышью для обзора　 Высота глаз · 1,7 м'
+        : flightGuide
+      hud.focus()
+      request()
+    }
+    $('walkMode').onclick = () => cameraMode(true)
+    $('flyMode').onclick = () => cameraMode(false)
     function lookAt(target, height, back) {
+      cameraMode(false)
       cam.position.copy(target).add(new T.Vector3(0, height, back))
       cam.rotation.order = 'YXZ'
       cam.lookAt(target)
@@ -621,7 +658,7 @@
           const position = point
             .map((v, i) => (v === item.xyz[i] ? item.v.position.split(',')[i] : fmt(v)))
             .join(',')
-          Object.assign(changes, { position }, movedVertices(point))
+          Object.assign(changes, { position }, objectVertices(item.r, point))
           for (const k of ['upd:position', 'upd:ph_position']) if (item.v[k]) changes[k] = position
         }
         if (angles) {
@@ -647,10 +684,21 @@
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       const key = (k) => Number(keys.has('Key' + k))
-      const speed = dt * (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 75 : 11)
-      cam.translateZ((key('S') - key('W')) * speed)
-      cam.translateX((key('D') - key('A')) * speed)
-      cam.position.y += (key('E') - key('Q')) * speed
+      const fast = keys.has('ShiftLeft') || keys.has('ShiftRight')
+      if (walking)
+        walker.move(
+          cam.position,
+          cam.rotation.y,
+          key('D') - key('A'),
+          key('W') - key('S'),
+          dt * (fast ? 6 : 2.7),
+        )
+      else {
+        const speed = dt * (fast ? 75 : 11)
+        cam.translateZ((key('S') - key('W')) * speed)
+        cam.translateX((key('D') - key('A')) * speed)
+        cam.position.y += (key('E') - key('Q')) * speed
+      }
       const far = Math.max(
         450,
         (cam.position.y - hi[1]) * 2.4,
@@ -756,6 +804,7 @@
     listen(window, 'blur', () => keys.clear())
     listen(hud, 'wheel', (e) => {
       e.preventDefault()
+      if (walking) return
       cam.translateZ(Math.sign(e.deltaY) * (e.shiftKey ? 30 : Math.max(3, (cam.position.y - hi[1]) * 0.11)))
       request()
     })
@@ -893,6 +942,7 @@
     })
     observer.observe(view)
     dispose = () => {
+      cameraMode(false)
       precision.replaceChildren()
       fileInput.onchange = null
       fileInput.value = ''

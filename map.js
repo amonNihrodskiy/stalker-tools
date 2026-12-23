@@ -691,7 +691,7 @@ canvas.onlostpointercapture =
       if (routeMode()) return routeUp()
       if (drag?.changes) {
         try {
-          if (drag.changes.position) Object.assign(drag.changes, movedVertices(drag.it.xyz))
+          if (drag.changes.position) Object.assign(drag.changes, objectVertices(drag.it.r, drag.it.xyz))
           updateRow(drag.it.r, drag.changes)
           refreshItem(drag.it)
           recordEdit(drag.it.r, drag.before, drag.tool === 'scale' ? 'Размер зоны' : 'Перемещение')

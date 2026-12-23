@@ -25,7 +25,7 @@ function levelIndex(ai, table, spawn, level, vertices) {
   for (let i = 0; i < 16; i++)
     check(a.getUint8(40 + i) === g.getUint8(20 + i) && g.getUint8(36 + i) === spawn[28 + i])
   const packed = (i) => u(72 + 21 * i) & 0xffffff
-  return ([x, y, z]) => {
+  const lookup = ([x, y, z]) => {
     const col = Math.round((x - xmin) / size),
       row = Math.round((z - zmin) / size)
     if (col < 0 || row < 0 || row >= stride || x > f(28) + size / 2) return
@@ -57,6 +57,8 @@ function levelIndex(ai, table, spawn, level, vertices) {
     }
     return best
   }
+  lookup.spacing = size
+  return lookup
 }
 const navigationCache = new WeakMap()
 function prepareLevel(level) {
@@ -121,12 +123,35 @@ function samples(level) {
   }
   return out
 }
-function movedVertices(xyz, prefix = '') {
+function objectVertices(r, xyz) {
+  const kind = categoryOf(r, r.fields.get('visual_name')?.value)
+  return movedVertices(xyz, '', [1, 2, 3, 4, 5, 9, 10, 11, 12, 14].includes(kind))
+}
+function movedVertices(xyz, prefix = '', allowOffGrid = false) {
   const level = $('location').value,
     state = prepareLevel(level)
   check(!state.loading, 'Навигация ещё загружается. Повторите перемещение.')
   check(level !== 'unknown', 'Не определена локация объекта.')
   let near = state.lookup?.(xyz)
+  if (state.lookup && !near && allowOffGrid) {
+    // Keep the exact spawn coordinates. Search for a usable nearby graph reference only.
+    const [x, y, z] = xyz,
+      spacing = state.lookup.spacing || 0.7
+    let best = Infinity
+    for (let i = -8; i <= 8; i++)
+      for (let j = -8; j <= 8; j++) {
+        const d = i * i + j * j
+        if (!d || d >= best) continue
+        const node = state.lookup([x + i * spacing, y, z + j * spacing])
+        if (node) {
+          best = d
+          near = node
+        }
+      }
+    if (near) return near
+    // Existing objects keep their references. New objects already inherit local IDs.
+    return {}
+  }
   if (state.lookup) check(near, 'В этой точке нет узла AI-сетки. Выберите доступную точку.')
   if (!near) {
     state.samples ??= samples(level)
