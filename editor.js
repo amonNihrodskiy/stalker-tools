@@ -101,6 +101,15 @@ function refreshAfterEdit(r) {
   summary()
   $('alife').textContent = 'Объекты · ' + entries('alife').length
   count()
+  if (routeMode()) {
+    if (r?.file === fileName('way')) {
+      const t = routes.find((t) => t.r === r)
+      if (t) for (const p of t.points) p.xyz = nums(values(r)[p.key + ':position'])
+      routeInfo()
+      draw()
+    }
+    return
+  }
   if (!graphical) {
     list()
     if (r && r.file === fileName(tab)) focusRow(r)
@@ -210,9 +219,14 @@ $('addObject').onclick = () => {
     if (!box.childElementCount) box.textContent = 'Нет подходящих шаблонов'
   }
   groups.onchange = query.oninput = render
-  render()
+  $('copyTab').onclick = () => {
+    creationMode(false)
+    render()
+    query.focus()
+  }
+  creationMode(true)
+  openNew()
   $('library').showModal()
-  query.focus()
 }
 $('closeLibrary').onclick = () => $('library').close()
 function cloneRow(template, file, initial) {
@@ -222,7 +236,7 @@ function cloneRow(template, file, initial) {
   project.added.push(r)
   return r
 }
-function placeObject(e) {
+async function placeObject(e) {
   const x = cx + (e.offsetX - canvas.clientWidth / 2) / scale,
     z = cz - (e.offsetY - canvas.clientHeight / 2) / scale
   let near,
@@ -239,11 +253,18 @@ function placeObject(e) {
     $('placementText').textContent = 'Для размещения нужна локация с объектами и вершинами графа'
     return
   }
-  const r = cloneRow(placing, fileName('alife'))
+  const source = placing
+  let destination = {}
+  if (source.cls === 'level_changer') {
+    destination = await chooseDestination(null)
+    if (!destination || placing !== source) return
+  }
+  const r = cloneRow(source, fileName('alife'))
   const position = [fmt(x), near.xyz[1], fmt(z)].join(',')
   const changes = {
     position,
-    name: r.cls + '_added_' + r.id,
+    name: source.newName || r.cls + '_added_' + r.id,
+    ...destination,
     game_vertex_id: near.v.game_vertex_id,
     level_vertex_id: near.v.level_vertex_id,
     distance: near.v.distance,
@@ -273,5 +294,6 @@ function placeObject(e) {
   $('find').value = ''
   if (it.meta.sprite) spriteImage(it.meta.sprite).then(scheduleDraw)
   refreshAfterEdit(r)
+  if (source.generated) properties(it)
   $('resume').textContent = 'Добавлен #' + r.id + ' · Проверьте высоту, вершины и логику шаблона'
 }

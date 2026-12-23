@@ -99,3 +99,48 @@ if (process.argv[3]) {
   data.added.length = 0
   assert.deepEqual(assemble(data, new Map()), src)
 }
+
+// Generate independent packet types and append them together to the real graph.
+{
+  const make = Function(
+    fs.readFileSync('spawn.js', 'utf8') +
+      '\n' +
+      fs.readFileSync('create.js', 'utf8').split('const schemas')[0] +
+      ';return freshPacket',
+  )()
+  const cases = {
+    item: 'new_test_item',
+    human: 'stalker',
+    monster: 'dog_weak',
+    box: 'inventory_box',
+    lamp: 'lights_hanging_lamp',
+    restrictor: 'space_restrictor',
+    transition: 'level_changer',
+    physical: 'physic_destroyable_object',
+    weapon: 'wpn_pm',
+    ammo: 'ammo_9x18_fmj',
+    shotgun: 'wpn_bm16',
+    anomaly: 'zone_mine_field',
+    outfit: 'bandit_outfit',
+  }
+  const edits = new Map()
+  for (const [kind, cls] of Object.entries(cases)) {
+    const template = make({ kind, cls, visual: 'test', profile: 'esc_stalker_novice', shape: 'box' })
+    const r = { ...template, template, id: data.objects + data.added.length }
+    data.added.push(r)
+    let text = renderSection(r).replace(/\nname = .*/, '\nname = fresh_' + r.id)
+    if (kind === 'transition')
+      text = text
+        .replace('dest_level_name = ', 'dest_level_name = l02_garbage')
+        .replace('dest_position = 0,0,0', 'dest_position = 10,20,30')
+    if (kind === 'physical')
+      text = text.replace('<<END\n', '<<END\n[drop_box]\ncommunity = def_box\nitems = killer_outfit')
+    edits.set(r, text)
+  }
+  const built = parse(assemble(data, edits))
+  assert.equal(built.objects, data.objects + edits.size)
+  for (const [r, text] of edits) {
+    const row = built.groups.get('alife_l01_escape.ltx').find((x) => x.id === r.id)
+    assert.equal(renderSection(row), text)
+  }
+}

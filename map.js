@@ -92,8 +92,11 @@ function syncMap() {
     graphical = true
     tab = 'alife'
   }
-  if (tab !== 'alife') graphical = false
-  $('mapMode').disabled = !entries('alife').length && !empty
+  $('routeBar').hidden = !routeMode()
+  $('mapPanel').classList.toggle('routes', routeMode())
+  $('find').placeholder = 'Название, имя или ID'
+  if (routeMode() && modeTool === 'scale') document.querySelector('[data-tool=pick]').click()
+  $('mapMode').disabled = !entries(tab).length && !empty
   $('ltxMode').disabled = empty
   $('mapMode').classList.toggle('on', graphical)
   $('ltxMode').classList.toggle('on', !graphical)
@@ -102,7 +105,7 @@ function syncMap() {
   const token = ++loadId
   if (!graphical) return
   try {
-    for (const r of entries('alife')) if (drafts.has(r)) sectionChanges(r, content(r))
+    for (const r of entries(tab)) if (drafts.has(r)) sectionChanges(r, content(r))
   } catch (err) {
     graphical = false
     syncMap()
@@ -110,6 +113,7 @@ function syncMap() {
     $('status').scrollIntoView({ block: 'nearest' })
     return
   }
+  if (routeMode()) return initRoutes()
   items = entries('alife').map((r) => refreshItem({ r }))
   selected = drag = imageMap = null
   $('find').value = ''
@@ -306,6 +310,7 @@ function draw() {
     ctx.fillText(+z.toFixed(2), 4, py(z) - 3)
   }
   ctx.stroke()
+  if (routeMode()) return drawRoutes()
   for (const it of visible) if (it.v.shapes) shape(it)
   function marker(it) {
     const x = px(it.xyz[0]),
@@ -314,6 +319,28 @@ function draw() {
     const sprite = it.meta.sprite,
       img = sprite && catalog.images.get(sprite.name)
     const size = it === selected ? 30 : Math.min(26, Math.max(15, 15 + 3 * Math.log2(scale + 1)))
+    ctx.save()
+    const highlight = it === selected ? '#ffdb72' : kinds[it.kind][1]
+    if (sprite && img) {
+      ctx.fillStyle = '#101816dc'
+      ctx.strokeStyle = highlight
+      ctx.lineWidth = 1.6
+      ctx.shadowColor = highlight
+      ctx.shadowBlur = 7
+      ctx.beginPath()
+      ctx.roundRect(x - size / 2 - 4, y - size / 2 - 4, size + 8, size + 8, 6)
+      ctx.fill()
+      ctx.stroke()
+      ctx.shadowBlur = 0
+    }
+    if (it.r.template || it === selected) {
+      ctx.beginPath()
+      ctx.arc(x, y, size * 0.76 + 4, 0, Math.PI * 2)
+      ctx.strokeStyle = '#ffd56d'
+      ctx.lineWidth = 2
+      ctx.stroke()
+    }
+    ctx.restore()
     if (
       img &&
       sprite.rect[0] + sprite.rect[2] <= img.width &&
@@ -363,6 +390,7 @@ canvas.onwheel = (e) => {
   zoom(e.deltaY < 0 ? 1.25 : 0.8, e.offsetX, e.offsetY)
 }
 canvas.onpointerdown = (e) => {
+  if (routeMode()) return routeDown(e)
   if (placing) {
     placeObject(e)
     return
@@ -392,6 +420,7 @@ canvas.onpointerdown = (e) => {
 }
 const fmt = (n) => String(+n.toFixed(5))
 canvas.onpointermove = (e) => {
+  if (routeMode()) return routeMove(e)
   if (!drag) {
     const it = hit(e)
     $('hover').textContent = it
@@ -429,6 +458,7 @@ canvas.onpointermove = (e) => {
     $('hover').textContent = 'X, Y, Z · ' + pos
     changes.position = pos
     if (v['upd:position']) changes['upd:position'] = pos
+    if (v['upd:ph_position']) changes['upd:ph_position'] = pos
   } else {
     const ratio = Math.max(0.05, Math.min(20, Math.exp(dx / 100)))
     $('hover').textContent = 'Размер · ' + Math.round(ratio * 100) + ' %'
@@ -451,6 +481,7 @@ canvas.onlostpointercapture =
   canvas.onpointercancel =
   canvas.onpointerup =
     () => {
+      if (routeMode()) return routeUp()
       if (drag?.changes) {
         try {
           updateRow(drag.it.r, drag.changes)
@@ -464,6 +495,7 @@ canvas.onlostpointercapture =
       drag = null
     }
 canvas.ondblclick = (e) => {
+  if (routeMode()) return
   const it = hit(e)
   if (it && modeTool === 'pick') properties(it)
 }
@@ -475,17 +507,19 @@ $('none').onclick = () => {
   kinds.forEach((_, i) => hiddenKinds.add(i))
   categories()
 }
-$('find').oninput = filterItems
+$('find').oninput = () => (routeMode() ? filterRoutes() : filterItems())
 $('fit').onclick = fitMap
 $('plus').onclick = () => zoom(1.5)
 $('minus').onclick = () => zoom(1 / 1.5)
 $('mapMode').onclick = () => {
   graphical = true
-  showTab('alife')
+  showTab(tab)
 }
 $('ltxMode').onclick = () => {
+  const route = routeMode() && routeSelection
   graphical = false
   showTab(tab)
+  if (route) focusRow(route.r)
   if (selected && tab === 'alife' && entries(tab).includes(selected.r)) focusRow(selected.r)
 }
 for (const button of document.querySelectorAll('[data-tool]'))
@@ -507,13 +541,14 @@ function blocks(text) {
   const result = {}
   headers.forEach((m, i) => {
     const key = m[1].toLowerCase()
-    if (!['logic', 'spawner', 'smart_terrains'].includes(key)) return
+    if (!['logic', 'spawner', 'smart_terrains', 'drop_box'].includes(key)) return
     const next = headers
       .slice(i + 1)
       .find(
         (h) =>
           key !== 'logic' ||
           [
+            'drop_box',
             'spawner',
             'smart_terrains',
             'spawn',
@@ -565,32 +600,80 @@ function properties(it) {
     mass: 'Масса',
     condition: 'Состояние',
     dest_level_name: 'Переход на уровень',
-    dest_position: 'Точка перехода',
+    dest_position: 'Точка прибытия',
+    dest_game_vertex_id: 'Вершина графа назначения',
+    dest_level_vertex_id: 'Вершина уровня назначения',
+    dest_graph_point: 'Точка графа · dest_graph_point',
+    ammo_left: 'Патроны в пачке',
+    main_brightness: 'Яркость',
+    main_range: 'Радиус света',
     max_power: 'Мощность',
   }
   for (const [key, label] of Object.entries(labels)) {
     if (v[key] === undefined || (key === 'story_id' && +v[key] === 4294967295)) continue
-    if (key === 'position') {
+    if (key === 'position' || key === 'dest_position') {
       const wrap = document.createElement('div')
       wrap.className = 'xyz'
-      v.position.split(',').forEach((value, i) => {
+      const caption = document.createElement('strong')
+      caption.textContent = label
+      wrap.append(caption)
+      v[key].split(',').forEach((value, i) => {
         const axis = 'XYZ'[i]
-        field('position_' + axis, axis, value.trim())
-        const input = controls.get('position_' + axis).input
+        field(key + '_' + axis, axis, value.trim(), false, true)
+        const input = controls.get(key + '_' + axis).input
         input.inputMode = 'decimal'
         wrap.append(input.parentElement)
       })
       form.append(wrap)
-    } else field(key, label, v[key], false, !r.fields.get(key).type)
+    } else
+      field(
+        key,
+        label,
+        v[key],
+        false,
+        !r.fields.get(key).type ||
+          ['dest_level_name', 'dest_level_vertex_id', 'dest_game_vertex_id'].includes(key),
+      )
   }
   for (const key of Object.keys(v))
     if (/^shape\d+:/.test(key)) field(key, key, v[key], false, key.endsWith(':type'))
+  if (controls.has('visual_name')) modelSelector(form, controls.get('visual_name').input)
+  if (controls.has('character_profile')) {
+    const field = controls.get('character_profile').input
+    field.setAttribute('list', 'profiles')
+    $('profiles').replaceChildren(...[...projectOptions().profiles].map((n) => new Option(n, n)))
+  }
+  if (r.cls === 'level_changer') {
+    const change = document.createElement('button')
+    change.type = 'button'
+    change.id = 'editDestination'
+    change.textContent = 'Выбрать место прибытия на карте'
+    change.onclick = async () => {
+      const existing = Object.fromEntries(
+        ['dest_game_vertex_id', 'dest_level_vertex_id', 'dest_level_name', 'dest_graph_point'].map((key) => [
+          key,
+          controls.get(key).input.value,
+        ]),
+      )
+      existing.dest_position = [...'XYZ'].map((a) => controls.get('dest_position_' + a).input.value).join(',')
+      const dest = await chooseDestination(existing)
+      if (!dest) return
+      for (const [key, value] of Object.entries(dest)) {
+        if (key === 'dest_position')
+          value.split(',').forEach((v, i) => (controls.get(key + '_' + 'XYZ'[i]).input.value = v))
+        else controls.get(key).input.value = value
+      }
+    }
+    form.append(change)
+  }
   const groups = blocks(v.custom_data)
   const sections = {
     logic: 'Логика',
     spawner: 'Условие спавна',
     smart_terrains: 'Принадлежность к смарт-террейну',
   }
+  if (groups.drop_box || it.kind === 2 || r.cls.startsWith('physic_'))
+    sections.drop_box = '[drop_box] · Содержимое ящика'
   for (const [key, label] of Object.entries(sections)) field(key, label, groups[key]?.value || '', true)
   displayInfo(r)
   $('preview').hidden = true
@@ -616,14 +699,10 @@ function properties(it) {
       let extra = ''
       for (const [key, { input, val }] of controls) {
         if (input.value === val) continue
-        if (key.startsWith('position_')) {
-          changes.position = [...'XYZ']
-            .map((axis) =>
-              controls
-                .get('position_' + axis)
-                .input.value.trim()
-                .replace(',', '.'),
-            )
+        if (key.startsWith('position_')) continue
+        if (key.startsWith('dest_position_')) {
+          changes.dest_position = [...'XYZ']
+            .map((a) => controls.get('dest_position_' + a).input.value)
             .join(',')
           continue
         }
@@ -639,7 +718,7 @@ function properties(it) {
           data = data.slice(0, p.start) + p.text + data.slice(p.end)
         changes.custom_data = data + extra
       }
-      if (changes.position && v['upd:position']) changes['upd:position'] = changes.position
+      if (changes.ammo_left && v['upd:ammo_left']) changes['upd:ammo_left'] = changes.ammo_left
       const before = content(r)
       updateRow(r, changes)
       recordEdit(r, before, 'Свойства')

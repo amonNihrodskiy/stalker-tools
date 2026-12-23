@@ -507,14 +507,16 @@ function extendSpawn(project, drafts) {
   let at = table.end
   for (const [i, r] of added.entries()) {
     const { start, end, vertex, spawn } = r.packet
+    const origin = r.raw || bytes,
+      ids = r.raw ? new DataView(origin.buffer) : view
     check(
       !rows.has(r.id) &&
         r.id === objects + i &&
-        view.getUint16(vertex, true) === r.template.id &&
-        view.getUint16(spawn, true) === r.template.id,
+        ids.getUint16(vertex, true) === r.template.id &&
+        ids.getUint16(spawn, true) === r.template.id,
       'Неизвестная схема ID спавна',
     )
-    out.set(bytes.subarray(start, end), at)
+    out.set(origin.subarray(start, end), at)
     dest.setUint32(at, r.id, true)
     for (const p of [vertex, spawn]) dest.setUint16(at + p - start, r.id, true)
     at += end - start

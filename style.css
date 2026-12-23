@@ -667,3 +667,94 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+#destination {
+  width: min(900px, 96vw);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--card);
+}
+#destination::backdrop {
+  background: #050907ca;
+}
+#destMap {
+  width: 100%;
+  display: block;
+  margin: 12px 0;
+  cursor: crosshair;
+  border-radius: 8px;
+}
+#destCoords {
+  font: 14px monospace;
+}
+#routeBar {
+  margin: 10px 0;
+}
+#routeInfo {
+  font: 14px monospace;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.routes :is(#addObject, #objectIndex, #inspect, [data-tool='scale'], .filters .row),
+.routes #mapNote + p {
+  display: none;
+}
+.routeRow {
+  display: flex;
+  width: 100%;
+  border-left: 3px solid;
+  justify-content: space-between;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 9px 6px;
+  font: 13px monospace;
+}
+.routeRow span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#routePoint {
+  max-width: 300px;
+}
+.xyz strong,
+.modelPick,
+#editDestination {
+  grid-column: 1/-1;
+}
+.newGrid,
+.modelPick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+.newGrid label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-size: 13px;
+}
+.newGrid :is(input, select),
+.modelPick select {
+  width: 100%;
+  min-width: 0;
+}
+#newError {
+  color: var(--accent);
+}
+#metadata canvas,
+#templates canvas,
+#records canvas {
+  filter: drop-shadow(0 0 4px #f8d29580);
+}
+@media (max-width: 640px) {
+  .newGrid,
+  .modelPick {
+    grid-template-columns: 1fr;
+  }
+  .routes #categories {
+    display: block;
+  }
+}

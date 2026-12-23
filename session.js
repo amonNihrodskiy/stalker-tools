@@ -57,6 +57,8 @@ function saveView() {
     x: cx,
     z: cz,
     scale,
+    route: routeSelection?.r.id,
+    point: pointSelection?.key,
     selected: selected?.r.id,
     row: current?.id,
     search: $('search').value,
@@ -68,7 +70,7 @@ function saveView() {
     dialog: dialog ? Object.fromEntries(new FormData($('propForm'))) : null,
     dialogTop: $('properties').scrollTop,
     historyStack,
-    added: project.added.map((r) => [r.template.file, r.template.id, r.file, r.initial]),
+    added: project.added.map((r) => [r.template.file, r.template.id, r.file, r.initial, r.generated]),
     drafts: [...drafts].map(([r, text]) => [r.file, r.id, text]),
   }
   try {
@@ -109,8 +111,8 @@ async function restore() {
     files = snap.files || new Map()
     catalog = Object.assign(makeCatalog(), snap.metadata)
     project = parse(snap.bytes, catalog.vertices)
-    for (const [source, id, target, initial] of view.added || []) {
-      const template = project.groups.get(source).find((r) => r.id === id)
+    for (const [source, id, target, initial, spec] of view.added || []) {
+      const template = spec ? freshPacket(spec) : project.groups.get(source).find((r) => r.id === id)
       cloneRow(template, target, initial)
     }
     historyStack = view.historyStack || []
@@ -130,19 +132,24 @@ async function restore() {
     showTab(view.tab)
     if (graphical) {
       $('find').value = view.find
-      filterItems()
+      if (routeMode()) filterRoutes()
+      else filterItems()
       document.querySelector('[data-tool="' + view.modeTool + '"]')?.click()
       cx = view.x
       cz = view.z
       scale = view.scale
-      selected = visible.find((it) => it.r.id === view.selected)
+      if (routeMode()) {
+        const t = shownRoutes.find((r) => r.r.id === view.route)
+        selectRoute(t, t?.byKey.get(view.point))
+      }
+      selected = !routeMode() && visible.find((it) => it.r.id === view.selected)
       markSelected()
       draw()
       if (view.dialog && selected) {
         properties(selected)
         for (const [name, val] of Object.entries(view.dialog)) {
           const control = $('propForm').elements.namedItem(name)
-          if (control && !control.readOnly) control.value = val
+          if (control && (!control.readOnly || name.startsWith('dest_'))) control.value = val
         }
         $('properties').scrollTop = view.dialogTop
       }

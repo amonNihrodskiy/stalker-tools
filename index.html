@@ -99,16 +99,54 @@
                 <h2>Добавить объект</h2>
                 <button id="closeLibrary">Закрыть ×</button>
               </div>
-              <p>
-                Шаблоны из открытого спавна. Выберите объект и щёлкните по карте. Проверьте унаследованную
-                логику и профиль. Высота и вершины берутся у ближайшего объекта.
-              </p>
               <div class="row">
-                <select id="addCategory" aria-label="Категория"></select
-                ><input id="addQuery" type="search" placeholder="Название, секция, модель" />
+                <button id="freshTab">Новая секция</button><button id="copyTab">Копия объекта</button>
               </div>
-              <div id="templates"></div>
+              <form id="newForm">
+                <div class="newGrid">
+                  <label>Тип пакета<select id="newKind"></select></label>
+                  <label
+                    >Секция конфига<input id="newClass" list="newSections" required /><datalist
+                      id="newSections"
+                    ></datalist
+                  ></label>
+                  <label>Имя объекта<input id="newName" /></label>
+                  <label
+                    >Форма<select id="newShape">
+                      <option value="sphere">Сфера</option>
+                      <option value="box">Параллелепипед</option>
+                    </select></label
+                  >
+                  <label
+                    >Профиль<input id="newProfile" list="profiles" /><datalist id="profiles"></datalist
+                  ></label>
+                  <label>Модель<input id="newVisual" /></label>
+                </div>
+                <div id="newModelArea"></div>
+                <p>
+                  Можно ввести секцию из мода, которой ещё нет в спавне. Выберите совместимый тип пакета.
+                  После размещения проверьте свойства и вершины графа.
+                </p>
+                <p id="newError"></p>
+                <button class="primary">Выбрать место на карте →</button>
+              </form>
+              <div id="copyForm" hidden>
+                <p>
+                  Шаблоны из открытого спавна. Выберите объект и щёлкните по карте. Проверьте унаследованную
+                  логику и профиль. Высота и вершины берутся у ближайшего объекта.
+                </p>
+                <div class="row">
+                  <select id="addCategory" aria-label="Категория"></select
+                  ><input id="addQuery" type="search" placeholder="Название, секция, модель" />
+                </div>
+                <div id="templates"></div>
+              </div>
             </dialog>
+            <div class="row" id="routeBar" hidden>
+              <button id="routeAll">Все пути</button><strong id="routeInfo"></strong
+              ><select id="routePoint" aria-label="Точка маршрута"></select
+              ><button id="routeLtx">Открыть LTX</button>
+            </div>
             <div class="atlas">
               <div class="filters">
                 <input id="find" type="search" placeholder="Название, имя или ID" />
@@ -123,6 +161,23 @@
               изменения размера тяните маркер зоны вправо или влево.
             </p>
           </div>
+          <dialog id="destination">
+            <div class="row spread">
+              <h2>Место прибытия</h2>
+              <button id="destCancel">Отмена ×</button>
+            </div>
+            <div class="row">
+              <select id="destLevel" aria-label="Локация назначения"></select
+              ><button id="destFit">Вся карта</button><small id="destSource"></small>
+            </div>
+            <canvas id="destMap" width="960" height="510"></canvas>
+            <div class="row spread">
+              <strong id="destCoords"></strong><button class="primary" id="destApply">Выбрать точку</button>
+            </div>
+            <p>
+              Приближайте колёсиком. Высота и номера вершин приблизительны и берутся у ближайшего объекта.
+            </p>
+          </dialog>
           <dialog id="properties">
             <form id="propForm">
               <div class="row spread">
@@ -180,5 +235,7 @@
   <script src="catalog.js"></script>
   <script src="map.js"></script>
   <script src="editor.js"></script>
+  <script src="create.js"></script>
+  <script src="navigation.js"></script>
   <script src="session.js"></script>
 </html>

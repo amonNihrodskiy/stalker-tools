@@ -226,6 +226,7 @@ async function loadCatalog(bytes, token) {
         'misc/items',
         'misc/quest_items',
         'misc/unique_items',
+        'mods/maxfu_outfits',
         'weapons/weapons',
       ].map(async (p) => {
         try {
@@ -251,8 +252,9 @@ function metadata(r) {
     fallbackNames[k] ||
     (k.startsWith('ammo_') ? 'Патроны ' + k.slice(5).replaceAll('_', ' ') : '')
   const description = translate(config.description)
+  const size = /(^outfit_|_outfit$)/.test(k) ? 2 : 1
   const [x, y, w, h] = ['x', 'y', 'width', 'height'].map(
-    (a) => Number(config['inv_grid_' + a] ?? (a === 'x' || a === 'y' ? NaN : 1)) * 50,
+    (a) => Number(config['inv_grid_' + a] ?? (a === 'x' || a === 'y' ? NaN : size)) * 50,
   )
   const sprite =
     catalog.sprites.get(person?.icon) ||
