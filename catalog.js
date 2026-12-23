@@ -558,3 +558,37 @@ async function onlineCharacters(cat, token) {
   await Promise.all(Array.from({ length: 6 }, worker))
   cat.npcLoaded = true
 }
+
+// Some SoC configs reuse the outdoor PDA image for an underground level.
+// Never apply its coordinates to a different space.
+const undergroundParents = new Map([
+  ['l10u_bunker', ['l10_radar']],
+  ['l12u_sarcofag', ['l12_stancia', 'l12_stancia_2']],
+  ['l12u_control_monolith', ['l12_stancia', 'l12_stancia_2']],
+])
+function levelMap(cat, key) {
+  const info = cat.maps.get(key)
+  const surface = undergroundParents.get(key)
+  if (!surface) return info
+  const normalize = (s) =>
+    s
+      ?.replaceAll('\\', '/')
+      .toLowerCase()
+      .replace(/\.dds$/, '')
+  const texture = normalize(info?.texture)
+  if (!texture || surface.some((id) => normalize(cat.maps.get(id)?.texture) === texture)) return
+  const wrong =
+    key === 'l10u_bunker' ? /(^|\/)(map_)?(l10_)?radar$/ : /(^|\/)(map_)?(l12_)?(aes|stancia)(_?[12])?$/
+  if (!wrong.test(texture)) return info
+}
+function levelLabel(cat, key) {
+  if (key === 'l10u_bunker') return 'Лаборатория X-10'
+  if (key === 'l12u_sarcofag') return 'Саркофаг'
+  if (key === 'l12u_control_monolith') return 'Управление Монолитом'
+  if (key === 'l12_stancia') return 'ЧАЭС-1'
+  if (key === 'l12_stancia_2') return 'ЧАЭС-2'
+  return cat.maps.get(key)?.label || names[levels.indexOf(key)] || (key === 'unknown' ? 'Без привязки' : key)
+}
+function serviceLevel(key) {
+  return ['stohe_selo', 'ai_test', 'plecha_selo', 'andy_test', 'unknown'].includes(key)
+}

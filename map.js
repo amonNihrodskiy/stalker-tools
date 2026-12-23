@@ -33,6 +33,7 @@ let graphical = false,
   cz = 0,
   bounds,
   imageMap,
+  terrainRect,
   loadId = 0
 const content = (r) => drafts.get(r) ?? r.initial ?? renderSection(r)
 function values(r) {
@@ -134,25 +135,37 @@ function syncMap() {
   if (!catalog.local) loadWeapons(token)
 }
 async function loadTerrain(token, level) {
-  vertexStatus(prepareLevel(level))
+  const state = prepareLevel(level)
+  vertexStatus(state)
+  imageMap = terrainRect = null
   $('mapNote').textContent = 'Загрузка карты…'
-  try {
-    const { rect, texture } = catalog.maps.get(level) || {}
-    check(
-      rect?.length === 4 && rect.every(Number.isFinite) && rect[2] > rect[0] && rect[3] > rect[1] && texture,
-      'Нет границ локации',
-    )
+  const { rect, texture } = levelMap(catalog, level) || {}
+  if (validTerrain(rect, texture)) {
     bounds = rect
     fitMap()
-    const path = 'textures/' + texture.replaceAll('\\', '/').replace(/\.dds$/i, '') + '.dds'
-    const data = await cachedResource(path, (b) => dds(b, true))
-    if (token !== loadId) return
-    imageMap = data
-    $('mapNote').textContent = path + ' · X / Z в метрах'
-    draw()
-  } catch (e) {
-    if (token === loadId) $('mapNote').textContent = 'Координатная сетка · ' + e.message
   }
+  const background = await terrainFor(state, rect, texture)
+  if (token !== loadId) return
+  imageMap = background?.image
+  terrainRect = background?.rect
+  $('mapNote').textContent = background?.label || 'Координатная сетка · нет отдельной карты уровня'
+  draw()
+}
+function validTerrain(rect, texture) {
+  return (
+    texture && rect?.length === 4 && rect.every(Number.isFinite) && rect[2] > rect[0] && rect[3] > rect[1]
+  )
+}
+async function terrainFor(state, rect, texture) {
+  if (validTerrain(rect, texture)) {
+    const path = 'textures/' + texture.replaceAll('\\', '/').replace(/\.dds$/i, '') + '.dds'
+    try {
+      const image = await cachedResource(path, (b) => dds(b, true))
+      return { image, rect, label: path + ' · X / Z в метрах' }
+    } catch {}
+  }
+  const plan = await state.plan
+  if (plan) return { ...plan, label: 'Схема проходимости · level.ai · все этажи совмещены' }
 }
 function categories() {
   const container = $('categories')
@@ -292,7 +305,7 @@ function draw() {
   const light = document.documentElement.classList.contains('light')
   ctx.fillStyle = light ? '#e7ede5' : '#121a19'
   ctx.fillRect(0, 0, W, H)
-  const [a, b, c, d] = bounds
+  const [a, b, c, d] = terrainRect || bounds
   if (imageMap) ctx.drawImage(imageMap, px(a), py(d), (c - a) * scale, (d - b) * scale)
   const step = 10 ** Math.ceil(Math.log10(45 / scale))
   ctx.strokeStyle = light ? '#40574540' : '#bacac323'

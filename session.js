@@ -61,6 +61,7 @@ function saveView() {
     local,
     tab,
     level: $('location').value,
+    serviceLevels: $('serviceLevels').checked,
     graphical,
     modeTool,
     hidden: [...hiddenKinds],
@@ -153,8 +154,14 @@ async function restore() {
     }
     cacheId = view.cacheId
     summary()
+    $('serviceLevels').checked = view.serviceLevels || serviceLevel(view.level)
     populateLocations()
-    $('location').value = view.level
+    if ([...$('location').options].some((o) => o.value === view.level)) $('location').value = view.level
+    else {
+      view.graphical = false
+      view.search = ''
+      view.row = null
+    }
     graphical = view.graphical
     hiddenKinds.clear()
     for (const i of view.hidden) hiddenKinds.add(i)

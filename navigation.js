@@ -74,8 +74,8 @@ function chooseDestination(existing, origin) {
     const light = document.documentElement.classList.contains('light')
     g.fillStyle = light ? '#e7ede5' : '#101b1b'
     g.fillRect(0, 0, W, H)
-    const [a, b, c, d] = rect
-    if (texture) g.drawImage(texture, X(a), Y(d), (c - a) * s, (d - b) * s)
+    const [a, b, c, d] = texture?.rect || rect
+    if (texture) g.drawImage(texture.image, X(a), Y(d), (c - a) * s, (d - b) * s)
     g.fillStyle = light ? '#304634aa' : '#cadcd655'
     for (const p of points) {
       const [u, , v] = nums(p.position)
@@ -111,33 +111,24 @@ function chooseDestination(existing, origin) {
   async function load() {
     const id = ++token,
       k = level.value,
-      info = catalog.maps.get(k)
-    prepareLevel(k)
+      info = levelMap(catalog, k),
+      state = prepareLevel(k)
     choice = existing?.dest_level_name.toLowerCase() === k ? existing : null
     texture = null
     points = activeRows('alife_' + k + '.ltx').map(values)
     const coords = points.map((p) => nums(p.position)),
       xs = coords.map((a) => a[0]),
       zs = coords.map((a) => a[2])
-    rect =
-      info?.rect?.length === 4 && info.rect.every(Number.isFinite)
-        ? info.rect
-        : [Math.min(...xs) - 10, Math.min(...zs) - 10, Math.max(...xs) + 10, Math.max(...zs) + 10]
+    rect = validTerrain(info?.rect, info?.texture)
+      ? info.rect
+      : [Math.min(...xs) - 10, Math.min(...zs) - 10, Math.max(...xs) + 10, Math.max(...zs) + 10]
     fit()
-    $('destSource').textContent = 'Схема по объектам уровня'
-    if (info?.texture)
-      try {
-        $('destSource').textContent = 'Загрузка карты…'
-        const path = 'textures/' + info.texture.replaceAll('\\', '/').replace(/\.dds$/i, '') + '.dds'
-        const image = await cachedResource(path, (b) => dds(b, true))
-        if (id === token) {
-          texture = image
-          $('destSource').textContent = path
-          paint()
-        }
-      } catch {
-        if (id === token) $('destSource').textContent = 'Схема по объектам уровня'
-      }
+    $('destSource').textContent = 'Загрузка карты…'
+    const layer = await terrainFor(state, info?.rect, info?.texture)
+    if (id !== token) return
+    texture = layer
+    $('destSource').textContent = layer?.label || 'Схема по объектам уровня'
+    paint()
   }
   const pointer = (e) => [
     ((e.offsetX * W) / surface.clientWidth - W / 2) / s,

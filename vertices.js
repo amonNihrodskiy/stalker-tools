@@ -71,7 +71,9 @@ function prepareLevel(level) {
     snapshot = project
   cache.set(level, state)
   while (cache.size > 3) cache.delete(cache.keys().next().value)
-  Promise.all([asset(base + 'ai'), asset(base + 'gct')])
+  const aiFile = asset(base + 'ai')
+  if (undergroundParents.has(level)) state.plan = aiFile.then(walkablePlan).catch(() => null)
+  Promise.all([aiFile, asset(base + 'gct')])
     .then(([ai, gct]) => {
       state.lookup = levelIndex(ai, gct, snapshot.bytes, level, snapshot.vertices)
     })
@@ -155,4 +157,52 @@ function movedVertices(xyz, prefix = '') {
   }
   if (!prefix && Number.isFinite(near.distance)) result.distance = near.distance
   return result
+}
+
+// Each packed v8 AI node covers a square in X/Z. Combine all floors
+// without inventing walls or connections between disconnected nodes.
+function walkablePlan(buffer) {
+  const view = new DataView(buffer)
+  const u = (p) => view.getUint32(p, true),
+    f = (p) => view.getFloat32(p, true)
+  const n = u(4),
+    size = f(8),
+    xmin = f(16),
+    zmin = f(24)
+  const rows = Math.floor((f(36) - zmin) / size + 1.501),
+    cols = Math.floor((f(28) - xmin) / size + 1.501)
+  check(
+    u(0) === 8 &&
+      n &&
+      buffer.byteLength === 56 + 21 * n &&
+      size > 0 &&
+      rows > 0 &&
+      cols > 0 &&
+      cols * rows <= 0x1000000,
+  )
+  const factor = Math.max(1, Math.ceil(Math.max(cols, rows) / 2048))
+  const image = document.createElement('canvas')
+  image.width = Math.ceil(cols / factor)
+  image.height = Math.ceil(rows / factor)
+  const context = image.getContext('2d'),
+    pixels = context.createImageData(image.width, image.height),
+    color = [126, 153, 142, 150]
+  for (let i = 0; i < n; i++) {
+    const packed = u(72 + i * 21) & 0xffffff
+    const x = Math.floor(packed / rows),
+      z = packed % rows
+    check(x < cols)
+    const offset = 4 * ((image.height - 1 - Math.floor(z / factor)) * image.width + Math.floor(x / factor))
+    pixels.data.set(color, offset)
+  }
+  context.putImageData(pixels, 0, 0)
+  return {
+    image,
+    rect: [
+      xmin - size / 2,
+      zmin - size / 2,
+      xmin - size / 2 + image.width * factor * size,
+      zmin - size / 2 + image.height * factor * size,
+    ],
+  }
 }

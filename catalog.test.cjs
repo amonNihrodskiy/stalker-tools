@@ -1,12 +1,13 @@
 const assert = require('node:assert/strict')
 const test = require('node:test')
 const fs = require('node:fs')
-const { graphLevels, readLtx, finishMaps, catalog, metadata } = Function(
+const { graphLevels, readLtx, finishMaps, catalog, metadata, levelMap, levelLabel, serviceLevel } = Function(
   'check',
   'local',
   'levels',
   'names',
-  fs.readFileSync('catalog.js', 'utf8') + ';return { graphLevels, readLtx, finishMaps, catalog, metadata }',
+  fs.readFileSync('catalog.js', 'utf8') +
+    ';return { graphLevels, readLtx, finishMaps, catalog, metadata, levelMap, levelLabel, serviceLevel }',
 )(assert.ok, true, [], [])
 
 test('map and inherited inventory fields from custom LTX', () => {
@@ -71,4 +72,24 @@ test('NPC profile links, per-model portraits, generated names and explicit spawn
   const auto = metadata(r, { character_profile: 'camp', visual_name: 'Actors\\B.ogf' })
   assert.equal(auto.title, '')
   assert.deepEqual(auto.sprite, sprite)
+})
+
+test('underground levels reject surface maps, preserve custom maps and have distinct captions', () => {
+  const maps = new Map(),
+    cat = { maps }
+  for (const k of ['l12_stancia', 'l12_stancia_2']) maps.set(k, { label: 'ЧАЭС', texture: 'map/map_aes_1' })
+  assert.equal(levelLabel(cat, 'l12_stancia'), 'ЧАЭС-1')
+  assert.equal(levelLabel(cat, 'l12_stancia_2'), 'ЧАЭС-2')
+  for (const k of ['l12u_sarcofag', 'l12u_control_monolith']) {
+    maps.set(k, { texture: 'MAP\\MAP_AES_1.dds' })
+    assert.equal(levelMap(cat, k), undefined)
+  }
+  maps.set('l10_radar', { texture: 'map/mod_surface' })
+  maps.set('l10u_bunker', { texture: 'map/mod_surface' })
+  assert.equal(levelMap(cat, 'l10u_bunker'), undefined)
+  maps.set('l10u_bunker', { texture: 'map/x10' })
+  assert.equal(levelMap(cat, 'l10u_bunker').texture, 'map/x10')
+  assert.equal(levelMap(cat, 'l10_radar').texture, 'map/mod_surface')
+  assert.ok(['stohe_selo', 'ai_test', 'plecha_selo', 'unknown'].every(serviceLevel))
+  assert.equal(serviceLevel('new_forest'), false)
 })

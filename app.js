@@ -13,7 +13,7 @@ const names = [
   'Армейские склады',
   'Радар',
   'Припять',
-  'ЧАЭС',
+  'ЧАЭС-1',
   'Саркофаг',
   'Управление Монолитом',
   'ЧАЭС-2',
@@ -373,11 +373,22 @@ function populateLocations() {
     ...catalog.maps.keys(),
     ...[...project.groups.keys()].map((f) => f.replace(/^(alife|way)_/, '').slice(0, -4)),
   ])
+  const options = []
   for (const key of keys) {
     const present = ['alife', 'way'].some((t) => project.groups.has(t + '_' + key + '.ltx'))
-    if (!present && !catalog.maps.get(key)?.texture) continue
-    const label =
-      catalog.maps.get(key)?.label || names[levels.indexOf(key)] || (key === 'unknown' ? 'Без привязки' : key)
-    select.add(new Option(label, key))
+    if (!present && (serviceLevel(key) || !catalog.maps.get(key)?.texture)) continue
+    options.push(key)
   }
+  const regular = options.some((k) => !serviceLevel(k))
+  $('serviceToggle').hidden = !regular || !options.some(serviceLevel)
+  for (const key of options) {
+    if (regular && serviceLevel(key) && !$('serviceLevels').checked) continue
+    select.add(new Option(levelLabel(catalog, key), key))
+  }
+}
+$('serviceLevels').onchange = () => {
+  const before = $('location').value
+  populateLocations()
+  if ([...$('location').options].some((o) => o.value === before)) $('location').value = before
+  else showTab(tab)
 }
