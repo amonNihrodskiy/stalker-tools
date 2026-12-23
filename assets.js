@@ -125,6 +125,26 @@ function ogf(buffer) {
   check(parts.length, 'В OGF нет встроенной геометрии')
   return parts
 }
+// Some stash OGF files contain only the transparent interaction volume.
+function ghostPart(p) {
+  return modelKey(p.texture).replace(/\.dds$/, '') === 'glow/glow_ghost'
+}
+async function displayMesh(name) {
+  const current = catalog
+  const path = modelKey(name)
+  const load = async (key) => ogf(await cachedResource('meshes/' + key + '.ogf'))
+  const parts = await load(path)
+  const visible = parts.filter((p) => !ghostPart(p))
+  if (visible.length) return { parts: visible }
+  const paired = path.replace(/_case$/, '')
+  if (paired !== path && current === catalog) {
+    try {
+      const alternatives = (await load(paired)).filter((p) => !ghostPart(p))
+      if (alternatives.length) return { parts: alternatives, paired }
+    } catch {}
+  }
+  return { parts, proxy: true }
+}
 let previewId = 0,
   releaseModel
 async function showModel(name) {
@@ -132,10 +152,11 @@ async function showModel(name) {
   $('mesh').hidden = true
   $('modelNote').textContent = ''
   try {
-    const parts = ogf(await cachedResource('meshes/' + name.replace(/\.ogf$/i, '') + '.ogf'))
+    const { parts, proxy, paired } = await displayMesh(name)
     const missing = []
     for (const p of parts) {
       if (token !== previewId) return
+      if (proxy) continue
       try {
         p.image = await cachedResource('textures/' + p.texture.replace(/\.dds$/i, '') + '.dds', dds)
       } catch {
@@ -148,7 +169,11 @@ async function showModel(name) {
     $('preview').hidden = false
     $('mesh').hidden = false
     $('modelNote').textContent =
-      'Тяните для вращения, колесо для приближения.' +
+      (proxy
+        ? 'Служебный объём тайника. В файле нет видимой модели.'
+        : paired
+          ? 'Для просмотра использована парная модель ' + paired + '.ogf'
+          : 'Тяните для вращения, колесо для приближения.') +
       (missing.length ? ' Без текстуры — ' + missing.join(', ') : '')
   } catch (err) {
     if (token === previewId) $('preview').hidden = true

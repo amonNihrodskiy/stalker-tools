@@ -293,6 +293,11 @@ async function loadCatalog(bytes, token) {
   return cat
 }
 function metadata(r, fields) {
+  const sign =
+    typeof objectSign === 'function' &&
+    objectSign(r.cls, fields?.visual_name ?? r.fields.get('visual_name')?.value)
+  if (sign) return { title: objectSigns[sign][0], sprite: null, sign }
+  if (/^zone_flame(?:_small)?$/.test(r.cls)) return { title: 'Костёр', sprite: null }
   const k = r.cls,
     config = settingsFor(catalog, k)
   const npc = characterInfo(catalog, r, fields)
@@ -334,7 +339,13 @@ function spriteImage(sprite) {
 async function displayInfo(r) {
   const box = $('metadata')
   box.replaceChildren()
-  const { title, description, sprite, approximate } = metadata(r, values(r))
+  const { title, description, sprite, approximate, sign } = metadata(r, values(r))
+  if (sign) {
+    const icon = document.createElement('canvas')
+    icon.width = icon.height = 48
+    icon.getContext('2d').drawImage(anomalyIcon(sign), 0, 0, 48, 48)
+    box.append(icon)
+  }
   if (title || description) {
     const label = document.createElement('div'),
       strong = document.createElement('strong')

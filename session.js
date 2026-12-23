@@ -65,6 +65,8 @@ function saveView() {
     graphical,
     modeTool,
     hidden: [...hiddenKinds],
+    expanded: [...expandedKinds],
+    types: [...typeFilters].map(([k, v]) => [k, [...v]]),
     x: cx,
     z: cz,
     scale,
@@ -163,6 +165,10 @@ async function restore() {
       view.row = null
     }
     graphical = view.graphical
+    expandedKinds.clear()
+    for (const i of view.expanded || []) expandedKinds.add(i)
+    typeFilters.clear()
+    for (const [i, keys] of view.types || []) typeFilters.set(i, new Set(keys))
     hiddenKinds.clear()
     for (const i of view.hidden) hiddenKinds.add(i)
     showTab(view.tab)
@@ -252,7 +258,7 @@ $('locate').onclick = () => {
   if (!graphical) return
   const it = items.find((i) => i.r === r)
   if (!it) return
-  hiddenKinds.delete(it.kind)
+  revealItem(it)
   categories()
   $('objectIndex').value = String(r.id)
   $('objectIndex').onchange()

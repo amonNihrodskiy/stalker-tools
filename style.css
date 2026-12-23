@@ -236,7 +236,7 @@ select {
 .editor {
   display: grid;
   grid-template-columns: 30% 1fr;
-  height: max(430px, 52vh);
+
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -370,7 +370,7 @@ textarea {
 .atlas {
   display: grid;
   grid-template-columns: 230px minmax(0, 1fr);
-  height: max(580px, 68vh);
+
   border: 1px solid var(--line);
   border-radius: 10px;
   overflow: hidden;
@@ -696,8 +696,7 @@ textarea {
   color: var(--accent);
   overflow-wrap: anywhere;
 }
-.routes :is(#addObject, #objectIndex, #inspect, [data-tool='scale'], .filters .row),
-.routes #mapNote + p {
+.routes :is(#addObject, #objectIndex, #inspect, [data-tool='scale'], .filters .row) {
   display: none;
 }
 .routeRow {
@@ -1005,4 +1004,269 @@ canvas.panning {
 .light #terrain,
 .light #destMap {
   background: #e7ede5;
+}
+
+/* The workspace owns scrolling. Navigation and editing tools stay in view. */
+body {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  overflow: hidden;
+}
+header {
+  padding: 8px 1.4%;
+}
+#source {
+  max-width: 55%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+nav button {
+  height: 46px;
+  font-size: 16px;
+}
+.shell {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  max-width: none;
+  min-height: 0;
+  min-width: 0;
+}
+aside {
+  width: 210px;
+  min-height: 0;
+  padding: 18px 8px;
+  overflow: auto;
+}
+main {
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 18px;
+}
+main:has(#panel:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+}
+#workspace,
+#panel,
+#mapPanel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+#workspace:has(#panel:not([hidden])) {
+  min-height: 0;
+}
+#panel:not([hidden]) {
+  min-height: 260px;
+}
+.projectBar h1 {
+  margin: 0 auto 0 0;
+  font-size: 21px;
+  letter-spacing: -0.4px;
+}
+#info {
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  max-width: 38%;
+}
+#workspace:has(#panel[hidden]) #closeProject {
+  display: none;
+}
+.projectBar button,
+.tools button,
+.tools select,
+#mapTools button,
+#mapTools select {
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.tools {
+  margin: 10px 0 8px;
+  padding-top: 10px;
+}
+#mapTools {
+  margin-bottom: 8px;
+}
+#mapDetails {
+  max-width: min(92vw, 470px);
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  padding: 18px;
+  border-radius: 10px;
+  box-shadow: 0 8px 32px #0003;
+}
+#mapDetails #filename {
+  margin: 0 0 8px;
+}
+.notifications {
+  font-size: 12px;
+}
+.notifications:has(#resume:empty):has(#mapWarning:empty):has(#reconnect[hidden]) {
+  display: none;
+}
+#resume,
+#mapWarning {
+  margin: 0 0 5px;
+  letter-spacing: 0;
+}
+#status:not(:empty) {
+  padding: 6px 0;
+}
+.atlas,
+.editor {
+  flex: 1;
+  min-height: 180px;
+  height: auto;
+}
+.atlas {
+  grid-template-columns: 260px minmax(0, 1fr);
+}
+.filters {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.filters > .row {
+  margin: 8px 0;
+}
+#categories {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.filterHead {
+  display: flex;
+  align-items: center;
+}
+#categories .filterHead button {
+  padding: 0;
+  width: 22px;
+  height: 30px;
+  background: none;
+  border: 0;
+  color: var(--dim);
+  font-size: 16px;
+}
+#categories .filterHead button:hover {
+  color: var(--accent);
+}
+#categories label {
+  font-size: 13px;
+  padding: 6px 2px;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+#categories label span {
+  overflow-wrap: anywhere;
+}
+#categories small {
+  font-size: 11px;
+  letter-spacing: 0;
+}
+#categories canvas,
+#categories input {
+  flex-shrink: 0;
+}
+.filterTypes {
+  margin: 0 0 4px 31px;
+  padding-left: 6px;
+  border-left: 1px solid var(--line);
+}
+#categories .filterTypes label {
+  font-size: 12px;
+  padding: 4px 0;
+}
+@media (max-width: 1250px) {
+  #workspace:has(#panel:not([hidden])) #info {
+    display: none;
+  }
+  aside {
+    width: 178px;
+  }
+  aside button {
+    font-size: 13px;
+    padding: 9px 4px;
+  }
+  .atlas {
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+  main {
+    padding: 10px;
+  }
+}
+@media (max-width: 900px) {
+  .shell {
+    display: flex;
+    flex-direction: column;
+  }
+  aside {
+    width: auto;
+    flex-shrink: 0;
+    padding: 4px;
+  }
+  nav button {
+    height: 38px;
+    font-size: 13px;
+  }
+  #mapTools,
+  .tools,
+  .projectBar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    flex-shrink: 0;
+    scrollbar-width: thin;
+  }
+  #mapTools > *,
+  .tools > *,
+  .projectBar > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+    width: auto;
+  }
+  #panel {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 740px) {
+  .atlas {
+    grid-template-columns: 1fr;
+    grid-template-rows: 145px minmax(200px, 1fr);
+    min-height: 350px;
+  }
+  #categories {
+    display: block;
+  }
+  .filters {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto 1fr;
+    gap: 4px;
+  }
+  .filters > .row {
+    margin: 0;
+  }
+  #categories {
+    grid-column: 1/-1;
+  }
+}
+.filterHead input:indeterminate {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--dim);
+  border-radius: 3px;
+  padding: 2px;
+  background: var(--check-color) content-box;
+}
+.light .filterHead input:indeterminate {
+  background-color: var(--accent);
 }

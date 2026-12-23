@@ -65,11 +65,13 @@
         <button class="primary" id="back">К работе с all.spawn →</button>
       </section>
       <section id="workspace">
-        <div class="row spread">
+        <div class="row projectBar">
           <h1>Работа с all.spawn</h1>
+          <span id="info"></span>
+          <button id="load">Открыть all.spawn</button>
+          <button id="closeProject">Закрыть проект</button>
           <button id="build" class="primary" hidden>Собрать all.spawn ↓</button>
         </div>
-        <div class="row spread"><span id="info"></span><button id="load">Открыть all.spawn</button></div>
         <div id="intro">
           <svg width="86" height="86" viewBox="0 0 86 86" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="43" cy="43" r="40" stroke-dasharray="2 6" />
@@ -86,14 +88,20 @@
             <select id="location" aria-label="Локация"></select>
             <button id="alife"></button><button id="way"></button><button id="ltxMode" class="on">LTX</button
             ><button id="mapMode">Карта</button><button id="undo" disabled>↶ Отменить</button>
+            <button popovertarget="mapDetails">Сведения ⓘ</button>
           </div>
-          <div id="filename"></div>
-          <label id="serviceToggle" hidden
-            ><input type="checkbox" id="serviceLevels" /> Показать служебные разделы</label
-          >
-          <div class="row">
-            <small id="resume"></small><button id="reconnect" hidden>Разрешить чтение ресурсов</button
-            ><span id="mapWarning"></span>
+          <div id="mapDetails" popover>
+            <div id="filename"></div>
+            <div id="drafts"></div>
+            <p id="mapNote"></p>
+            <p id="vertexNote"></p>
+            <label id="serviceToggle" hidden
+              ><input type="checkbox" id="serviceLevels" /> Показать служебные разделы</label
+            >
+          </div>
+          <div class="row notifications">
+            <small id="resume"></small><button id="reconnect" hidden>Разрешить чтение ресурсов</button>
+            <span id="mapWarning"></span>
           </div>
           <div id="mapPanel" hidden>
             <div class="row" id="mapTools">
@@ -169,12 +177,6 @@
               </div>
               <div class="surface"><canvas id="terrain"></canvas><output id="hover"></output></div>
             </div>
-            <p id="vertexNote"></p>
-            <p id="mapNote"></p>
-            <p>
-              Двойной щелчок открывает свойства. Колесо меняет масштаб карты. Тяните фон для прокрутки. Для
-              изменения размера тяните маркер зоны вправо или влево.
-            </p>
           </div>
           <dialog id="destination">
             <div class="row spread">
@@ -230,19 +232,6 @@
               <textarea id="text" spellcheck="false" aria-label="Секция LTX" wrap="off"></textarea>
             </div>
           </div>
-          <div class="row spread">
-            <p id="drafts"></p>
-            <button id="closeProject">Закрыть проект</button>
-          </div>
-          <p>
-            Изменяйте значения после знака = и текст внутри блока custom_data. Сохраняйте ключи и порядок
-            строк. Связи, имена точек и типы фигур доступны для чтения. Состояние восстанавливается после
-            обновления вкладки.
-          </p>
-          <p>
-            Перед заменой файла сделайте резервную копию. При ручной правке LTX обновляйте вершины
-            самостоятельно.
-          </p>
         </div>
       </section>
       <div role="status" id="status"></div>

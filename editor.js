@@ -299,7 +299,7 @@ async function placeObject(e) {
   const it = refreshItem({ r })
   items.push(it)
   selected = it
-  hiddenKinds.delete(it.kind)
+  revealItem(it)
   $('find').value = ''
   if (it.meta.sprite) spriteImage(it.meta.sprite).then(scheduleDraw)
   refreshAfterEdit(r)

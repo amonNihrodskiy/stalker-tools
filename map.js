@@ -15,7 +15,7 @@ const kinds = [
   ['Транспорт', '#61afff', /^(helicopter|m_car)/],
   ['Оружие', '#a8b7ff', /^(wpn_|grenade_)/],
   ['Патроны', '#83dcc8', /^ammo_/],
-  ['Физические объекты', '#beb5a4', /^(physic_|breakable_|climable_|explosive_)/],
+  ['Физические объекты', '#beb5a4', /^(physic_|breakable_|climable_|climbable_|explosive_)/],
   ['Мутанты', '#ff635f', /./],
   ['Предметы', '#dfde93', /./],
 ]
@@ -77,9 +77,10 @@ function refreshItem(it) {
   it.name = v.name || it.r.name
   it.meta = metadata(it.r, v)
   it.kind = categoryOf(it.r, v.visual_name)
-  it.model = [2, 9, 12, 13].includes(it.kind)
-    ? modelKey(v.visual_name || settingsFor(catalog, it.r.cls).visual)
-    : null
+  it.model =
+    !['ladder', 'breakable'].includes(it.meta.sign) && [2, 9, 12, 13].includes(it.kind)
+      ? modelKey(v.visual_name || settingsFor(catalog, it.r.cls).visual)
+      : null
   it.anomaly = it.kind === 5 ? anomalyType(it.r.cls) : null
   it.caption = it.meta.title || (it.anomaly ? anomalySigns[it.anomaly][0] : it.name)
   return it
@@ -172,34 +173,133 @@ async function terrainFor(state, rect, texture) {
   const plan = await state.plan
   if (plan) return { ...plan, label: 'Схема проходимости · level.ai · все этажи совмещены' }
 }
+const typeFilters = new Map(),
+  expandedKinds = new Set()
+function itemType(it) {
+  if (it.anomaly) return it.anomaly
+  if (it.meta.sign) return it.meta.sign
+  if ([2, 9, 12].includes(it.kind) && it.model) return it.model
+  return it.r.cls
+}
+function typeLabel(it) {
+  if (it.anomaly) return anomalySigns[it.anomaly][0]
+  if (it.meta.sign) return objectSigns[it.meta.sign][0]
+  const key = itemType(it)
+  if (key.includes('/')) return key.split('/').at(-1)
+  return it.kind === 0 ? key : it.meta.title || key
+}
+function typeVisible(it) {
+  return (
+    !hiddenKinds.has(it.kind) && (!typeFilters.has(it.kind) || typeFilters.get(it.kind).has(itemType(it)))
+  )
+}
+function revealItem(it) {
+  hiddenKinds.delete(it.kind)
+  typeFilters.get(it.kind)?.add(itemType(it))
+}
 function categories() {
-  const container = $('categories')
+  const container = $('categories'),
+    scroll = container.scrollTop
   container.replaceChildren()
   kinds.forEach(([name, color], i) => {
-    const n = items.filter((it) => it.kind === i).length
-    if (!n) return
-    const label = document.createElement('label'),
-      input = document.createElement('input')
-    input.type = 'checkbox'
-    input.checked = !hiddenKinds.has(i)
-    input.style.accentColor = color
-    input.onchange = () => {
-      if (input.checked) hiddenKinds.delete(i)
+    const members = items.filter((it) => it.kind === i)
+    if (!members.length) return
+    const types = new Map()
+    for (const it of members) {
+      const key = itemType(it)
+      if (!types.has(key)) types.set(key, { it, count: 0 })
+      types.get(key).count++
+    }
+    const group = document.createElement('div'),
+      head = document.createElement('div'),
+      children = document.createElement('div'),
+      arrow = document.createElement('button')
+    head.className = 'filterHead'
+    children.className = 'filterTypes'
+    arrow.type = 'button'
+    arrow.setAttribute('aria-label', name + ' · типы')
+    function expand() {
+      children.hidden = !expandedKinds.has(i)
+      arrow.textContent = children.hidden ? '▸' : '▾'
+      arrow.setAttribute('aria-expanded', String(!children.hidden))
+    }
+    arrow.onclick = () => {
+      if (children.hidden) expandedKinds.add(i)
+      else expandedKinds.delete(i)
+      expand()
+    }
+    expand()
+    function row(parent, label, count, icon) {
+      const box = document.createElement('label'),
+        input = document.createElement('input'),
+        text = document.createElement('span'),
+        num = document.createElement('small')
+      input.type = 'checkbox'
+      input.style.accentColor = color
+      input.style.setProperty('--check-color', color)
+      text.textContent = label
+      num.textContent = count
+      box.append(input)
+      if (icon) box.append(icon)
+      box.append(text, num)
+      parent.append(box)
+      return input
+    }
+    head.append(arrow)
+    const main = row(head, name, members.length, categoryIcon(i))
+    const controls = new Map()
+    function sync() {
+      let checked = 0
+      for (const [key, control] of controls) {
+        control.checked = typeVisible(types.get(key).it)
+        if (control.checked) checked++
+      }
+      main.checked = checked === types.size
+      main.indeterminate = checked > 0 && !main.checked
+    }
+    main.onchange = () => {
+      typeFilters.delete(i)
+      if (main.checked) hiddenKinds.delete(i)
       else hiddenKinds.add(i)
+      sync()
       filterItems()
     }
-    const total = document.createElement('small')
-    total.textContent = n
-    label.append(input, categoryIcon(i), name, total)
-    container.append(label)
+    for (const [key, { it, count }] of [...types].sort((a, b) =>
+      typeLabel(a[1].it).localeCompare(typeLabel(b[1].it), 'ru', { numeric: true }),
+    )) {
+      let icon
+      if (it.anomaly || it.meta.sign) {
+        icon = document.createElement('canvas')
+        icon.width = icon.height = 20
+        icon.getContext('2d').drawImage(anomalyIcon(it.anomaly || it.meta.sign), 0, 0, 20, 20)
+      }
+      const child = row(children, typeLabel(it), count, icon)
+      child.parentElement.title = key
+      controls.set(key, child)
+      child.onchange = () => {
+        const hiddenBefore = hiddenKinds.has(i)
+        const selectedTypes = new Set([...controls].filter(([, c]) => c.checked).map(([id]) => id))
+        hiddenKinds.delete(i)
+        typeFilters.delete(i)
+        if (!selectedTypes.size) hiddenKinds.add(i)
+        else if (selectedTypes.size < types.size || (child.checked && hiddenBefore))
+          typeFilters.set(i, selectedTypes)
+        sync()
+        filterItems()
+      }
+    }
+    sync()
+    group.append(head, children)
+    container.append(group)
   })
+  container.scrollTop = scroll
   filterItems()
 }
 function filterItems() {
   const q = $('find').value.trim().toLowerCase()
   visible = items.filter(
     (it) =>
-      !hiddenKinds.has(it.kind) &&
+      typeVisible(it) &&
       it.xyz.length === 3 &&
       it.xyz.every(Number.isFinite) &&
       [it.name, it.caption, it.r.cls, String(it.r.id)].some((s) => s.toLowerCase().includes(q)),
@@ -374,7 +474,7 @@ function draw() {
     } else {
       const side = it.anomaly ? size + 4 : size
       ctx.drawImage(
-        it.anomaly ? anomalyIcon(it.anomaly) : markerIcon(it.kind),
+        it.anomaly || it.meta.sign ? anomalyIcon(it.anomaly || it.meta.sign) : markerIcon(it.kind),
         x - side / 2,
         y - side / 2,
         side,
@@ -548,10 +648,12 @@ canvas.ondblclick = (e) => {
   if (it && modeTool === 'pick') properties(it)
 }
 $('all').onclick = () => {
+  typeFilters.clear()
   hiddenKinds.clear()
   categories()
 }
 $('none').onclick = () => {
+  typeFilters.clear()
   kinds.forEach((_, i) => hiddenKinds.add(i))
   categories()
 }
@@ -798,7 +900,7 @@ function properties(it, restored = {}) {
   $('preview').hidden = true
   $('mesh').hidden = true
   $('modelNote').textContent = ''
-  if (v.visual_name) showModel(v.visual_name)
+  if (v.visual_name && !/brkbl#\d+/i.test(v.visual_name)) showModel(v.visual_name)
   if (controls.has('visual_name'))
     controls.get('visual_name').input.onchange = (e) => showModel(e.target.value)
   $('removeProp').onclick = () => removeObject(r)

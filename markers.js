@@ -3,7 +3,6 @@ const anomalySigns = {
   heat: ['Жарка', '#ff854b', 'M4 21Q1 17 5 11T6 4M11 21Q7 16 12 10T12 2M18 21Q14 16 19 10T19 4'],
   electric: ['Электра', '#75deff', 'M14 2L4 14H11L9 22L20 9H13Z'],
   camp: ['Костёр', '#ffbf58', 'M4 17L20 22M20 17L4 22M12 15C5 15 5 10 8 7L10 10Q13 6 11 2C20 8 18 15 12 15Z'],
-  flame: ['Пламя', '#ff6248', 'M12 22C-2 19 7 8 7 8L9 12Q14 9 12 2C23 12 21 19 12 22ZM12 21L13 15'],
   fireball: [
     'Огненный шар',
     '#ff9b32',
@@ -54,8 +53,8 @@ function anomalyType(cls) {
     kampfire: 'camp',
     campfire_grill: 'camp',
     campfire_mp_nolight: 'camp',
-    flame: 'flame',
-    flame_small: 'flame',
+    flame: 'camp',
+    flame_small: 'camp',
     fireball_zone: 'fireball',
     gravi_zone: 'gravity',
     mincer: 'mincer',
@@ -72,10 +71,24 @@ function anomalyType(cls) {
   }[id]
   return typeof type === 'string' ? type : 'unknown'
 }
+const objectSigns = {
+  ladder: ['Поверхность для подъёма', '#a0e3fc', 'M6 2V22M18 2V22M6 5H18M6 10H18M6 15H18M6 20H18'],
+  breakable: ['Разрушаемый объект', '#ffd594', 'M3 3H21V21H3ZM14 3L9 11L15 13L10 21M3 14L9 11M15 13L21 9'],
+  barrel: [
+    'Взрывоопасная бочка',
+    '#ff7060',
+    'M5 5C5 1 19 1 19 5V19C19 23 5 23 5 19ZM5 5Q12 8 19 5M4 9H20M4 17H20M12 11L10 14H14Z',
+  ],
+}
+function objectSign(cls, visual = '') {
+  if (cls === 'climable_object' || cls === 'climbable_object') return 'ladder'
+  if (cls === 'breakable_object' || /brkbl#\d+/i.test(visual)) return 'breakable'
+  if (/^explosive_barrel/.test(cls) || /bochka_fuel/i.test(visual)) return 'barrel'
+}
 const anomalyCache = new Map()
 function anomalyIcon(type) {
   if (!anomalyCache.has(type)) {
-    const [, color, path] = anomalySigns[type]
+    const [, color, path] = anomalySigns[type] || objectSigns[type]
     const icon = document.createElement('canvas')
     icon.width = icon.height = 84
     const g = icon.getContext('2d')
@@ -160,7 +173,8 @@ function pumpModels(state, cat) {
     state.icons.set(name, null)
     state.running++
     async function load() {
-      const parts = ogf(await cachedResource('meshes/' + name + '.ogf'))
+      const { parts, proxy } = await displayMesh(name)
+      if (proxy) return
       for (const p of parts) {
         if (cat !== catalog) return
         if (!p.texture) continue
