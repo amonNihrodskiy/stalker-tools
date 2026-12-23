@@ -1,0 +1,281 @@
+#npc {
+  height: 100%;
+  min-height: 430px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#npc button {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+#npcSource,
+#npcStatus,
+#npcErrors {
+  font: 12px monospace;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+#npcStatus {
+  color: var(--accent);
+}
+#npcStatus:empty {
+  display: none;
+}
+#npcErrors pre {
+  max-height: 90px;
+  overflow: auto;
+}
+.npcLayout {
+  display: grid;
+  grid-template-columns: minmax(225px, 25%) minmax(0, 1fr);
+  min-height: 0;
+  flex: 1;
+  gap: 12px;
+}
+.npcBrowser,
+.npcWork {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--grain), var(--card);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--gold);
+}
+.npcBrowser {
+  padding: 9px;
+  gap: 8px;
+}
+#npcFile,
+#npcSearch {
+  width: 100%;
+  font-size: 13px;
+  padding: 9px;
+}
+#npcList,
+#npcBody {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#npcList button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  box-shadow: none;
+}
+#npcList small {
+  display: block;
+  margin-top: 5px;
+  letter-spacing: 0;
+}
+#npcList button.on {
+  box-shadow: inset 3px 0 var(--gold);
+}
+#npcTabs {
+  background: var(--bg);
+  gap: 0;
+  border-bottom: 1px solid var(--line);
+}
+#npcTabs button {
+  flex: auto;
+  border-radius: 0;
+  border: 0;
+  padding: 13px 8px;
+  text-transform: uppercase;
+  font:
+    13px Russo,
+    sans-serif;
+}
+#npcTabs .on {
+  box-shadow: inset 0 -3px var(--gold);
+}
+#npcBody {
+  padding: 18px;
+  flex: 1;
+}
+.npcHeading,
+.npcContact {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  flex-wrap: wrap;
+}
+.npcHeading strong,
+.npcContact strong,
+.npcChat strong {
+  font:
+    18px Russo,
+    sans-serif;
+  color: var(--accent);
+}
+.npcHeading small {
+  margin-left: auto;
+}
+.npcSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(175px, 1fr);
+  gap: 22px;
+}
+.npcForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+#npcBody label {
+  display: block;
+  font: 13px Arial;
+  color: var(--dim);
+  margin-bottom: 14px;
+}
+#npcBody input:not([type='checkbox']),
+#npcBody textarea {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  margin-top: 6px;
+  color: var(--ink);
+  font: 14px monospace;
+}
+#npcBody input:read-only {
+  color: var(--dim);
+}
+#npcBody textarea {
+  min-height: 200px;
+  tab-size: 2;
+}
+#npcBody .row {
+  margin-block: 6px;
+}
+#npcBody details,
+#npcBody summary {
+  margin-top: 14px;
+  cursor: pointer;
+}
+.npcPortrait {
+  background: var(--well);
+  aspect-ratio: 83/47;
+  max-width: 270px;
+  border: 2px solid var(--line);
+  display: grid;
+  place-items: center;
+  font: 12px monospace;
+  color: var(--dim);
+  margin-bottom: 12px;
+}
+.npcContact .npcPortrait {
+  width: 115px;
+  margin: 0;
+}
+.npcContact p {
+  margin: 5px 0;
+}
+.npcPortrait canvas,
+.npcStage canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.npcStage {
+  background: var(--well);
+}
+.npcBag {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  grid-auto-rows: 60px;
+  min-height: 240px;
+  background-color: #161c19;
+  background-image:
+    linear-gradient(#59665366 1px, transparent 1px), linear-gradient(90deg, #59665366 1px, transparent 1px);
+  background-size: calc(100% / 6) 60px;
+}
+#npc .npcBag button {
+  position: relative;
+  background: radial-gradient(#58563b, #252a21);
+  color: #fff;
+  border: 1px solid #76795c;
+  padding: 2px;
+  font: 10px monospace;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.npcBag span,
+.npcBag canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  min-width: 0;
+}
+.npcBag b {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  background: #111b;
+  padding: 2px;
+  font-size: 13px;
+}
+.npcCard,
+.npcChat {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.npcCard progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--accent);
+}
+.npcChat:not(:empty) {
+  padding: 16px;
+  background: var(--well);
+  border: 1px solid var(--line);
+}
+.npcChat button,
+.npcChat strong {
+  display: block;
+  margin-top: 10px;
+}
+@media (max-width: 1100px) {
+  .npcSplit {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 740px) {
+  .npcLayout {
+    grid-template-columns: 1fr;
+    grid-template-rows: 165px minmax(320px, 1fr);
+  }
+  #npc {
+    height: auto;
+  }
+  #npcBody {
+    padding: 9px;
+  }
+  .npcForm {
+    grid-template-columns: 1fr;
+  }
+  #npc .projectBar {
+    flex-wrap: wrap;
+  }
+}
+@media (min-width: 901px) and (max-height: 850px) {
+  .shell:has(#npcTool) aside:after {
+    height: max(0px, calc(100% - 390px));
+  }
+}
+main:has(#npc:not([hidden])) {
+  display: block;
+}
+#npcBody button {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
