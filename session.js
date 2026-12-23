@@ -2,7 +2,7 @@
 // keystroke even when the browser cancels pending asynchronous work.
 let cacheId,
   restoring = false
-const viewKey = 'zone-view-v2'
+const viewKey = gameKey('view-v2')
 function clearSession() {
   if (cacheId) remember({ empty: true }, cacheId).catch(() => {})
   cacheId = null
@@ -11,6 +11,8 @@ function clearSession() {
   } catch {}
 }
 async function cacheProject() {
+  const revision = gamedata.revision
+  const token = request
   const key = cacheId || 'spawn-' + crypto.getRandomValues(new Uint32Array(4)).join('-')
   $('resume').textContent = ''
   cacheId = null
@@ -44,10 +46,22 @@ async function cacheProject() {
               .replace(/\.dds$/, '') +
             '.dds',
         )
-    payload.files = new Map([...files].filter(([path]) => paths.has(path)))
+    payload.files = new Map(
+      [...files].filter(
+        ([path]) =>
+          paths.has(path) ||
+          path.startsWith('config/') ||
+          path.startsWith('meshes/actors/') ||
+          path.startsWith('textures/ui/'),
+      ),
+    )
   }
   try {
     await remember(payload, key)
+    if (token !== request) {
+      if (!project || revision !== gamedata.revision) await remember({ empty: true }, key)
+      return
+    }
     cacheId = key
   } catch {
     $('resume').textContent = 'Хранилище недоступно. Не обновляйте вкладку до сборки.'
@@ -58,6 +72,7 @@ function saveView() {
   const dialog = $('properties').open
   const view = {
     cacheId,
+    revision: gamedata.revision,
     local,
     tab,
     level: $('location').value,
@@ -99,13 +114,28 @@ function saveView() {
 async function restore() {
   let view
   try {
+    if (gameId === 'soc' && sessionStorage.getItem('zone-view-v2')) {
+      if (!sessionStorage.getItem(viewKey))
+        sessionStorage.setItem(viewKey, sessionStorage.getItem('zone-view-v2'))
+      sessionStorage.removeItem('zone-view-v2')
+    }
     view = JSON.parse(sessionStorage.getItem(viewKey))
+    if (view && (view.revision || 'legacy') !== gamedata.revision) {
+      sessionStorage.removeItem(viewKey)
+      view = null
+    }
   } catch {}
   if (!view?.cacheId) {
     const initial = request
-    if (supported)
+    if (supported && preference('folderType') !== 'files')
       try {
-        const dir = await remember()
+        const saved = await remember(null, gamedata.folderKey)
+        const dir =
+          saved && saved.revision === preference('folderRevision')
+            ? saved.dir
+            : gameId === 'soc' && !preference('folderType')
+              ? await remember()
+              : null
         if (dir && request === initial && !project && !directory && !folder) {
           directory = dir
           summary()
@@ -121,7 +151,8 @@ async function restore() {
     const snap = await remember(null, view.cacheId)
     check(snap?.bytes && snap.local === view.local, 'Нет сохранённого проекта')
     if (!snap.local) sourceUrl = snap.sourceUrl || defaultSource
-    mode(snap.local)
+    local = snap.local
+    syncSourceUI()
     directory = snap.directory
     folder = snap.folder
     files = snap.files || new Map()
@@ -236,11 +267,33 @@ window.addEventListener('pagehide', saveView)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) saveView()
 })
-mode(preference('mode') === 'local')
+local = preference('mode') === 'local'
+syncSourceUI()
 restore()
+gamedata.register({
+  name: 'all.spawn',
+  dirty: () => drafts.size || project?.deleted.size || project?.added.length,
+  reset: resetSpawn,
+})
 $('closeProject').onclick = () => {
   if (!mayReplace()) return
+  resetSpawn()
+}
+function resetSpawn() {
   clearSession()
+  cancelPlacement()
+  bounds = terrainRect = drag = routeSelection = pointSelection = routeGesture = null
+  routes = shownRoutes = []
+  typeFilters.clear()
+  hiddenKinds.clear()
+  expandedKinds.clear()
+  $('serviceLevels').checked = false
+  $('location').replaceChildren()
+  $('categories').replaceChildren()
+  $('panel').inert = $('load').disabled = $('start').disabled = false
+  $('mapWarning').textContent = $('mapNote').textContent = $('vertexNote').textContent = ''
+  $('find').value = $('search').value = ''
+  $('terrain').width = 0
   request++
   loadId++
   project = current = selected = imageMap = null

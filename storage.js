@@ -120,7 +120,12 @@ async function onlineFile(path) {
   const url = parseSource(sourceUrl) + path.split('/').map(encodeURIComponent).join('/')
   let res
   try {
-    res = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' })
+    res = await fetch(url, {
+      signal: gamedata.controller.signal,
+      cache: 'no-store',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+    })
   } catch {
     throw Error('Проверьте адрес, доступ к файлам и разрешение CORS.')
   }

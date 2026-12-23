@@ -196,7 +196,12 @@ function inferKind(cls, config = {}) {
   if (cls === 'inventory_box') return 'box'
   if (cls === 'lights_hanging_lamp') return 'lamp'
   if (cls === 'physic_object' || cls === 'physic_destroyable_object') return 'physical'
-  if (/^stalker($|_monolith|_zombied|_trader|_sakharov)/.test(cls)) return 'human'
+  if (
+    /^(?:AI_STL|AI_STL_S|AI_STALKER)$/i.test(config.class || '') ||
+    config.character_profile ||
+    (/^stalker(?:$|_)/.test(cls) && !cls.endsWith('_outfit') && !config.inv_name)
+  )
+    return 'human'
   if (/^ammo_/.test(cls)) return 'ammo'
   if (/^wpn_(bm16|toz34)$/.test(cls)) return 'shotgun'
   if (/^wpn_/.test(cls) && !/^wpn_addon/.test(cls)) return 'weapon'
@@ -232,7 +237,10 @@ function projectOptions() {
         if (visual) models.add(visual)
         const profile = r.fields.get('character_profile')?.value
         if (profile) profiles.add(profile)
-        const kind = inferKind(r.cls)
+        const kind =
+          r.fields.has('character_profile') && r.fields.has('g_team') && r.cls !== 'actor'
+            ? 'human'
+            : inferKind(r.cls)
         if (kind && !sections.get(r.cls)?.visual)
           sections.set(r.cls, {
             cls: r.cls,

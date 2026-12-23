@@ -75,31 +75,36 @@
     }
   })
   function configured() {
-    const root = local ? directory || (files.size ? files : null) : sourceUrl
+    const root = gamedata.root
     if (root) load(root)
-    else message('Выберите папку gamedata для чтения config/gameplay.')
+    else message('Выберите gamedata в настройках ТЧ.')
   }
   $('npcReload').onclick = configured
-  $('npcFolder').onclick = async () => {
-    if (!supported) return $('npcFiles').click()
-    try {
-      await load(await window.showDirectoryPicker({ id: 'npc', mode: 'read' }))
-    } catch (e) {
-      if (e.name !== 'AbortError') message(e)
-    }
-  }
-  $('npcFiles').onchange = (e) => {
-    if (e.target.files.length)
-      load(
-        new Map(
-          Array.from(e.target.files, (f) => [
-            f.webkitRelativePath.split('/').slice(1).join('/').toLowerCase(),
-            f,
-          ]),
-        ),
-      )
-    e.target.value = ''
-  }
+  gamedata.register({
+    name: 'Редактор НПС',
+    dirty,
+    busy: () => busy,
+    reset() {
+      loading++
+      generation++
+      release?.()
+      release = src = doc = person = v = copyId = undefined
+      page = 0
+      panel.querySelector('.npcLayout').inert = false
+      for (const elem of [
+        file,
+        body,
+        status,
+        $('npcList'),
+        $('npcSource'),
+        $('npcErrors').querySelector('pre'),
+      ])
+        elem.replaceChildren()
+      $('npcErrors').hidden = true
+      $('npcSearch').value = ''
+      controls()
+    },
+  })
   async function load(root) {
     if (busy || !leave()) return
     const ticket = ++loading

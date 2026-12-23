@@ -868,7 +868,7 @@ function properties(it, restored = {}) {
     field.setAttribute('list', 'profiles')
     $('profiles').replaceChildren(...[...projectOptions().profiles].map((n) => new Option(n, n)))
   }
-  if (r.cls === 'level_changer') {
+  if (r.cls === 'level_changer' && v.dest_position !== undefined) {
     const change = document.createElement('button')
     change.type = 'button'
     change.id = 'editDestination'
@@ -931,7 +931,7 @@ function properties(it, restored = {}) {
     }
     picker.append(button)
   }
-  if (picker.childElementCount > 1) form.append(picker)
+  if (r.fields.has('custom_data') && picker.childElementCount > 1) form.append(picker)
   displayInfo(r)
   $('preview').hidden = true
   $('mesh').hidden = true

@@ -2,6 +2,7 @@
 class NpcSource {
   constructor(root) {
     this.root = root instanceof Map ? new Map(root) : root
+    this.signal = typeof gamedata !== 'undefined' ? gamedata.controller.signal : null
     this.cat = makeCatalog()
     this.paths = new Map()
     this.docs = new Map()
@@ -13,14 +14,19 @@ class NpcSource {
     this.cat.standardPortraits = root === defaultSource
   }
   async read(path) {
+    this.signal?.throwIfAborted()
     const key = path.toLowerCase().replaceAll('\\', '/')
     if (key.split('/').some((x) => !x || x === '..' || x === '.')) throw Error('Недопустимый путь')
     if (typeof this.root === 'string') {
       const url = parseSource(this.root) + key.split('/').map(encodeURIComponent).join('/')
       const reply = await fetch(url, {
+        cache: 'no-store',
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
-        signal: AbortSignal.timeout(15000),
+        signal:
+          this.signal && AbortSignal.any
+            ? AbortSignal.any([this.signal, AbortSignal.timeout(15000)])
+            : AbortSignal.timeout(15000),
       })
       if (!reply.ok || reply.headers.get('content-type')?.includes('text/html'))
         throw Error('Нет файла ' + path)
@@ -102,7 +108,7 @@ class NpcSource {
   async pool(paths, fn) {
     let i = 0
     const worker = async () => {
-      while (i < paths.length) await fn(paths[i++])
+      while (!this.signal?.aborted && i < paths.length) await fn(paths[i++])
     }
     await Promise.all(Array.from({ length: 6 }, worker))
   }

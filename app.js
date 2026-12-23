@@ -28,12 +28,6 @@ let project,
   local = false,
   tab = 'alife',
   request = 0
-function preference(key, value) {
-  try {
-    if (value === undefined) return localStorage.getItem(key)
-    localStorage.setItem(key, value)
-  } catch {}
-}
 function theme(light) {
   document.documentElement.classList.toggle('light', light)
   $('dark').classList.toggle('on', !light)
@@ -50,21 +44,7 @@ function settings(open) {
 function mayReplace() {
   return (!drafts.size && !project?.deleted.size) || confirm('Несобранные правки будут потеряны. Продолжить?')
 }
-function mode(isLocal, url = sourceUrl) {
-  if ((isLocal !== local || url !== sourceUrl) && mayReplace()) {
-    sourceUrl = url
-    preference('sourceUrl', url)
-    loadId++
-    request++
-    if (project) clearSession()
-    local = isLocal
-    project = current = null
-    drafts.clear()
-    historyStack = []
-    historyUI()
-    $('load').disabled = $('start').disabled = false
-  }
-  preference('mode', local ? 'local' : 'online')
+function syncSourceUI() {
   $('sourceUrl').value = sourceUrl
   $('online').checked = !local
   $('local').checked = local
@@ -73,7 +53,7 @@ function mode(isLocal, url = sourceUrl) {
 }
 function summary() {
   const source = local
-    ? directory?.name || folder?.webkitRelativePath.split('/')[0] || 'Выберите папку'
+    ? directory?.name || files.values().next().value?.webkitRelativePath.split('/')[0] || 'Выберите папку'
     : sourceUrl.replace(/^https?:\/\/(github.com\/)?/, '')
   $('source').textContent = (local ? 'Локально · ' : 'Онлайн · ') + source + ' ⚙'
   $('info').textContent =
@@ -87,75 +67,65 @@ function summary() {
       : '')
   $('load').textContent = project
     ? 'Открыть заново'
-    : local && !directory && !folder
+    : local && !gamedata.root
       ? 'Выбрать папку'
       : 'Открыть all.spawn'
   $('panel').hidden = $('build').hidden = !project
   $('build').textContent = local && directory ? 'Собрать и записать в gamedata' : 'Собрать all.spawn ↓'
   $('folderNote').textContent = directory
     ? 'Подключена папка ' + directory.name
-    : supported
-      ? 'Доступ к папке можно сохранить в этом браузере.'
-      : 'Этот браузер поддерживает только чтение папки и скачивание сборки.'
+    : files.size
+      ? 'Подключена папка ' + files.values().next().value.webkitRelativePath.split('/')[0]
+      : supported
+        ? 'Доступ к папке можно сохранить в этом браузере.'
+        : 'Этот браузер поддерживает только чтение папки и скачивание сборки.'
   $('intro').hidden = !!project
   $('reconnect').hidden = true
 }
+function applySource(isLocal, url = sourceUrl, selection) {
+  const changed = gamedata.replace(isLocal, url, selection)
+  syncSourceUI()
+  return changed
+}
 async function chooseFolder() {
-  if (!mayReplace()) return
   if (!supported) return $('folder').click()
   try {
-    const dir = await window.showDirectoryPicker({ id: 'gamedata', mode: 'read' })
-    await localFile(dir, 'spawns/all.spawn')
-    directory = dir
-    folder = null
-    files.clear()
-    if (project) clearSession()
-    project = current = null
-    drafts.clear()
-    historyStack = []
-    historyUI()
-    summary()
-    settings(false)
-    const saved = remember(dir).then(
-      () => true,
-      () => false,
-    )
-    await openSpawn()
-    if (!(await saved))
-      $('folderNote').textContent = 'Браузер не сохранил доступ. После обновления выберите папку повторно.'
+    const dir = await window.showDirectoryPicker({ id: gameId + '-gamedata', mode: 'read' })
+    let valid = false
+    for (const path of ['config/gameplay', 'spawns']) {
+      try {
+        if (path === 'spawns') await localFile(dir, 'spawns/all.spawn')
+        else await child(await child(dir, 'config', true), 'gameplay', true)
+        valid = true
+        break
+      } catch (e) {
+        if (e.name !== 'NotFoundError') throw e
+      }
+    }
+    check(valid, 'В gamedata не найдены config/gameplay или spawns/all.spawn.')
+    if (!applySource(true, sourceUrl, { directory: dir })) return
+    const saved = remember({ dir, revision: gamedata.revision }, gamedata.folderKey).catch(() => null)
+    if (!$('workspace').hidden) await openSpawn()
+    if (!(await saved) && dir === directory)
+      $('folderNote').textContent = 'Не удалось запомнить папку. Выберите её снова после обновления.'
   } catch (err) {
-    if (err.name !== 'AbortError')
-      $('status').textContent = 'Выберите gamedata с spawns/all.spawn. ' + err.message
+    if (err.name !== 'AbortError') $('status').textContent = err.message
   }
 }
 $('folder').onchange = (e) => {
-  const f = Array.from(e.target.files).find((f) => /^[^/]+\/spawns\/all\.spawn$/i.test(f.webkitRelativePath))
-  if (f) {
-    directory = null
-    files = new Map(
-      Array.from(e.target.files, (file) => [
-        file.webkitRelativePath.split('/').slice(1).join('/').toLowerCase(),
-        file,
-      ]),
-    )
-  }
+  const next = new Map(
+    Array.from(e.target.files, (f) => [f.webkitRelativePath.split('/').slice(1).join('/').toLowerCase(), f]),
+  )
   e.target.value = ''
-  if (!f) {
-    $('status').textContent = 'В выбранной папке нет spawns/all.spawn'
+  if (!next.size) return
+  if (!next.has('spawns/all.spawn') && ![...next.keys()].some((k) => k.startsWith('config/gameplay/'))) {
+    $('status').textContent = 'В gamedata не найдены config/gameplay или spawns/all.spawn.'
     return
   }
-  folder = f
-  if (project) clearSession()
-  project = current = null
-  drafts.clear()
-  historyStack = []
-  historyUI()
-  summary()
-  settings(false)
-  openSpawn()
+  if (applySource(true, sourceUrl, { files: next }) && !$('workspace').hidden) openSpawn()
 }
 async function openSpawn() {
-  if (local && !directory && !folder) return chooseFolder()
+  if (local && !gamedata.root) return chooseFolder()
   if (!mayReplace()) return
   const token = ++request
   $('panel').inert = true
@@ -170,6 +140,7 @@ async function openSpawn() {
         : folder
       : await onlineFile('spawns/all.spawn')
 
+    check(file, 'В выбранной папке нет spawns/all.spawn')
     const bytes = new Uint8Array(await file.arrayBuffer())
     if (token !== request) return
     check(bytes.length <= 32000000, 'Файл больше 32 МБ')
@@ -214,6 +185,9 @@ function showTab(type) {
     (!catalog.vertices && (!project.stock || !levels.includes($('location').value))
       ? 'Нет подходящего game.graph. Привязка по стандартным уровням ТЧ.'
       : '')
+  if (project.opaque)
+    $('mapWarning').textContent +=
+      ' Нераспознанных пакетов: ' + project.opaque + '. Сохранены в «Без привязки» (служебные разделы).'
   for (const key of ['alife', 'way']) {
     $(key).textContent = (key === 'alife' ? 'Объекты' : 'Маршруты') + ' · ' + entries(key).length
     $(key).disabled = !entries(key).length
@@ -322,10 +296,10 @@ $('build').onclick = async () => {
   $('status').scrollIntoView({ block: 'nearest' })
 }
 $('settings').onclick = $('source').onclick = () => settings(true)
-$('work').onclick = $('back').onclick = () => settings(false)
+$('work').onclick = () => settings(false)
 $('dark').onclick = () => theme(false)
 $('light').onclick = () => theme(true)
-function connectOnline(open) {
+function connectOnline() {
   const url = $('sourceUrl').value.trim()
   try {
     parseSource(url)
@@ -335,22 +309,14 @@ function connectOnline(open) {
     $('local').checked = local
     return
   }
-  mode(false, url)
-  if (open && !local && url === sourceUrl) {
-    settings(false)
-    openSpawn()
-  }
+  applySource(false, url)
 }
 $('connectOnline').onsubmit = (e) => {
   e.preventDefault()
-  connectOnline(true)
+  connectOnline()
 }
-$('back').onclick = () => {
-  if (!local && $('sourceUrl').value.trim() !== sourceUrl) return connectOnline(true)
-  settings(false)
-}
-$('online').onchange = () => connectOnline(false)
-$('local').onchange = () => mode(true)
+$('online').onchange = connectOnline
+$('local').onchange = () => applySource(true)
 $('folderButton').onclick = chooseFolder
 $('load').onclick = $('start').onclick = openSpawn
 $('location').onchange = () => showTab(tab)

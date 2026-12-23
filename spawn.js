@@ -109,10 +109,28 @@ function parse(bytes, vertices = null) {
       [name, k] = stringAt(j, end),
       pos = k + 2
     check(pos + 44 <= end && short(pos + 34) === 118 && pos + 42 + short(pos + 42) === end)
-    const human = /^(stalker(_monolith|_zombied|_trader|_sakharov)?|m_barman|m_osoznanie)$/.test(cls)
-    const base = human ? stringAt(pos + 53, end)[1] + 13 : pos + 44
-    check(base + 18 <= end && u(base + 6) === 1, 'Неизвестная структура объекта ' + id + ' ' + cls)
-    const level = byVertex(short(base))
+    // v118 humans put the trader block BEFORE ALife. Mod section names are arbitrary.
+    // Both identity strings and the displayed name may be non-empty.
+    const start = pos + 44
+    function afterString(offset) {
+      if (offset < start || offset >= end) return -1
+      const zero = bytes.subarray(offset, end).indexOf(0)
+      return zero < 0 ? -1 : offset + zero + 1
+    }
+    function alifeAt(offset) {
+      if (offset < start || offset + 27 > end || u(offset + 6) !== 1) return false
+      const tail = afterString(offset + 18)
+      return tail >= 0 && tail + 8 <= end
+    }
+    let base = alifeAt(start) ? start : null
+    if (base === null || last - update - 4 >= 52) {
+      const profile = afterString(start + 8)
+      const stats = afterString(profile)
+      const candidate = stats < 0 ? -1 : afterString(stats + 12)
+      if (alifeAt(candidate)) base = candidate
+    }
+    const human = base !== null && base !== start
+    const level = base === null ? undefined : byVertex(short(base))
     const r = row('alife', level, id, name, cls)
     r.packet = { start: c[0] - 8, end: c[1], vertex: rec.get(0)[0], spawn: pos + 40 }
     const sizes = [
@@ -130,6 +148,11 @@ function parse(bytes, vertices = null) {
     head.read('direction', 'f', 3)
     head.skip(8)
     head.read('s_flags', 'u16', 1, true)
+    if (base === null) {
+      // The outer packet was validated. Keep opaque state and update bytes untouched.
+      r.partial = r.opaque = true
+      continue
+    }
     const state = reader(r, pos + 44, end, [...sizes, ~(pos + 42)])
     const { read, group, skip, left } = state
     const str = (k) => read(k, 'str'),
@@ -170,6 +193,7 @@ function parse(bytes, vertices = null) {
       word('skeleton_source_id')
     }
     function special() {
+      const cls = human ? 'stalker' : r.cls
       if (
         /^(zone_|fireball_zone|script_zone|space_restrictor|smart_terrain|respawn|level_changer|climable_object)/.test(
           cls,
@@ -352,7 +376,7 @@ function parse(bytes, vertices = null) {
   for (const [file, rows] of groups) {
     const level = file.slice(6, -4)
     for (const r of rows) {
-      for (const token of r.fields.get('custom_data').value.match(/[a-z0-9_]+/gi) || []) {
+      for (const token of r.fields.get('custom_data')?.value.match(/[a-z0-9_]+/gi) || []) {
         if (!references.has(token)) references.set(token, level)
         else if (references.get(token) !== level) references.set(token, null)
       }
@@ -409,6 +433,7 @@ function parse(bytes, vertices = null) {
   }
   return {
     groups,
+    opaque: (groups.get('alife_unknown.ltx') || []).filter((r) => r.opaque).length,
     objects: objects.size,
     paths: paths.size,
     stock,
