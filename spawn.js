@@ -114,6 +114,7 @@ function parse(bytes, vertices = null) {
     check(base + 18 <= end && u(base + 6) === 1, 'Неизвестная структура объекта ' + id + ' ' + cls)
     const level = byVertex(short(base))
     const r = row('alife', level, id, name, cls)
+    r.packet = { start: c[0] - 8, end: c[1], vertex: rec.get(0)[0], spawn: pos + 40 }
     const sizes = [
       root.get(1)[0] - 4,
       chunks(root.get(1)).get(1)[0] - 4,
@@ -398,7 +399,13 @@ function parse(bytes, vertices = null) {
       }
     }
   }
-  return { groups, objects: objects.size, paths: paths.size, stock, bytes, vertices }
+  const alife = chunks(root.get(1))
+  const table = {
+    end: alife.get(1)[1],
+    sizes: [root.get(1)[0] - 4, alife.get(1)[0] - 4],
+    counts: [root.get(0)[0] + 36, alife.get(0)[0]],
+  }
+  return { groups, objects: objects.size, paths: paths.size, stock, bytes, vertices, table, added: [] }
 }
 const methods = { u8: 'Uint8', u16: 'Uint16', u32: 'Uint32', f: 'Float32' }
 const width = { u8: 1, u16: 2, u32: 4, f: 4 }
@@ -480,7 +487,55 @@ function sectionChanges(r, text) {
     changes.push({ pos, end, data, sizes })
   }
 }
+// Insert new vertices before the ALife edges chunk. Reparse to obtain the
+// shifted packet offsets before applying any variable-length field edits.
+function extendSpawn(project, drafts) {
+  const { bytes, added, table, objects, vertices } = project
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
+  const rows = new Map()
+  for (const list of project.groups.values())
+    for (const r of list) if (r.packet && !r.template) rows.set(r.id, r)
+  check(
+    objects + added.length < 65535 && table.counts.every((p) => view.getUint32(p, true) === objects),
+    'Некорректный счётчик объектов',
+  )
+  const extra = added.reduce((n, r) => n + r.packet.end - r.packet.start, 0)
+  check(extra + bytes.length <= 32000000, 'Превышен размер спавна')
+  const out = new Uint8Array(bytes.length + extra),
+    dest = new DataView(out.buffer)
+  out.set(bytes.subarray(0, table.end))
+  let at = table.end
+  for (const [i, r] of added.entries()) {
+    const { start, end, vertex, spawn } = r.packet
+    check(
+      !rows.has(r.id) &&
+        r.id === objects + i &&
+        view.getUint16(vertex, true) === r.template.id &&
+        view.getUint16(spawn, true) === r.template.id,
+      'Неизвестная схема ID спавна',
+    )
+    out.set(bytes.subarray(start, end), at)
+    dest.setUint32(at, r.id, true)
+    for (const p of [vertex, spawn]) dest.setUint16(at + p - start, r.id, true)
+    at += end - start
+  }
+  out.set(bytes.subarray(table.end), at)
+  for (const p of table.sizes) dest.setUint32(p, view.getUint32(p, true) + extra, true)
+  for (const p of table.counts) dest.setUint32(p, objects + added.length, true)
+  const expanded = parse(out, vertices),
+    remapped = new Map()
+  const lookup = new Map()
+  for (const list of expanded.groups.values())
+    for (const r of list) lookup.set((r.packet ? 'a' : 'w') + r.id, r)
+  for (const r of new Set([...drafts.keys(), ...added])) {
+    const row = lookup.get((r.packet ? 'a' : 'w') + r.id)
+    check(row, 'Не удалось найти секцию ' + r.id)
+    remapped.set(row, drafts.get(r) ?? r.initial)
+  }
+  return assemble(expanded, remapped)
+}
 function assemble(project, drafts) {
+  if (project.added.length) return extendSpawn(project, drafts)
   const changes = [],
     deltas = new Map()
   for (const [row, text] of drafts) {

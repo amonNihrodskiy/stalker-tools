@@ -56,6 +56,8 @@ function mode(isLocal) {
     local = isLocal
     project = current = null
     drafts.clear()
+    historyStack = []
+    historyUI()
     $('load').disabled = $('start').disabled = false
   }
   preference('mode', local ? 'local' : 'online')
@@ -72,7 +74,9 @@ function summary() {
   $('info').textContent =
     source +
     ' / spawns / all.spawn' +
-    (project ? '   ·   Объекты ' + project.objects + '   ·   Маршруты ' + project.paths : '')
+    (project
+      ? '   ·   Объекты ' + (project.objects + project.added.length) + '   ·   Маршруты ' + project.paths
+      : '')
   $('load').textContent = project
     ? 'Открыть заново'
     : local && !directory && !folder
@@ -100,6 +104,8 @@ async function chooseFolder() {
     if (project) clearSession()
     project = current = null
     drafts.clear()
+    historyStack = []
+    historyUI()
     summary()
     settings(false)
     const saved = remember(dir).then(
@@ -134,6 +140,8 @@ $('folder').onchange = (e) => {
   if (project) clearSession()
   project = current = null
   drafts.clear()
+  historyStack = []
+  historyUI()
   summary()
   settings(false)
   openSpawn()
@@ -165,6 +173,8 @@ async function openSpawn() {
     project = loaded
     current = null
     drafts.clear()
+    historyStack = []
+    historyUI()
     summary()
     populateLocations()
     await cacheProject()
@@ -212,7 +222,7 @@ function list() {
   for (const r of rows) {
     const b = document.createElement('button')
     const info = metadata(r)
-    b.textContent = info.title || r.name || r.cls
+    b.textContent = info.title || (r.template ? values(r).name : r.name) || r.cls
     b.title = info.description || r.name
     if (info.sprite) placeIcon(info.sprite, b)
     const sub = document.createElement('small')
@@ -247,13 +257,17 @@ function count() {
   $('reset').disabled = !drafts.has(current)
 }
 $('text').oninput = (e) => {
-  if (e.target.value === renderSection(current)) drafts.delete(current)
+  const before = content(current)
+  if (!current.template && e.target.value === renderSection(current)) drafts.delete(current)
   else drafts.set(current, e.target.value)
+  recordEdit(current, before, 'LTX')
   count()
 }
 $('reset').onclick = () => {
-  drafts.delete(current)
-  $('text').value = renderSection(current)
+  const before = content(current)
+  resetRow(current)
+  recordEdit(current, before, 'Сброс')
+  $('text').value = content(current)
   count()
 }
 $('build').onclick = async () => {
@@ -268,6 +282,8 @@ $('build').onclick = async () => {
       const level = $('location').value
       project = parse(bytes, catalog.vertices)
       drafts.clear()
+      historyStack = []
+      historyUI()
       populateLocations()
       $('location').value = level
       await cacheProject()
@@ -308,7 +324,6 @@ window.onbeforeunload = (e) => {
   }
 }
 theme(preference('theme') === 'light')
-mode(preference('mode') === 'local')
 
 function populateLocations() {
   const select = $('location')

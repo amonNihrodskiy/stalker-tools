@@ -67,6 +67,8 @@ function saveView() {
     prefs: !$('prefs').hidden,
     dialog: dialog ? Object.fromEntries(new FormData($('propForm'))) : null,
     dialogTop: $('properties').scrollTop,
+    historyStack,
+    added: project.added.map((r) => [r.template.file, r.template.id, r.file, r.initial]),
     drafts: [...drafts].map(([r, text]) => [r.file, r.id, text]),
   }
   try {
@@ -107,6 +109,12 @@ async function restore() {
     files = snap.files || new Map()
     catalog = Object.assign(makeCatalog(), snap.metadata)
     project = parse(snap.bytes, catalog.vertices)
+    for (const [source, id, target, initial] of view.added || []) {
+      const template = project.groups.get(source).find((r) => r.id === id)
+      cloneRow(template, target, initial)
+    }
+    historyStack = view.historyStack || []
+    historyUI()
     for (const [file, id, text] of view.drafts) {
       const r = project.groups.get(file)?.find((r) => r.id === id)
       check(r, 'Секция не найдена')
@@ -173,6 +181,7 @@ window.addEventListener('pagehide', saveView)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) saveView()
 })
+mode(preference('mode') === 'local')
 restore()
 $('closeProject').onclick = () => {
   if (!mayReplace()) return
@@ -183,6 +192,8 @@ $('closeProject').onclick = () => {
   items = visible = []
   catalog = makeCatalog()
   drafts.clear()
+  historyStack = []
+  historyUI()
   $('records').replaceChildren()
   $('text').value = ''
   $('resume').textContent = $('status').textContent = ''

@@ -34,7 +34,7 @@ let graphical = false,
   bounds,
   imageMap,
   loadId = 0
-const content = (r) => drafts.get(r) ?? renderSection(r)
+const content = (r) => drafts.get(r) ?? r.initial ?? renderSection(r)
 function values(r) {
   const text = content(r),
     matches = text.match(/\ncustom_data = <<END\n([\s\S]*?)\nEND(?=\n|$)/)
@@ -65,7 +65,7 @@ function updateRow(r, changes) {
   }
   const text = lines.join('\n')
   sectionChanges(r, text)
-  if (text === renderSection(r)) drafts.delete(r)
+  if (!r.template && text === renderSection(r)) drafts.delete(r)
   else drafts.set(r, text)
   if (r === current) $('text').value = text
   count()
@@ -76,13 +76,17 @@ function refreshItem(it) {
   it.name = v.name || it.r.name
   it.meta = metadata(it.r)
   it.caption = it.meta.title || it.name
-  const cls = it.r.cls
-  it.kind = kinds.findIndex(([, color, re], i) =>
-    i === 13 ? it.r.fields.has('g_team') : re.test(i === 2 ? cls + ' ' + v.visual_name : cls),
-  )
+  it.kind = categoryOf(it.r, v.visual_name)
   return it
 }
+function categoryOf(r, visual) {
+  const cls = r.cls
+  return kinds.findIndex(([, color, re], i) =>
+    i === 13 ? r.fields.has('g_team') : re.test(i === 2 ? cls + ' ' + visual : cls),
+  )
+}
 function syncMap() {
+  cancelPlacement()
   const empty = !entries('alife').length && !entries('way').length
   if (empty) {
     graphical = true
@@ -117,15 +121,11 @@ function syncMap() {
   categories()
   fitMap()
   loadTerrain(token, $('location').value)
-  const sprites = new Set(
-    items
-      .map((i) => i.meta.sprite)
-      .filter(Boolean)
-      .map(spriteImage),
-  )
-  for (const promise of sprites)
-    promise.then(() => {
-      if (token === loadId) draw()
+  const sprites = new Map()
+  for (const it of items) if (it.meta.sprite) sprites.set(it.meta.sprite.name, it.meta.sprite)
+  for (const sprite of sprites.values())
+    spriteImage(sprite).then(() => {
+      if (token === loadId) scheduleDraw()
     })
   if (!catalog.local) loadWeapons(token)
 }
@@ -140,9 +140,9 @@ async function loadTerrain(token, level) {
     bounds = rect
     fitMap()
     const path = 'textures/' + texture.replaceAll('\\', '/').replace(/\.dds$/i, '') + '.dds'
-    const data = await asset(path)
+    const data = await cachedResource(path, (b) => dds(b, true))
     if (token !== loadId) return
-    imageMap = dds(data, true)
+    imageMap = data
     $('mapNote').textContent = path + ' · X / Z в метрах'
     draw()
   } catch (e) {
@@ -167,7 +167,7 @@ function categories() {
     }
     const total = document.createElement('small')
     total.textContent = n
-    label.append(input, name, total)
+    label.append(input, categoryIcon(i), name, total)
     container.append(label)
   })
   filterItems()
@@ -310,21 +310,19 @@ function draw() {
   function marker(it) {
     const x = px(it.xyz[0]),
       y = py(it.xyz[2])
-    ctx.beginPath()
-    ctx.arc(x, y, it === selected ? 6 : 4, 0, Math.PI * 2)
-    ctx.fillStyle = kinds[it.kind][1]
-    ctx.fill()
-    ctx.strokeStyle = it === selected ? 'white' : '#151e1e'
-    ctx.stroke()
-    const sprite = it.meta.sprite
-    if (sprite && (scale >= 1.2 || visible.length < 60 || it === selected)) {
-      const img = catalog.images.get(sprite.name)
-      if (img) {
-        const [sx, sy, w, h] = sprite.rect,
-          ratio = 22 / Math.max(w, h)
-        ctx.drawImage(img, sx, sy, w, h, x - (w * ratio) / 2, y - (h * ratio) / 2, w * ratio, h * ratio)
-      }
-    }
+    if (x < -24 || y < -24 || x > W + 24 || y > H + 24) return
+    const sprite = it.meta.sprite,
+      img = sprite && catalog.images.get(sprite.name)
+    const size = it === selected ? 30 : Math.min(26, Math.max(15, 15 + 3 * Math.log2(scale + 1)))
+    if (
+      img &&
+      sprite.rect[0] + sprite.rect[2] <= img.width &&
+      sprite.rect[1] + sprite.rect[3] <= img.height
+    ) {
+      const [sx, sy, w, h] = sprite.rect,
+        ratio = (size + 6) / Math.max(w, h)
+      ctx.drawImage(img, sx, sy, w, h, x - (w * ratio) / 2, y - (h * ratio) / 2, w * ratio, h * ratio)
+    } else ctx.drawImage(markerIcon(it.kind), x - size / 2, y - size / 2, size, size)
     if (it === selected) {
       ctx.fillStyle = '#111e'
       ctx.fillRect(x + 8, y - 12, ctx.measureText(it.caption).width + 10, 20)
@@ -332,7 +330,8 @@ function draw() {
       ctx.fillText(it.caption, x + 13, y + 2)
     }
   }
-  for (const it of visible) if (it !== selected) marker(it)
+  for (const it of visible) if (it !== selected && !it.meta.sprite) marker(it)
+  for (const it of visible) if (it !== selected && it.meta.sprite) marker(it)
   if (selected) marker(selected)
 }
 function zoom(f, x = canvas.clientWidth / 2, y = canvas.clientHeight / 2) {
@@ -364,6 +363,10 @@ canvas.onwheel = (e) => {
   zoom(e.deltaY < 0 ? 1.25 : 0.8, e.offsetX, e.offsetY)
 }
 canvas.onpointerdown = (e) => {
+  if (placing) {
+    placeObject(e)
+    return
+  }
   const it = hit(e)
   selected = it
   markSelected()
@@ -374,7 +377,17 @@ canvas.onpointerdown = (e) => {
     return
   }
   canvas.setPointerCapture(e.pointerId)
-  drag = { it, tool, x: e.offsetX, y: e.offsetY, cx, cz, v: it?.v, xyz: it?.xyz }
+  drag = {
+    before: it && content(it.r),
+    it,
+    tool,
+    x: e.offsetX,
+    y: e.offsetY,
+    cx,
+    cz,
+    v: { ...it?.v },
+    xyz: it?.xyz,
+  }
   draw()
 }
 const fmt = (n) => String(+n.toFixed(5))
@@ -398,10 +411,18 @@ canvas.onpointermove = (e) => {
   if (tool === 'pan') {
     cx = drag.cx - dx / scale
     cz = drag.cz + dy / scale
-    draw()
+    scheduleDraw()
     return
   }
-  if (tool === 'pick' || Math.hypot(dx, dy) < 2) return
+  if (tool === 'pick') return
+  if (Math.hypot(dx, dy) < 2) {
+    if (drag.changes) {
+      drag.changes = null
+      refreshItem(it)
+      scheduleDraw()
+    }
+    return
+  }
   const changes = {}
   if (tool === 'move') {
     const pos = [fmt(xyz[0] + dx / scale), xyz[1], fmt(xyz[2] - dy / scale)].join(',')
@@ -418,14 +439,30 @@ canvas.onpointermove = (e) => {
           .join(',')
   }
   try {
-    updateRow(it.r, changes)
-    refreshItem(it)
-    draw()
+    drag.changes = changes
+    Object.assign(it.v, changes)
+    if (changes.position) it.xyz = nums(changes.position)
+    scheduleDraw()
   } catch (err) {
     $('hover').textContent = err.message
   }
 }
-canvas.onlostpointercapture = canvas.onpointercancel = canvas.onpointerup = () => (drag = null)
+canvas.onlostpointercapture =
+  canvas.onpointercancel =
+  canvas.onpointerup =
+    () => {
+      if (drag?.changes) {
+        try {
+          updateRow(drag.it.r, drag.changes)
+          recordEdit(drag.it.r, drag.before, drag.tool === 'scale' ? 'Размер зоны' : 'Перемещение')
+        } catch (err) {
+          refreshItem(drag.it)
+          draw()
+          $('hover').textContent = err.message
+        }
+      }
+      drag = null
+    }
 canvas.ondblclick = (e) => {
   const it = hit(e)
   if (it && modeTool === 'pick') properties(it)
@@ -533,7 +570,18 @@ function properties(it) {
   }
   for (const [key, label] of Object.entries(labels)) {
     if (v[key] === undefined || (key === 'story_id' && +v[key] === 4294967295)) continue
-    field(key, label, v[key], false, !r.fields.get(key).type)
+    if (key === 'position') {
+      const wrap = document.createElement('div')
+      wrap.className = 'xyz'
+      v.position.split(',').forEach((value, i) => {
+        const axis = 'XYZ'[i]
+        field('position_' + axis, axis, value.trim())
+        const input = controls.get('position_' + axis).input
+        input.inputMode = 'decimal'
+        wrap.append(input.parentElement)
+      })
+      form.append(wrap)
+    } else field(key, label, v[key], false, !r.fields.get(key).type)
   }
   for (const key of Object.keys(v))
     if (/^shape\d+:/.test(key)) field(key, key, v[key], false, key.endsWith(':type'))
@@ -553,7 +601,9 @@ function properties(it) {
     controls.get('visual_name').input.onchange = (e) => showModel(e.target.value)
   $('dismiss').onclick = () => $('properties').close()
   $('undoObject').onclick = () => {
-    drafts.delete(r)
+    const before = content(r)
+    resetRow(r)
+    recordEdit(r, before, 'Сброс')
     refreshItem(it)
     count()
     categories()
@@ -566,6 +616,17 @@ function properties(it) {
       let extra = ''
       for (const [key, { input, val }] of controls) {
         if (input.value === val) continue
+        if (key.startsWith('position_')) {
+          changes.position = [...'XYZ']
+            .map((axis) =>
+              controls
+                .get('position_' + axis)
+                .input.value.trim()
+                .replace(',', '.'),
+            )
+            .join(',')
+          continue
+        }
         if (Object.hasOwn(sections, key)) {
           const part = groups[key]
           if (part) patches.push({ ...part, text: '\n' + input.value + '\n' })
@@ -579,7 +640,9 @@ function properties(it) {
         changes.custom_data = data + extra
       }
       if (changes.position && v['upd:position']) changes['upd:position'] = changes.position
+      const before = content(r)
       updateRow(r, changes)
+      recordEdit(r, before, 'Свойства')
       refreshItem(it)
       categories()
       $('properties').close()

@@ -313,7 +313,7 @@ async function loadWeapons(token) {
     keys.map(async (key) => {
       if (cat.sections.has(key)) return
       try {
-        const data = await asset('config/weapons/w_' + key.slice(4) + '.ltx')
+        const data = await cachedResource('config/weapons/w_' + key.slice(4) + '.ltx')
         readLtx(cat, decodeConfig(data))
       } catch {}
     }),
@@ -324,7 +324,7 @@ async function loadWeapons(token) {
       refreshItem(it)
       if (it.meta.sprite)
         spriteImage(it.meta.sprite).then(() => {
-          if (token === loadId) draw()
+          if (token === loadId) scheduleDraw()
         })
       if (it === selected && $('properties').open) displayInfo(it.r)
     }

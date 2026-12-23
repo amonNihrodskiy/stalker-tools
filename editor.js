@@ -1,0 +1,277 @@
+// Category pictograms are rasterized once, including at high zoom levels.
+const symbols = [
+  'M8 10V7a4 4 0 1 1 8 0v3l-4 3z M4 21v-5l5-2 3 4 3-4 5 2v5',
+  'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 12h6M12 9v6',
+  'M3 7l9-4 9 4v11l-9 4-9-4zM3 7l9 4 9-4M12 11v10M8 5l9 4',
+  'M9 16c0-4-4-4-4-8a7 7 0 0 1 14 0c0 4-4 4-4 8zM10 20h4',
+  'M12 2l8 7-8 13-8-13zM4 9h16M12 2v20',
+  'M12 12c9-2 11 7 2 9M12 12c-7 6-14-2-8-8M12 12c-2-9 8-13 10-4M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
+  'M12 2l9 6v9l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8',
+  'M4 8l4 2 2-5M8 10a7 7 0 1 1-1 7M12 9v6M9 12h6',
+  'M4 4h8v4M12 16v4H4zM8 12h13M16 7l5 5-5 5',
+  'M3 17v-6l4-6h10l4 6v6zM3 11h18M6 17v3M18 17v3M7 14h1M16 14h1',
+  'M2 13l5-5h12v4H8l-4 5zM19 10h3M11 12l-2 7M14 12l3 5',
+  'M5 20V8l2-5 3 5v12zM14 20V8l2-5 3 5v12zM5 16h5M14 16h5',
+  'M4 5l5 1 2 4 9 8-3 3-9-9-4-2zM4 20l5-5M14 9l5-5M17 3l4 4',
+  'M4 8l3 1 2-5 3 4 3-4 2 5 3-1M6 18l3-5q3-4 6 0l3 5-6 2z',
+  'M4 8h16v12H4zM8 8V4h8v4M9 14h6M12 11v6',
+]
+const badges = new Map()
+function markerIcon(i) {
+  if (!badges.has(i)) {
+    const icon = document.createElement('canvas')
+    icon.width = icon.height = 56
+    const g = icon.getContext('2d')
+    g.scale(2, 2)
+    g.translate(2, 2)
+    g.fillStyle = '#101917'
+    g.strokeStyle = kinds[i][1]
+    g.beginPath()
+    g.roundRect(-1, -1, 26, 26, 6)
+    g.fill()
+    g.stroke()
+    g.lineWidth = 2.3
+    g.lineJoin = g.lineCap = 'round'
+    g.stroke(new Path2D(symbols[i]))
+    badges.set(i, icon)
+  }
+  return badges.get(i)
+}
+function categoryIcon(i) {
+  const icon = document.createElement('canvas')
+  icon.width = icon.height = 20
+  icon.getContext('2d').drawImage(markerIcon(i), 0, 0, 20, 20)
+  return icon
+}
+let frame = 0
+function scheduleDraw() {
+  if (!frame)
+    frame = requestAnimationFrame(() => {
+      frame = 0
+      draw()
+    })
+}
+// Resources are scoped to the active source. Evict least recently used entries.
+const cacheByCatalog = new WeakMap()
+function cachedResource(path, decode = (b) => b) {
+  let cache = cacheByCatalog.get(catalog)
+  if (!cache) {
+    cache = new Map()
+    cacheByCatalog.set(catalog, cache)
+  }
+  let promise = cache.get(path)
+  if (!promise) promise = asset(path).then(decode)
+  cache.delete(path)
+  cache.set(path, promise)
+  while (cache.size > 20) cache.delete(cache.keys().next().value)
+  return promise
+}
+let historyStack = [],
+  placing = null
+function historyUI() {
+  const last = historyStack.at(-1)
+  $('undo').disabled = !last
+  $('undo').title = last ? 'Ctrl+Z · ' + last.label : 'Отменять нечего'
+}
+function pushChange(action) {
+  historyStack.push(action)
+  if (historyStack.length > 100) historyStack.shift()
+  historyUI()
+}
+function recordEdit(r, before, label) {
+  if (content(r) === before) return
+  const last = historyStack.at(-1)
+  if (
+    label === 'LTX' &&
+    last?.label === label &&
+    last.id === r.id &&
+    last.file === r.file &&
+    Date.now() - last.time < 700
+  ) {
+    last.time = Date.now()
+    return
+  }
+  pushChange({ file: r.file, id: r.id, before, label, time: Date.now() })
+}
+function resetRow(r) {
+  if (r.template) drafts.set(r, r.initial)
+  else drafts.delete(r)
+}
+function refreshAfterEdit(r) {
+  summary()
+  $('alife').textContent = 'Объекты · ' + entries('alife').length
+  count()
+  if (!graphical) {
+    list()
+    if (r && r.file === fileName(tab)) focusRow(r)
+    return
+  }
+  if (!r || r.file !== fileName('alife')) return
+  const it = items.find((it) => it.r === r)
+  if (!it) return
+  if (!entries('alife').includes(r)) items.splice(items.indexOf(it), 1)
+  else refreshItem(it)
+  categories()
+}
+function undoChange() {
+  if (!project || drag || $('properties').open) return
+  const action = historyStack.pop()
+  if (!action) return
+  const rows = project.groups.get(action.file),
+    r = rows.find((r) => r.id === action.id)
+  if (action.add) {
+    check(project.added.at(-1) === r, 'Нарушен порядок добавления')
+    rows.splice(rows.indexOf(r), 1)
+    project.added.pop()
+    drafts.delete(r)
+  } else if (!r.template && action.before === renderSection(r)) drafts.delete(r)
+  else drafts.set(r, action.before)
+  refreshAfterEdit(r)
+  historyUI()
+  $('resume').textContent = 'Отменено · ' + action.label + ' #' + action.id
+}
+$('undo').onclick = undoChange
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') cancelPlacement()
+  if (
+    (e.ctrlKey || e.metaKey) &&
+    e.code === 'KeyZ' &&
+    !e.shiftKey &&
+    !document.querySelector('dialog[open]') &&
+    e.target.tagName !== 'INPUT' &&
+    project &&
+    !document.querySelector('.shell').inert
+  ) {
+    e.preventDefault()
+    undoChange()
+  }
+})
+function cancelPlacement() {
+  placing = null
+  $('placement').hidden = true
+  canvas.style.cursor = ''
+}
+$('cancelPlacement').onclick = cancelPlacement
+function templates() {
+  const unique = new Map()
+  const source = [...project.groups.entries()].filter(([f]) => f.startsWith('alife_'))
+  source.sort(([a], [b]) => Number(b === fileName('alife')) - Number(a === fileName('alife')))
+  for (const [, rows] of source)
+    for (const r of rows) {
+      if (r.template || r.partial || r.cls === 'actor') continue
+      const model = r.fields.get('visual_name')?.value || ''
+      const key =
+        r.cls +
+        '|' +
+        model +
+        '|' +
+        (r.fields.get('character_profile')?.value || '') +
+        '|' +
+        (r.fields.get('shape0:type')?.value || '')
+      if (!unique.has(key)) unique.set(key, { r, model, kind: categoryOf(r, model), meta: metadata(r) })
+    }
+  return [...unique.values()]
+}
+$('addObject').onclick = () => {
+  const library = templates()
+  const groups = $('addCategory'),
+    query = $('addQuery')
+  groups.replaceChildren(new Option('Все категории', ''))
+  for (const [i, [name]] of kinds.entries()) {
+    const n = library.filter((t) => t.kind === i).length
+    if (n) groups.add(new Option(name + ' · ' + n, String(i)))
+  }
+  query.value = ''
+  function render() {
+    const q = query.value.toLowerCase().trim()
+    const box = $('templates')
+    box.replaceChildren()
+    for (const { r, kind, meta, model } of library) {
+      if (groups.value !== '' && kind !== +groups.value) continue
+      if (![meta.title, r.cls, r.name, model].some((s) => s.toLowerCase().includes(q))) continue
+      const b = document.createElement('button'),
+        label = document.createElement('span'),
+        sub = document.createElement('small')
+      label.textContent = meta.title || r.name || r.cls
+      sub.textContent = r.cls + ' · ' + (model || r.name) + ' · #' + r.id
+      label.append(sub)
+      b.append(label)
+      if (meta.sprite) placeIcon(meta.sprite, b)
+      else b.prepend(categoryIcon(kind))
+      b.onclick = () => {
+        placing = r
+        $('library').close()
+        $('placement').hidden = false
+        $('placementText').textContent = (meta.title || r.name) + ' · Щёлкните по карте'
+        canvas.style.cursor = 'copy'
+      }
+      box.append(b)
+    }
+    if (!box.childElementCount) box.textContent = 'Нет подходящих шаблонов'
+  }
+  groups.onchange = query.oninput = render
+  render()
+  $('library').showModal()
+  query.focus()
+}
+$('closeLibrary').onclick = () => $('library').close()
+function cloneRow(template, file, initial) {
+  const r = { ...template, id: project.objects + project.added.length, template, file, initial }
+  if (!project.groups.has(file)) project.groups.set(file, [])
+  project.groups.get(file).push(r)
+  project.added.push(r)
+  return r
+}
+function placeObject(e) {
+  const x = cx + (e.offsetX - canvas.clientWidth / 2) / scale,
+    z = cz - (e.offsetY - canvas.clientHeight / 2) / scale
+  let near,
+    dist = Infinity
+  for (const it of items) {
+    if (it.r.template || +it.v.level_vertex_id === 4294967295) continue
+    const d = Math.hypot(x - it.xyz[0], z - it.xyz[2])
+    if (d < dist) {
+      dist = d
+      near = it
+    }
+  }
+  if (!near || $('location').value === 'unknown') {
+    $('placementText').textContent = 'Для размещения нужна локация с объектами и вершинами графа'
+    return
+  }
+  const r = cloneRow(placing, fileName('alife'))
+  const position = [fmt(x), near.xyz[1], fmt(z)].join(',')
+  const changes = {
+    position,
+    name: r.cls + '_added_' + r.id,
+    game_vertex_id: near.v.game_vertex_id,
+    level_vertex_id: near.v.level_vertex_id,
+    distance: near.v.distance,
+  }
+  for (const key of ['story_id', 'spawn_story_id']) if (r.fields.has(key)) changes[key] = '4294967295'
+  for (const key of ['upd:position', 'upd:ph_position']) if (r.fields.has(key)) changes[key] = position
+  if (r.fields.has('artefact_spawn_count')) {
+    changes.artefact_spawn_count = '0'
+    changes.artefact_position_offset = '0'
+  }
+  try {
+    updateRow(r, changes)
+    r.initial = content(r)
+  } catch (error) {
+    project.added.pop()
+    project.groups.get(r.file).pop()
+    drafts.delete(r)
+    $('placementText').textContent = error.message
+    return
+  }
+  pushChange({ file: r.file, id: r.id, add: true, label: 'Добавление' })
+  cancelPlacement()
+  const it = refreshItem({ r })
+  items.push(it)
+  selected = it
+  hiddenKinds.delete(it.kind)
+  $('find').value = ''
+  if (it.meta.sprite) spriteImage(it.meta.sprite).then(scheduleDraw)
+  refreshAfterEdit(r)
+  $('resume').textContent = 'Добавлен #' + r.id + ' · Проверьте высоту, вершины и логику шаблона'
+}

@@ -68,3 +68,34 @@ if (process.argv[3]) {
     ...[169, 357, 358, 359, 360, 361, 362].map((id) => [id, 'custom_data']),
   ])
 }
+
+// Append two differently sized packets, move one across levels, keep older
+// draft offsets (including way points) intact, then undo both additions.
+{
+  const artifact = rows.find((r) => r.cls === 'af_cristall_flower')
+  const ammo = rows.find((r) => r.cls.startsWith('ammo_'))
+  const templateChanges = new Map(changes)
+  for (const template of [artifact, ammo]) {
+    const r = { ...template, template, id: data.objects + data.added.length }
+    data.added.push(r)
+    templateChanges.set(
+      r,
+      renderSection(r)
+        .replace(/\nname = .*/, '\nname = added_' + r.id)
+        .replace(/\ngame_vertex_id = .*/, '\ngame_vertex_id = 252'),
+    )
+  }
+  const out = parse(assemble(data, templateChanges))
+  assert.equal(out.objects, data.objects + 2)
+  assert.equal(out.paths, data.paths)
+  for (const [r, text] of templateChanges) {
+    const row = out.groups.get(r.template ? 'alife_l02_garbage.ltx' : r.file).find((x) => x.id === r.id)
+    assert.equal(renderSection(row), text)
+    if (r.template) {
+      const view = new DataView(out.bytes.buffer)
+      for (const pos of [row.packet.vertex, row.packet.spawn]) assert.equal(view.getUint16(pos, true), r.id)
+    }
+  }
+  data.added.length = 0
+  assert.deepEqual(assemble(data, new Map()), src)
+}

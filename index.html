@@ -75,7 +75,7 @@
           <div class="row tools">
             <select id="location" aria-label="Локация"></select>
             <button id="alife"></button><button id="way"></button><button id="ltxMode" class="on">LTX</button
-            ><button id="mapMode">Карта</button>
+            ><button id="mapMode">Карта</button><button id="undo" disabled>↶ Отменить</button>
           </div>
           <div id="filename"></div>
           <div class="row">
@@ -84,12 +84,31 @@
           </div>
           <div id="mapPanel" hidden>
             <div class="row" id="mapTools">
-              <button data-tool="pick" class="on">↖ Выбор</button
+              <button id="addObject" class="primary">＋ Добавить объект</button
+              ><button data-tool="pick" class="on">↖ Выбор</button
               ><button data-tool="move">✥ Перемещение</button><button data-tool="scale">⤢ Размер зоны</button>
               <select id="objectIndex" aria-label="Найти объект на карте"></select
               ><button id="inspect" disabled>Свойства</button><button id="minus">−</button
               ><button id="fit">Вся карта</button><button id="plus">+</button>
             </div>
+            <div class="row" id="placement" hidden>
+              <strong id="placementText"></strong><button id="cancelPlacement">Отмена · Esc</button>
+            </div>
+            <dialog id="library">
+              <div class="row spread">
+                <h2>Добавить объект</h2>
+                <button id="closeLibrary">Закрыть ×</button>
+              </div>
+              <p>
+                Шаблоны из открытого спавна. Выберите объект и щёлкните по карте. Проверьте унаследованную
+                логику и профиль. Высота и вершины берутся у ближайшего объекта.
+              </p>
+              <div class="row">
+                <select id="addCategory" aria-label="Категория"></select
+                ><input id="addQuery" type="search" placeholder="Название, секция, модель" />
+              </div>
+              <div id="templates"></div>
+            </dialog>
             <div class="atlas">
               <div class="filters">
                 <input id="find" type="search" placeholder="Название, имя или ID" />
@@ -160,5 +179,6 @@
   <script src="assets.js"></script>
   <script src="catalog.js"></script>
   <script src="map.js"></script>
+  <script src="editor.js"></script>
   <script src="session.js"></script>
 </html>

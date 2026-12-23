@@ -132,12 +132,12 @@ async function showModel(name) {
   $('mesh').hidden = true
   $('modelNote').textContent = ''
   try {
-    const parts = ogf(await asset('meshes/' + name.replace(/\.ogf$/i, '') + '.ogf'))
+    const parts = ogf(await cachedResource('meshes/' + name.replace(/\.ogf$/i, '') + '.ogf'))
     const missing = []
     for (const p of parts) {
       if (token !== previewId) return
       try {
-        p.image = dds(await asset('textures/' + p.texture.replace(/\.dds$/i, '') + '.dds'))
+        p.image = await cachedResource('textures/' + p.texture.replace(/\.dds$/i, '') + '.dds', dds)
       } catch {
         missing.push(p.texture || 'без материала')
       }
