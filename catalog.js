@@ -64,6 +64,9 @@ const fallbackNames = {
   wpn_binoc: 'Бинокль',
   device_torch: 'Фонарик',
   detector_simple: 'Простой детектор',
+  killer_outfit: 'Комбинезон наёмника',
+  grenade_f1: 'Граната Ф-1',
+  grenade_rgd5: 'Граната РГД-5',
   novice_outfit: 'Кожаная куртка',
   bandage: 'Бинт',
   medkit: 'Аптечка',
@@ -241,6 +244,8 @@ async function loadCatalog(bytes, token) {
         'misc/unique_items',
         'mods/maxfu_outfits',
         'weapons/weapons',
+        'weapons/w_f1',
+        'weapons/w_rgd5',
       ].map(async (p) => {
         try {
           readLtx(cat, decodeConfig(await asset('config/' + p + '.ltx')))
@@ -248,6 +253,7 @@ async function loadCatalog(bytes, token) {
       }),
     )
   }
+  fillOutfitIcons(cat)
   finishMaps(cat)
   return cat
 }
@@ -344,4 +350,31 @@ async function loadWeapons(token) {
       if (it === selected && $('properties').open) displayInfo(it.r)
     }
   filterItems()
+}
+
+function fillOutfitIcons(cat) {
+  if (
+    !cat.local &&
+    /^https:\/\/raw\.githubusercontent\.com\/maxfu\/gamedata\/(HEAD|master)\/$/i.test(parseSource(sourceUrl))
+  ) {
+    // This repository ships the atlas but omits the base misc/outfit.ltx.
+    for (const [id, x, y, h] of [
+      ['killer_outfit', 4, 15, 3],
+      ['novice_outfit', 0, 18, 2],
+      ['bandit_outfit', 12, 0, 2],
+    ]) {
+      if (!cat.sections.has(id))
+        readLtx(
+          cat,
+          '[' +
+            id +
+            ']\ninv_grid_x = ' +
+            x +
+            '\ninv_grid_y = ' +
+            y +
+            '\ninv_grid_width = 2\ninv_grid_height = ' +
+            h,
+        )
+    }
+  }
 }

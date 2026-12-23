@@ -113,6 +113,7 @@ async function restore() {
     folder = snap.folder
     files = snap.files || new Map()
     catalog = Object.assign(makeCatalog(), snap.metadata)
+    fillOutfitIcons(catalog)
     project = parse(snap.bytes, catalog.vertices)
     for (const [source, id, target, initial, spec] of view.added || []) {
       const template = spec ? freshPacket(spec) : project.groups.get(source).find((r) => r.id === id)

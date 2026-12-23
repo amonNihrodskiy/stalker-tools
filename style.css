@@ -852,7 +852,7 @@ canvas.panning {
   display: grid;
   grid-template-columns: repeat(auto-fill, 48px);
   grid-auto-rows: 48px;
-  grid-auto-flow: dense;
+  scrollbar-gutter: stable;
   min-height: 96px;
   background-color: #181d19;
   background-image:
@@ -909,4 +909,95 @@ canvas.panning {
 .inventoryInfo {
   color: var(--dim);
   overflow-wrap: anywhere;
+}
+
+.inventoryItem .itemTrash {
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  opacity: 0;
+  background: #291b17ed;
+  border: 1px solid #cc856b;
+  color: #ffb69d;
+  transition: opacity 0.12s;
+}
+.inventoryItem:hover .itemTrash,
+.inventoryItem:focus-within .itemTrash {
+  opacity: 1;
+}
+.inventoryItem .itemTrash:hover {
+  background: #922e25;
+  color: white;
+}
+@media (hover: none) {
+  .inventoryItem .itemTrash {
+    opacity: 1;
+  }
+}
+.inventoryAdd {
+  padding: 0;
+  background: #253027;
+  color: #ffce73;
+  font-size: 26px;
+  border: 1px dashed #b1935e;
+  border-radius: 4px;
+}
+.inventoryAdd:hover {
+  color: #fff;
+  background: #51422c;
+}
+.itemPicker {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  min-width: 0;
+}
+.itemPicker input[type='search'] {
+  flex: 1;
+  min-width: 130px;
+}
+#fields .itemPicker label {
+  display: flex;
+  align-items: center;
+}
+.itemPicker input[type='number'] {
+  width: 70px;
+}
+.itemChoices {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 5px;
+  max-height: 245px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.itemChoices button {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  text-align: left;
+  align-items: center;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-size: 13px;
+}
+.itemChoices button:not(:has(canvas)) {
+  grid-template-columns: 1fr;
+}
+.itemChoices canvas {
+  grid-row: 1/3;
+  width: 46px;
+  height: 44px;
+  object-fit: contain;
+  background: #252c25;
+  border-radius: 4px;
+}
+.itemChoices small {
+  color: var(--dim);
+  font-size: 11px;
 }
