@@ -373,7 +373,7 @@ function openNew() {
       placing.newName = name
       $('library').close()
       $('placement').hidden = false
-      $('placementText').textContent = name + ' · Выберите место на карте'
+      $('placementText').textContent = placementHint(name)
       canvas.style.cursor = 'copy'
     } catch (err) {
       $('newError').textContent = err.message

@@ -12,13 +12,50 @@ function nearestVertex(rows, x, z) {
   }
   return nearest
 }
-function chooseDestination(existing) {
+// Once the drag threshold is crossed the gesture stays a pan, even when
+// the pointer returns to its initial position before release.
+function panOrPick(surface, down, pan, pick) {
+  if (!down.isPrimary || down.button !== 0) return
+  const id = down.pointerId
+  let moved = false
+  const controller = new AbortController()
+  function move(e) {
+    if (e.pointerId !== id) return
+    const dx = e.clientX - down.clientX,
+      dy = e.clientY - down.clientY
+    moved ||= Math.hypot(dx, dy) >= 5
+    if (moved) {
+      surface.classList.add('panning')
+      pan(dx, dy)
+    }
+  }
+  function end(e) {
+    if (e.pointerId !== id) return
+    controller.abort()
+    surface.classList.remove('panning')
+    if (e.type !== 'pointerup') return
+    move(e)
+    surface.classList.remove('panning')
+    if (!moved) pick(e)
+  }
+  surface.setPointerCapture(id)
+  surface.addEventListener('pointermove', move, { signal: controller.signal })
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    surface.addEventListener(type, end, { signal: controller.signal })
+}
+function chooseDestination(existing, origin) {
+  $('entrance').textContent =
+    '1 · Вход — ' +
+    $('location').selectedOptions[0].text +
+    '   ·   X / Y / Z   ' +
+    nums(origin).map(fmt).join('   ·   ')
+
   const dialog = $('destination'),
     level = $('destLevel'),
     surface = $('destMap'),
     g = surface.getContext('2d')
   const options = [...$('location').options].filter(
-    (o) => o.value !== 'unknown' && project.groups.has('alife_' + o.value + '.ltx'),
+    (o) => o.value !== 'unknown' && activeRows('alife_' + o.value + '.ltx').length,
   )
   level.replaceChildren(...options.map((o) => new Option(o.text, o.value)))
   level.value =
@@ -65,7 +102,10 @@ function chooseDestination(existing) {
     }
     $('destApply').disabled = !choice
     $('destCoords').textContent = choice
-      ? 'X / Y / Z   ' + nums(choice.dest_position).map(fmt).join('   ·   ')
+      ? '2 · Выход — ' +
+        level.selectedOptions[0].text +
+        '   ·   X / Y / Z   ' +
+        nums(choice.dest_position).map(fmt).join('   ·   ')
       : 'Щёлкните по карте, чтобы выбрать место прибытия'
   }
   function fit() {
@@ -81,7 +121,7 @@ function chooseDestination(existing) {
       info = catalog.maps.get(k)
     choice = existing?.dest_level_name.toLowerCase() === k ? existing : null
     texture = null
-    points = project.groups.get('alife_' + k + '.ltx').map(values)
+    points = activeRows('alife_' + k + '.ltx').map(values)
     const coords = points.map((p) => nums(p.position)),
       xs = coords.map((a) => a[0]),
       zs = coords.map((a) => a[2])
@@ -118,7 +158,21 @@ function chooseDestination(existing) {
     s = next
     paint()
   }
-  surface.onclick = (e) => {
+  surface.onpointerdown = (e) => {
+    const startX = x,
+      startZ = z
+    panOrPick(
+      surface,
+      e,
+      (dx, dy) => {
+        x = startX - (dx * W) / surface.clientWidth / s
+        z = startZ + (dy * H) / surface.clientHeight / s
+        paint()
+      },
+      pick,
+    )
+  }
+  function pick(e) {
     const [a, b] = pointer(e),
       u = x + a,
       v = z - b
@@ -147,6 +201,8 @@ function chooseDestination(existing) {
   load()
   return new Promise((resolve) => {
     dialog.onclose = () => {
+      surface.onpointerdown = null
+      surface.onwheel = null
       token++
       resolve(result)
     }

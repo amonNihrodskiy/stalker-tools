@@ -69,6 +69,7 @@ function saveView() {
     prefs: !$('prefs').hidden,
     dialog: dialog ? Object.fromEntries(new FormData($('propForm'))) : null,
     dialogTop: $('properties').scrollTop,
+    deleted: [...project.deleted],
     historyStack,
     added: project.added.map((r) => [r.template.file, r.template.id, r.file, r.initial, r.generated]),
     drafts: [...drafts].map(([r, text]) => [r.file, r.id, text]),
@@ -115,6 +116,7 @@ async function restore() {
       const template = spec ? freshPacket(spec) : project.groups.get(source).find((r) => r.id === id)
       cloneRow(template, target, initial)
     }
+    project.deleted = new Set(view.deleted || [])
     historyStack = view.historyStack || []
     historyUI()
     for (const [file, id, text] of view.drafts) {

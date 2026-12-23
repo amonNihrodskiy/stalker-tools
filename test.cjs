@@ -144,3 +144,29 @@ if (process.argv[3]) {
     assert.equal(renderSection(row), text)
   }
 }
+{
+  const sample = parse(src)
+  const file = 'alife_l01_escape.ltx',
+    way = 'way_l01_escape.ltx'
+  const sibling = sample.groups.get(file).find((r) => r.id === 18)
+  const route = sample.groups.get(way).find((r) => r.id === point.id)
+  sample.deleted.add(0)
+  sample.deleted.add(17)
+  const packed = assemble(
+    sample,
+    new Map([
+      [sibling, renderSection(sibling).replace(/\nname = .*/, '\nname = updated_test')],
+      [route, changes.get(point)],
+    ]),
+  )
+  const result = parse(packed),
+    view = new DataView(packed.buffer, packed.byteOffset)
+  assert.equal(result.objects, sample.objects - 2)
+  const row = result.groups.get(file).find((r) => r.name === 'updated_test')
+  assert.equal(row.id, 16)
+  assert.equal(view.getUint32(row.packet.start, true), 16)
+  for (const offset of [row.packet.vertex, row.packet.spawn]) assert.equal(view.getUint16(offset, true), 16)
+  assert.equal(renderSection(result.groups.get(way).find((r) => r.id === route.id)), changes.get(point))
+  sample.deleted.clear()
+  assert.deepEqual(assemble(sample, new Map()), src)
+}

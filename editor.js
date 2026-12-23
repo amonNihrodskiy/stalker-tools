@@ -128,7 +128,14 @@ function undoChange() {
   if (!action) return
   const rows = project.groups.get(action.file),
     r = rows.find((r) => r.id === action.id)
-  if (action.add) {
+  if (action.remove) {
+    project.deleted.delete(r.id)
+    if (graphical && !routeMode() && r.file === fileName('alife')) {
+      const restored = refreshItem({ r })
+      items.push(restored)
+      selected = restored
+    }
+  } else if (action.add) {
     check(project.added.at(-1) === r, 'Нарушен порядок добавления')
     rows.splice(rows.indexOf(r), 1)
     project.added.pop()
@@ -167,7 +174,7 @@ function templates() {
   source.sort(([a], [b]) => Number(b === fileName('alife')) - Number(a === fileName('alife')))
   for (const [, rows] of source)
     for (const r of rows) {
-      if (r.template || r.partial || r.cls === 'actor') continue
+      if (project.deleted.has(r.id) || r.template || r.partial || r.cls === 'actor') continue
       const model = r.fields.get('visual_name')?.value || ''
       const key =
         r.cls +
@@ -211,7 +218,7 @@ $('addObject').onclick = () => {
         placing = r
         $('library').close()
         $('placement').hidden = false
-        $('placementText').textContent = (meta.title || r.name) + ' · Щёлкните по карте'
+        $('placementText').textContent = placementHint(meta.title || r.name)
         canvas.style.cursor = 'copy'
       }
       box.append(b)
@@ -256,7 +263,7 @@ async function placeObject(e) {
   const source = placing
   let destination = {}
   if (source.cls === 'level_changer') {
-    destination = await chooseDestination(null)
+    destination = await chooseDestination(null, [fmt(x), near.xyz[1], fmt(z)].join(','))
     if (!destination || placing !== source) return
   }
   const r = cloneRow(source, fileName('alife'))
@@ -296,4 +303,53 @@ async function placeObject(e) {
   refreshAfterEdit(r)
   if (source.generated) properties(it)
   $('resume').textContent = 'Добавлен #' + r.id + ' · Проверьте высоту, вершины и логику шаблона'
+}
+function removeObject(r) {
+  if (!r?.packet || project.deleted.has(r.id)) return
+  if (project.table.hasEdges) {
+    alert('В этом спавне есть связи ALife. Удаление для такого формата пока не поддерживается.')
+    return
+  }
+  const name = values(r).name || r.name
+  const warning = r.cls === 'actor' ? ' Это главный герой, без него игра может не запуститься.' : ''
+  if (
+    !confirm(
+      'Удалить #' +
+        r.id +
+        ' «' +
+        name +
+        '»?' +
+        warning +
+        ' До записи в gamedata удаление можно отменить через Ctrl+Z.',
+    )
+  )
+    return
+  if ($('properties').open) $('properties').close()
+  project.deleted.add(r.id)
+  pushChange({ file: r.file, id: r.id, remove: true, label: 'Удаление' })
+  cancelPlacement()
+  refreshAfterEdit(r)
+  $('resume').textContent = 'Удалён #' + r.id + ' · ' + name
+}
+$('removeMap').onclick = () => removeObject(selected?.r)
+$('removeLtx').onclick = () => removeObject(current)
+document.addEventListener('keydown', (e) => {
+  if (
+    e.key !== 'Delete' ||
+    !project ||
+    drag ||
+    routeMode() ||
+    $('workspace').hidden ||
+    document.querySelector('dialog[open]') ||
+    e.target.matches('input,textarea,select,[contenteditable]')
+  )
+    return
+  e.preventDefault()
+  removeObject(graphical ? selected?.r : current)
+})
+function placementHint(name) {
+  return (
+    (placing.cls === 'level_changer' ? '1 · Вход — ' + $('location').selectedOptions[0].text : name) +
+    ' · Клик для установки, перетаскивание для прокрутки карты'
+  )
 }

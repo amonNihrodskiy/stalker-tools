@@ -401,11 +401,23 @@ function parse(bytes, vertices = null) {
   }
   const alife = chunks(root.get(1))
   const table = {
+    start: alife.get(1)[0],
     end: alife.get(1)[1],
+    hasEdges: alife.has(2) && alife.get(2)[0] !== alife.get(2)[1],
     sizes: [root.get(1)[0] - 4, alife.get(1)[0] - 4],
     counts: [root.get(0)[0] + 36, alife.get(0)[0]],
   }
-  return { groups, objects: objects.size, paths: paths.size, stock, bytes, vertices, table, added: [] }
+  return {
+    groups,
+    objects: objects.size,
+    paths: paths.size,
+    stock,
+    bytes,
+    vertices,
+    table,
+    added: [],
+    deleted: new Set(),
+  }
 }
 const methods = { u8: 'Uint8', u16: 'Uint16', u32: 'Uint32', f: 'Float32' }
 const width = { u8: 1, u16: 2, u32: 4, f: 4 }
@@ -487,57 +499,73 @@ function sectionChanges(r, text) {
     changes.push({ pos, end, data, sizes })
   }
 }
-// Insert new vertices before the ALife edges chunk. Reparse to obtain the
-// shifted packet offsets before applying any variable-length field edits.
+// Keep editor IDs stable until assembly. Rebuild the vertex table in order,
+// then resolve field offsets against the new packets before applying drafts.
 function extendSpawn(project, drafts) {
-  const { bytes, added, table, objects, vertices } = project
+  const { bytes, added, table, objects, vertices, deleted } = project
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
-  const rows = new Map()
-  for (const list of project.groups.values())
-    for (const r of list) if (r.packet && !r.template) rows.set(r.id, r)
+  const rows = []
+  for (const list of project.groups.values()) for (const r of list) if (r.packet && !r.template) rows.push(r)
+  rows.sort((a, b) => a.id - b.id)
+  rows.push(...added)
+  const kept = rows.filter((r) => !deleted.has(r.id))
+  if (deleted.size)
+    check(!table.hasEdges, 'Удаление в спавне с непустым графом связей ALife пока не поддерживается')
   check(
-    objects + added.length < 65535 && table.counts.every((p) => view.getUint32(p, true) === objects),
-    'Некорректный счётчик объектов',
+    kept.length < 65535 &&
+      table.counts.every((p) => view.getUint32(p, true) === objects) &&
+      rows.every((r, i) => r.id === i),
+    'Неизвестная нумерация объектов',
   )
-  const extra = added.reduce((n, r) => n + r.packet.end - r.packet.start, 0)
-  check(extra + bytes.length <= 32000000, 'Превышен размер спавна')
-  const out = new Uint8Array(bytes.length + extra),
+  const delta = kept.reduce((sum, r) => sum + r.packet.end - r.packet.start, 0) - (table.end - table.start)
+  check(bytes.length + delta <= 32000000, 'Превышен размер спавна')
+  const out = new Uint8Array(bytes.length + delta),
     dest = new DataView(out.buffer)
-  out.set(bytes.subarray(0, table.end))
-  let at = table.end
-  for (const [i, r] of added.entries()) {
+  out.set(bytes.subarray(0, table.start))
+  const ids = new Map()
+  let at = table.start
+  for (const [id, r] of kept.entries()) {
     const { start, end, vertex, spawn } = r.packet
     const origin = r.raw || bytes,
-      ids = r.raw ? new DataView(origin.buffer) : view
+      src = r.raw ? new DataView(origin.buffer) : view
+    const originalId = r.template?.id ?? r.id
     check(
-      !rows.has(r.id) &&
-        r.id === objects + i &&
-        ids.getUint16(vertex, true) === r.template.id &&
-        ids.getUint16(spawn, true) === r.template.id,
+      src.getUint16(vertex, true) === originalId && src.getUint16(spawn, true) === originalId,
       'Неизвестная схема ID спавна',
     )
     out.set(origin.subarray(start, end), at)
-    dest.setUint32(at, r.id, true)
-    for (const p of [vertex, spawn]) dest.setUint16(at + p - start, r.id, true)
+    dest.setUint32(at, id, true)
+    for (const p of [vertex, spawn]) dest.setUint16(at + p - start, id, true)
+    ids.set(r.id, id)
     at += end - start
   }
   out.set(bytes.subarray(table.end), at)
-  for (const p of table.sizes) dest.setUint32(p, view.getUint32(p, true) + extra, true)
-  for (const p of table.counts) dest.setUint32(p, objects + added.length, true)
+  for (const p of table.sizes) dest.setUint32(p, view.getUint32(p, true) + delta, true)
+  for (const p of table.counts) dest.setUint32(p, kept.length, true)
   const expanded = parse(out, vertices),
-    remapped = new Map()
-  const lookup = new Map()
+    remapped = new Map(),
+    lookup = new Map()
+  check(
+    expanded.objects === kept.length && expanded.paths === project.paths,
+    'Ошибка проверки числа объектов',
+  )
   for (const list of expanded.groups.values())
     for (const r of list) lookup.set((r.packet ? 'a' : 'w') + r.id, r)
   for (const r of new Set([...drafts.keys(), ...added])) {
-    const row = lookup.get((r.packet ? 'a' : 'w') + r.id)
+    if (r.packet && deleted.has(r.id)) continue
+    const row = lookup.get(r.packet ? 'a' + ids.get(r.id) : 'w' + r.id)
     check(row, 'Не удалось найти секцию ' + r.id)
-    remapped.set(row, drafts.get(r) ?? r.initial)
+    let text = drafts.get(r) ?? r.initial
+    if (r.packet && r.id !== row.id) {
+      check(text.startsWith('[' + r.id + ']\n'), 'Проверьте заголовок секции ' + r.id)
+      text = '[' + row.id + ']' + text.slice(text.indexOf('\n'))
+    }
+    remapped.set(row, text)
   }
   return assemble(expanded, remapped)
 }
 function assemble(project, drafts) {
-  if (project.added.length) return extendSpawn(project, drafts)
+  if (project.added.length || project.deleted.size) return extendSpawn(project, drafts)
   const changes = [],
     deltas = new Map()
   for (const [row, text] of drafts) {

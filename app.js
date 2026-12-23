@@ -47,7 +47,7 @@ function settings(open) {
   $('status').textContent = ''
 }
 function mayReplace() {
-  return !drafts.size || confirm('Несобранные правки будут потеряны. Продолжить?')
+  return (!drafts.size && !project?.deleted.size) || confirm('Несобранные правки будут потеряны. Продолжить?')
 }
 function mode(isLocal) {
   if (isLocal !== local && mayReplace()) {
@@ -75,7 +75,10 @@ function summary() {
     source +
     ' / spawns / all.spawn' +
     (project
-      ? '   ·   Объекты ' + (project.objects + project.added.length) + '   ·   Маршруты ' + project.paths
+      ? '   ·   Объекты ' +
+        (project.objects + project.added.length - project.deleted.size) +
+        '   ·   Маршруты ' +
+        project.paths
       : '')
   $('load').textContent = project
     ? 'Открыть заново'
@@ -190,8 +193,14 @@ async function openSpawn() {
 function fileName(type) {
   return type + '_' + $('location').value + '.ltx'
 }
+function activeRows(file) {
+  const rows = project.groups.get(file) || []
+  return project.deleted.size && file.startsWith('alife_')
+    ? rows.filter((r) => !project.deleted.has(r.id))
+    : rows
+}
 function entries(type) {
-  return project.groups.get(fileName(type)) || []
+  return activeRows(fileName(type))
 }
 function showTab(type) {
   tab = entries(type).length ? type : entries('alife').length || !entries('way').length ? 'alife' : 'way'
@@ -254,6 +263,8 @@ function select(r, b) {
 }
 function count() {
   $('drafts').textContent = 'Изменено секций в проекте — ' + drafts.size
+  $('removeLtx').hidden = tab !== 'alife' || !current
+  if (project.deleted.size) $('drafts').textContent += ' · Удалено объектов — ' + project.deleted.size
   $('reset').disabled = !drafts.has(current)
 }
 $('text').oninput = (e) => {
@@ -285,7 +296,7 @@ $('build').onclick = async () => {
       historyStack = []
       historyUI()
       populateLocations()
-      $('location').value = level
+      if ([...$('location').options].some((o) => o.value === level)) $('location').value = level
       await cacheProject()
       showTab(tab)
       $('status').textContent =
@@ -318,7 +329,7 @@ $('alife').onclick = () => showTab('alife')
 $('way').onclick = () => showTab('way')
 $('search').oninput = list
 window.onbeforeunload = (e) => {
-  if (drafts.size && !saveView()) {
+  if ((drafts.size || project?.deleted.size) && !saveView()) {
     e.preventDefault()
     e.returnValue = true
   }

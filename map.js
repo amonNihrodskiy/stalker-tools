@@ -195,7 +195,7 @@ function filterItems() {
 }
 function markSelected() {
   $('objectIndex').value = selected ? String(selected.r.id) : ''
-  $('inspect').disabled = !selected
+  $('inspect').disabled = $('removeMap').disabled = !selected
 }
 $('objectIndex').onchange = (e) => {
   selected = visible.find((it) => String(it.r.id) === e.target.value)
@@ -387,12 +387,27 @@ function hit(e) {
 }
 canvas.onwheel = (e) => {
   e.preventDefault()
+  if (document.querySelector('dialog[open]')) return
   zoom(e.deltaY < 0 ? 1.25 : 0.8, e.offsetX, e.offsetY)
 }
 canvas.onpointerdown = (e) => {
   if (routeMode()) return routeDown(e)
   if (placing) {
-    placeObject(e)
+    const source = placing,
+      startX = cx,
+      startZ = cz
+    panOrPick(
+      canvas,
+      e,
+      (dx, dy) => {
+        cx = startX - dx / scale
+        cz = startZ + dy / scale
+        scheduleDraw()
+      },
+      (event) => {
+        if (placing === source) placeObject(event)
+      },
+    )
     return
   }
   const it = hit(e)
@@ -495,7 +510,7 @@ canvas.onlostpointercapture =
       drag = null
     }
 canvas.ondblclick = (e) => {
-  if (routeMode()) return
+  if (routeMode() || placing) return
   const it = hit(e)
   if (it && modeTool === 'pick') properties(it)
 }
@@ -586,7 +601,10 @@ function properties(it) {
   const labels = {
     name: 'Имя',
     section_name: 'Тип объекта',
-    position: 'Координаты X, Y, Z',
+    position:
+      r.cls === 'level_changer'
+        ? '1 · Вход — ' + $('location').selectedOptions[0].text
+        : 'Координаты X, Y, Z',
     direction: 'Поворот',
     level_vertex_id: 'level_vertex_id',
     game_vertex_id: 'game_vertex_id',
@@ -600,7 +618,7 @@ function properties(it) {
     mass: 'Масса',
     condition: 'Состояние',
     dest_level_name: 'Переход на уровень',
-    dest_position: 'Точка прибытия',
+    dest_position: '2 · Выход — точка прибытия',
     dest_game_vertex_id: 'Вершина графа назначения',
     dest_level_vertex_id: 'Вершина уровня назначения',
     dest_graph_point: 'Точка графа · dest_graph_point',
@@ -656,7 +674,7 @@ function properties(it) {
         ]),
       )
       existing.dest_position = [...'XYZ'].map((a) => controls.get('dest_position_' + a).input.value).join(',')
-      const dest = await chooseDestination(existing)
+      const dest = await chooseDestination(existing, v.position)
       if (!dest) return
       for (const [key, value] of Object.entries(dest)) {
         if (key === 'dest_position')
@@ -682,6 +700,7 @@ function properties(it) {
   if (v.visual_name) showModel(v.visual_name)
   if (controls.has('visual_name'))
     controls.get('visual_name').input.onchange = (e) => showModel(e.target.value)
+  $('removeProp').onclick = () => removeObject(r)
   $('dismiss').onclick = () => $('properties').close()
   $('undoObject').onclick = () => {
     const before = content(r)

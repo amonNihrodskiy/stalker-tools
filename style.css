@@ -758,3 +758,38 @@ textarea {
     display: block;
   }
 }
+html:has(dialog[open]),
+body:has(dialog[open]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+dialog {
+  overscroll-behavior: contain;
+}
+#terrain,
+#destMap {
+  touch-action: none;
+}
+canvas.panning {
+  cursor: grabbing !important;
+}
+.danger:enabled {
+  color: #fd9885;
+  border-color: #8e4b40;
+}
+.light .danger:enabled {
+  color: #9a2814;
+}
+.danger:hover:enabled {
+  background: #92281226;
+  border-color: currentColor;
+}
+.routes #removeMap {
+  display: none;
+}
+#entrance {
+  font: 14px monospace;
+}
+#destCoords {
+  color: var(--accent);
+}

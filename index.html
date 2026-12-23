@@ -88,7 +88,8 @@
               ><button data-tool="pick" class="on">↖ Выбор</button
               ><button data-tool="move">✥ Перемещение</button><button data-tool="scale">⤢ Размер зоны</button>
               <select id="objectIndex" aria-label="Найти объект на карте"></select
-              ><button id="inspect" disabled>Свойства</button><button id="minus">−</button
+              ><button id="inspect" disabled>Свойства</button
+              ><button class="danger" id="removeMap" disabled>Удалить</button><button id="minus">−</button
               ><button id="fit">Вся карта</button><button id="plus">+</button>
             </div>
             <div class="row" id="placement" hidden>
@@ -163,19 +164,21 @@
           </div>
           <dialog id="destination">
             <div class="row spread">
-              <h2>Место прибытия</h2>
+              <h2>2 · Выберите место прибытия</h2>
               <button id="destCancel">Отмена ×</button>
             </div>
             <div class="row">
               <select id="destLevel" aria-label="Локация назначения"></select
               ><button id="destFit">Вся карта</button><small id="destSource"></small>
             </div>
+            <p id="entrance"></p>
             <canvas id="destMap" width="960" height="510"></canvas>
             <div class="row spread">
               <strong id="destCoords"></strong><button class="primary" id="destApply">Выбрать точку</button>
             </div>
             <p>
-              Приближайте колёсиком. Высота и номера вершин приблизительны и берутся у ближайшего объекта.
+              Перетаскивайте карту, приближайте колёсиком. Клик выбирает выход. Высота и номера вершин
+              приблизительны и берутся у ближайшего объекта.
             </p>
           </dialog>
           <dialog id="properties">
@@ -194,6 +197,7 @@
               <div class="row">
                 <button class="primary">Применить</button
                 ><button type="button" id="toText">Открыть в LTX</button
+                ><button type="button" class="danger" id="removeProp">Удалить объект</button
                 ><button type="button" id="undoObject">Сбросить объект</button>
               </div>
             </form>
@@ -206,6 +210,7 @@
             <div class="detail">
               <div class="row spread">
                 <strong id="title"></strong><button id="locate" hidden>На карте ↗</button
+                ><button class="danger" id="removeLtx">Удалить</button
                 ><button id="reset">Сбросить правки</button>
               </div>
               <textarea id="text" spellcheck="false" aria-label="Секция LTX" wrap="off"></textarea>
