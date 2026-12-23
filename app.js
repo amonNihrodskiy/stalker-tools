@@ -52,6 +52,7 @@ function mayReplace() {
 function mode(isLocal) {
   if (isLocal !== local && mayReplace()) {
     request++
+    if (project) clearSession()
     local = isLocal
     project = current = null
     drafts.clear()
@@ -85,6 +86,7 @@ function summary() {
       ? 'Доступ к папке можно сохранить в этом браузере.'
       : 'Этот браузер поддерживает только чтение папки и скачивание сборки.'
   $('intro').hidden = !!project
+  $('reconnect').hidden = true
 }
 async function chooseFolder() {
   if (!mayReplace()) return
@@ -95,6 +97,7 @@ async function chooseFolder() {
     directory = dir
     folder = null
     files.clear()
+    if (project) clearSession()
     project = current = null
     drafts.clear()
     summary()
@@ -128,6 +131,7 @@ $('folder').onchange = (e) => {
     return
   }
   folder = f
+  if (project) clearSession()
   project = current = null
   drafts.clear()
   summary()
@@ -153,18 +157,18 @@ async function openSpawn() {
     const bytes = new Uint8Array(await file.arrayBuffer())
     if (token !== request) return
     check(bytes.length <= 32000000, 'Файл больше 32 МБ')
-    const loaded = parse(bytes)
+    const next = await loadCatalog(bytes, token)
+    if (token !== request) return
+    const loaded = parse(bytes, next.vertices)
+    catalog = next
     check(loaded.groups.size, 'Спавн пуст')
     project = loaded
     current = null
     drafts.clear()
     summary()
-    const select = $('location')
-    select.replaceChildren()
-    for (const [i, key] of [...levels, 'unknown'].entries()) {
-      if (['alife', 'way'].some((t) => project.groups.has(t + '_' + key + '.ltx')))
-        select.add(new Option(names[i] || 'Без привязки', key))
-    }
+    populateLocations()
+    await cacheProject()
+    if (token !== request) return
     $('status').textContent = ''
     showTab('alife')
   } catch (err) {
@@ -180,13 +184,20 @@ function entries(type) {
   return project.groups.get(fileName(type)) || []
 }
 function showTab(type) {
-  tab = entries(type).length ? type : type === 'alife' ? 'way' : 'alife'
+  tab = entries(type).length ? type : entries('alife').length || !entries('way').length ? 'alife' : 'way'
+  $('mapWarning').textContent =
+    catalog.warning ||
+    (!catalog.vertices && (!project.stock || !levels.includes($('location').value))
+      ? 'Нет подходящего game.graph. Привязка по стандартным уровням ТЧ.'
+      : '')
   for (const key of ['alife', 'way']) {
     $(key).textContent = (key === 'alife' ? 'Объекты' : 'Маршруты') + ' · ' + entries(key).length
     $(key).disabled = !entries(key).length
     $(key).classList.toggle('on', tab === key)
   }
-  $('filename').textContent = fileName(tab) + (project.stock ? '' : ' · Уровни оценены по графу ТЧ')
+  $('filename').textContent =
+    fileName(tab) +
+    (catalog.vertices ? ' · game.graph' : project.stock ? '' : ' · Уровни оценены по графу ТЧ')
   $('search').value = ''
   list()
   syncMap()
@@ -194,17 +205,24 @@ function showTab(type) {
 function list() {
   const q = $('search').value.toLowerCase().trim()
   const rows = entries(tab).filter((r) =>
-    [r.name, r.cls, String(r.id)].some((v) => v.toLowerCase().includes(q)),
+    [r.name, r.cls, metadata(r).title, String(r.id)].some((v) => v.toLowerCase().includes(q)),
   )
   const box = $('records')
   box.replaceChildren()
   for (const r of rows) {
     const b = document.createElement('button')
-    b.textContent = r.name || r.cls
-    b.title = r.name
+    const info = metadata(r)
+    b.textContent = info.title || r.name || r.cls
+    b.title = info.description || r.name
+    if (info.sprite) placeIcon(info.sprite, b)
     const sub = document.createElement('small')
     sub.textContent =
-      '#' + r.id + '  ' + r.cls + (r.guessed ? ' · ' + r.guessed : '') + (r.partial ? ' · частично' : '')
+      '#' +
+      r.id +
+      '  ' +
+      (info.title ? r.name : r.cls) +
+      (r.guessed ? ' · ' + r.guessed : '') +
+      (r.partial ? ' · частично' : '')
     b.append(sub)
     b.dataset.id = r.id
     b.onclick = () => select(r, b)
@@ -218,6 +236,7 @@ function select(r, b) {
   $('records').querySelector('.on')?.classList.remove('on')
   b?.classList.add('on')
   $('title').textContent = r ? '#' + r.id + '  ' + r.name : 'Нет совпадений'
+  $('locate').hidden = !r || tab !== 'alife'
   $('text').disabled = !r
   $('text').value = r ? (drafts.get(r) ?? renderSection(r)) : ''
   $('text').scrollTop = $('text').scrollLeft = 0
@@ -247,9 +266,11 @@ $('build').onclick = async () => {
     if (direct) {
       await saveLocal(directory, project.bytes, bytes)
       const level = $('location').value
-      project = parse(bytes)
+      project = parse(bytes, catalog.vertices)
       drafts.clear()
+      populateLocations()
       $('location').value = level
+      await cacheProject()
       showTab(tab)
       $('status').textContent =
         'Записан spawns/all.spawn. Предыдущая версия сохранена в spawns/all.spawn.bak.'
@@ -281,7 +302,7 @@ $('alife').onclick = () => showTab('alife')
 $('way').onclick = () => showTab('way')
 $('search').oninput = list
 window.onbeforeunload = (e) => {
-  if (drafts.size) {
+  if (drafts.size && !saveView()) {
     e.preventDefault()
     e.returnValue = true
   }
@@ -289,14 +310,19 @@ window.onbeforeunload = (e) => {
 theme(preference('theme') === 'light')
 mode(preference('mode') === 'local')
 
-if (supported) {
-  const initial = request
-  remember()
-    .then((dir) => {
-      if (dir && request === initial && !directory && !folder && !project) {
-        directory = dir
-        summary()
-      }
-    })
-    .catch(() => {})
+function populateLocations() {
+  const select = $('location')
+  select.replaceChildren()
+  const keys = new Set([
+    ...levels,
+    ...catalog.maps.keys(),
+    ...[...project.groups.keys()].map((f) => f.replace(/^(alife|way)_/, '').slice(0, -4)),
+  ])
+  for (const key of keys) {
+    const present = ['alife', 'way'].some((t) => project.groups.has(t + '_' + key + '.ltx'))
+    if (!present && !catalog.maps.get(key)?.texture) continue
+    const label =
+      catalog.maps.get(key)?.label || names[levels.indexOf(key)] || (key === 'unknown' ? 'Без привязки' : key)
+    select.add(new Option(label, key))
+  }
 }

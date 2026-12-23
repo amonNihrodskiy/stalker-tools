@@ -1,0 +1,57 @@
+const assert = require('node:assert/strict')
+const test = require('node:test')
+const fs = require('node:fs')
+const { graphLevels, readLtx, finishMaps, catalog, metadata } = Function(
+  'check',
+  'local',
+  'levels',
+  'names',
+  fs.readFileSync('catalog.js', 'utf8') + ';return { graphLevels, readLtx, finishMaps, catalog, metadata }',
+)(assert.ok, true, [], [])
+
+test('map and inherited inventory fields from custom LTX', () => {
+  readLtx(
+    catalog,
+    String.raw`[level_maps_single]
+new_forest
+[new_forest]
+texture = map\forest
+bound_rect = -30,-40,50,60
+[base]
+inv_grid_width=2
+inv_grid_height=1
+inv_grid_x=3
+inv_grid_y=4
+[af_custom]:base
+inv_name = "flower"
+description = flower_desc ; test`,
+  )
+  catalog.strings.set('flower', 'Синий цветок')
+  catalog.strings.set('flower_desc', 'Описание')
+  catalog.strings.set('new_forest', 'Лес')
+  finishMaps(catalog)
+  assert.equal(catalog.maps.get('new_forest').label, 'Лес')
+  assert.deepEqual(catalog.maps.get('new_forest').rect, [-30, -40, 50, 60])
+  const info = metadata({ cls: 'af_custom', fields: new Map() })
+  assert.equal(info.title, 'Синий цветок')
+  assert.equal(info.description, 'Описание')
+  assert.deepEqual(info.sprite.rect, [150, 200, 100, 50])
+})
+
+test('map graph vertices by level ID, reject mismatched graph', () => {
+  const header = Buffer.alloc(28)
+  header[0] = 8
+  header.writeUInt16LE(2, 1)
+  header[27] = 2
+  const level = (name, id) =>
+    Buffer.concat([Buffer.from(name + '\0'), Buffer.alloc(12), Buffer.from([id, 0]), Buffer.alloc(16)])
+  const vertices = Buffer.alloc(84)
+  vertices[24] = 7
+  vertices[66] = 1
+  const graph = Buffer.concat([header, level('indoor', 1), level('new_forest', 7), vertices])
+  const spawn = Buffer.alloc(44)
+  const raw = Uint8Array.from(graph).buffer
+  assert.deepEqual(graphLevels(raw, spawn), ['new_forest', 'indoor'])
+  spawn[28] = 1
+  assert.throws(() => graphLevels(raw, spawn), /game.graph/)
+})

@@ -78,6 +78,10 @@
             ><button id="mapMode">Карта</button>
           </div>
           <div id="filename"></div>
+          <div class="row">
+            <small id="resume"></small><button id="reconnect" hidden>Разрешить чтение ресурсов</button
+            ><span id="mapWarning"></span>
+          </div>
           <div id="mapPanel" hidden>
             <div class="row" id="mapTools">
               <button data-tool="pick" class="on">↖ Выбор</button
@@ -88,7 +92,7 @@
             </div>
             <div class="atlas">
               <div class="filters">
-                <input id="find" type="search" placeholder="Имя, класс или ID" />
+                <input id="find" type="search" placeholder="Название, имя или ID" />
                 <div class="row"><button id="all">Все</button><button id="none">Снять все</button></div>
                 <div id="categories"></div>
               </div>
@@ -106,12 +110,12 @@
                 <h2 id="objTitle"></h2>
                 <button type="button" id="dismiss">Закрыть ×</button>
               </div>
-              <div id="fields"></div>
+              <div id="metadata"></div>
               <div id="preview" hidden>
-                <button id="model" type="button">Показать модель</button>
                 <p id="modelNote"></p>
                 <canvas id="mesh" width="640" height="400" hidden></canvas>
               </div>
+              <div id="fields"></div>
               <p id="propError"></p>
               <div class="row">
                 <button class="primary">Применить</button
@@ -122,21 +126,25 @@
           </dialog>
           <div class="editor" id="ltxPanel">
             <div class="list">
-              <input id="search" type="search" placeholder="Поиск по имени, ID, классу" aria-label="Поиск" />
+              <input id="search" type="search" placeholder="Название, имя, ID или класс" aria-label="Поиск" />
               <div id="records"></div>
             </div>
             <div class="detail">
               <div class="row spread">
-                <strong id="title"></strong><button id="reset">Сбросить правки</button>
+                <strong id="title"></strong><button id="locate" hidden>На карте ↗</button
+                ><button id="reset">Сбросить правки</button>
               </div>
               <textarea id="text" spellcheck="false" aria-label="Секция LTX" wrap="off"></textarea>
             </div>
           </div>
-          <p id="drafts"></p>
+          <div class="row spread">
+            <p id="drafts"></p>
+            <button id="closeProject">Закрыть проект</button>
+          </div>
           <p>
             Изменяйте значения после знака = и текст внутри блока custom_data. Сохраняйте ключи и порядок
-            строк. Связи, имена точек и типы фигур доступны для чтения. Правки хранятся в этой вкладке до
-            перезагрузки.
+            строк. Связи, имена точек и типы фигур доступны для чтения. Состояние восстанавливается после
+            обновления вкладки.
           </p>
           <p>
             Перед заменой файла сделайте резервную копию. Вершины графа при перемещении не пересчитываются.
@@ -150,5 +158,7 @@
   <script src="storage.js"></script>
   <script src="app.js"></script>
   <script src="assets.js"></script>
+  <script src="catalog.js"></script>
   <script src="map.js"></script>
+  <script src="session.js"></script>
 </html>

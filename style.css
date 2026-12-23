@@ -501,3 +501,85 @@ textarea {
   width: 210px;
   font: 13px monospace;
 }
+#metadata {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 12px;
+}
+#metadata:empty {
+  display: none;
+}
+#metadata strong {
+  font-size: 19px;
+  color: var(--accent);
+}
+#metadata p {
+  white-space: pre-line;
+  margin: 6px 0;
+  max-height: 110px;
+  overflow: auto;
+}
+#metadata canvas {
+  max-width: 40%;
+  max-height: 130px;
+  object-fit: contain;
+}
+#preview {
+  margin-top: 10px;
+}
+#preview p {
+  font-size: 12px;
+  margin: 5px 0;
+}
+#mesh {
+  display: block;
+  max-height: 300px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+#mapWarning {
+  color: var(--accent);
+  font-size: 13px;
+}
+#propForm > .row:first-child,
+#propForm > .row:last-child {
+  position: sticky;
+  z-index: 1;
+  background: var(--card);
+  padding: 10px 0;
+}
+#propForm > .row:first-child {
+  top: -20px;
+}
+#propForm > .row:last-child {
+  bottom: -20px;
+}
+#resume:not(:empty) {
+  margin-bottom: 10px;
+}
+#records canvas {
+  float: left;
+  object-fit: contain;
+  width: 42px;
+  height: 38px;
+  margin-right: 10px;
+}
+#locate,
+#closeProject {
+  font-size: 13px;
+  padding: 7px 10px;
+}
+#locate {
+  margin-left: auto;
+}
+#metadata p {
+  font-size: 14px;
+}
+#categories label {
+  cursor: pointer;
+}
+#fields label:has(input[name='position']),
+#fields label:has(input[name='direction']) {
+  grid-column: 1/-1;
+}

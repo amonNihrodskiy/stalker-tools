@@ -130,7 +130,7 @@ let previewId = 0,
 async function showModel(name) {
   const token = ++previewId
   $('mesh').hidden = true
-  $('modelNote').textContent = 'Чтение OGF…'
+  $('modelNote').textContent = ''
   try {
     const parts = ogf(await asset('meshes/' + name.replace(/\.ogf$/i, '') + '.ogf'))
     const missing = []
@@ -145,12 +145,13 @@ async function showModel(name) {
     if (token !== previewId) return
     releaseModel?.()
     releaseModel = renderMesh($('mesh'), parts)
+    $('preview').hidden = false
     $('mesh').hidden = false
     $('modelNote').textContent =
       'Тяните для вращения, колесо для приближения.' +
       (missing.length ? ' Без текстуры — ' + missing.join(', ') : '')
   } catch (err) {
-    if (token === previewId) $('modelNote').textContent = 'Просмотр недоступен. ' + err.message
+    if (token === previewId) $('preview').hidden = true
   }
 }
 function renderMesh(canvas, parts) {

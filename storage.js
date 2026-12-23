@@ -1,7 +1,7 @@
 let directory,
   files = new Map()
 const supported = !!window.showDirectoryPicker && window.isSecureContext
-async function remember(handle) {
+async function remember(handle, key = 'gamedata') {
   const db = await new Promise((resolve, reject) => {
     const req = indexedDB.open('zone-editor', 1)
     req.onupgradeneeded = () => req.result.createObjectStore('folders')
@@ -12,7 +12,7 @@ async function remember(handle) {
     return await new Promise((resolve, reject) => {
       const tx = db.transaction('folders', handle ? 'readwrite' : 'readonly')
       const store = tx.objectStore('folders')
-      const req = handle ? store.put(handle, 'gamedata') : store.get('gamedata')
+      const req = handle ? store.put(handle, key) : store.get(key)
       tx.oncomplete = () => resolve(req.result)
       tx.onabort = () => reject(tx.error)
     })

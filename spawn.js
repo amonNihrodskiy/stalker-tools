@@ -9,7 +9,7 @@ const prefixes = 'esc gar agr kat val dar bar ros yan x16 mil rad pri aes sar mo
 function check(ok, msg = 'Повреждённый файл или неподдерживаемая версия ТЧ') {
   if (!ok) throw Error(msg)
 }
-function parse(bytes) {
+function parse(bytes, vertices = null) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
   const u = (i) => view.getUint32(i, true),
     short = (i) => view.getUint16(i, true)
@@ -97,7 +97,8 @@ function parse(bytes) {
     objects.size === 8660 &&
     paths.size === 4302 &&
     bytes.slice(12, 28).join() === '154,128,200,50,145,115,143,66,179,59,53,144,60,234,213,68'
-  const byVertex = (g) => (g < 2800 ? levels[graph.findLastIndex((v) => g >= v)] : undefined)
+  const byVertex = (g) =>
+    vertices ? vertices[g] : g < 2800 ? levels[graph.findLastIndex((v) => g >= v)] : undefined
   for (const [id, c] of objects) {
     const rec = chunks(c),
       packets = chunks(rec.get(1)),
@@ -370,7 +371,8 @@ function parse(bytes) {
       points.push({ n, p, end })
     }
     const ref = references.get(name)
-    const guess = ref || levels[prefixes.findLastIndex((v) => name.toLowerCase().startsWith(v))]
+    const guess =
+      ref || (vertices ? undefined : levels[prefixes.findLastIndex((v) => name.toLowerCase().startsWith(v))])
     const r = row('way', level || guess, id, name, 'way')
     r.guessed = !level && guess ? (ref ? 'по логике' : 'по имени') : ''
     label(r, 'points', points.map(({ n }) => 'p' + n).join(','))
@@ -396,7 +398,7 @@ function parse(bytes) {
       }
     }
   }
-  return { groups, objects: objects.size, paths: paths.size, stock, bytes }
+  return { groups, objects: objects.size, paths: paths.size, stock, bytes, vertices }
 }
 const methods = { u8: 'Uint8', u16: 'Uint16', u32: 'Uint32', f: 'Float32' }
 const width = { u8: 1, u16: 2, u32: 4, f: 4 }
@@ -518,7 +520,7 @@ function assemble(project, drafts) {
   }
   out.set(bytes.subarray(from), to)
   if (changes.length) {
-    const result = parse(out)
+    const result = parse(out, project.vertices)
     check(
       result.objects === project.objects && result.paths === project.paths,
       'Ошибка повторной проверки сборки',

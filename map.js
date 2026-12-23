@@ -13,7 +13,8 @@ const kinds = [
   ['Спавнеры', '#ff829f', /^respawn/],
   ['Переходы', '#fff', /^level_changer/],
   ['Транспорт', '#61afff', /^(helicopter|m_car)/],
-  ['Оружие и патроны', '#a8b7ff', /^(wpn_|ammo_|grenade_)/],
+  ['Оружие', '#a8b7ff', /^(wpn_|grenade_)/],
+  ['Патроны', '#83dcc8', /^ammo_/],
   ['Физические объекты', '#beb5a4', /^(physic_|breakable_|climable_|explosive_)/],
   ['Существа', '#ff635f', /./],
   ['Предметы', '#dfde93', /./],
@@ -73,15 +74,23 @@ function refreshItem(it) {
   const v = (it.v = values(it.r))
   it.xyz = (v.position || '').split(',').map(Number)
   it.name = v.name || it.r.name
+  it.meta = metadata(it.r)
+  it.caption = it.meta.title || it.name
   const cls = it.r.cls
   it.kind = kinds.findIndex(([, color, re], i) =>
-    i === 12 ? it.r.fields.has('g_team') : re.test(i === 2 ? cls + ' ' + v.visual_name : cls),
+    i === 13 ? it.r.fields.has('g_team') : re.test(i === 2 ? cls + ' ' + v.visual_name : cls),
   )
   return it
 }
 function syncMap() {
+  const empty = !entries('alife').length && !entries('way').length
+  if (empty) {
+    graphical = true
+    tab = 'alife'
+  }
   if (tab !== 'alife') graphical = false
-  $('mapMode').disabled = !entries('alife').length
+  $('mapMode').disabled = !entries('alife').length && !empty
+  $('ltxMode').disabled = empty
   $('mapMode').classList.toggle('on', graphical)
   $('ltxMode').classList.toggle('on', !graphical)
   $('mapPanel').hidden = !graphical
@@ -102,29 +111,35 @@ function syncMap() {
   $('find').value = ''
   const xs = items.map((i) => i.xyz[0]).filter(Number.isFinite),
     zs = items.map((i) => i.xyz[2]).filter(Number.isFinite)
-  bounds = [Math.min(...xs) - 10, Math.min(...zs) - 10, Math.max(...xs) + 10, Math.max(...zs) + 10]
+  bounds = !xs.length
+    ? [-100, -100, 100, 100]
+    : [Math.min(...xs) - 10, Math.min(...zs) - 10, Math.max(...xs) + 10, Math.max(...zs) + 10]
   categories()
   fitMap()
   loadTerrain(token, $('location').value)
+  const sprites = new Set(
+    items
+      .map((i) => i.meta.sprite)
+      .filter(Boolean)
+      .map(spriteImage),
+  )
+  for (const promise of sprites)
+    promise.then(() => {
+      if (token === loadId) draw()
+    })
+  if (!catalog.local) loadWeapons(token)
 }
 async function loadTerrain(token, level) {
   $('mapNote').textContent = 'Загрузка карты…'
   try {
-    const config = new TextDecoder('windows-1251').decode(await asset('config/game_maps_single.ltx'))
-    if (token !== loadId) return
-    const section = config.split(/^\s*\[/m).find((s) => s.toLowerCase().startsWith(level + ']'))
-    const rect = section
-      ?.match(/^\s*bound_rect\s*=\s*([^;\r\n]+)/im)?.[1]
-      .split(',')
-      .map(Number)
-    const texture = section?.match(/^\s*texture\s*=\s*([^;\r\n]+)/im)?.[1].trim()
+    const { rect, texture } = catalog.maps.get(level) || {}
     check(
       rect?.length === 4 && rect.every(Number.isFinite) && rect[2] > rect[0] && rect[3] > rect[1] && texture,
       'Нет границ локации',
     )
     bounds = rect
     fitMap()
-    const path = 'textures/' + texture.replaceAll('\\', '/') + '.dds'
+    const path = 'textures/' + texture.replaceAll('\\', '/').replace(/\.dds$/i, '') + '.dds'
     const data = await asset(path)
     if (token !== loadId) return
     imageMap = dds(data, true)
@@ -164,12 +179,12 @@ function filterItems() {
       !hiddenKinds.has(it.kind) &&
       it.xyz.length === 3 &&
       it.xyz.every(Number.isFinite) &&
-      [it.name, it.r.cls, String(it.r.id)].some((s) => s.toLowerCase().includes(q)),
+      [it.name, it.caption, it.r.cls, String(it.r.id)].some((s) => s.toLowerCase().includes(q)),
   )
   if (!visible.includes(selected)) selected = null
   const choices = $('objectIndex')
   choices.replaceChildren(new Option('Объекты · ' + visible.length, ''))
-  for (const it of visible) choices.add(new Option('#' + it.r.id + ' ' + it.name, String(it.r.id)))
+  for (const it of visible) choices.add(new Option('#' + it.r.id + ' ' + it.caption, String(it.r.id)))
   markSelected()
   $('hover').textContent = visible.length + ' из ' + items.length + ' объектов'
   draw()
@@ -202,7 +217,8 @@ function fitMap() {
 const px = (x) => canvas.clientWidth / 2 + (x - cx) * scale
 const py = (z) => canvas.clientHeight / 2 - (z - cz) * scale
 const nums = (s) => s.split(',').map(Number)
-function shape(it) {
+function shape(it, test = null) {
+  let found = false
   const [x, y, z] = it.xyz,
     v = it.v
   const angle = nums(v.direction || '0,0,0')[1]
@@ -248,10 +264,15 @@ function shape(it) {
         ctx.lineTo((ox + a) * scale, -(oz + b) * scale)
       ctx.closePath()
     }
+    if (test) {
+      found = found || ctx.isPointInPath(test.offsetX * devicePixelRatio, test.offsetY * devicePixelRatio)
+      continue
+    }
     ctx.fill()
     ctx.stroke()
   }
   ctx.restore()
+  return found
 }
 function draw() {
   if (!graphical || !bounds) return
@@ -295,11 +316,20 @@ function draw() {
     ctx.fill()
     ctx.strokeStyle = it === selected ? 'white' : '#151e1e'
     ctx.stroke()
+    const sprite = it.meta.sprite
+    if (sprite && (scale >= 1.2 || visible.length < 60 || it === selected)) {
+      const img = catalog.images.get(sprite.name)
+      if (img) {
+        const [sx, sy, w, h] = sprite.rect,
+          ratio = 22 / Math.max(w, h)
+        ctx.drawImage(img, sx, sy, w, h, x - (w * ratio) / 2, y - (h * ratio) / 2, w * ratio, h * ratio)
+      }
+    }
     if (it === selected) {
       ctx.fillStyle = '#111e'
-      ctx.fillRect(x + 8, y - 12, ctx.measureText(it.name).width + 10, 20)
+      ctx.fillRect(x + 8, y - 12, ctx.measureText(it.caption).width + 10, 20)
       ctx.fillStyle = 'white'
-      ctx.fillText(it.name, x + 13, y + 2)
+      ctx.fillText(it.caption, x + 13, y + 2)
     }
   }
   for (const it of visible) if (it !== selected) marker(it)
@@ -322,6 +352,11 @@ function hit(e) {
       dist = d
     }
   }
+  if (!best)
+    for (let i = visible.length - 1; i >= 0; i--) {
+      const it = visible[i]
+      if (it.v.shapes && shape(it, e)) return it
+    }
   return best
 }
 canvas.onwheel = (e) => {
@@ -347,7 +382,7 @@ canvas.onpointermove = (e) => {
   if (!drag) {
     const it = hit(e)
     $('hover').textContent = it
-      ? '#' + it.r.id + ' · ' + it.name + ' · ' + it.r.cls
+      ? '#' + it.r.id + ' · ' + it.caption + ' · ' + it.name + ' · ' + it.r.cls
       : 'X ' +
         (cx + (e.offsetX - canvas.clientWidth / 2) / scale).toFixed(1) +
         '   Z ' +
@@ -509,10 +544,13 @@ function properties(it) {
     smart_terrains: 'Принадлежность к смарт-террейну',
   }
   for (const [key, label] of Object.entries(sections)) field(key, label, groups[key]?.value || '', true)
-  $('preview').hidden = !v.visual_name
+  displayInfo(r)
+  $('preview').hidden = true
   $('mesh').hidden = true
   $('modelNote').textContent = ''
-  $('model').onclick = () => showModel(controls.get('visual_name').input.value)
+  if (v.visual_name) showModel(v.visual_name)
+  if (controls.has('visual_name'))
+    controls.get('visual_name').input.onchange = (e) => showModel(e.target.value)
   $('dismiss').onclick = () => $('properties').close()
   $('undoObject').onclick = () => {
     drafts.delete(r)
