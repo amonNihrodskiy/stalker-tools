@@ -4,6 +4,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <link rel="icon" href="compass.svg?v=2" type="image/svg+xml" />
   <title>COMPASS / Инструменты S.T.A.L.K.E.R.</title>
+  <link rel="stylesheet" href="flight.css" />
   <link rel="stylesheet" href="style.css" /><link rel="stylesheet" href="zone.css" /><link
     rel="stylesheet"
     href="npc.css"
@@ -111,13 +112,17 @@
           <p>
             Откройте all.spawn, чтобы выбрать локацию и работать с объектами и маршрутами прямо в браузере.
           </p>
+          <button id="flightFile">3D · открыть файлы уровня</button>
+          <small>level.cform или пара level + level.geomx</small>
           <button id="start" class="primary">Распаковать в памяти →</button>
         </div>
         <div id="panel" hidden>
           <div class="row tools">
             <select id="location" aria-label="Локация"></select>
             <button id="alife"></button><button id="way"></button><button id="ltxMode" class="on">LTX</button
-            ><button id="mapMode">Карта</button><button id="undo" disabled>↶ Отменить</button>
+            ><button id="mapMode">Карта</button
+            ><button id="flightOpen" title="Свободный полёт над локацией">3D</button
+            ><button id="undo" disabled>↶ Отменить</button>
             <button popovertarget="mapDetails">Сведения ⓘ</button>
           </div>
           <div id="mapDetails" popover>
@@ -320,6 +325,36 @@
       <div role="status" id="status"></div>
     </main>
   </div>
+  <dialog id="flight" aria-labelledby="flightName">
+    <header>
+      <strong id="flightName"></strong>
+      <button id="flightHome">Обзор</button>
+      <button id="flightFocus">К объекту</button>
+      <button id="flightPins" class="on">Метки</button>
+      <button id="flightTexture" class="on">Текстуры</button>
+      <button id="flightGround" title="Выбрать текстуру земли DDS">Земля · DDS</button>
+      <button id="flightWalls" title="Выбрать текстуру стен DDS">Стены · DDS</button>
+      <input type="file" id="flightDDS" hidden accept=".dds" />
+      <button id="flightWire">Сетка</button>
+      <button id="flightClose">Закрыть ×</button>
+    </header>
+    <div id="flightView">
+      <canvas id="flightHud" tabindex="0"></canvas>
+      <output id="flightCoords"></output>
+      <div id="flightPick" hidden>
+        <b id="flightObject"></b>
+        <button id="flightMove">Перенести</button>
+        <button id="flightApply" class="primary" hidden>Применить</button>
+        <button id="flightCancel" hidden>Отмена</button>
+      </div>
+      <div id="flightStatus"></div>
+    </div>
+    <footer>
+      WASD · полёт　 Q / E · вниз / вверх　 Shift · быстрее　 Мышь с зажатой кнопкой · обзор　 Колесо · вперёд
+      / назад　 Клик · выбор　 Двойной клик · подлететь
+    </footer>
+  </dialog>
+  <input hidden type="file" id="cformFile" multiple />
   <script src="spawn.js"></script>
   <script src="storage.js"></script>
   <script src="gamedata.js"></script>
@@ -338,4 +373,6 @@
   <script src="npc-xml.js"></script>
   <script src="npc-source.js"></script>
   <script src="npc.js"></script>
+  <script src="cform.js"></script>
+  <script src="flight.js"></script>
 </html>

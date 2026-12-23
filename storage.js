@@ -47,7 +47,7 @@ async function asset(path) {
   const parts = path.split('/')
   check(
     (['textures', 'meshes', 'config'].includes(parts[0]) ||
-      /^levels\/[\w.-]+\/level\.(ai|gct)$/.test(path)) &&
+      /^levels\/[\w.-]+\/level(?:\.(ai|gct|cform|geomx|ltx))?$/.test(path)) &&
       parts.every((s) => s && s !== '.' && s !== '..'),
     'Некорректный путь',
   )
