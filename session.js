@@ -150,7 +150,7 @@ async function restore() {
       markSelected()
       draw()
       if (view.dialog && selected) {
-        properties(selected)
+        properties(selected, view.dialog)
         for (const [name, val] of Object.entries(view.dialog)) {
           const control = $('propForm').elements.namedItem(name)
           if (control && (!control.readOnly || name.startsWith('dest_'))) control.value = val

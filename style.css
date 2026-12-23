@@ -828,3 +828,16 @@ canvas.panning {
   border-radius: 4px;
   font-variant-numeric: tabular-nums;
 }
+.sectionPicker {
+  grid-column: 1 / -1;
+}
+.sectionPicker summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+  list-style: none;
+  padding: 8px 0;
+}
+.sectionPicker button {
+  margin: 4px 6px 4px 0;
+}

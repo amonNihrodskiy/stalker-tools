@@ -591,7 +591,7 @@ function showXYZ(target, title, xyz) {
     target.append(part)
   })
 }
-function properties(it) {
+function properties(it, restored = {}) {
   const { v, r } = it,
     form = $('fields')
   form.replaceChildren()
@@ -731,10 +731,38 @@ function properties(it) {
     drop_box: '[drop_box] · Содержимое ящика',
     smart_terrains: 'Принадлежность к смарт-террейну',
   }
-  for (const [key, label] of Object.entries(sections)) {
-    const value = groups[key]?.value
-    if (value) field(key, label, value, true)
+  const picker = document.createElement('details')
+  picker.className = 'sectionPicker'
+  const summary = document.createElement('summary')
+  summary.textContent = '+ Добавить секцию'
+  picker.append(summary)
+  function sectionField(key, label, value) {
+    field(key, label, value, true)
+    const input = controls.get(key).input
+    input.placeholder = 'Введите содержимое без [' + key + '] и END'
+    return input
   }
+  for (const [key, label] of Object.entries(sections)) {
+    const value = groups[key]?.value || ''
+    if (value || Object.hasOwn(restored, key)) {
+      sectionField(key, label, value)
+      continue
+    }
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.dataset.section = key
+    button.textContent = label.includes('[') ? label : label + ' · [' + key + ']'
+    button.onclick = () => {
+      const input = sectionField(key, label, '')
+      picker.before(input.parentElement)
+      button.remove()
+      picker.open = false
+      if (picker.childElementCount === 1) picker.remove()
+      input.focus()
+    }
+    picker.append(button)
+  }
+  if (picker.childElementCount > 1) form.append(picker)
   displayInfo(r)
   $('preview').hidden = true
   $('mesh').hidden = true
@@ -756,7 +784,8 @@ function properties(it) {
   function commit(toText) {
     try {
       const changes = {},
-        patches = []
+        patches = [],
+        additions = []
       for (const [key, { input, val }] of controls) {
         if (input.value === val) continue
         const vector = vectors.get(key)
@@ -769,13 +798,23 @@ function properties(it) {
         }
         if (Object.hasOwn(sections, key)) {
           const part = groups[key]
-          patches.push({ ...part, text: '\n' + input.value + '\n' })
+          if (!val && !input.value.trim()) continue
+          check(
+            !/^[ \t]*END[ \t]*$/m.test(input.value) && !Object.keys(blocks(input.value)).length,
+            'В поле «' + sections[key] + '» укажите только содержимое секции без основного заголовка и END.',
+          )
+          if (part) patches.push({ ...part, text: '\n' + input.value + '\n' })
+          else additions.push('[' + key + ']\n' + input.value.trimEnd())
         } else changes[key] = input.value
       }
-      if (patches.length) {
+      if (patches.length || additions.length) {
         let data = v.custom_data
         for (const p of patches.sort((a, b) => b.start - a.start))
           data = data.slice(0, p.start) + p.text + data.slice(p.end)
+        if (additions.length) {
+          if (data && !data.endsWith('\n')) data += '\n'
+          data += additions.join('\n\n')
+        }
         changes.custom_data = data
       }
       if (changes.ammo_left && v['upd:ammo_left']) changes['upd:ammo_left'] = changes.ammo_left
