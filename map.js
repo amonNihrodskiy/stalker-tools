@@ -4,17 +4,17 @@ const kinds = [
     '#63dcfc',
     /^(stalker($|_monolith|_zombied|_sakharov|_trader)|m_barman|m_osoznanie|m_trader|actor$)/,
   ],
-  ['Зоны действий', '#ffa75d', /^(space_restrictor|script_zone)/],
-  ['Ящики и тайники', '#eec372', /inventory_box|box|yashik|case_/],
-  ['Свет', '#fff2a0', /lights_|search_light/],
+  ['Рестрикторы', '#ffa75d', /^(space_restrictor|script_zone)/],
+  ['Ящики и тайники', '#eec372', /^inventory_box$|^box_|^yashik/],
+  ['Источники света', '#fff2a0', /lights_|search_light/],
   ['Артефакты', '#30ffcb', /^af_/],
   ['Аномалии', '#d891ff', /^zone_|fireball_zone/],
   ['Смарт-террейны', '#a6f67e', /^smart_terrain/],
   ['Спавнеры', '#ff829f', /^respawn/],
   ['Переходы', '#fff', /^level_changer/],
   ['Транспорт', '#61afff', /^(helicopter|m_car)/],
-  ['Оружие', '#a8b7ff', /^(wpn_|grenade_)/],
-  ['Патроны', '#83dcc8', /^ammo_/],
+  ['Оружие', '#a8b7ff', /^(wpn_|grenade_|hunters_toz_34$)/],
+  ['Боеприпасы', '#83dcc8', /^ammo_/],
   ['Физические объекты', '#beb5a4', /^(physic_|breakable_|climable_|climbable_|explosive_)/],
   ['Мутанты', '#ff635f', /./],
   ['Предметы', '#dfde93', /./],
@@ -81,16 +81,22 @@ function refreshItem(it) {
     !['ladder', 'breakable'].includes(it.meta.sign) && [2, 9, 12, 13].includes(it.kind)
       ? modelKey(v.visual_name || settingsFor(catalog, it.r.cls).visual)
       : null
+  it.subgroup = subgroup(it, catalog)
+  it.stash = it.kind === 2 ? stashIcon(it.model || it.r.cls) : null
   it.anomaly = it.kind === 5 ? anomalyType(it.r.cls) : null
   it.caption = it.meta.title || (it.anomaly ? anomalySigns[it.anomaly][0] : it.name)
   return it
 }
 function categoryOf(r, visual) {
+  if (r.fields.has('character_profile')) return 0
   const cls = r.cls
-  if (/^(zone_|anomaly_|fireball_zone$)/.test(cls) || r.fields.has('artefact_spawn_count')) return 5
-  return kinds.findIndex(([, color, re], i) =>
-    i === 13 ? r.fields.has('g_team') : re.test(i === 2 ? cls + ' ' + visual : cls),
+  if (
+    cls.startsWith('physic_') &&
+    /(^|\/)(box|box_[^/]*|yashik[^/]*|equipment_cache)(\/|$)/.test(modelKey(visual))
   )
+    return 2
+  if (/^(zone_|anomaly_|fireball_zone$)/.test(cls) || r.fields.has('artefact_spawn_count')) return 5
+  return kinds.findIndex(([, color, re], i) => (i === 13 ? r.fields.has('g_team') : re.test(cls)))
 }
 function syncMap() {
   cancelPlacement()
@@ -176,17 +182,11 @@ async function terrainFor(state, rect, texture) {
 const typeFilters = new Map(),
   expandedKinds = new Set()
 function itemType(it) {
-  if (it.anomaly) return it.anomaly
-  if (it.meta.sign) return it.meta.sign
-  if ([2, 9, 12].includes(it.kind) && it.model) return it.model
-  return it.r.cls
+  return it.anomaly || it.subgroup || it.r.cls
 }
 function typeLabel(it) {
   if (it.anomaly) return anomalySigns[it.anomaly][0]
-  if (it.meta.sign) return objectSigns[it.meta.sign][0]
-  const key = itemType(it)
-  if (key.includes('/')) return key.split('/').at(-1)
-  return it.kind === 0 ? key : it.meta.title || key
+  return it.subgroup || it.meta.title || it.r.cls
 }
 function typeVisible(it) {
   return (
@@ -245,8 +245,19 @@ function categories() {
       parent.append(box)
       return input
     }
-    head.append(arrow)
     const main = row(head, name, members.length, categoryIcon(i))
+    if (flatCategories.has(i)) {
+      head.classList.add('singleKind')
+      main.checked = !hiddenKinds.has(i)
+      main.onchange = () => {
+        if (main.checked) hiddenKinds.delete(i)
+        else hiddenKinds.add(i)
+        filterItems()
+      }
+      container.append(head)
+      return
+    }
+    head.prepend(arrow)
     const controls = new Map()
     function sync() {
       let checked = 0
@@ -268,10 +279,10 @@ function categories() {
       typeLabel(a[1].it).localeCompare(typeLabel(b[1].it), 'ru', { numeric: true }),
     )) {
       let icon
-      if (it.anomaly || it.meta.sign) {
+      if (it.anomaly || it.meta.sign || it.stash) {
         icon = document.createElement('canvas')
         icon.width = icon.height = 20
-        icon.getContext('2d').drawImage(anomalyIcon(it.anomaly || it.meta.sign), 0, 0, 20, 20)
+        icon.getContext('2d').drawImage(it.stash || anomalyIcon(it.anomaly || it.meta.sign), 0, 0, 20, 20)
       }
       const child = row(children, typeLabel(it), count, icon)
       child.parentElement.title = key
@@ -302,7 +313,9 @@ function filterItems() {
       typeVisible(it) &&
       it.xyz.length === 3 &&
       it.xyz.every(Number.isFinite) &&
-      [it.name, it.caption, it.r.cls, String(it.r.id)].some((s) => s.toLowerCase().includes(q)),
+      [it.name, it.caption, it.r.cls, typeLabel(it), String(it.r.id)].some((s) =>
+        s.toLowerCase().includes(q),
+      ),
   )
   if (!visible.includes(selected)) selected = null
   const choices = $('objectIndex')
@@ -472,9 +485,11 @@ function draw() {
       const side = size + 6
       ctx.drawImage(model, x - side / 2, y - side / 2, side, side)
     } else {
-      const side = it.anomaly ? size + 4 : size
+      const side = it.anomaly || it.stash ? size + 4 : size
       ctx.drawImage(
-        it.anomaly || it.meta.sign ? anomalyIcon(it.anomaly || it.meta.sign) : markerIcon(it.kind),
+        it.anomaly || it.meta.sign
+          ? anomalyIcon(it.anomaly || it.meta.sign)
+          : it.stash || markerIcon(it.kind),
         x - side / 2,
         y - side / 2,
         side,

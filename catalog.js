@@ -162,7 +162,7 @@ function readXml(cat, path, text) {
         ref: get('specific_character')?.toLowerCase(),
         visual: modelKey(get('visual')),
         group: get('class')?.toLowerCase(),
-        community: get('community'),
+        community: get('community')?.toLowerCase(),
       }
       if (node.tagName === 'character') {
         cat.profiles.set(id, person)
@@ -319,7 +319,7 @@ function metadata(r, fields) {
     (x >= 0 && y >= 0 && w > 0 && h > 0
       ? { name: config.icons_texture || 'ui/ui_icon_equipment', rect: [x, y, w, h] }
       : null)
-  return { title, description, sprite, approximate: npc?.approximate }
+  return { title, description, sprite, community: npc?.community, approximate: npc?.approximate }
 }
 function spriteImage(sprite) {
   const cat = catalog
@@ -399,7 +399,7 @@ async function loadWeapons(token) {
         })
       if (it === selected && $('properties').open) displayInfo(it.r)
     }
-  filterItems()
+  categories()
 }
 
 function fillOutfitIcons(cat) {
@@ -486,8 +486,12 @@ function characterInfo(cat, r, fields) {
     cat.portraits.get(specific) ||
     cat.portraits.get(link?.ref) ||
     cat.portraits.get(profile) ||
+    cat.portraits.get((read('name') || r.name || '').toLowerCase()) ||
     (candidates.length === 1 ? candidates[0] : candidates.find((p) => visual && p.visual === visual)) ||
     link
+  const communities = new Set(candidates.map((p) => p.community).filter(Boolean))
+  const community =
+    person?.community || link?.community || (communities.size === 1 ? [...communities][0] : undefined)
   const key = person?.name || ''
   const explicit = read('character_name')
   function nameOf(id) {
@@ -508,19 +512,20 @@ function characterInfo(cat, r, fields) {
   const base = icon.replace(/^ui_npc_u_|^ui_iconsnpc_/, '') || visual.split('/').at(-1)
   const sprite =
     cat.sprites.get(icon) || cat.sprites.get('ui_iconsnpc_' + base) || cat.sprites.get('ui_npc_u_' + base)
-  if (sprite) return { name, sprite }
+  if (sprite) return { name, community, sprite }
   if (!cat.standardPortraits) {
     for (const candidate of candidates) {
       const similar = cat.sprites.get(candidate.icon)
-      if (similar) return { name, sprite: similar, approximate: true }
+      if (similar) return { name, community, sprite: similar, approximate: true }
     }
-    if (!cat.hasNpcAtlas) return { name }
+    if (!cat.hasNpcAtlas) return { name, community }
   }
   const i = totalPortraits.indexOf(base)
   if (cat.standardPortraits && (i >= 0 || base === 'actor' || profile === 'actor')) {
     const [x, y] = i < 0 ? [694, 216] : [(4 + Math.floor(i / 21)) * 83, (i % 21) * 47]
     return {
       name,
+      community,
       sprite: { name: 'ui/ui_iconstotal', rect: i < 0 ? [x, y, 165, 108] : [x + 18, y, 47, 47] },
     }
   }
@@ -538,7 +543,12 @@ function characterInfo(cat, r, fields) {
   ]
     .find(([re]) => re.test(kind))
     .slice(1)
-  return { name, approximate: true, sprite: { name: 'ui/ui_icons_npc', rect: [128 * x, 128 * y, 128, 128] } }
+  return {
+    name,
+    community,
+    approximate: true,
+    sprite: { name: 'ui/ui_icons_npc', rect: [128 * x, 128 * y, 128, 128] },
+  }
 }
 async function onlineCharacters(cat, token) {
   cat.standardPortraits = /^https:\/\/raw\.githubusercontent\.com\/maxfu\/gamedata\/(HEAD|master)\/$/i.test(

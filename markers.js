@@ -195,3 +195,60 @@ function pumpModels(state, cat) {
       })
   }
 }
+
+// Small original illustrations for caches without a loaded mesh.
+const stashArt = {
+  pipe: [
+    ['#865138', 'M3 10L15 3C21 1 26 13 20 16L9 22Z'],
+    ['#d99863', 'M4 11L16 4L19 5L8 12Z'],
+    ['#533d32', 'M8 19L22 11L20 16L9 22Z'],
+    ['#ae7350', 'M12 5C17 3 24 14 18 18L16 19C21 14 15 5 10 6Z'],
+    ['#e7aa76', 'M4 9C11 7 17 20 10 22C3 24 -2 12 4 9Z'],
+    ['#241e1a', 'M5 11C10 10 14 19 9 20C4 21 1 12 5 11Z'],
+  ],
+  chest: [
+    ['#386da1', 'M1 7L17 9L23 6V17L17 21L1 18Z'],
+    ['#7db7e1', 'M1 7L7 3L23 5L17 10Z'],
+    ['#1b3859', 'M17 10L23 5V17L17 21Z'],
+    ['#172936', 'M1 10L17 13L23 9V11L17 15L1 12Z'],
+    ['#b1c4cb', 'M2 8L4 8V18L2 18ZM14 10L16 10V20L14 20Z'],
+    ['#eacb85', 'M7 10L11 11V15L7 14Z'],
+    ['#253647', 'M8 12H10V14H8Z'],
+  ],
+  pack: [
+    ['#382e24', 'M8 6V1H16V6H14V3H10V6Z'],
+    ['#716049', 'M4 8Q4 3 12 3T20 8L23 19Q22 23 12 23T1 19Z'],
+    ['#a09065', 'M2 12H6V20H2ZM18 12H22V20H18ZM6 13H18V21H6Z'],
+    ['#c3b186', 'M4 6Q12 2 20 6L18 11Q12 14 6 11Z'],
+    ['#3e372b', 'M7 5H9L10 17H8ZM15 5H17L16 17H14Z'],
+    ['#e6d4ad', 'M7 11H10V14H7ZM14 11H17V14H14Z'],
+  ],
+}
+const stashImages = new Map()
+function stashIcon(model = '') {
+  const id = /rucksack|backpack|ryukzak/.test(model)
+    ? 'pack'
+    : /pipe|truba/.test(model)
+      ? 'pipe'
+      : /equipment_box|box_metal|metal_box/.test(model)
+        ? 'chest'
+        : null
+  if (!id) return
+  if (!stashImages.has(id)) {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 96
+    const c = canvas.getContext('2d')
+    c.scale(4, 4)
+    c.lineJoin = 'round'
+    for (const [color, d] of stashArt[id]) {
+      const path = new Path2D(d)
+      c.strokeStyle = '#151919'
+      c.lineWidth = 0.85
+      c.stroke(path)
+      c.fillStyle = color
+      c.fill(path)
+    }
+    stashImages.set(id, canvas)
+  }
+  return stashImages.get(id)
+}

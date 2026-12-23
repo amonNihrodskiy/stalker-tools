@@ -244,7 +244,7 @@ function inventoryPicker(insert) {
     list = picker.lastChild
   const categories = [
     ['Артефакты', /^af_/],
-    ['Патроны', /^ammo_/],
+    ['Боеприпасы', /^ammo_/],
     ['Гранаты', /^grenade_/],
     ['Оружие', /^wpn_/],
     ['Броня', /outfit/],

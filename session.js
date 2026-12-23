@@ -66,6 +66,7 @@ function saveView() {
     modeTool,
     hidden: [...hiddenKinds],
     expanded: [...expandedKinds],
+    groupVersion: 1,
     types: [...typeFilters].map(([k, v]) => [k, [...v]]),
     x: cx,
     z: cz,
@@ -168,7 +169,9 @@ async function restore() {
     expandedKinds.clear()
     for (const i of view.expanded || []) expandedKinds.add(i)
     typeFilters.clear()
-    for (const [i, keys] of view.types || []) typeFilters.set(i, new Set(keys))
+    for (const [i, keys] of view.types || [])
+      if (!flatCategories.has(i) && (view.groupVersion === 1 || i === 4 || i === 5))
+        typeFilters.set(i, new Set(keys))
     hiddenKinds.clear()
     for (const i of view.hidden) hiddenKinds.add(i)
     showTab(view.tab)

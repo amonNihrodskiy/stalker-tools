@@ -1,0 +1,38 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const { catalog, subgroup, metadata, readLtx, flatCategories } = Function(
+  'local',
+  fs.readFileSync('catalog.js', 'utf8') +
+    ';' +
+    fs.readFileSync('groups.js', 'utf8') +
+    ';return {catalog,subgroup,metadata,readLtx,flatCategories}',
+)(true)
+const group = (kind, cls, model = '', meta = {}) =>
+  subgroup({ kind, r: { cls }, v: {}, meta, model }, catalog)
+test('NPC faction follows the shared profile community', () => {
+  const r = { cls: 'stalker', fields: new Map() }
+  catalog.byClass.set('camp', [{ community: 'bandit' }, { community: 'bandit' }])
+  const v = { character_profile: 'camp' }
+  assert.equal(group(0, r.cls, '', metadata(r, v)), 'Бандиты')
+  assert.equal(group(0, 'stalker', '', { community: 'trader' }), 'Торговцы')
+})
+test('species ignore strength but distinguish pseudodogs', () => {
+  for (const cls of ['dog_normal', 'dog_weak', 'dog_strong']) assert.equal(group(13, cls), 'Слепая собака')
+  assert.equal(group(13, 'pseudodog_weak'), 'Псевдособака')
+  assert.equal(group(13, 'm_flesh_e'), 'Плоть')
+})
+test('equipment groups include inherited sections', () => {
+  readLtx(catalog, '[wpn_custom]:wpn_ak74')
+  assert.equal(group(10, 'wpn_custom'), 'Автоматы')
+  assert.equal(group(10, 'wpn_rg-6'), 'Гранатомёты')
+  assert.equal(group(14, 'killer_outfit'), 'Броня')
+  assert.equal(group(14, 'medkit_army'), 'Медицина')
+  assert.equal(group(14, 'bread'), 'Еда')
+})
+test('map group labels and flat filters', () => {
+  for (const kind of [1, 3, 11]) assert.ok(flatCategories.has(kind))
+  assert.equal(group(2, 'inventory_box', 'equipment_rucksack_01_case'), 'Рюкзаки')
+  assert.equal(group(9, 'm_car', 'vehicles/btr'), 'БТР')
+  assert.equal(group(12, 'physic_object', 'bochka_close_1'), 'Бочки')
+})

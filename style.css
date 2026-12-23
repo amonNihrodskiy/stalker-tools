@@ -1270,3 +1270,6 @@ main:has(#panel:not([hidden])) {
 .light .filterHead input:indeterminate {
   background-color: var(--accent);
 }
+.filterHead.singleKind {
+  padding-left: 22px;
+}
