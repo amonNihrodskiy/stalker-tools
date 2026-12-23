@@ -35,6 +35,7 @@
   }).observe($('workspace'), { attributes: true, subtree: true, attributeFilter: ['hidden'] })
   function close() {
     if (dialog.hidden) return
+    if (solo.hidden) cancelPlacement()
     serial++
     worker?.terminate()
     dispose?.()
@@ -461,12 +462,50 @@
       }
       precision.append(group)
     }
+    // Match the spawn shape basis and offsets used by the 2D map.
+    let zoneScale = 1,
+      zoneValues
+    const zone = new T.Group()
+    const sphere = new T.WireframeGeometry(new T.SphereGeometry(1, 16, 10))
+    const box = new T.EdgesGeometry(new T.BoxGeometry())
+    const wire = new T.LineBasicMaterial({
+      color: 0xffc052,
+      depthTest: false,
+      transparent: true,
+      opacity: 0.78,
+    })
+    scene.add(zone)
+    function syncZone() {
+      zone.visible = !!(level && item?.v.shapes && (modeTool === 'scale' || zoneScale !== 1))
+      if (!zone.visible) return
+      const v = item.v
+      if (zoneValues !== v) {
+        zoneValues = v
+        zone.clear()
+        for (const key of v.shapes.split(',').filter(Boolean)) {
+          const round = v[key + ':type'] === 'sphere'
+          const line = new T.LineSegments(round ? sphere : box, wire)
+          line.matrixAutoUpdate = false
+          if (round) line.matrix.makeScale(...Array(3).fill(+v[key + ':radius']))
+          else
+            line.matrix.makeBasis(
+              ...['x', 'y', 'z'].map((axis) => new T.Vector3(...nums(v[key + ':axis_' + axis]))),
+            )
+          line.matrix.setPosition(...nums(v[key + ':offset']))
+          zone.add(line)
+        }
+      }
+      const [x, y, z] = angles || rotation(item)
+      zone.rotation.set(-x, -y, z, 'YXZ')
+      zone.scale.set(zoneScale, zoneScale, -zoneScale)
+      zone.position.copy(world(point || item.xyz))
+    }
     function controls() {
       $('flightPick').hidden = !item
       $('flightFocus').disabled = !item
       $('flightMove').classList.toggle('on', mode)
-      $('flightCancel').hidden = !(mode || point || angles)
-      $('flightApply').hidden = !(point || angles)
+      $('flightCancel').hidden = !(mode || point || angles || zoneScale !== 1)
+      $('flightApply').hidden = !(point || angles || zoneScale !== 1)
       $('flightObject').textContent = item ? '#' + item.r.id + ' · ' + (item.name || item.r.cls) : ''
       if (item) {
         const values = [...(point || item.xyz), ...(angles || rotation(item)).map((v) => (v * 180) / Math.PI)]
@@ -475,6 +514,10 @@
         })
       }
       status.textContent = mode && !point ? 'Щёлкните по поверхности для переноса' : ''
+      if (level && modeTool === 'scale' && item && !mode && !placing) {
+        if (!item.v.shapes) status.textContent = 'У объекта нет зоны'
+        else $('flightObject').textContent += ' · Размер ' + Math.round(zoneScale * 100) + ' %'
+      }
       request()
     }
     function reset() {
@@ -482,6 +525,7 @@
       mode = false
       point = null
       angles = null
+      zoneScale = 1
       controls()
     }
     function turn(amount) {
@@ -586,6 +630,7 @@
             .map((v, i) => (v === original[i] ? item.v.direction.split(',')[i] : fmt(v)))
             .join(',')
         }
+        if (zoneScale !== 1) scaleZone(changes, item.v, zoneScale)
         const approximate = point && !prepareLevel(level).lookup
         updateRow(item.r, changes)
         refreshItem(item)
@@ -616,6 +661,7 @@
       cam.far = far
       cam.updateProjectionMatrix()
       syncModels()
+      syncZone()
       gl.render(scene, cam)
       const w = hud.width,
         h = hud.height
@@ -652,17 +698,44 @@
       if (keys.size) request()
     }
     const events = new AbortController()
-    const listen = (target, type, fn) => target.addEventListener(type, fn, { signal: events.signal })
+    const listen = (target, type, fn, capture = false) =>
+      target.addEventListener(type, fn, { signal: events.signal, capture })
+    if (level) {
+      listen($('mapTools'), 'click', (e) => {
+        if (!e.target.closest('[data-tool]')) return
+        cancelPlacement()
+        mode = false
+        controls()
+      })
+      listen($('library'), 'close', () => {
+        if (placing) {
+          mode = false
+          controls()
+        }
+      })
+      listen(
+        $('mapTools'),
+        'click',
+        (e) => {
+          if ((point || angles || zoneScale !== 1) && e.target.closest('#addObject,#inspect,#removeMap')) {
+            e.stopPropagation()
+            status.textContent = 'Примените правки или отмените их'
+          }
+        },
+        true,
+      )
+    }
     listen(dialog, 'sceneFilter', () => {
       if (!level) return
       pins = visible.slice()
       $('flightPins').disabled = !pins.length
-      if (!pins.includes(item)) {
-        item = null
+      if (item !== selected || !pins.includes(item)) {
+        item = pins.includes(selected) ? selected : null
         reset()
       } else controls()
     })
     listen(window, 'keydown', (e) => {
+      if (e.defaultPrevented) return
       if (e.key === 'Escape' && dialog.contains(e.target)) hud.focus()
       else if (
         e.target.matches('input,textarea,select,[contenteditable]') ||
@@ -670,7 +743,7 @@
       )
         return
       if (e.key === 'Escape') {
-        if (mode || angles || point) reset()
+        if (mode || angles || point || zoneScale !== 1) reset()
         else close()
         return
       }
@@ -687,7 +760,7 @@
       request()
     })
     listen(hud, 'dblclick', (e) => {
-      if (mode) return
+      if (mode || placing) return
       if (item && pick(e) === item) {
         focus()
         return
@@ -721,9 +794,9 @@
     listen(hud, 'pointerdown', (e) => {
       hud.focus()
       hud.setPointerCapture(e.pointerId)
-      const target = mode ? null : pick(e)
+      const target = mode || placing ? null : pick(e)
       if (target && target !== item) {
-        if (point || angles) {
+        if (point || angles || zoneScale !== 1) {
           status.textContent = 'Примените правки или отмените их'
           return
         }
@@ -738,6 +811,8 @@
         yaw: cam.rotation.y,
         moved: false,
         target,
+        resize: level && modeTool === 'scale' && item?.v.shapes && !placing && !mode && e.button === 0,
+        ratio: zoneScale,
         turn: e.button === 2,
       }
       if (target) {
@@ -753,11 +828,16 @@
         dy = e.clientY - dragging.y
       if (!dragging.moved && Math.hypot(dx, dy) < 3) return
       dragging.moved = true
+      if (dragging.resize) {
+        zoneScale = Math.max(0.05, Math.min(20, dragging.ratio * Math.exp(dx / (e.shiftKey ? 500 : 100))))
+        controls()
+        return
+      }
       if (dragging.target) {
         if (dragging.turn) {
           angles = [...dragging.angles]
           turn(dx * (e.shiftKey ? 0.1 : 0.6))
-        } else {
+        } else if (modeTool === 'move') {
           aim(e)
           const hit = ray.ray.intersectPlane(dragging.plane, new T.Vector3())
           if (hit && dragging.anchor) {
@@ -781,17 +861,24 @@
       const click = dragging && !dragging.moved && !dragging.target
       dragging = null
       if (!click) return
-      if (mode) {
+      if (mode || placing) {
         aim(e)
         const hit = ray.intersectObjects(meshes, false)[0]
         if (!hit) {
           status.textContent = 'Выберите точку на поверхности'
           return
         }
+        if (placing) {
+          status.textContent = ''
+          placeObject(null, xyz(hit.point)).catch((e) => {
+            if (id === serial) status.textContent = e.message
+          })
+          return
+        }
         point = xyz(hit.point)
         mode = false
         controls()
-      } else if (!point && !angles) {
+      } else if (!point && !angles && zoneScale === 1) {
         item = null
         if (level) focusMapItem(null)
         reset()
@@ -812,6 +899,9 @@
       events.abort()
       observer.disconnect()
       cancelAnimationFrame(frame)
+      sphere.dispose()
+      box.dispose()
+      wire.dispose()
       destroyModels()
       for (const mesh of meshes) mesh.geometry.dispose()
       for (const u of [uniforms.turf, uniforms.stone, uniforms.atlas]) u.value?.dispose()

@@ -149,7 +149,10 @@ function undoChange() {
 }
 $('undo').onclick = undoChange
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') cancelPlacement()
+  if (e.key === 'Escape' && placing && !document.querySelector('dialog[open]')) {
+    cancelPlacement()
+    e.preventDefault()
+  }
   if (
     (e.ctrlKey || e.metaKey) &&
     e.code === 'KeyZ' &&
@@ -244,14 +247,14 @@ function cloneRow(template, file, initial) {
   project.added.push(r)
   return r
 }
-async function placeObject(e) {
-  const x = cx + (e.offsetX - canvas.clientWidth / 2) / scale,
-    z = cz - (e.offsetY - canvas.clientHeight / 2) / scale
+async function placeObject(e, hit) {
+  const x = hit?.[0] ?? cx + (e.offsetX - canvas.clientWidth / 2) / scale,
+    z = hit?.[2] ?? cz - (e.offsetY - canvas.clientHeight / 2) / scale
   let near,
     dist = Infinity
   for (const it of items) {
     if (it.r.template || +it.v.level_vertex_id === 4294967295) continue
-    const d = Math.hypot(x - it.xyz[0], z - it.xyz[2])
+    const d = Math.hypot(x - it.xyz[0], z - it.xyz[2], hit ? hit[1] - it.xyz[1] : 0)
     if (d < dist) {
       dist = d
       near = it
@@ -262,13 +265,13 @@ async function placeObject(e) {
     return
   }
   const source = placing
+  const position = hit ? hit.map(fmt).join(',') : [fmt(x), near.xyz[1], fmt(z)].join(',')
   let destination = {}
   if (source.cls === 'level_changer') {
-    destination = await chooseDestination(null, [fmt(x), near.xyz[1], fmt(z)].join(','))
+    destination = await chooseDestination(null, position)
     if (!destination || placing !== source) return
   }
   const r = cloneRow(source, fileName('alife'))
-  const position = [fmt(x), near.xyz[1], fmt(z)].join(',')
   const changes = {
     position,
     name: source.newName || r.cls + '_added_' + r.id,
@@ -352,6 +355,8 @@ document.addEventListener('keydown', (e) => {
 function placementHint(name) {
   return (
     (placing.cls === 'level_changer' ? '1 · Вход — ' + $('location').selectedOptions[0].text : name) +
-    ' · Клик для установки, перетаскивание для прокрутки карты'
+    ($('flight').hidden
+      ? ' · Клик для установки, перетаскивание для прокрутки карты'
+      : ' · Щёлкните по поверхности для установки')
   )
 }

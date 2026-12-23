@@ -21,7 +21,7 @@
   grid-area: 2/1;
   visibility: hidden;
 }
-#mapPanel:has(#flight:not([hidden])) #mapTools {
+#mapPanel:has(#flight:not([hidden])) #mapTools :is(#minus, #fit, #plus) {
   display: none;
 }
 #flight header,

@@ -372,6 +372,13 @@ function fitMap() {
 const px = (x) => canvas.clientWidth / 2 + (x - cx) * scale
 const py = (z) => canvas.clientHeight / 2 - (z - cz) * scale
 const nums = (s) => s.split(',').map(Number)
+function scaleZone(changes, v, ratio) {
+  for (const key of Object.keys(v))
+    if (/^shape\d+:(offset|axis_[xyz]|radius)$/.test(key))
+      changes[key] = nums(v[key])
+        .map((x) => fmt(x * ratio))
+        .join(',')
+}
 function shape(it, test = null) {
   let found = false
   const [x, y, z] = it.xyz,
@@ -666,11 +673,7 @@ canvas.onpointermove = (e) => {
   } else {
     const ratio = Math.max(0.05, Math.min(20, Math.exp(dx / 100)))
     $('hover').textContent = 'Размер · ' + Math.round(ratio * 100) + ' %'
-    for (const key of Object.keys(v))
-      if (/^shape\d+:(offset|axis_[xyz]|radius)$/.test(key))
-        changes[key] = nums(v[key])
-          .map((x) => fmt(x * ratio))
-          .join(',')
+    scaleZone(changes, v, ratio)
   }
   try {
     drag.changes = changes
