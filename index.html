@@ -120,7 +120,7 @@
           <div class="row tools">
             <select id="location" aria-label="Локация"></select>
             <button id="alife"></button><button id="way"></button><button id="ltxMode" class="on">LTX</button
-            ><button id="mapMode">Карта</button
+            ><button id="mapMode">2D</button
             ><button id="flightOpen" title="Свободный полёт над локацией">3D</button
             ><button id="undo" disabled>↶ Отменить</button>
             <button popovertarget="mapDetails">Сведения ⓘ</button>
@@ -325,7 +325,7 @@
       <div role="status" id="status"></div>
     </main>
   </div>
-  <dialog id="flight" aria-labelledby="flightName">
+  <section hidden id="flight" aria-labelledby="flightName">
     <header>
       <strong id="flightName"></strong>
       <button id="flightHome">Обзор</button>
@@ -343,17 +343,30 @@
       <output id="flightCoords"></output>
       <div id="flightPick" hidden>
         <b id="flightObject"></b>
-        <button id="flightMove">Перенести</button>
+        <div id="flightFields"></div>
+        <button id="flightMove" title="Укажите точку на поверхности">Перенести</button>
+        <label
+          >Ось
+          <select id="flightAxis">
+            <option>Y</option>
+            <option>X</option>
+            <option>Z</option>
+          </select></label
+        >
+        <button id="flightLeft" title="Поворот на −5°, Shift — на −1°">↶</button>
+        <button id="flightRight" title="Поворот на 5°, Shift — на 1°">↷</button>
+        <button id="flightDown" title="Опустить на 10 см, Shift — на 1 см">−Y</button>
+        <button id="flightUp" title="Поднять на 10 см, Shift — на 1 см">+Y</button>
         <button id="flightApply" class="primary" hidden>Применить</button>
         <button id="flightCancel" hidden>Отмена</button>
       </div>
       <div id="flightStatus"></div>
     </div>
     <footer>
-      WASD · полёт　 Q / E · вниз / вверх　 Shift · быстрее　 Мышь с зажатой кнопкой · обзор　 Колесо · вперёд
-      / назад　 Клик · выбор　 Двойной клик · подлететь
+      WASD · полёт　 Q/E · высота　 ЛКМ · тянуть модель　 ПКМ по модели · поворот　 Shift · точнее　 Esc ·
+      отмена
     </footer>
-  </dialog>
+  </section>
   <input hidden type="file" id="cformFile" multiple />
   <script src="spawn.js"></script>
   <script src="storage.js"></script>

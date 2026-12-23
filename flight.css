@@ -1,20 +1,65 @@
-#flight[open] {
-  width: 96vw;
-  height: 94dvh;
-  max-width: none;
-  max-height: none;
-  padding: 6px;
+#flight:not([hidden]) {
+  grid-area: 2/1;
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 8px;
+  border: 2px solid #12170f;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   overflow: hidden;
   background: #252721;
   color: #ede7cd;
-  border: 3px ridge #797965;
-  border-radius: 12px;
-  font: 13px monospace;
+  font: 12px monospace;
 }
-#flight::backdrop {
-  background: #080c0bd9;
+#flightSolo {
+  height: 70dvh;
+  min-height: 380px;
+}
+.pda:has(#flight:not([hidden])) .surface {
+  grid-area: 2/1;
+  visibility: hidden;
+}
+#mapPanel:has(#flight:not([hidden])) #mapTools {
+  display: none;
+}
+#flight header,
+#flight footer {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: thin;
+}
+#flight header > * {
+  flex-shrink: 0;
+}
+#flight #flightPick {
+  left: 8px;
+  bottom: 8px;
+  max-height: 48%;
+  overflow: auto;
+}
+#flight #flightPick label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#flight #flightPick select {
+  width: 53px;
+  padding: 4px;
+}
+#flightObject {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+  color: #ffda88;
+}
+#flight #flightCoords {
+  font-size: 11px;
+  padding: 5px;
+}
+#flight button {
+  font-size: 12px;
 }
 #flight header,
 #flight footer,
@@ -84,4 +129,41 @@
 #flight footer {
   color: #d0cfb7;
   justify-content: center;
+}
+#flight #flightFields,
+#flightFields div,
+#flightFields label {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#flight #flightFields {
+  gap: 8px 18px;
+  flex-basis: 100%;
+}
+#flightFields input {
+  width: 102px;
+  padding: 4px;
+  background: #21241f;
+  color: #efecd8;
+}
+#flight #flightAxis {
+  min-width: 50px;
+  color: var(--ink);
+  background: var(--card);
+}
+#flight #flightPick {
+  right: 8px;
+  max-width: max-content;
+}
+#flight #flightPick button:not(.primary, .on) {
+  color: var(--ink);
+}
+#flight #flightPick label {
+  color: #ebe6d3;
+}
+#flight footer {
+  font-size: 11px;
+  justify-content: safe center;
 }

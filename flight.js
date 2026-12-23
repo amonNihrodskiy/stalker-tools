@@ -22,17 +22,41 @@
       })
     return library
   }
+  const pda = document.querySelector('.atlas .pda')
+  const solo = document.createElement('div')
+  solo.id = 'flightSolo'
+  solo.className = 'pda'
+  solo.hidden = true
+  solo.append(pda.querySelector('.rail').cloneNode(true), pda.querySelector('.grille').cloneNode(true))
+  $('intro').after(solo)
+  dialog.addEventListener('leaveScene', close)
+  new MutationObserver(() => {
+    if ($('workspace').hidden || (!solo.hidden && project) || ($('panel').hidden && solo.hidden)) close()
+  }).observe($('workspace'), { attributes: true, subtree: true, attributeFilter: ['hidden'] })
   function close() {
+    if (dialog.hidden) return
     serial++
     worker?.terminate()
     dispose?.()
     dispose = null
-    if (dialog.open) dialog.close()
+    dialog.hidden = true
+    if (!solo.hidden) {
+      solo.hidden = true
+      $('intro').hidden = !!project
+    }
+    $('flightOpen').classList.remove('on')
+    $('mapMode').classList.toggle('on', graphical)
+    if (project && graphical) scheduleDraw()
   }
-  dialog.oncancel = (e) => {
-    e.preventDefault()
-    close()
-  }
+  $('mapMode').addEventListener(
+    'click',
+    (e) => {
+      if (dialog.hidden) return
+      e.stopImmediatePropagation()
+      close()
+    },
+    true,
+  )
   $('flightClose').onclick = close
   $('flightFile').onclick = () => $('cformFile').click()
   $('cformFile').onchange = (e) => {
@@ -41,6 +65,8 @@
     if (file.size) open(file)
   }
   $('flightOpen').onclick = () => {
+    if (!dialog.hidden) return
+    cancelPlacement()
     if (!graphical || tab !== 'alife') {
       const row = current
       graphical = true
@@ -76,7 +102,17 @@
     $('flightCoords').textContent = ''
     for (const b of dialog.querySelectorAll('header button')) b.disabled = b.id !== 'flightClose'
     status.textContent = 'Чтение геометрии…'
-    dialog.showModal()
+    const frame = file ? solo : pda
+    frame.insertBefore(dialog, frame.querySelector('.grille'))
+    if (file) {
+      solo.hidden = false
+      $('intro').hidden = true
+    } else {
+      $('flightOpen').classList.add('on')
+      $('mapMode').classList.remove('on')
+    }
+    $('flightClose').hidden = !file
+    dialog.hidden = false
     hud.focus()
     try {
       const [T, data] = await Promise.all([engine(), geometry(file, level)])
@@ -231,7 +267,7 @@
       keys = new Set(),
       ray = new T.Raycaster(),
       vector = new T.Vector3()
-    const pins = level && !routeMode() ? visible.slice() : []
+    let pins = level && !routeMode() ? visible.slice() : []
     let item = pins.includes(selected) ? selected : null,
       point,
       mode = false,
@@ -245,58 +281,139 @@
     const xyz = (v) => [v.x, v.y, -v.z]
     const world = (a) => new T.Vector3(a[0], a[1], -a[2])
     const label = (a) => a.map((x, i) => 'XYZ'[i] + ' ' + x.toFixed(2)).join('  ')
-    let model,
-      modelTicket = 0
-    function releaseModel() {
-      modelTicket++
-      if (!model) return
-      scene.remove(model)
-      for (const m of model.children) {
+    let angles = null,
+      loading = 0
+    const rotation = (it) => nums(it.v.direction || '0,0,0')
+    const models = new Map(),
+      templates = new Map(),
+      missing = new Set(),
+      paths = new WeakMap()
+    const outline = new T.Box3Helper(new T.Box3(), 0xffbe45)
+    outline.visible = false
+    scene.add(outline, new T.HemisphereLight(0xfff6de, 0x818274, 2))
+    const sun = new T.DirectionalLight(0xfff2dc, 1.6)
+    sun.position.set(-5, 10, 4)
+    scene.add(sun)
+    function pathOf(it) {
+      if (paths.has(it)) return paths.get(it)
+      const profile = it.v.character_profile
+      const name = modelKey(
+        it.model ||
+          it.v.visual_name ||
+          catalog.portraits.get(it.v.specific_character || catalog.profiles.get(profile)?.ref || profile)
+            ?.visual ||
+          settingsFor(catalog, it.r.cls).visual ||
+          '',
+      ).replace(/^meshes\//, '')
+      paths.set(it, name)
+      return name
+    }
+    function discard(group) {
+      for (const m of group.children) {
         m.geometry.dispose()
         m.material.map?.dispose()
         m.material.dispose()
       }
-      model = null
     }
-    async function preview() {
-      releaseModel()
-      const ticket = modelTicket,
-        name = item?.model || item?.v.visual_name
-      if (!name) return
+    function destroyModels() {
+      for (const group of templates.values()) if (group) discard(group)
+      templates.clear()
+      models.clear()
+      outline.dispose()
+      for (const name of ['Left', 'Right', 'Up', 'Down']) $('flight' + name).onclick = null
+    }
+    async function loadTemplate(name) {
+      loading++
+      templates.set(name, null)
       try {
         const { parts, proxy } = await displayMesh(name)
-        if (proxy || ticket !== modelTicket) return
-        model = new T.Group()
-        scene.add(model)
-        model.position.copy(world(point || item.xyz))
-        model.scale.z = -1
-        const [x, y, z] = nums(item.v.direction || '0,0,0')
-        model.rotation.set(-x, -y, z, 'YXZ')
+        if (id !== serial) return
+        if (proxy) throw Error()
+        const group = new T.Group()
         for (const p of parts) {
           const g = new T.BufferGeometry(),
             b = new T.InterleavedBuffer(p.vertices, 5)
           g.setAttribute('position', new T.InterleavedBufferAttribute(b, 3, 0))
           g.setAttribute('uv', new T.InterleavedBufferAttribute(b, 2, 3))
           g.setIndex(new T.BufferAttribute(p.indices, 1))
-          const m = new T.MeshBasicMaterial({ color: 0xe3ab64, side: T.DoubleSide, alphaTest: 0.4 })
-          model.add(new T.Mesh(g, m))
-          if (p.texture)
-            cachedResource('textures/' + p.texture.replace(/\.dds$/i, '') + '.dds', dds)
-              .then((image) => {
-                if (ticket !== modelTicket) return
-                const tex = new T.CanvasTexture(image)
-                tex.flipY = false
-                tex.colorSpace = T.SRGBColorSpace
-                tex.wrapS = tex.wrapT = T.RepeatWrapping
-                m.map = tex
-                m.color.set(0xffffff)
-                m.needsUpdate = true
-                request()
-              })
-              .catch(() => {})
+          g.computeVertexNormals()
+          const m = new T.MeshLambertMaterial({ color: 0xb89d72, side: T.DoubleSide, alphaTest: 0.4 })
+          group.add(new T.Mesh(g, m))
         }
+        templates.set(name, group)
         request()
-      } catch {}
+        for (const [i, p] of parts.entries()) {
+          if (!p.texture) continue
+          try {
+            const image = await cachedResource('textures/' + p.texture.replace(/\.dds$/i, '') + '.dds', dds)
+            if (templates.get(name) !== group) return
+            const m = group.children[i].material,
+              tex = new T.CanvasTexture(image)
+            tex.flipY = false
+            tex.colorSpace = T.SRGBColorSpace
+            tex.wrapS = tex.wrapT = T.RepeatWrapping
+            m.map = tex
+            m.color.set(0xffffff)
+            m.needsUpdate = true
+            request()
+          } catch {}
+        }
+      } catch {
+        templates.delete(name)
+        missing.add(name)
+      } finally {
+        loading--
+        request()
+      }
+    }
+    function syncModels() {
+      const nearby = []
+      for (const it of pins) {
+        const name = pathOf(it)
+        if (!name || missing.has(name)) continue
+        const [x, y, z] = it.xyz,
+          c = cam.position
+        const d = it === item ? -1 : (x - c.x) ** 2 + (y - c.y) ** 2 + (z + c.z) ** 2
+        if (d < 120 ** 2) nearby.push({ it, name, d })
+      }
+      nearby.sort((a, b) => a.d - b.d)
+      const wanted = new Set(),
+        used = new Set()
+      outline.visible = false
+      for (const { it, name } of nearby) {
+        if (wanted.size >= 120) break
+        if (!used.has(name) && used.size >= 40) continue
+        used.add(name)
+        if (!templates.has(name) && loading < 4) loadTemplate(name)
+        const group = templates.get(name)
+        if (!group) continue
+        wanted.add(it)
+        if (!models.has(it)) {
+          const obj = group.clone()
+          obj.scale.z = -1
+          for (const m of obj.children) m.userData.it = it
+          models.set(it, obj)
+          scene.add(obj)
+        }
+        const obj = models.get(it)
+        obj.position.copy(world(it === item && point ? point : it.xyz))
+        const [x, y, z] = it === item && angles ? angles : rotation(it)
+        obj.rotation.set(-x, -y, z, 'YXZ')
+        if (it === item) {
+          outline.box.setFromObject(obj)
+          outline.visible = true
+        }
+      }
+      for (const [it, obj] of models)
+        if (!wanted.has(it)) {
+          scene.remove(obj)
+          models.delete(it)
+        }
+      for (const [name, g] of templates)
+        if (g && !used.has(name) && templates.size > 48) {
+          discard(g)
+          templates.delete(name)
+        }
     }
     function request() {
       if (!frame && id === serial) frame = requestAnimationFrame(drawFrame)
@@ -313,23 +430,76 @@
     function focus() {
       if (item) lookAt(world(point || item.xyz), 3, 6)
     }
+    const fields = []
+    const precision = $('flightFields')
+    precision.replaceChildren()
+    for (const name of ['Позиция, м', 'Поворот, °']) {
+      const group = document.createElement('div')
+      group.append(name)
+      for (const axis of 'XYZ') {
+        const index = fields.length % 3
+        const wrap = document.createElement('label'),
+          input = document.createElement('input')
+        input.type = 'number'
+        input.step = name.includes('°') ? '1' : '0.01'
+        input.setAttribute('aria-label', name + ' ' + axis)
+        input.oninput = () => {
+          const n = input.valueAsNumber
+          if (!Number.isFinite(n)) return
+          if (name.includes('°')) {
+            angles ??= rotation(item)
+            angles[index] = (n * Math.PI) / 180
+          } else {
+            point ??= [...item.xyz]
+            point[index] = n
+          }
+          controls()
+        }
+        wrap.append(axis, input)
+        group.append(wrap)
+        fields.push(input)
+      }
+      precision.append(group)
+    }
     function controls() {
       $('flightPick').hidden = !item
       $('flightFocus').disabled = !item
-      $('flightMove').hidden = mode
-      $('flightCancel').hidden = !mode
-      $('flightApply').hidden = !point
-      $('flightObject').textContent = item
-        ? '#' + item.r.id + ' · ' + (item.name || item.r.cls) + ' · ' + label(point || item.xyz)
-        : ''
+      $('flightMove').classList.toggle('on', mode)
+      $('flightCancel').hidden = !(mode || point || angles)
+      $('flightApply').hidden = !(point || angles)
+      $('flightObject').textContent = item ? '#' + item.r.id + ' · ' + (item.name || item.r.cls) : ''
+      if (item) {
+        const values = [...(point || item.xyz), ...(angles || rotation(item)).map((v) => (v * 180) / Math.PI)]
+        fields.forEach((input, i) => {
+          if (document.activeElement !== input) input.value = fmt(values[i])
+        })
+      }
       status.textContent = mode && !point ? 'Щёлкните по поверхности для переноса' : ''
-      if (model) model.position.copy(world(point || item.xyz))
       request()
     }
     function reset() {
+      dragging = null
       mode = false
       point = null
+      angles = null
       controls()
+    }
+    function turn(amount) {
+      const a = angles || rotation(item)
+      a['XYZ'.indexOf($('flightAxis').value)] += (amount * Math.PI) / 180
+      angles = a
+      controls()
+    }
+    for (const [key, sign] of [
+      ['Left', -1],
+      ['Right', 1],
+    ]) {
+      $('flight' + key).onclick = (e) => turn(sign * (e.shiftKey ? 1 : 5))
+      $('flight' + (sign === 1 ? 'Up' : 'Down')).onclick = (e) => {
+        point = [...(point || item.xyz)]
+        point[1] += sign * (e.shiftKey ? 0.01 : 0.1)
+        controls()
+      }
     }
     for (const b of dialog.querySelectorAll('header button')) b.disabled = false
     $('flightHome').onclick = home
@@ -395,23 +565,34 @@
       }
     }
     $('flightMove').onclick = () => {
-      mode = true
+      mode = !mode
       controls()
     }
     $('flightCancel').onclick = reset
     $('flightApply').onclick = () => {
       try {
         const before = content(item.r),
-          position = point.map(fmt).join(',')
-        const changes = { position, ...movedVertices(point) }
-        for (const k of ['upd:position', 'upd:ph_position']) if (item.v[k]) changes[k] = position
+          changes = {}
+        if (point) {
+          const position = point
+            .map((v, i) => (v === item.xyz[i] ? item.v.position.split(',')[i] : fmt(v)))
+            .join(',')
+          Object.assign(changes, { position }, movedVertices(point))
+          for (const k of ['upd:position', 'upd:ph_position']) if (item.v[k]) changes[k] = position
+        }
+        if (angles) {
+          const original = rotation(item)
+          changes.direction = angles
+            .map((v, i) => (v === original[i] ? item.v.direction.split(',')[i] : fmt(v)))
+            .join(',')
+        }
+        const approximate = point && !prepareLevel(level).lookup
         updateRow(item.r, changes)
         refreshItem(item)
-        recordEdit(item.r, before, 'Перемещение в 3D')
+        recordEdit(item.r, before, 'Трансформация в 3D')
         reset()
         focusMapItem(item)
-        if (!prepareLevel(level).lookup)
-          status.textContent = 'Привязка к вершинам приблизительная. Проверьте перед сборкой.'
+        if (approximate) status.textContent = 'Привязка к вершинам приблизительная. Проверьте перед сборкой.'
       } catch (e) {
         status.textContent = e.message
       }
@@ -434,6 +615,7 @@
       uniforms.mist.value = far
       cam.far = far
       cam.updateProjectionMatrix()
+      syncModels()
       gl.render(scene, cam)
       const w = hud.width,
         h = hud.height
@@ -441,7 +623,13 @@
       spots = []
       const show = $('flightPins').classList.contains('on')
       for (const it of pins) {
-        if (!show && it !== item) continue
+        if (
+          it !== item &&
+          cam.position.y < hi[1] + 80 &&
+          vector.copy(world(it.xyz)).distanceToSquared(cam.position) > 120 ** 2
+        )
+          continue
+        if (models.has(it) || (!show && it !== item)) continue
         vector.copy(world(it === item && point ? point : it.xyz)).project(cam)
         if (Math.max(Math.abs(vector.x), Math.abs(vector.y), Math.abs(vector.z)) > 1) continue
         const x = ((1 + vector.x) * w) / 2,
@@ -465,7 +653,27 @@
     }
     const events = new AbortController()
     const listen = (target, type, fn) => target.addEventListener(type, fn, { signal: events.signal })
+    listen(dialog, 'sceneFilter', () => {
+      if (!level) return
+      pins = visible.slice()
+      $('flightPins').disabled = !pins.length
+      if (!pins.includes(item)) {
+        item = null
+        reset()
+      } else controls()
+    })
     listen(window, 'keydown', (e) => {
+      if (e.key === 'Escape' && dialog.contains(e.target)) hud.focus()
+      else if (
+        e.target.matches('input,textarea,select,[contenteditable]') ||
+        document.querySelector('dialog[open]')
+      )
+        return
+      if (e.key === 'Escape') {
+        if (mode || angles || point) reset()
+        else close()
+        return
+      }
       if (!/^(Key[WASDQE]|ShiftLeft|ShiftRight)$/.test(e.code) || e.ctrlKey || e.altKey) return
       e.preventDefault()
       keys.add(e.code)
@@ -480,13 +688,64 @@
     })
     listen(hud, 'dblclick', (e) => {
       if (mode) return
+      if (item && pick(e) === item) {
+        focus()
+        return
+      }
       ray.setFromCamera({ x: (2 * e.offsetX) / hud.width - 1, y: 1 - (2 * e.offsetY) / hud.height }, cam)
       const hit = ray.intersectObjects(meshes, false)[0]
       if (hit) lookAt(hit.point, Math.min(18, hit.distance * 0.25), Math.min(30, hit.distance * 0.4))
     })
+    function aim(e) {
+      ray.setFromCamera({ x: (2 * e.offsetX) / hud.width - 1, y: 1 - (2 * e.offsetY) / hud.height }, cam)
+    }
+    function pick(e) {
+      aim(e)
+      const hit = ray.intersectObjects([...models.values()], true)[0]
+      if (hit) {
+        const wall = ray.intersectObjects(meshes, false)[0]
+        if (!wall || wall.distance + 0.03 >= hit.distance) return hit.object.userData.it
+      }
+      let best = null,
+        d = 12
+      for (const s of spots) {
+        const r = Math.hypot(s.x - e.offsetX, s.y - e.offsetY)
+        if (r < d) {
+          d = r
+          best = s.it
+        }
+      }
+      return best
+    }
+    listen(hud, 'contextmenu', (e) => e.preventDefault())
     listen(hud, 'pointerdown', (e) => {
+      hud.focus()
       hud.setPointerCapture(e.pointerId)
-      dragging = { x: e.clientX, y: e.clientY, pitch: cam.rotation.x, yaw: cam.rotation.y, moved: false }
+      const target = mode ? null : pick(e)
+      if (target && target !== item) {
+        if (point || angles) {
+          status.textContent = 'Примените правки или отмените их'
+          return
+        }
+        item = target
+        focusMapItem(item)
+        reset()
+      }
+      dragging = {
+        x: e.clientX,
+        y: e.clientY,
+        pitch: cam.rotation.x,
+        yaw: cam.rotation.y,
+        moved: false,
+        target,
+        turn: e.button === 2,
+      }
+      if (target) {
+        dragging.start = [...(point || target.xyz)]
+        dragging.angles = angles || rotation(target)
+        dragging.plane = new T.Plane(new T.Vector3(0, 1, 0), -dragging.start[1])
+        dragging.anchor = ray.ray.intersectPlane(dragging.plane, new T.Vector3())
+      }
     })
     listen(hud, 'pointermove', (e) => {
       if (!dragging) return
@@ -494,6 +753,21 @@
         dy = e.clientY - dragging.y
       if (!dragging.moved && Math.hypot(dx, dy) < 3) return
       dragging.moved = true
+      if (dragging.target) {
+        if (dragging.turn) {
+          angles = [...dragging.angles]
+          turn(dx * (e.shiftKey ? 0.1 : 0.6))
+        } else {
+          aim(e)
+          const hit = ray.ray.intersectPlane(dragging.plane, new T.Vector3())
+          if (hit && dragging.anchor) {
+            const delta = hit.sub(dragging.anchor).multiplyScalar(e.shiftKey ? 0.1 : 1)
+            point = xyz(world(dragging.start).add(delta))
+            controls()
+          }
+        }
+        return
+      }
       cam.rotation.set(
         Math.max(-1.56, Math.min(1.56, dragging.pitch - dy * 0.004)),
         dragging.yaw - dx * 0.004,
@@ -504,32 +778,24 @@
     })
     listen(hud, 'pointercancel', () => (dragging = null))
     listen(hud, 'pointerup', (e) => {
-      const click = dragging && !dragging.moved
+      const click = dragging && !dragging.moved && !dragging.target
       dragging = null
       if (!click) return
       if (mode) {
-        ray.setFromCamera({ x: (2 * e.offsetX) / hud.width - 1, y: 1 - (2 * e.offsetY) / hud.height }, cam)
+        aim(e)
         const hit = ray.intersectObjects(meshes, false)[0]
         if (!hit) {
           status.textContent = 'Выберите точку на поверхности'
           return
         }
         point = xyz(hit.point)
+        mode = false
         controls()
-        return
+      } else if (!point && !angles) {
+        item = null
+        if (level) focusMapItem(null)
+        reset()
       }
-      let d = 12
-      item = null
-      for (const s of spots) {
-        const r = Math.hypot(s.x - e.offsetX, s.y - e.offsetY)
-        if (r < d) {
-          d = r
-          item = s.it
-        }
-      }
-      if (level && item) focusMapItem(item)
-      reset()
-      preview()
     })
     const observer = new ResizeObserver(() => {
       const w = (hud.width = Math.max(1, view.clientWidth)),
@@ -540,12 +806,13 @@
     })
     observer.observe(view)
     dispose = () => {
+      precision.replaceChildren()
       fileInput.onchange = null
       fileInput.value = ''
       events.abort()
       observer.disconnect()
       cancelAnimationFrame(frame)
-      releaseModel()
+      destroyModels()
       for (const mesh of meshes) mesh.geometry.dispose()
       for (const u of [uniforms.turf, uniforms.stone, uniforms.atlas]) u.value?.dispose()
       mat.dispose()
@@ -558,7 +825,6 @@
     reset()
     if (item) {
       focus()
-      preview()
     } else if (
       data.textures?.includes('terrain/terrain_escape') &&
       lo[0] < -210 &&

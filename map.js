@@ -99,6 +99,7 @@ function categoryOf(r, visual) {
   return kinds.findIndex(([, color, re], i) => (i === 13 ? r.fields.has('g_team') : re.test(cls)))
 }
 function syncMap() {
+  $('flight').dispatchEvent(new Event('leaveScene'))
   cancelPlacement()
   const empty = !entries('alife').length && !entries('way').length
   if (empty) {
@@ -339,6 +340,7 @@ function filterItems() {
       ),
   )
   if (!visible.includes(selected)) selected = null
+  $('flight').dispatchEvent(new Event('sceneFilter'))
   markSelected()
   $('hover').textContent = visible.length + ' из ' + items.length + ' объектов'
   draw()
