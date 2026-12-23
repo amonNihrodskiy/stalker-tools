@@ -44,9 +44,11 @@
           </p>
           <label><input type="radio" name="mode" id="local" /> Локальная папка</label>
           <p>
-            Выберите gamedata с файлом spawns/all.spawn. В этом режиме запросов к GitHub нет. После
-            перезагрузки страницы папку нужно выбрать заново.
+            Выберите gamedata с файлом spawns/all.spawn. В этом режиме запросов к GitHub нет. В Chrome и Edge
+            при сборке предыдущая версия заменяет all.spawn.bak. Браузер может попросить повторно подтвердить
+            доступ.
           </p>
+          <p id="folderNote"></p>
           <button id="folderButton">Выбрать папку</button>
           <input type="file" hidden id="folder" webkitdirectory />
         </article>
@@ -72,10 +74,53 @@
         <div id="panel" hidden>
           <div class="row tools">
             <select id="location" aria-label="Локация"></select>
-            <button id="alife"></button><button id="way"></button>
+            <button id="alife"></button><button id="way"></button><button id="ltxMode" class="on">LTX</button
+            ><button id="mapMode">Карта</button>
           </div>
           <div id="filename"></div>
-          <div class="editor">
+          <div id="mapPanel" hidden>
+            <div class="row" id="mapTools">
+              <button data-tool="pick" class="on">↖ Выбор</button
+              ><button data-tool="move">✥ Перемещение</button><button data-tool="scale">⤢ Размер зоны</button>
+              <select id="objectIndex" aria-label="Найти объект на карте"></select
+              ><button id="inspect" disabled>Свойства</button><button id="minus">−</button
+              ><button id="fit">Вся карта</button><button id="plus">+</button>
+            </div>
+            <div class="atlas">
+              <div class="filters">
+                <input id="find" type="search" placeholder="Имя, класс или ID" />
+                <div class="row"><button id="all">Все</button><button id="none">Снять все</button></div>
+                <div id="categories"></div>
+              </div>
+              <div class="surface"><canvas id="terrain"></canvas><output id="hover"></output></div>
+            </div>
+            <p id="mapNote"></p>
+            <p>
+              Двойной щелчок открывает свойства. Колесо меняет масштаб карты. Тяните фон для прокрутки. Для
+              изменения размера тяните маркер зоны вправо или влево.
+            </p>
+          </div>
+          <dialog id="properties">
+            <form id="propForm">
+              <div class="row spread">
+                <h2 id="objTitle"></h2>
+                <button type="button" id="dismiss">Закрыть ×</button>
+              </div>
+              <div id="fields"></div>
+              <div id="preview" hidden>
+                <button id="model" type="button">Показать модель</button>
+                <p id="modelNote"></p>
+                <canvas id="mesh" width="640" height="400" hidden></canvas>
+              </div>
+              <p id="propError"></p>
+              <div class="row">
+                <button class="primary">Применить</button
+                ><button type="button" id="toText">Открыть в LTX</button
+                ><button type="button" id="undoObject">Сбросить объект</button>
+              </div>
+            </form>
+          </dialog>
+          <div class="editor" id="ltxPanel">
             <div class="list">
               <input id="search" type="search" placeholder="Поиск по имени, ID, классу" aria-label="Поиск" />
               <div id="records"></div>
@@ -102,5 +147,8 @@
     </main>
   </div>
   <script src="spawn.js"></script>
+  <script src="storage.js"></script>
   <script src="app.js"></script>
+  <script src="assets.js"></script>
+  <script src="map.js"></script>
 </html>

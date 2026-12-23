@@ -64,7 +64,9 @@ function mode(isLocal) {
   summary()
 }
 function summary() {
-  const source = local ? folder?.webkitRelativePath.split('/')[0] || 'Выберите папку' : 'maxfu/gamedata'
+  const source = local
+    ? directory?.name || folder?.webkitRelativePath.split('/')[0] || 'Выберите папку'
+    : 'maxfu/gamedata'
   $('source').textContent = (local ? 'Локально · ' : 'GitHub · ') + source + ' ⚙'
   $('info').textContent =
     source +
@@ -72,18 +74,54 @@ function summary() {
     (project ? '   ·   Объекты ' + project.objects + '   ·   Маршруты ' + project.paths : '')
   $('load').textContent = project
     ? 'Открыть заново'
-    : local && !folder
+    : local && !directory && !folder
       ? 'Выбрать папку'
       : 'Открыть all.spawn'
   $('panel').hidden = $('build').hidden = !project
+  $('build').textContent = local && directory ? 'Собрать и записать в gamedata' : 'Собрать all.spawn ↓'
+  $('folderNote').textContent = directory
+    ? 'Подключена папка ' + directory.name
+    : supported
+      ? 'Доступ к папке можно сохранить в этом браузере.'
+      : 'Этот браузер поддерживает только чтение папки и скачивание сборки.'
   $('intro').hidden = !!project
 }
-function chooseFolder() {
+async function chooseFolder() {
   if (!mayReplace()) return
-  $('folder').click()
+  if (!supported) return $('folder').click()
+  try {
+    const dir = await window.showDirectoryPicker({ id: 'gamedata', mode: 'read' })
+    await localFile(dir, 'spawns/all.spawn')
+    directory = dir
+    folder = null
+    files.clear()
+    project = current = null
+    drafts.clear()
+    summary()
+    settings(false)
+    const saved = remember(dir).then(
+      () => true,
+      () => false,
+    )
+    await openSpawn()
+    if (!(await saved))
+      $('folderNote').textContent = 'Браузер не сохранил доступ. После обновления выберите папку повторно.'
+  } catch (err) {
+    if (err.name !== 'AbortError')
+      $('status').textContent = 'Выберите gamedata с spawns/all.spawn. ' + err.message
+  }
 }
 $('folder').onchange = (e) => {
   const f = Array.from(e.target.files).find((f) => /^[^/]+\/spawns\/all\.spawn$/i.test(f.webkitRelativePath))
+  if (f) {
+    directory = null
+    files = new Map(
+      Array.from(e.target.files, (file) => [
+        file.webkitRelativePath.split('/').slice(1).join('/').toLowerCase(),
+        file,
+      ]),
+    )
+  }
   e.target.value = ''
   if (!f) {
     $('status').textContent = 'В выбранной папке нет spawns/all.spawn'
@@ -97,7 +135,7 @@ $('folder').onchange = (e) => {
   openSpawn()
 }
 async function openSpawn() {
-  if (local && !folder) return chooseFolder()
+  if (local && !directory && !folder) return chooseFolder()
   if (!mayReplace()) return
   const token = ++request
   $('panel').inert = true
@@ -105,7 +143,12 @@ async function openSpawn() {
   $('status').textContent = 'Чтение all.spawn…'
   try {
     const fromFolder = local
-    const file = fromFolder ? folder : await fetch(raw, { credentials: 'omit' })
+    if (fromFolder && directory) await allow(directory, 'read')
+    const file = fromFolder
+      ? directory
+        ? await localFile(directory, 'spawns/all.spawn')
+        : folder
+      : await fetch(raw, { credentials: 'omit' })
     if (!fromFolder) check(file.ok, 'GitHub вернул HTTP ' + file.status)
     const bytes = new Uint8Array(await file.arrayBuffer())
     if (token !== request) return
@@ -146,6 +189,7 @@ function showTab(type) {
   $('filename').textContent = fileName(tab) + (project.stock ? '' : ' · Уровни оценены по графу ТЧ')
   $('search').value = ''
   list()
+  syncMap()
 }
 function list() {
   const q = $('search').value.toLowerCase().trim()
@@ -162,6 +206,7 @@ function list() {
     sub.textContent =
       '#' + r.id + '  ' + r.cls + (r.guessed ? ' · ' + r.guessed : '') + (r.partial ? ' · частично' : '')
     b.append(sub)
+    b.dataset.id = r.id
     b.onclick = () => select(r, b)
     box.append(b)
   }
@@ -192,18 +237,35 @@ $('reset').onclick = () => {
   $('text').value = renderSection(current)
   count()
 }
-$('build').onclick = () => {
+$('build').onclick = async () => {
+  document.querySelector('.shell').inert = true
+  $('source').disabled = true
   try {
+    const direct = local && directory
+    if (direct) await allow(directory, 'readwrite')
     const bytes = assemble(project, drafts)
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))
-    a.download = 'all.spawn'
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000)
-    $('status').textContent = 'Собран all.spawn · ' + bytes.length + ' байт'
+    if (direct) {
+      await saveLocal(directory, project.bytes, bytes)
+      const level = $('location').value
+      project = parse(bytes)
+      drafts.clear()
+      $('location').value = level
+      showTab(tab)
+      $('status').textContent =
+        'Записан spawns/all.spawn. Предыдущая версия сохранена в spawns/all.spawn.bak.'
+    } else {
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))
+      a.download = 'all.spawn'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+      $('status').textContent = 'Собран all.spawn · ' + bytes.length + ' байт'
+    }
   } catch (err) {
     $('status').textContent = 'Сборка остановлена. ' + err.message
   }
+  document.querySelector('.shell').inert = false
+  $('source').disabled = false
   $('status').scrollIntoView({ block: 'nearest' })
 }
 $('settings').onclick = $('source').onclick = () => settings(true)
@@ -226,3 +288,15 @@ window.onbeforeunload = (e) => {
 }
 theme(preference('theme') === 'light')
 mode(preference('mode') === 'local')
+
+if (supported) {
+  const initial = request
+  remember()
+    .then((dir) => {
+      if (dir && request === initial && !directory && !folder && !project) {
+        directory = dir
+        summary()
+      }
+    })
+    .catch(() => {})
+}

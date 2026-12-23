@@ -1,0 +1,563 @@
+const kinds = [
+  [
+    'Сталкеры',
+    '#63dcfc',
+    /^(stalker($|_monolith|_zombied|_sakharov|_trader)|m_barman|m_osoznanie|m_trader|actor$)/,
+  ],
+  ['Зоны действий', '#ffa75d', /^(space_restrictor|script_zone)/],
+  ['Ящики и тайники', '#eec372', /inventory_box|box|yashik|case_/],
+  ['Свет', '#fff2a0', /lights_|search_light/],
+  ['Артефакты', '#30ffcb', /^af_/],
+  ['Аномалии', '#d891ff', /^zone_|fireball_zone/],
+  ['Смарт-террейны', '#a6f67e', /^smart_terrain/],
+  ['Спавнеры', '#ff829f', /^respawn/],
+  ['Переходы', '#fff', /^level_changer/],
+  ['Транспорт', '#61afff', /^(helicopter|m_car)/],
+  ['Оружие и патроны', '#a8b7ff', /^(wpn_|ammo_|grenade_)/],
+  ['Физические объекты', '#beb5a4', /^(physic_|breakable_|climable_|explosive_)/],
+  ['Существа', '#ff635f', /./],
+  ['Предметы', '#dfde93', /./],
+]
+const hiddenKinds = new Set()
+const canvas = $('terrain'),
+  ctx = canvas.getContext('2d')
+let graphical = false,
+  modeTool = 'pick',
+  items = [],
+  visible = [],
+  selected,
+  drag,
+  scale = 1,
+  cx = 0,
+  cz = 0,
+  bounds,
+  imageMap,
+  loadId = 0
+const content = (r) => drafts.get(r) ?? renderSection(r)
+function values(r) {
+  const text = content(r),
+    matches = text.match(/\ncustom_data = <<END\n([\s\S]*?)\nEND(?=\n|$)/)
+  const outer = matches ? text.replace(matches[0], '') : text
+  const result = Object.fromEntries(Array.from(outer.matchAll(/^([\w:]+) = (.*)$/gm), (m) => [m[1], m[2]]))
+  result.custom_data = matches?.[1] || ''
+  return result
+}
+function updateRow(r, changes) {
+  let inside = false
+  const lines = content(r)
+    .split('\n')
+    .map((line) => {
+      if (line === 'custom_data = <<END') {
+        inside = true
+        return line
+      }
+      if (inside) {
+        if (line === 'END') inside = false
+        return line
+      }
+      const key = line.split(' = ')[0]
+      return Object.hasOwn(changes, key) ? key + ' = ' + changes[key] : line
+    })
+  if (Object.hasOwn(changes, 'custom_data')) {
+    const start = lines.indexOf('custom_data = <<END') + 1
+    lines.splice(start, lines.indexOf('END', start) - start, changes.custom_data)
+  }
+  const text = lines.join('\n')
+  sectionChanges(r, text)
+  if (text === renderSection(r)) drafts.delete(r)
+  else drafts.set(r, text)
+  if (r === current) $('text').value = text
+  count()
+}
+function refreshItem(it) {
+  const v = (it.v = values(it.r))
+  it.xyz = (v.position || '').split(',').map(Number)
+  it.name = v.name || it.r.name
+  const cls = it.r.cls
+  it.kind = kinds.findIndex(([, color, re], i) =>
+    i === 12 ? it.r.fields.has('g_team') : re.test(i === 2 ? cls + ' ' + v.visual_name : cls),
+  )
+  return it
+}
+function syncMap() {
+  if (tab !== 'alife') graphical = false
+  $('mapMode').disabled = !entries('alife').length
+  $('mapMode').classList.toggle('on', graphical)
+  $('ltxMode').classList.toggle('on', !graphical)
+  $('mapPanel').hidden = !graphical
+  $('ltxPanel').hidden = graphical
+  const token = ++loadId
+  if (!graphical) return
+  try {
+    for (const r of entries('alife')) if (drafts.has(r)) sectionChanges(r, content(r))
+  } catch (err) {
+    graphical = false
+    syncMap()
+    $('status').textContent = 'Исправьте LTX перед открытием карты. ' + err.message
+    $('status').scrollIntoView({ block: 'nearest' })
+    return
+  }
+  items = entries('alife').map((r) => refreshItem({ r }))
+  selected = drag = imageMap = null
+  $('find').value = ''
+  const xs = items.map((i) => i.xyz[0]).filter(Number.isFinite),
+    zs = items.map((i) => i.xyz[2]).filter(Number.isFinite)
+  bounds = [Math.min(...xs) - 10, Math.min(...zs) - 10, Math.max(...xs) + 10, Math.max(...zs) + 10]
+  categories()
+  fitMap()
+  loadTerrain(token, $('location').value)
+}
+async function loadTerrain(token, level) {
+  $('mapNote').textContent = 'Загрузка карты…'
+  try {
+    const config = new TextDecoder('windows-1251').decode(await asset('config/game_maps_single.ltx'))
+    if (token !== loadId) return
+    const section = config.split(/^\s*\[/m).find((s) => s.toLowerCase().startsWith(level + ']'))
+    const rect = section
+      ?.match(/^\s*bound_rect\s*=\s*([^;\r\n]+)/im)?.[1]
+      .split(',')
+      .map(Number)
+    const texture = section?.match(/^\s*texture\s*=\s*([^;\r\n]+)/im)?.[1].trim()
+    check(
+      rect?.length === 4 && rect.every(Number.isFinite) && rect[2] > rect[0] && rect[3] > rect[1] && texture,
+      'Нет границ локации',
+    )
+    bounds = rect
+    fitMap()
+    const path = 'textures/' + texture.replaceAll('\\', '/') + '.dds'
+    const data = await asset(path)
+    if (token !== loadId) return
+    imageMap = dds(data, true)
+    $('mapNote').textContent = path + ' · X / Z в метрах'
+    draw()
+  } catch (e) {
+    if (token === loadId) $('mapNote').textContent = 'Координатная сетка · ' + e.message
+  }
+}
+function categories() {
+  const container = $('categories')
+  container.replaceChildren()
+  kinds.forEach(([name, color], i) => {
+    const n = items.filter((it) => it.kind === i).length
+    if (!n) return
+    const label = document.createElement('label'),
+      input = document.createElement('input')
+    input.type = 'checkbox'
+    input.checked = !hiddenKinds.has(i)
+    input.style.accentColor = color
+    input.onchange = () => {
+      if (input.checked) hiddenKinds.delete(i)
+      else hiddenKinds.add(i)
+      filterItems()
+    }
+    const total = document.createElement('small')
+    total.textContent = n
+    label.append(input, name, total)
+    container.append(label)
+  })
+  filterItems()
+}
+function filterItems() {
+  const q = $('find').value.trim().toLowerCase()
+  visible = items.filter(
+    (it) =>
+      !hiddenKinds.has(it.kind) &&
+      it.xyz.length === 3 &&
+      it.xyz.every(Number.isFinite) &&
+      [it.name, it.r.cls, String(it.r.id)].some((s) => s.toLowerCase().includes(q)),
+  )
+  if (!visible.includes(selected)) selected = null
+  const choices = $('objectIndex')
+  choices.replaceChildren(new Option('Объекты · ' + visible.length, ''))
+  for (const it of visible) choices.add(new Option('#' + it.r.id + ' ' + it.name, String(it.r.id)))
+  markSelected()
+  $('hover').textContent = visible.length + ' из ' + items.length + ' объектов'
+  draw()
+}
+function markSelected() {
+  $('objectIndex').value = selected ? String(selected.r.id) : ''
+  $('inspect').disabled = !selected
+}
+$('objectIndex').onchange = (e) => {
+  selected = visible.find((it) => String(it.r.id) === e.target.value)
+  if (selected) {
+    cx = selected.xyz[0]
+    cz = selected.xyz[2]
+    scale = Math.max(3, scale)
+  }
+  markSelected()
+  draw()
+}
+$('inspect').onclick = () => {
+  if (selected) properties(selected)
+}
+function fitMap() {
+  if (!graphical || !bounds) return
+  const [a, b, c, d] = bounds
+  cx = (a + c) / 2
+  cz = (b + d) / 2
+  scale = Math.max(0.001, Math.min((canvas.clientWidth - 20) / (c - a), (canvas.clientHeight - 20) / (d - b)))
+  draw()
+}
+const px = (x) => canvas.clientWidth / 2 + (x - cx) * scale
+const py = (z) => canvas.clientHeight / 2 - (z - cz) * scale
+const nums = (s) => s.split(',').map(Number)
+function shape(it) {
+  const [x, y, z] = it.xyz,
+    v = it.v
+  const angle = nums(v.direction || '0,0,0')[1]
+  ctx.save()
+  ctx.translate(px(x), py(z))
+  ctx.rotate(angle)
+  const color = kinds[it.kind][1]
+  ctx.strokeStyle = it === selected ? 'white' : color
+  ctx.fillStyle = color + '20'
+  for (const k of (v.shapes || '').split(',').filter(Boolean)) {
+    const [ox, , oz] = nums(v[k + ':offset'])
+    ctx.beginPath()
+    if (v[k + ':type'] === 'sphere')
+      ctx.arc(ox * scale, -oz * scale, Math.abs(+v[k + ':radius'] * scale), 0, Math.PI * 2)
+    else {
+      const axes = ['x', 'y', 'z'].map((a) => nums(v[k + ':axis_' + a]))
+      const pts = []
+      for (let j = 0; j < 8; j++) {
+        let u = 0,
+          w = 0
+        axes.forEach(([a, , b], i) => {
+          const sign = j & (1 << i) ? 0.5 : -0.5
+          u += a * sign
+          w += b * sign
+        })
+        pts.push([u, w])
+      }
+      pts.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+      const half = (arr) => {
+        const h = []
+        for (const p of arr) {
+          while (h.length >= 2) {
+            const a = h.at(-2),
+              b = h.at(-1)
+            if ((b[0] - a[0]) * (p[1] - a[1]) > (b[1] - a[1]) * (p[0] - a[0])) break
+            h.pop()
+          }
+          h.push(p)
+        }
+        return h
+      }
+      for (const [a, b] of [...half(pts), ...half(pts.reverse())])
+        ctx.lineTo((ox + a) * scale, -(oz + b) * scale)
+      ctx.closePath()
+    }
+    ctx.fill()
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+function draw() {
+  if (!graphical || !bounds) return
+  const W = canvas.clientWidth,
+    H = canvas.clientHeight,
+    dpr = devicePixelRatio
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+    canvas.width = Math.round(W * dpr)
+    canvas.height = Math.round(H * dpr)
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.fillStyle = '#121a19'
+  ctx.fillRect(0, 0, W, H)
+  const [a, b, c, d] = bounds
+  if (imageMap) ctx.drawImage(imageMap, px(a), py(d), (c - a) * scale, (d - b) * scale)
+  const step = 10 ** Math.ceil(Math.log10(45 / scale))
+  ctx.strokeStyle = '#bacac323'
+  ctx.fillStyle = '#cad6cc'
+  ctx.font = '11px monospace'
+  ctx.beginPath()
+  for (let j = 0; j <= W / (step * scale); j++) {
+    const x = (Math.ceil((cx - W / 2 / scale) / step) + j) * step
+    ctx.moveTo(px(x), 0)
+    ctx.lineTo(px(x), H)
+    ctx.fillText(+x.toFixed(2), px(x) + 3, 13)
+  }
+  for (let j = 0; j <= H / (step * scale); j++) {
+    const z = (Math.ceil((cz - H / 2 / scale) / step) + j) * step
+    ctx.moveTo(0, py(z))
+    ctx.lineTo(W, py(z))
+    ctx.fillText(+z.toFixed(2), 4, py(z) - 3)
+  }
+  ctx.stroke()
+  for (const it of visible) if (it.v.shapes) shape(it)
+  function marker(it) {
+    const x = px(it.xyz[0]),
+      y = py(it.xyz[2])
+    ctx.beginPath()
+    ctx.arc(x, y, it === selected ? 6 : 4, 0, Math.PI * 2)
+    ctx.fillStyle = kinds[it.kind][1]
+    ctx.fill()
+    ctx.strokeStyle = it === selected ? 'white' : '#151e1e'
+    ctx.stroke()
+    if (it === selected) {
+      ctx.fillStyle = '#111e'
+      ctx.fillRect(x + 8, y - 12, ctx.measureText(it.name).width + 10, 20)
+      ctx.fillStyle = 'white'
+      ctx.fillText(it.name, x + 13, y + 2)
+    }
+  }
+  for (const it of visible) if (it !== selected) marker(it)
+  if (selected) marker(selected)
+}
+function zoom(f, x = canvas.clientWidth / 2, y = canvas.clientHeight / 2) {
+  const next = Math.max(0.01, Math.min(300, scale * f))
+  cx += (x - canvas.clientWidth / 2) * (1 / scale - 1 / next)
+  cz -= (y - canvas.clientHeight / 2) * (1 / scale - 1 / next)
+  scale = next
+  draw()
+}
+function hit(e) {
+  let best,
+    dist = 10
+  for (const it of visible) {
+    const d = Math.hypot(px(it.xyz[0]) - e.offsetX, py(it.xyz[2]) - e.offsetY)
+    if (d < dist) {
+      best = it
+      dist = d
+    }
+  }
+  return best
+}
+canvas.onwheel = (e) => {
+  e.preventDefault()
+  zoom(e.deltaY < 0 ? 1.25 : 0.8, e.offsetX, e.offsetY)
+}
+canvas.onpointerdown = (e) => {
+  const it = hit(e)
+  selected = it
+  markSelected()
+  const tool = it ? modeTool : 'pan'
+  if (tool === 'scale' && !it.v.shapes) {
+    $('hover').textContent = 'У объекта нет зоны'
+    draw()
+    return
+  }
+  canvas.setPointerCapture(e.pointerId)
+  drag = { it, tool, x: e.offsetX, y: e.offsetY, cx, cz, v: it?.v, xyz: it?.xyz }
+  draw()
+}
+const fmt = (n) => String(+n.toFixed(5))
+canvas.onpointermove = (e) => {
+  if (!drag) {
+    const it = hit(e)
+    $('hover').textContent = it
+      ? '#' + it.r.id + ' · ' + it.name + ' · ' + it.r.cls
+      : 'X ' +
+        (cx + (e.offsetX - canvas.clientWidth / 2) / scale).toFixed(1) +
+        '   Z ' +
+        (cz - (e.offsetY - canvas.clientHeight / 2) / scale).toFixed(1) +
+        '   ·   ' +
+        visible.length +
+        ' объектов'
+    return
+  }
+  const { it, v, tool, xyz } = drag,
+    dx = e.offsetX - drag.x,
+    dy = e.offsetY - drag.y
+  if (tool === 'pan') {
+    cx = drag.cx - dx / scale
+    cz = drag.cz + dy / scale
+    draw()
+    return
+  }
+  if (tool === 'pick' || Math.hypot(dx, dy) < 2) return
+  const changes = {}
+  if (tool === 'move') {
+    const pos = [fmt(xyz[0] + dx / scale), xyz[1], fmt(xyz[2] - dy / scale)].join(',')
+    $('hover').textContent = 'X, Y, Z · ' + pos
+    changes.position = pos
+    if (v['upd:position']) changes['upd:position'] = pos
+  } else {
+    const ratio = Math.max(0.05, Math.min(20, Math.exp(dx / 100)))
+    $('hover').textContent = 'Размер · ' + Math.round(ratio * 100) + ' %'
+    for (const key of Object.keys(v))
+      if (/^shape\d+:(offset|axis_[xyz]|radius)$/.test(key))
+        changes[key] = nums(v[key])
+          .map((x) => fmt(x * ratio))
+          .join(',')
+  }
+  try {
+    updateRow(it.r, changes)
+    refreshItem(it)
+    draw()
+  } catch (err) {
+    $('hover').textContent = err.message
+  }
+}
+canvas.onlostpointercapture = canvas.onpointercancel = canvas.onpointerup = () => (drag = null)
+canvas.ondblclick = (e) => {
+  const it = hit(e)
+  if (it && modeTool === 'pick') properties(it)
+}
+$('all').onclick = () => {
+  hiddenKinds.clear()
+  categories()
+}
+$('none').onclick = () => {
+  kinds.forEach((_, i) => hiddenKinds.add(i))
+  categories()
+}
+$('find').oninput = filterItems
+$('fit').onclick = fitMap
+$('plus').onclick = () => zoom(1.5)
+$('minus').onclick = () => zoom(1 / 1.5)
+$('mapMode').onclick = () => {
+  graphical = true
+  showTab('alife')
+}
+$('ltxMode').onclick = () => {
+  graphical = false
+  showTab(tab)
+  if (selected && tab === 'alife' && entries(tab).includes(selected.r)) focusRow(selected.r)
+}
+for (const button of document.querySelectorAll('[data-tool]'))
+  button.onclick = () => {
+    modeTool = button.dataset.tool
+    for (const b of document.querySelectorAll('[data-tool]')) b.classList.toggle('on', b === button)
+  }
+new ResizeObserver(draw).observe(canvas)
+function focusRow(r) {
+  const b = $('records').querySelector('[data-id="' + r.id + '"]')
+  if (b) {
+    select(r, b)
+    b.scrollIntoView({ block: 'nearest' })
+  }
+}
+// Keep unrelated custom_data sections byte-for-byte when editing logic.
+function blocks(text) {
+  const headers = [...text.matchAll(/^\[([^\]\n]+)\][ \t]*.*$/gm)]
+  const result = {}
+  headers.forEach((m, i) => {
+    const key = m[1].toLowerCase()
+    if (!['logic', 'spawner', 'smart_terrains'].includes(key)) return
+    const next = headers
+      .slice(i + 1)
+      .find(
+        (h) =>
+          key !== 'logic' ||
+          [
+            'spawner',
+            'smart_terrains',
+            'spawn',
+            'smart_terrain',
+            'respawn',
+            'logic',
+            'dont_spawn_character_supplies',
+          ].includes(h[1].toLowerCase()),
+      )
+    const start = m.index + m[0].length
+    const end = next?.index ?? text.length
+    result[key] = { start, end, value: text.slice(start, end).trim() }
+  })
+  return result
+}
+function properties(it) {
+  const { v, r } = it,
+    form = $('fields')
+  form.replaceChildren()
+  $('objTitle').textContent = '#' + r.id + ' · ' + it.name
+  $('propError').textContent = ''
+  const controls = new Map()
+  function field(key, label, val, multi = false, locked = false) {
+    const box = document.createElement('label'),
+      input = document.createElement(multi ? 'textarea' : 'input')
+    input.value = val
+    input.name = key
+    input.readOnly = locked
+    input.spellcheck = false
+    if (multi) input.rows = Math.min(16, Math.max(2, val.split('\n').length + 1))
+    box.append(label, input)
+    form.append(box)
+    controls.set(key, { input, val })
+  }
+  const labels = {
+    name: 'Имя',
+    section_name: 'Тип объекта',
+    position: 'Координаты X, Y, Z',
+    direction: 'Поворот',
+    level_vertex_id: 'level_vertex_id',
+    game_vertex_id: 'game_vertex_id',
+    story_id: 'story_id',
+    visual_name: 'Модель · visual_name',
+    character_profile: 'Профиль',
+    health: 'Здоровье',
+    distance: 'Дистанция',
+    object_flags: 'Флаги объекта',
+    restrictor_type: 'Тип зоны',
+    mass: 'Масса',
+    condition: 'Состояние',
+    dest_level_name: 'Переход на уровень',
+    dest_position: 'Точка перехода',
+    max_power: 'Мощность',
+  }
+  for (const [key, label] of Object.entries(labels)) {
+    if (v[key] === undefined || (key === 'story_id' && +v[key] === 4294967295)) continue
+    field(key, label, v[key], false, !r.fields.get(key).type)
+  }
+  for (const key of Object.keys(v))
+    if (/^shape\d+:/.test(key)) field(key, key, v[key], false, key.endsWith(':type'))
+  const groups = blocks(v.custom_data)
+  const sections = {
+    logic: 'Логика',
+    spawner: 'Условие спавна',
+    smart_terrains: 'Принадлежность к смарт-террейну',
+  }
+  for (const [key, label] of Object.entries(sections)) field(key, label, groups[key]?.value || '', true)
+  $('preview').hidden = !v.visual_name
+  $('mesh').hidden = true
+  $('modelNote').textContent = ''
+  $('model').onclick = () => showModel(controls.get('visual_name').input.value)
+  $('dismiss').onclick = () => $('properties').close()
+  $('undoObject').onclick = () => {
+    drafts.delete(r)
+    refreshItem(it)
+    count()
+    categories()
+    $('properties').close()
+  }
+  function commit(toText) {
+    try {
+      const changes = {},
+        patches = []
+      let extra = ''
+      for (const [key, { input, val }] of controls) {
+        if (input.value === val) continue
+        if (Object.hasOwn(sections, key)) {
+          const part = groups[key]
+          if (part) patches.push({ ...part, text: '\n' + input.value + '\n' })
+          else extra += '\n[' + key + ']\n' + input.value + '\n'
+        } else changes[key] = input.value
+      }
+      if (patches.length || extra) {
+        let data = v.custom_data
+        for (const p of patches.sort((a, b) => b.start - a.start))
+          data = data.slice(0, p.start) + p.text + data.slice(p.end)
+        changes.custom_data = data + extra
+      }
+      if (changes.position && v['upd:position']) changes['upd:position'] = changes.position
+      updateRow(r, changes)
+      refreshItem(it)
+      categories()
+      $('properties').close()
+      if (toText) {
+        graphical = false
+        showTab('alife')
+        focusRow(r)
+      }
+    } catch (err) {
+      $('propError').textContent = err.message
+    }
+  }
+  $('propForm').onsubmit = (e) => {
+    e.preventDefault()
+    commit(false)
+  }
+  $('toText').onclick = () => commit(true)
+  $('properties').showModal()
+}

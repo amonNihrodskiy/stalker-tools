@@ -1,0 +1,93 @@
+let directory,
+  files = new Map()
+const supported = !!window.showDirectoryPicker && window.isSecureContext
+async function remember(handle) {
+  const db = await new Promise((resolve, reject) => {
+    const req = indexedDB.open('zone-editor', 1)
+    req.onupgradeneeded = () => req.result.createObjectStore('folders')
+    req.onerror = () => reject(req.error)
+    req.onsuccess = () => resolve(req.result)
+  })
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('folders', handle ? 'readwrite' : 'readonly')
+      const store = tx.objectStore('folders')
+      const req = handle ? store.put(handle, 'gamedata') : store.get('gamedata')
+      tx.oncomplete = () => resolve(req.result)
+      tx.onabort = () => reject(tx.error)
+    })
+  } finally {
+    db.close()
+  }
+}
+async function allow(dir, mode) {
+  const opts = { mode }
+  check(
+    (await dir.queryPermission(opts)) === 'granted' || (await dir.requestPermission(opts)) === 'granted',
+    'Нет доступа к gamedata. Разрешите доступ в браузере.',
+  )
+}
+async function child(dir, name, sub = false) {
+  const get = (n) => (sub ? dir.getDirectoryHandle(n) : dir.getFileHandle(n))
+  try {
+    return await get(name)
+  } catch (e) {
+    if (e.name !== 'NotFoundError') throw e
+    for await (const key of dir.keys()) if (key.toLowerCase() === name.toLowerCase()) return get(key)
+    throw e
+  }
+}
+async function localFile(dir, path) {
+  const parts = path.split('/')
+  for (const name of parts.slice(0, -1)) dir = await child(dir, name, true)
+  return (await child(dir, parts.at(-1))).getFile()
+}
+async function asset(path) {
+  path = path.replaceAll('\\', '/').toLowerCase()
+  const parts = path.split('/')
+  check(
+    ['textures', 'meshes', 'config'].includes(parts[0]) && parts.every((s) => s && s !== '.' && s !== '..'),
+    'Некорректный путь',
+  )
+  if (local) {
+    const file = directory ? await localFile(directory, path) : files.get(path)
+    check(file, 'Нет файла ' + path)
+    return file.arrayBuffer()
+  }
+  const res = await fetch(
+    'https://raw.githubusercontent.com/maxfu/gamedata/master/' + parts.map(encodeURIComponent).join('/'),
+    { credentials: 'omit' },
+  )
+  check(res.ok, 'Нет файла ' + path)
+  return res.arrayBuffer()
+}
+async function verify(handle, expected, message) {
+  const file = await handle.getFile()
+  check(file.size === expected.length, message)
+  const data = new Uint8Array(await file.arrayBuffer())
+  check(
+    data.every((v, i) => v === expected[i]),
+    message,
+  )
+}
+async function writeChecked(handle, bytes) {
+  const writer = await handle.createWritable()
+  try {
+    await writer.write(bytes)
+    await writer.close()
+  } catch (e) {
+    await writer.abort().catch(() => {})
+    throw e
+  }
+  await verify(handle, bytes, 'Не удалось проверить запись ' + handle.name)
+}
+async function saveLocal(dir, original, bytes) {
+  const spawns = await child(dir, 'spawns', true)
+  const target = await child(spawns, 'all.spawn')
+  const conflict = 'all.spawn изменён вне редактора. Откройте его заново.'
+  await verify(target, original, conflict)
+  const backup = await spawns.getFileHandle('all.spawn.bak', { create: true })
+  await writeChecked(backup, original)
+  await verify(target, original, conflict)
+  await writeChecked(target, bytes)
+}
