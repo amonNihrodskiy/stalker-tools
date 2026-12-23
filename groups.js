@@ -1,5 +1,5 @@
 // Subgroups describe gameplay roles. Section names and model paths stay unchanged.
-const flatCategories = new Set([1, 3, 6, 7, 8, 11])
+const flatCategories = new Set([1, 3, 4, 6, 7, 8, 11])
 const communityLabels = new Map(
   Object.entries({
     stalker: 'Сталкеры',
@@ -141,8 +141,12 @@ function subgroup(it, cat) {
   if (kind === 9) return match(vehicleTypes, cls + ' ' + model, 'Другой транспорт')
   if (kind === 12)
     return (
-      { ladder: 'Лестницы', breakable: 'Разрушаемые объекты', barrel: 'Взрывоопасные бочки' }[meta.sign] ||
-      match(physicalTypes, cls + ' ' + model)
+      {
+        canister: 'Канистры',
+        ladder: 'Лестницы',
+        breakable: 'Разрушаемые объекты',
+        barrel: 'Взрывоопасные бочки',
+      }[meta.sign] || match(physicalTypes, cls + ' ' + model)
     )
   if (kind === 13) return match(mutantTypes, cls.replace(/^m_/, ''), 'Другие мутанты')
   if (kind === 10 || kind === 14) {

@@ -21,5 +21,7 @@ test('campfires, climbable surfaces, breakable objects and fuel barrels', () => 
   assert.equal(objectSign('climable_object'), 'ladder')
   assert.equal(objectSign('breakable_object', 'meshes/brkbl#2'), 'breakable')
   assert.equal(objectSign('explosive_barrel'), 'barrel')
+  assert.equal(objectSign('explosive_mobiltank'), 'canister')
+  assert.equal(objectSign('physic_object', 'physics/kanistra_01'), 'canister')
   assert.equal(objectSign('grenade_f1'), undefined)
 })

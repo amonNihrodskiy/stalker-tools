@@ -31,7 +31,7 @@ test('equipment groups include inherited sections', () => {
   assert.equal(group(14, 'bread'), 'Еда')
 })
 test('map group labels and flat filters', () => {
-  for (const kind of [1, 3, 11]) assert.ok(flatCategories.has(kind))
+  for (const kind of [1, 3, 4, 11]) assert.ok(flatCategories.has(kind))
   assert.equal(group(2, 'inventory_box', 'equipment_rucksack_01_case'), 'Рюкзаки')
   assert.equal(group(9, 'm_car', 'vehicles/btr'), 'БТР')
   assert.equal(group(12, 'physic_object', 'bochka_close_1'), 'Бочки')

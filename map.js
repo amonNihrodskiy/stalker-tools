@@ -82,7 +82,7 @@ function refreshItem(it) {
       ? modelKey(v.visual_name || settingsFor(catalog, it.r.cls).visual)
       : null
   it.subgroup = subgroup(it, catalog)
-  it.stash = it.kind === 2 ? stashIcon(it.model || it.r.cls) : null
+  it.stash = it.kind === 2 ? stashIcon(it.subgroup) : null
   it.anomaly = it.kind === 5 ? anomalyType(it.r.cls) : null
   it.caption = it.meta.title || (it.anomaly ? anomalySigns[it.anomaly][0] : it.name)
   return it
@@ -279,10 +279,10 @@ function categories() {
       typeLabel(a[1].it).localeCompare(typeLabel(b[1].it), 'ru', { numeric: true }),
     )) {
       let icon
-      if (it.anomaly || it.meta.sign || it.stash) {
+      if (it.anomaly || it.stash) {
         icon = document.createElement('canvas')
         icon.width = icon.height = 20
-        icon.getContext('2d').drawImage(it.stash || anomalyIcon(it.anomaly || it.meta.sign), 0, 0, 20, 20)
+        icon.getContext('2d').drawImage(it.stash || anomalyIcon(it.anomaly), 0, 0, 20, 20)
       }
       const child = row(children, typeLabel(it), count, icon)
       child.parentElement.title = key

@@ -72,6 +72,7 @@ function anomalyType(cls) {
   return typeof type === 'string' ? type : 'unknown'
 }
 const objectSigns = {
+  canister: ['Канистра', '#bbc982', 'M4 7L8 3H15L20 8V21H4ZM8 6H14M8 10L16 18M16 10L8 18M17 3L21 6'],
   ladder: ['Поверхность для подъёма', '#a0e3fc', 'M6 2V22M18 2V22M6 5H18M6 10H18M6 15H18M6 20H18'],
   breakable: ['Разрушаемый объект', '#ffd594', 'M3 3H21V21H3ZM14 3L9 11L15 13L10 21M3 14L9 11M15 13L21 9'],
   barrel: [
@@ -81,6 +82,7 @@ const objectSigns = {
   ],
 }
 function objectSign(cls, visual = '') {
+  if (/mobiltank|mobil_tank|kanistr|canister/i.test(cls + ' ' + visual)) return 'canister'
   if (cls === 'climable_object' || cls === 'climbable_object') return 'ladder'
   if (cls === 'breakable_object' || /brkbl#\d+/i.test(visual)) return 'breakable'
   if (/^explosive_barrel/.test(cls) || /bochka_fuel/i.test(visual)) return 'barrel'
@@ -198,6 +200,41 @@ function pumpModels(state, cat) {
 
 // Small original illustrations for caches without a loaded mesh.
 const stashArt = {
+  wood: [
+    ['#875b39', 'M2 4H22V21H2Z'],
+    ['#d2ab74', 'M3 5H21V8H3ZM3 17H21V20H3ZM3 8H6V17H3ZM18 8H21V17H18ZM6 15L15 8H18V10L9 17H6Z'],
+  ],
+  case: [
+    ['#ab9677', 'M7 8V3H17V8H15V5H9V8Z'],
+    ['#665340', 'M1 7H23V21H1Z'],
+    ['#b09975', 'M1 7H23V13H1Z'],
+    ['#e7d2a0', 'M5 11H8V16H5ZM16 11H19V16H16Z'],
+  ],
+  cross: [['#d2ac76', 'M10 1H14V5H21V9H14V14L18 16L17 19L14 18V23H10V17L6 15L7 12L10 13V9H3V5H10Z']],
+  safe: [
+    ['#777d75', 'M3 2H21V22H3Z'],
+    ['#3f4843', 'M5 4H19V20H5Z'],
+    ['#ccc3a4', 'M13 10a3 3 0 1 0 .1 0M6 9H8V16H6Z'],
+  ],
+  hatch: [
+    ['#88887a', 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0'],
+    ['#323933', 'M6 8H18V10H6ZM6 13H18V15H6Z'],
+  ],
+  stump: [
+    ['#815634', 'M6 6H19L20 16L23 21H1L5 16Z'],
+    ['#d7ad77', 'M5 6a7 3 0 1 0 14 0a7 3 0 1 0 -14 0'],
+  ],
+  car: [
+    ['#7a886f', 'M1 11L5 5H18L23 12V19H1Z'],
+    ['#263334', 'M6 7H17L20 11H4Z'],
+    ['#ffe39c', 'M3 13H7V16H3ZM17 13H21V16H17Z'],
+  ],
+  panel: [
+    ['#949e96', 'M4 2H20V22H4Z'],
+    ['#ffca47', 'M12 4L19 18H5Z'],
+    ['#382d18', 'M13 8L9 13H12L11 16L15 11H12Z'],
+  ],
+
   pipe: [
     ['#865138', 'M3 10L15 3C21 1 26 13 20 16L9 22Z'],
     ['#d99863', 'M4 11L16 4L19 5L8 12Z'],
@@ -225,15 +262,23 @@ const stashArt = {
   ],
 }
 const stashImages = new Map()
-function stashIcon(model = '') {
-  const id = /rucksack|backpack|ryukzak/.test(model)
-    ? 'pack'
-    : /pipe|truba/.test(model)
-      ? 'pipe'
-      : /equipment_box|box_metal|metal_box/.test(model)
-        ? 'chest'
-        : null
-  if (!id) return
+function stashIcon(group) {
+  const id = {
+    Рюкзаки: 'pack',
+    Трубы: 'pipe',
+    'Деревянные ящики': 'wood',
+    Кресты: 'cross',
+    Кейсы: 'case',
+    Сейфы: 'safe',
+    Люки: 'hatch',
+    'Пни и брёвна': 'stump',
+    'Тайники в машинах': 'car',
+    Электрощиты: 'panel',
+    'Ящики-тайники': 'chest',
+    'Металлические ящики': 'chest',
+    'Лабораторные ящики': 'safe',
+  }[group]
+  if (!id) return markerIcon(2)
   if (!stashImages.has(id)) {
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 96
