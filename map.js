@@ -16,7 +16,7 @@ const kinds = [
   ['Оружие', '#a8b7ff', /^(wpn_|grenade_)/],
   ['Патроны', '#83dcc8', /^ammo_/],
   ['Физические объекты', '#beb5a4', /^(physic_|breakable_|climable_|explosive_)/],
-  ['Существа', '#ff635f', /./],
+  ['Мутанты', '#ff635f', /./],
   ['Предметы', '#dfde93', /./],
 ]
 const hiddenKinds = new Set()
@@ -76,12 +76,17 @@ function refreshItem(it) {
   it.xyz = (v.position || '').split(',').map(Number)
   it.name = v.name || it.r.name
   it.meta = metadata(it.r, v)
-  it.caption = it.meta.title || it.name
   it.kind = categoryOf(it.r, v.visual_name)
+  it.model = [2, 9, 12, 13].includes(it.kind)
+    ? modelKey(v.visual_name || settingsFor(catalog, it.r.cls).visual)
+    : null
+  it.anomaly = it.kind === 5 ? anomalyType(it.r.cls) : null
+  it.caption = it.meta.title || (it.anomaly ? anomalySigns[it.anomaly][0] : it.name)
   return it
 }
 function categoryOf(r, visual) {
   const cls = r.cls
+  if (/^(zone_|anomaly_|fireball_zone$)/.test(cls) || r.fields.has('artefact_spawn_count')) return 5
   return kinds.findIndex(([, color, re], i) =>
     i === 13 ? r.fields.has('g_team') : re.test(i === 2 ? cls + ' ' + visual : cls),
   )
@@ -333,10 +338,13 @@ function draw() {
     if (x < -24 || y < -24 || x > W + 24 || y > H + 24) return
     const sprite = it.meta.sprite,
       img = sprite && catalog.images.get(sprite.name)
+    const usable =
+      img && sprite.rect[0] + sprite.rect[2] <= img.width && sprite.rect[1] + sprite.rect[3] <= img.height
+    const model = !usable && (!sprite || catalog.images.has(sprite.name)) && mapModel(it)
     const size = it === selected ? 30 : Math.min(26, Math.max(15, 15 + 3 * Math.log2(scale + 1)))
     ctx.save()
     const highlight = it === selected ? '#ffdb72' : kinds[it.kind][1]
-    if (sprite && img) {
+    if (usable || model) {
       ctx.fillStyle = '#101816dc'
       ctx.strokeStyle = highlight
       ctx.lineWidth = 1.6
@@ -356,15 +364,23 @@ function draw() {
       ctx.stroke()
     }
     ctx.restore()
-    if (
-      img &&
-      sprite.rect[0] + sprite.rect[2] <= img.width &&
-      sprite.rect[1] + sprite.rect[3] <= img.height
-    ) {
+    if (usable) {
       const [sx, sy, w, h] = sprite.rect,
         ratio = (size + 6) / Math.max(w, h)
       ctx.drawImage(img, sx, sy, w, h, x - (w * ratio) / 2, y - (h * ratio) / 2, w * ratio, h * ratio)
-    } else ctx.drawImage(markerIcon(it.kind), x - size / 2, y - size / 2, size, size)
+    } else if (model) {
+      const side = size + 6
+      ctx.drawImage(model, x - side / 2, y - side / 2, side, side)
+    } else {
+      const side = it.anomaly ? size + 4 : size
+      ctx.drawImage(
+        it.anomaly ? anomalyIcon(it.anomaly) : markerIcon(it.kind),
+        x - side / 2,
+        y - side / 2,
+        side,
+        side,
+      )
+    }
     if (it === selected) {
       ctx.fillStyle = '#111e'
       ctx.fillRect(x + 8, y - 12, ctx.measureText(it.caption).width + 10, 20)

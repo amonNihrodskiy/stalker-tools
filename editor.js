@@ -54,6 +54,7 @@ function scheduleDraw() {
 // Resources are scoped to the active source. Evict least recently used entries.
 const cacheByCatalog = new WeakMap()
 function cachedResource(path, decode = (b) => b) {
+  path = path.replaceAll('\\', '/').toLowerCase()
   let cache = cacheByCatalog.get(catalog)
   if (!cache) {
     cache = new Map()

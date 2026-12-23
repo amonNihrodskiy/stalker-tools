@@ -327,7 +327,7 @@ function spriteImage(sprite) {
         .catch(() => null),
     )
   return cat.atlases.get(name).then((img) => {
-    if (img) cat.images.set(sprite.name, img)
+    cat.images.set(sprite.name, img)
     return img
   })
 }

@@ -215,6 +215,8 @@ $('reconnect').onclick = async () => {
     await allow(directory, 'read')
     $('reconnect').hidden = true
     navigationCache.delete(project)
+    thumbnails.delete(catalog)
+    cacheByCatalog.delete(catalog)
     catalog.atlases.clear()
     if (graphical) syncMap()
   } catch (err) {

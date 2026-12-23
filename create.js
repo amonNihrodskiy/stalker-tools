@@ -187,7 +187,7 @@ const schemas = {
   transition: ['Переход', 'level_changer'],
   lamp: ['Свет', 'lights_hanging_lamp'],
   human: ['Сталкер', 'stalker'],
-  monster: ['Существо', 'dog_weak'],
+  monster: ['Мутант', 'dog_weak'],
   anomaly: ['Аномалия', 'zone_mine_field'],
 }
 function inferKind(cls, config = {}) {

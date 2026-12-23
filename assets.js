@@ -154,7 +154,7 @@ async function showModel(name) {
     if (token === previewId) $('preview').hidden = true
   }
 }
-function renderMesh(canvas, parts) {
+function renderMesh(canvas, parts, thumbnail = false) {
   const gl = canvas.getContext('webgl2', { antialias: true })
   check(gl, 'Для просмотра нужен WebGL 2')
   const program = gl.createProgram()
@@ -171,6 +171,7 @@ function renderMesh(canvas, parts) {
     `
  layout(location=0) in vec3 pos;
  layout(location=1) in vec2 uv;
+ uniform float aspect;
  uniform vec3 center;
  uniform vec3 camera;
  out vec2 tex;
@@ -181,7 +182,7 @@ function renderMesh(canvas, parts) {
   v.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*v.xz;
   v.yz=mat2(cos(b),sin(b),-sin(b),cos(b))*v.yz;
   point=v;tex=uv;
-  gl_Position=vec4(v.x*0.625,v.y,-v.z*0.1,1.);
+  gl_Position=vec4(v.x*aspect,v.y,-v.z*0.1,1.);
  }`,
   )
   shader(
@@ -247,12 +248,15 @@ function renderMesh(canvas, parts) {
     gl.getUniformLocation(program, 'center'),
     min.map((x, i) => (x + max[i]) / 2),
   )
-  let yaw = Math.PI + 0.25,
-    pitch = 0.08,
-    size = 1.8 / Math.max(...min.map((x, i) => max[i] - x))
+  gl.uniform1f(gl.getUniformLocation(program, 'aspect'), canvas.height / canvas.width)
+  const extents = min.map((x, i) => max[i] - x)
+  let yaw = Math.PI + (thumbnail ? (extents[2] > extents[0] ? 1.05 : 0.55) : 0.25),
+    pitch = thumbnail ? 0.34 : 0.08,
+    size = thumbnail ? 1.98 / Math.hypot(...extents) : 1.8 / Math.max(...extents)
   function redraw() {
     gl.enable(gl.DEPTH_TEST)
-    if (document.documentElement.classList.contains('light')) gl.clearColor(0.906, 0.929, 0.898, 1)
+    if (thumbnail) gl.clearColor(0, 0, 0, 0)
+    else if (document.documentElement.classList.contains('light')) gl.clearColor(0.906, 0.929, 0.898, 1)
     else gl.clearColor(0.08, 0.11, 0.1, 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.uniform3f(gl.getUniformLocation(program, 'camera'), yaw, pitch, size)
