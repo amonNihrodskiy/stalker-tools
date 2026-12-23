@@ -555,11 +555,11 @@ function focusRow(r) {
 }
 // Keep unrelated custom_data sections byte-for-byte when editing logic.
 function blocks(text) {
-  const headers = [...text.matchAll(/^\[([^\]\n]+)\][ \t]*.*$/gm)]
+  const headers = [...text.matchAll(/^[ \t]*\[([^\]\n]+)\][ \t]*.*$/gm)]
   const result = {}
   headers.forEach((m, i) => {
     const key = m[1].toLowerCase()
-    if (!['logic', 'spawner', 'smart_terrains', 'drop_box'].includes(key)) return
+    if (!['logic', 'spawner', 'smart_terrains', 'drop_box', 'spawn'].includes(key)) return
     const next = headers
       .slice(i + 1)
       .find(
@@ -691,11 +691,14 @@ function properties(it) {
   const sections = {
     logic: 'Логика',
     spawner: 'Условие спавна',
+    spawn: 'Содержимое рюкзака · [spawn]',
+    drop_box: '[drop_box] · Содержимое ящика',
     smart_terrains: 'Принадлежность к смарт-террейну',
   }
-  if (groups.drop_box || it.kind === 2 || r.cls.startsWith('physic_'))
-    sections.drop_box = '[drop_box] · Содержимое ящика'
-  for (const [key, label] of Object.entries(sections)) field(key, label, groups[key]?.value || '', true)
+  for (const [key, label] of Object.entries(sections)) {
+    const value = groups[key]?.value
+    if (value) field(key, label, value, true)
+  }
   displayInfo(r)
   $('preview').hidden = true
   $('mesh').hidden = true
@@ -718,7 +721,6 @@ function properties(it) {
     try {
       const changes = {},
         patches = []
-      let extra = ''
       for (const [key, { input, val }] of controls) {
         if (input.value === val) continue
         if (key.startsWith('position_')) continue
@@ -730,15 +732,14 @@ function properties(it) {
         }
         if (Object.hasOwn(sections, key)) {
           const part = groups[key]
-          if (part) patches.push({ ...part, text: '\n' + input.value + '\n' })
-          else extra += '\n[' + key + ']\n' + input.value + '\n'
+          patches.push({ ...part, text: '\n' + input.value + '\n' })
         } else changes[key] = input.value
       }
-      if (patches.length || extra) {
+      if (patches.length) {
         let data = v.custom_data
         for (const p of patches.sort((a, b) => b.start - a.start))
           data = data.slice(0, p.start) + p.text + data.slice(p.end)
-        changes.custom_data = data + extra
+        changes.custom_data = data
       }
       if (changes.ammo_left && v['upd:ammo_left']) changes['upd:ammo_left'] = changes.ammo_left
       const before = content(r)
