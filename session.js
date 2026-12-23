@@ -24,7 +24,16 @@ async function cacheProject() {
     folder: local ? folder : null,
   }
   if (local && !directory) {
-    const paths = new Set(['textures/ui/ui_icon_equipment.dds'])
+    const paths = new Set(['textures/ui/ui_icon_equipment.dds', 'textures/ui/ui_icons_npc.dds'])
+    for (const { name } of catalog.sprites.values())
+      paths.add(
+        'textures/' +
+          name
+            .replaceAll('\\', '/')
+            .toLowerCase()
+            .replace(/\.dds$/, '') +
+          '.dds',
+      )
     for (const { texture } of catalog.maps.values())
       if (texture)
         paths.add(
@@ -113,6 +122,21 @@ async function restore() {
     folder = snap.folder
     files = snap.files || new Map()
     catalog = Object.assign(makeCatalog(), snap.metadata)
+    if (!local && !catalog.npcLoaded) {
+      await onlineCharacters(catalog, request)
+      snap.metadata = {
+        ...snap.metadata,
+        portraits: catalog.portraits,
+        profiles: catalog.profiles,
+        byClass: catalog.byClass,
+        byVisual: catalog.byVisual,
+        strings: catalog.strings,
+        sprites: catalog.sprites,
+        standardPortraits: catalog.standardPortraits,
+        npcLoaded: true,
+      }
+      await remember(snap, view.cacheId).catch(() => {})
+    }
     fillOutfitIcons(catalog)
     project = parse(snap.bytes, catalog.vertices)
     for (const [source, id, target, initial, spec] of view.added || []) {

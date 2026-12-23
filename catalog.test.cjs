@@ -55,3 +55,20 @@ test('map graph vertices by level ID, reject mismatched graph', () => {
   spawn[28] = 1
   assert.throws(() => graphLevels(raw, spawn), /game.graph/)
 })
+test('NPC profile links, per-model portraits, generated names and explicit spawn names', () => {
+  const r = { cls: 'stalker', fields: new Map() }
+  const sprite = { name: 'ui/people', rect: [0, 0, 128, 128] }
+  catalog.sprites.set('face', sprite)
+  catalog.strings.set('npc_name', 'Волк')
+  catalog.profiles.set('wolf', { ref: 'wolf_01' })
+  catalog.portraits.set('wolf_01', { name: 'npc_name', icon: 'face' })
+  assert.equal(metadata(r, { character_profile: 'wolf' }).title, 'Волк')
+  assert.equal(metadata(r, { character_profile: 'wolf', character_name: 'Шрам' }).title, 'Шрам')
+  catalog.byClass.set('camp', [
+    { visual: 'actors/a', icon: 'other' },
+    { visual: 'actors/b', icon: 'face', name: 'GENERATE_NAME_stalker' },
+  ])
+  const auto = metadata(r, { character_profile: 'camp', visual_name: 'Actors\\B.ogf' })
+  assert.equal(auto.title, '')
+  assert.deepEqual(auto.sprite, sprite)
+})

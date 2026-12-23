@@ -71,11 +71,12 @@ function chooseDestination(existing, origin) {
     X = (a) => W / 2 + (a - x) * s,
     Y = (b) => H / 2 - (b - z) * s
   function paint() {
-    g.fillStyle = '#101b1b'
+    const light = document.documentElement.classList.contains('light')
+    g.fillStyle = light ? '#e7ede5' : '#101b1b'
     g.fillRect(0, 0, W, H)
     const [a, b, c, d] = rect
     if (texture) g.drawImage(texture, X(a), Y(d), (c - a) * s, (d - b) * s)
-    g.fillStyle = '#cadcd655'
+    g.fillStyle = light ? '#304634aa' : '#cadcd655'
     for (const p of points) {
       const [u, , v] = nums(p.position)
       g.fillRect(X(u) - 1, Y(v) - 1, 3, 3)

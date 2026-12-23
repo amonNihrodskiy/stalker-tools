@@ -252,7 +252,8 @@ function renderMesh(canvas, parts) {
     size = 1.8 / Math.max(...min.map((x, i) => max[i] - x))
   function redraw() {
     gl.enable(gl.DEPTH_TEST)
-    gl.clearColor(0.08, 0.11, 0.1, 1)
+    if (document.documentElement.classList.contains('light')) gl.clearColor(0.906, 0.929, 0.898, 1)
+    else gl.clearColor(0.08, 0.11, 0.1, 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.uniform3f(gl.getUniformLocation(program, 'camera'), yaw, pitch, size)
     for (const p of parts) {
@@ -264,7 +265,7 @@ function renderMesh(canvas, parts) {
   canvas.onpointerdown = (e) => canvas.setPointerCapture(e.pointerId)
   canvas.onpointermove = (e) => {
     if (e.buttons) {
-      yaw += e.movementX * 0.012
+      yaw -= e.movementX * 0.012
       pitch += e.movementY * 0.012
       redraw()
     }

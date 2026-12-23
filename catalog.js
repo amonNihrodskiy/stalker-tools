@@ -94,6 +94,9 @@ function makeCatalog() {
     sections: new Map(),
     strings: new Map(),
     portraits: new Map(),
+    profiles: new Map(),
+    byClass: new Map(),
+    byVisual: new Map(),
     sprites: new Map(),
     maps: new Map(),
     vertices: null,
@@ -135,11 +138,16 @@ function settingsFor(cat, key, seen = new Set()) {
   return Object.assign(Object.create(null), ...s.parents.map((p) => settingsFor(cat, p, seen)), s.props)
 }
 function readXml(cat, path, text) {
+  // X-Ray accepts fragments, include directives and long dashed comments.
+  const xml = text
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<\?xml[^>]*>/gi, '')
+    .replace(/^\s*#include.*$/gm, '')
   const doc = new DOMParser().parseFromString(
-    text.replace(/&(?!#\d+;|#x[\da-f]+;|amp;|lt;|gt;|quot;|apos;)/gi, '&amp;'),
+    '<root>' + xml.replace(/&(?!#\d+;|#x[\da-f]+;|amp;|lt;|gt;|quot;|apos;)/gi, '&amp;') + '</root>',
     'application/xml',
   )
-  if (path.includes('/text/rus/')) {
+  if (path.includes('/text/')) {
     for (const node of doc.querySelectorAll('string[id]')) {
       const val = node.querySelector('text')?.textContent.trim()
       if (val) cat.strings.set(node.getAttribute('id'), val.replaceAll('\\n', '\n'))
@@ -147,17 +155,31 @@ function readXml(cat, path, text) {
   } else if (path.includes('/gameplay/')) {
     for (const node of doc.querySelectorAll('specific_character[id],character[id]')) {
       const get = (k) => node.querySelector(k)?.textContent.trim()
-      cat.portraits.set(node.getAttribute('id'), {
-        icon: get('icon'),
+      const id = node.getAttribute('id').toLowerCase()
+      const person = {
+        icon: get('icon')?.toLowerCase(),
         name: get('name'),
-        ref: get('specific_character'),
-      })
+        ref: get('specific_character')?.toLowerCase(),
+        visual: modelKey(get('visual')),
+        group: get('class')?.toLowerCase(),
+        community: get('community'),
+      }
+      if (node.tagName === 'character') {
+        cat.profiles.set(id, person)
+        continue
+      }
+      cat.portraits.set(id, person)
+      if (person.group) {
+        if (!cat.byClass.has(person.group)) cat.byClass.set(person.group, [])
+        cat.byClass.get(person.group).push(person)
+      }
+      if (person.visual && person.icon) cat.byVisual.set(person.visual, person.icon)
     }
   } else {
     for (const t of doc.querySelectorAll('texture[id][x][y][width][height]')) {
       const name = t.parentElement.querySelector('file_name')?.textContent.trim()
       if (name)
-        cat.sprites.set(t.getAttribute('id'), {
+        cat.sprites.set(t.getAttribute('id').toLowerCase(), {
           name,
           rect: ['x', 'y', 'width', 'height'].map((k) => +t.getAttribute(k)),
         })
@@ -199,7 +221,10 @@ async function loadCatalog(bytes, token) {
     }
     const load = async (path, file) => {
       if (token !== request) return
-      if (!path.endsWith('.ltx') && !/^config\/(text\/rus\/|gameplay\/.*character|ui\/).*\.xml$/.test(path))
+      if (
+        !path.endsWith('.ltx') &&
+        !/^config\/(text\/rus\/|gameplay\/.*(?:character|npc_profile)|ui\/).*\.xml$/.test(path)
+      )
         return
       try {
         const text = decodeConfig(await (file.getFile ? await file.getFile() : file).arrayBuffer())
@@ -253,18 +278,27 @@ async function loadCatalog(bytes, token) {
       }),
     )
   }
+  if (local) {
+    try {
+      const path = 'textures/ui/ui_icons_npc.dds'
+      const file = directory ? await localFile(directory, path) : files.get(path)
+      if (file) {
+        const header = new DataView(await file.slice(0, 20).arrayBuffer())
+        cat.hasNpcAtlas = header.getUint32(12, true) === 1024 && header.getUint32(16, true) === 2048
+      }
+    } catch {}
+  } else if (token === request) await onlineCharacters(cat, token)
   fillOutfitIcons(cat)
   finishMaps(cat)
   return cat
 }
-function metadata(r) {
+function metadata(r, fields) {
   const k = r.cls,
     config = settingsFor(catalog, k)
-  let person = catalog.portraits.get(r.fields.get('character_profile')?.value)
-  if (person?.ref) person = catalog.portraits.get(person.ref)
+  const npc = characterInfo(catalog, r, fields)
   const translate = (key) => catalog.strings.get(key) || (/[а-яё]/i.test(key || '') ? key : '')
   const title =
-    translate(person?.name) ||
+    npc?.name ||
     translate(config.inv_name) ||
     translate(config.inv_name_short) ||
     translate(config.name) ||
@@ -276,11 +310,11 @@ function metadata(r) {
     (a) => Number(config['inv_grid_' + a] ?? (a === 'x' || a === 'y' ? NaN : size)) * 50,
   )
   const sprite =
-    catalog.sprites.get(person?.icon) ||
+    npc?.sprite ||
     (x >= 0 && y >= 0 && w > 0 && h > 0
       ? { name: config.icons_texture || 'ui/ui_icon_equipment', rect: [x, y, w, h] }
       : null)
-  return { title, description, sprite }
+  return { title, description, sprite, approximate: npc?.approximate }
 }
 function spriteImage(sprite) {
   const cat = catalog
@@ -300,7 +334,7 @@ function spriteImage(sprite) {
 async function displayInfo(r) {
   const box = $('metadata')
   box.replaceChildren()
-  const { title, description, sprite } = metadata(r)
+  const { title, description, sprite, approximate } = metadata(r, values(r))
   if (title || description) {
     const label = document.createElement('div'),
       strong = document.createElement('strong')
@@ -312,6 +346,11 @@ async function displayInfo(r) {
       label.append(p)
     }
     box.append(label)
+  }
+  if (approximate) {
+    const hint = document.createElement('small')
+    hint.textContent = 'Типовой портрет по экипировке или группировке'
+    box.append(hint)
   }
   if (sprite) placeIcon(sprite, box)
 }
@@ -377,4 +416,145 @@ function fillOutfitIcons(cat) {
         )
     }
   }
+}
+
+function modelKey(value = '') {
+  return value
+    .toLowerCase()
+    .replaceAll('\\', '/')
+    .replace(/\.ogf$/, '')
+}
+
+const socNames = {
+  actor: 'Меченый',
+  escape_trader: 'Сидорович',
+  esc_wolf: 'Волк',
+  esc_fox: 'Лис',
+  esc_tolik: 'Толик',
+  esc_shustryi: 'Шустрый',
+  esc_petruha: 'Петруха',
+  esc_fanat: 'Фанат',
+  esc_provodnik: 'Проводник',
+  agr_krot: 'Крот',
+  gar_seryi: 'Серый',
+  gar_hellcar: 'Бес',
+  bar_barmen: 'Бармен',
+  bar_voronin: 'Воронин',
+  bar_petrenko: 'Петренко',
+  bar_arny: 'Арни',
+  bar_lisiy: 'Лысый',
+  val_borov: 'Боров',
+  val_pulia: 'Пуля',
+  yan_saharov: 'Сахаров',
+  yan_ghost: 'Призрак',
+  ros_kruglov: 'Круглов',
+  mil_svoboda_leader: 'Лукаш',
+  mil_svoboda_master_max: 'Макс',
+  cit_doctor: 'Доктор',
+}
+// The partial maxfu tree has the two DDS files but omits their XML rectangles.
+const totalPortraits =
+  'soldier_bandana_6 stalker_neytral_rukzak_4 soldier_beret stalker_neytral_balon_6 stalker_bar_security barman stalker_do_balon_1 stalker_do_balon_5 stalker_do_balon_3 stalker_do_komandir ucheniy_2 stalker_ki_head_5 stalker_bandit_borov stalker_do_balon_7 stalker_do_balon_6 stalker_neytral_balon_4 soldier_beret_1 green_stalker_8 green_stalker_1 trader stalker_neytral_balon_1 stalker_neytral_balon_5 stalker_do_balon_4 green_stalker_11 stalker_neytral_hood_4 stalker_sv_balon_10 stalker_sv_leader stalker_sv_max stalker_sv_cook stalker_sv_balon_1 stalker_ki_informator soldier_beret_2 soldier_beret_3 soldier_beret_5 stalker_neytral_rukzak_1 stalker_neytral_rukzak_3 stalker_prizrak green_stalker_7 stalker_sv_rukzak_1'.split(
+    ' ',
+  )
+function characterInfo(cat, r, fields) {
+  const read = (k) => fields?.[k] ?? r.fields.get(k)?.value ?? ''
+  const profile = read('character_profile').toLowerCase(),
+    specific = read('specific_character').toLowerCase()
+  if (
+    !profile &&
+    !specific &&
+    !read('character_name') &&
+    !/^(actor|stalker(?:_|$)|m_trader|m_barman)/.test(r.cls)
+  )
+    return
+  const visual = modelKey(read('visual_name')),
+    link = cat.profiles.get(profile)
+  const candidates = cat.byClass.get(link?.group || profile) || []
+  const person =
+    cat.portraits.get(specific) ||
+    cat.portraits.get(link?.ref) ||
+    cat.portraits.get(profile) ||
+    (candidates.length === 1 ? candidates[0] : candidates.find((p) => visual && p.visual === visual)) ||
+    link
+  const key = person?.name || ''
+  const explicit = read('character_name')
+  function nameOf(id) {
+    if (!id || /^generate_name/i.test(id)) return ''
+    return (
+      (cat.standardPortraits && socNames[id.toLowerCase().replace(/_name$/, '')]) ||
+      cat.strings.get(id) ||
+      socNames[id.toLowerCase().replace(/_name$/, '')] ||
+      (!/_/.test(id) || /[а-яё]/i.test(id) ? id : '')
+    )
+  }
+  const name =
+    (explicit && !/^generate_name/i.test(explicit) && (cat.strings.get(explicit) || explicit)) ||
+    nameOf(key) ||
+    (!key && socNames[profile]) ||
+    ''
+  const icon = person?.icon || cat.byVisual.get(visual) || link?.icon || ''
+  const base = icon.replace(/^ui_npc_u_|^ui_iconsnpc_/, '') || visual.split('/').at(-1)
+  const sprite =
+    cat.sprites.get(icon) || cat.sprites.get('ui_iconsnpc_' + base) || cat.sprites.get('ui_npc_u_' + base)
+  if (sprite) return { name, sprite }
+  if (!cat.standardPortraits) {
+    for (const candidate of candidates) {
+      const similar = cat.sprites.get(candidate.icon)
+      if (similar) return { name, sprite: similar, approximate: true }
+    }
+    if (!cat.hasNpcAtlas) return { name }
+  }
+  const i = totalPortraits.indexOf(base)
+  if (cat.standardPortraits && (i >= 0 || base === 'actor' || profile === 'actor')) {
+    const [x, y] = i < 0 ? [694, 216] : [(4 + Math.floor(i / 21)) * 83, (i % 21) * 47]
+    return {
+      name,
+      sprite: { name: 'ui/ui_iconstotal', rect: i < 0 ? [x, y, 165, 108] : [x + 18, y, 47, 47] },
+    }
+  }
+  const kind = [visual, profile, person?.community].join(' ').toLowerCase()
+  const [x, y] = [
+    [/bandit/, 9, 1],
+    [/soldier|military|specnaz|army/, 6, 1],
+    [/dolg|stalker_do_/, 4, 1],
+    [/svoboda|freedom|stalker_sv_/, 5, 1],
+    [/killer|stalker_ki_/, 2, 1],
+    [/ecolog|uchen|scient/, 4, 2],
+    [/monolit/, 1, 1],
+    [/novice|green_stalker/, 0, 1],
+    [/./, 3, 1],
+  ]
+    .find(([re]) => re.test(kind))
+    .slice(1)
+  return { name, approximate: true, sprite: { name: 'ui/ui_icons_npc', rect: [128 * x, 128 * y, 128, 128] } }
+}
+async function onlineCharacters(cat, token) {
+  cat.standardPortraits = /^https:\/\/raw\.githubusercontent\.com\/maxfu\/gamedata\/(HEAD|master)\/$/i.test(
+    parseSource(sourceUrl),
+  )
+  const paths =
+    'general escape garbage agroprom bar darkvalley yantar military radar pripyat aes aes2 dar deadcity sarcofag simulation bandit dolg ecolog killer monolit soldier stalker svoboda zombied kishka'
+      .split(' ')
+      .map((id) => 'gameplay/character_desc_' + id)
+  if (cat.standardPortraits) paths.unshift('text/eng/stable_bio_name')
+  else
+    paths.unshift(
+      'gameplay/npc_profile',
+      'ui/ui_npc_unique',
+      'ui/ui_iconstotal',
+      'ui/ui_icons_npc',
+      'text/rus/stable_bio_name',
+    )
+  async function worker() {
+    while (token === request && paths.length) {
+      const path = 'config/' + paths.shift() + '.xml'
+      try {
+        const xml = decodeConfig(await asset(path))
+        readXml(cat, path, xml)
+      } catch {}
+    }
+  }
+  await Promise.all(Array.from({ length: 6 }, worker))
+  cat.npcLoaded = true
 }

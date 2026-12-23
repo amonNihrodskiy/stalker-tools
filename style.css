@@ -1001,3 +1001,8 @@ canvas.panning {
   color: var(--dim);
   font-size: 11px;
 }
+.light #mesh,
+.light #terrain,
+.light #destMap {
+  background: #e7ede5;
+}

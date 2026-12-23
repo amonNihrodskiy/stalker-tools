@@ -74,7 +74,7 @@ function refreshItem(it) {
   const v = (it.v = values(it.r))
   it.xyz = (v.position || '').split(',').map(Number)
   it.name = v.name || it.r.name
-  it.meta = metadata(it.r)
+  it.meta = metadata(it.r, v)
   it.caption = it.meta.title || it.name
   it.kind = categoryOf(it.r, v.visual_name)
   return it
@@ -289,13 +289,14 @@ function draw() {
     canvas.height = Math.round(H * dpr)
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  ctx.fillStyle = '#121a19'
+  const light = document.documentElement.classList.contains('light')
+  ctx.fillStyle = light ? '#e7ede5' : '#121a19'
   ctx.fillRect(0, 0, W, H)
   const [a, b, c, d] = bounds
   if (imageMap) ctx.drawImage(imageMap, px(a), py(d), (c - a) * scale, (d - b) * scale)
   const step = 10 ** Math.ceil(Math.log10(45 / scale))
-  ctx.strokeStyle = '#bacac323'
-  ctx.fillStyle = '#cad6cc'
+  ctx.strokeStyle = light ? '#40574540' : '#bacac323'
+  ctx.fillStyle = light ? '#314437' : '#cad6cc'
   ctx.font = '11px monospace'
   ctx.beginPath()
   for (let j = 0; j <= W / (step * scale); j++) {
@@ -611,7 +612,7 @@ function properties(it, restored = {}) {
     controls.set(key, { input, val })
   }
   const labels = {
-    name: 'Имя',
+    name: v.character_profile ? 'Техническое имя объекта' : 'Имя',
     section_name: 'Тип объекта',
     position:
       r.cls === 'level_changer'

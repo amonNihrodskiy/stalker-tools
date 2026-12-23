@@ -242,6 +242,7 @@ function projectOptions() {
             ammo: +r.fields.get('ammo_left')?.value || 1,
           })
       }
+  for (const id of catalog.profiles.keys()) profiles.add(id)
   for (const id of catalog.portraits.keys()) profiles.add(id)
   const result = { models, sections, profiles }
   resources.set(catalog, result)
