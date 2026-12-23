@@ -410,6 +410,42 @@ function shape(it, test = null) {
   ctx.restore()
   return found
 }
+// Divisions stay on the instrument. Only their world coordinates change on pan.
+function drawAxis(axis, horizontal, length, span, center, light) {
+  const dpr = devicePixelRatio
+  const w = axis.clientWidth,
+    h = axis.clientHeight
+  if (axis.width !== Math.round(w * dpr)) axis.width = Math.round(w * dpr)
+  if (axis.height !== Math.round(h * dpr)) axis.height = Math.round(h * dpr)
+  const g = axis.getContext('2d')
+  g.setTransform(dpr, 0, 0, dpr, 0, 0)
+  g.clearRect(0, 0, w, h)
+  g.font = '11px monospace'
+  g.textAlign = horizontal ? 'center' : 'right'
+  g.textBaseline = 'middle'
+  g.fillStyle = light ? '#292c20' : '#eed9a4'
+  g.strokeStyle = light ? '#696b56' : '#9d967b'
+  const spacing = horizontal ? 100 : 80
+  const digits = scale >= 10 ? 2 : scale >= 1 ? 1 : 0
+  g.beginPath()
+  for (let i = -Math.floor((length * 2.5) / spacing); i <= (length * 2.5) / spacing; i++) {
+    const offset = (i * spacing) / 5
+    const pos = length / 2 + offset
+    const major = i % 5 === 0
+    const tick = major ? 7 : 3
+    g.moveTo(horizontal ? pos : w, horizontal ? h : pos)
+    g.lineTo(horizontal ? pos : w - tick, horizontal ? h - tick : pos)
+    if (!major) continue
+    const value = center + (horizontal ? offset : -offset) / scale
+    const label = String(+value.toFixed(digits))
+    const margin = horizontal ? g.measureText(label).width / 2 + 2 : 7
+    if (pos >= margin && pos <= length - margin)
+      g.fillText(label, horizontal ? pos : w - 9, horizontal ? 9 : pos, horizontal ? spacing - 4 : w - 11)
+    ctx.moveTo(horizontal ? pos : 0, horizontal ? 0 : pos)
+    ctx.lineTo(horizontal ? pos : span, horizontal ? span : pos)
+  }
+  g.stroke()
+}
 function draw() {
   if (!graphical || !bounds) return
   const W = canvas.clientWidth,
@@ -421,27 +457,15 @@ function draw() {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   const light = document.documentElement.classList.contains('light')
-  ctx.fillStyle = light ? '#e7ede5' : '#121a19'
+  ctx.fillStyle = light ? '#e4e4d5' : '#171c17'
   ctx.fillRect(0, 0, W, H)
   const [a, b, c, d] = terrainRect || bounds
   if (imageMap) ctx.drawImage(imageMap, px(a), py(d), (c - a) * scale, (d - b) * scale)
-  const step = 10 ** Math.ceil(Math.log10(45 / scale))
   ctx.strokeStyle = light ? '#40574540' : '#bacac323'
-  ctx.fillStyle = light ? '#314437' : '#cad6cc'
-  ctx.font = '11px monospace'
   ctx.beginPath()
-  for (let j = 0; j <= W / (step * scale); j++) {
-    const x = (Math.ceil((cx - W / 2 / scale) / step) + j) * step
-    ctx.moveTo(px(x), 0)
-    ctx.lineTo(px(x), H)
-    ctx.fillText(+x.toFixed(2), px(x) + 3, 13)
-  }
-  for (let j = 0; j <= H / (step * scale); j++) {
-    const z = (Math.ceil((cz - H / 2 / scale) / step) + j) * step
-    ctx.moveTo(0, py(z))
-    ctx.lineTo(W, py(z))
-    ctx.fillText(+z.toFixed(2), 4, py(z) - 3)
-  }
+  drawAxis($('axisX'), true, W, H, cx, light)
+  drawAxis($('axisZ'), false, H, W, cz, light)
+  ctx.font = '11px monospace'
   ctx.stroke()
   if (routeMode()) return drawRoutes()
   for (const it of visible) if (it.v.shapes) shape(it)
@@ -693,6 +717,7 @@ for (const button of document.querySelectorAll('[data-tool]'))
     for (const b of document.querySelectorAll('[data-tool]')) b.classList.toggle('on', b === button)
   }
 new ResizeObserver(draw).observe(canvas)
+new MutationObserver(() => scheduleDraw()).observe(document.documentElement, { attributeFilter: ['class'] })
 function focusRow(r) {
   const b = $('records').querySelector('[data-id="' + r.id + '"]')
   if (b) {

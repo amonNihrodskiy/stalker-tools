@@ -1,7 +1,7 @@
 :root {
-  --bg: #171b19;
-  --card: #272c28;
-  --line: #494f44;
+  --bg: #171713;
+  --card: #2b2b24;
+  --line: #514e40;
   --ink: #edead9;
   --dim: #b3b6a5;
   --accent: #f4c36b;
@@ -13,9 +13,9 @@
   --grain: url(grit.svg);
 }
 :root.light {
-  --bg: #deddd0;
-  --card: #efefe5;
-  --line: #b1b4a4;
+  --bg: #d7cfba;
+  --card: #efe8d6;
+  --line: #aaa08a;
   --ink: #222a22;
   --dim: #515746;
   --accent: #794700;
@@ -29,13 +29,19 @@ body {
   scrollbar-color: var(--line) var(--bg);
 }
 header {
-  background: var(--grain), linear-gradient(#343a34, #1c221f);
+  background:
+    var(--grain),
+    linear-gradient(90deg, #10120ff5 12%, #151612ce 36%, #26231d66 68%, #161510ee),
+    url(exclusion.webp) right 51%/80% auto no-repeat,
+    #191a15;
   color: #f1ead5;
   border-bottom: 2px solid #101310;
   box-shadow: inset 0 1px #ffffff36;
 }
 .brand {
-  font: bold 24px monospace;
+  font:
+    28px Russo,
+    sans-serif;
   letter-spacing: 4px;
 }
 .brand svg {
@@ -108,9 +114,11 @@ aside small {
     bottom: 0;
     left: 0;
     right: 0;
-    height: 210px;
-    background: url(skyline.svg) left bottom/690px 100% no-repeat;
-    opacity: 0.62;
+    height: min(45vh, 385px);
+    background:
+      linear-gradient(var(--bg), transparent 26%),
+      url(exclusion.webp) 7% bottom/auto 100% no-repeat;
+    opacity: 0.94;
     z-index: -1;
     pointer-events: none;
   }
@@ -168,26 +176,33 @@ dialog::backdrop {
 #intro {
   position: relative;
   isolation: isolate;
-  background: var(--grain), var(--card);
-  padding-block: clamp(32px, 10vh, 110px);
+  color: #f7eed7;
+  background: #171a15 url(exclusion.webp) center/cover;
+  padding-block: clamp(52px, 11vh, 150px);
+  text-shadow: 0 2px 5px #000;
 }
 #intro:before {
   content: '';
   position: absolute;
   inset: 0;
-  background: url(skyline.svg) center bottom/100% 85% no-repeat;
-  opacity: 0.55;
   z-index: -1;
-}
-.light #intro:before {
-  opacity: 0.23;
+  background:
+    radial-gradient(ellipse 35% 80% at center, #100f09e6, transparent),
+    linear-gradient(transparent 65%, #090b09b5);
+  box-shadow: inset 0 0 40px #050602;
 }
 #intro h2 {
-  font-size: 26px;
-  letter-spacing: 0.09em;
+  font-size: clamp(21px, 2vw, 32px);
+  letter-spacing: 0.07em;
+  margin: 8px 0;
 }
 #intro p {
-  color: var(--ink);
+  color: #f7eed7;
+  font-size: 16px;
+}
+#intro img,
+.brand img {
+  filter: drop-shadow(0 0 8px #f6952e60);
 }
 #intro:after,
 .projectBar h1:before {
@@ -359,4 +374,191 @@ dialog::backdrop {
   nav button {
     font-size: 11px;
   }
+}
+.surface {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-rows: 24px minmax(0, 1fr);
+  background: #232820;
+  color: #eed9a4;
+}
+.light .surface {
+  background: #c6c6ae;
+  color: #292c20;
+}
+.axes {
+  display: grid;
+  place-items: center;
+  font: bold 11px monospace;
+  letter-spacing: 1px;
+}
+#axisX,
+#axisZ {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.viewport {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px #767762;
+}
+@media (max-width: 600px) {
+  .surface {
+    grid-template-columns: 47px minmax(0, 1fr);
+  }
+}
+@font-face {
+  font-family: Russo;
+  src: url(russo.ttf) format('truetype');
+  font-display: swap;
+}
+.brand {
+  color: #f6dfaa;
+  text-shadow: 0 2px 1px #000;
+}
+.brand small {
+  border-left: 1px solid #968969;
+  padding-left: 16px;
+  color: #e1d7bd;
+  letter-spacing: 2px;
+}
+h1,
+h2,
+nav button,
+aside small,
+.rail {
+  font-family: Russo, sans-serif;
+  font-weight: 400;
+}
+nav {
+  background: var(--grain), linear-gradient(#34352d, #1b1b18);
+  border-bottom: 2px solid #0e0f0c;
+}
+nav button:disabled {
+  color: #ada995;
+}
+nav button {
+  border-color: #11130f;
+  box-shadow: inset 1px 0 #ffffff18;
+}
+nav button.on {
+  color: #ffd486;
+  background: var(--grain), linear-gradient(#615037, #372a19);
+  text-shadow: 0 1px 2px #000;
+  box-shadow:
+    inset 0 -3px #d6a252,
+    inset 0 1px #e4c78d77;
+}
+nav button.on:before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: #ffcb62;
+  box-shadow: 0 0 8px #ffa922;
+  transform: rotate(45deg);
+}
+aside {
+  background: var(--grain), linear-gradient(110deg, var(--card), var(--bg) 56%);
+}
+aside small {
+  color: var(--dim);
+  font-size: 11px;
+}
+aside button {
+  border-radius: 0;
+  border-block: 1px solid var(--line);
+  box-shadow: none;
+}
+aside button.on {
+  background: var(--grain), linear-gradient(90deg, var(--active), transparent);
+  color: var(--accent);
+}
+aside button b {
+  color: var(--dim);
+}
+aside .on b {
+  color: var(--accent);
+}
+.primary {
+  font-family: Russo, sans-serif;
+  font-weight: 400;
+}
+button.primary {
+  background: var(--grain), linear-gradient(#f0c97e, #c8943c);
+  box-shadow:
+    inset 0 0 0 2px #f2d18a66,
+    0 1px 2px var(--shade);
+}
+#mapTools button.on,
+.tools button.on {
+  box-shadow: inset 0 -2px var(--gold);
+  border-color: var(--accent);
+}
+#categories .filterHead {
+  background: linear-gradient(90deg, #827b6317, transparent);
+}
+#categories .filterHead:hover {
+  background-color: var(--active);
+}
+#categories .filterHead label {
+  font-weight: 600;
+}
+#categories small {
+  color: var(--accent);
+}
+#properties .spread:first-child,
+#library > .spread:first-child,
+#destination > .spread:first-child,
+.detail > .row:first-child {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 9px;
+}
+#prefs article h2 {
+  color: var(--accent);
+  font-size: 18px;
+  letter-spacing: 0.08em;
+}
+#prefs article {
+  background: var(--grain), linear-gradient(120deg, var(--card), var(--bg));
+}
+#prefs article:last-of-type {
+  border-top-color: var(--line);
+}
+.pda {
+  background: var(--grain), linear-gradient(102deg, #59584a, #2c3028 43%, #444437 88%, #666355);
+}
+@media (max-width: 900px) {
+  .brand {
+    font-size: 19px;
+    gap: 6px;
+    letter-spacing: 2px;
+  }
+  .brand img {
+    width: 34px;
+    height: 34px;
+  }
+  nav button.on:before {
+    display: none;
+  }
+  #intro:before {
+    background: #10120eb0;
+  }
+}
+@media (max-width: 600px) {
+  nav button {
+    font-size: 10px;
+    padding: 3px;
+  }
+  #source {
+    font-size: 11px;
+    padding: 9px 6px;
+  }
+}
+.shell:has(#workspace:not([hidden]) #intro:not([hidden])) aside:after {
+  background:
+    linear-gradient(var(--bg), transparent 35%),
+    url(skyline.svg) left bottom/680px 230px no-repeat;
+  opacity: 0.56;
 }

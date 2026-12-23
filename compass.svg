@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">
+<title>Артефакт «Компас»</title>
+<defs>
+<radialGradient id="core"><stop stop-color="#fffbd6"/><stop offset=".2" stop-color="#ffe485"/><stop offset=".48" stop-color="#e68b32"/><stop offset=".82" stop-color="#86341a"/><stop offset="1" stop-color="#231711"/></radialGradient>
+<linearGradient id="stone" x2="1" y2=".3"><stop stop-color="#271d18"/><stop offset=".3" stop-color="#77533c"/><stop offset=".55" stop-color="#e1c28d"/><stop offset=".68" stop-color="#6a4d39"/><stop offset="1" stop-color="#241f1a"/></linearGradient>
+<g id="shard" stroke-linejoin="round">
+<path fill="url(#stone)" stroke="#241910" d="M-14-28L-6-33L1-48L7-29L13-25L5-16L-5-15Z"/>
+<path fill="#ffdfa2" d="M-11-27L-5-32L1-47L-2-31L-6-25L-4-16Z"/>
+<path fill="#35281f" d="M1-44L7-29L12-25L5-18L6-26Z"/>
+<path fill="#ffa333" d="M-4-15L-2-26L2-22L8-23L4-16L0-9Z"/>
+</g>
+<g id="pair"><use href="#shard"/><use href="#shard" transform="rotate(36) scale(.96 .82)"/></g>
+</defs>
+<circle r="30" fill="url(#core)"/>
+<use href="#pair"/><use href="#pair" transform="rotate(72)"/><use href="#pair" transform="rotate(144)"/><use href="#pair" transform="rotate(216)"/><use href="#pair" transform="rotate(288)"/>
+<path d="M-17 1L-7-3L-2-15L4-4L14-1L6 5L1 14L-4 4Z" fill="#fff2ac"/>
+</svg>

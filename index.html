@@ -2,20 +2,13 @@
 <html lang="ru">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Зона / Инструменты S.T.A.L.K.E.R.</title>
+  <link rel="icon" href="compass.svg" type="image/svg+xml" />
+  <title>COMPASS / Инструменты S.T.A.L.K.E.R.</title>
   <link rel="stylesheet" href="style.css" /><link rel="stylesheet" href="zone.css" />
   <header>
     <div class="brand">
-      <svg width="37" height="37" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3">
-        <circle cx="20" cy="20" r="16" />
-        <path d="M20 0v11M20 29v11M0 20h11M29 20h11" />
-        <circle cx="20" cy="20" r="3" fill="currentColor" />
-        <path
-          stroke="none"
-          fill="currentColor"
-          d="M14 10A12 12 0 0 1 26 10L23 15H17ZM8 20H14L17 25L14 30Q9 27 8 20M32 20H26L23 25L26 30Q31 27 32 20"
-        /></svg
-      >ЗОНА <small>/ MOD TOOLS</small>
+      <img src="compass.svg" width="46" height="46" alt="" />COMPASS
+      <small>S.T.A.L.K.E.R. &nbsp; / &nbsp; MOD TOOLS</small>
     </div>
     <button id="source"></button>
   </header>
@@ -78,10 +71,7 @@
           <button id="build" class="primary" hidden>Собрать all.spawn ↓</button>
         </div>
         <div id="intro">
-          <svg width="86" height="86" viewBox="0 0 86 86" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="43" cy="43" r="40" stroke-dasharray="2 6" />
-            <path d="M16 31l27-14 27 14v25L43 71 16 56zM16 31l27 15 27-15M43 46v25M30 24l27 14" />
-          </svg>
+          <img src="compass.svg" width="90" height="90" alt="Артефакт Компас" />
           <h2>Редактор спавна</h2>
           <p>
             Откройте all.spawn, чтобы выбрать локацию и работать с объектами и маршрутами прямо в браузере.
@@ -182,7 +172,12 @@
               </div>
               <div class="pda">
                 <div class="rail" aria-hidden="true"><i></i>КПК &nbsp; / &nbsp; НАВИГАЦИЯ <b></b></div>
-                <div class="surface"><canvas id="terrain"></canvas><output id="hover"></output></div>
+                <div class="surface">
+                  <span class="axes" title="Координаты в метрах">Z / X</span>
+                  <canvas id="axisX" aria-label="Координата X в метрах"></canvas>
+                  <canvas id="axisZ" aria-label="Координата Z в метрах"></canvas>
+                  <div class="viewport"><canvas id="terrain"></canvas><output id="hover"></output></div>
+                </div>
                 <div class="grille" aria-hidden="true"></div>
               </div>
             </div>
