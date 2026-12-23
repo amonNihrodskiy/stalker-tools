@@ -119,6 +119,7 @@ function chooseDestination(existing, origin) {
     const id = ++token,
       k = level.value,
       info = catalog.maps.get(k)
+    prepareLevel(k)
     choice = existing?.dest_level_name.toLowerCase() === k ? existing : null
     texture = null
     points = activeRows('alife_' + k + '.ltx').map(values)
@@ -181,14 +182,23 @@ function chooseDestination(existing, origin) {
       $('destCoords').textContent = 'Нет подходящей вершины'
       return
     }
+    const state = prepareLevel(level.value)
+    const exact = state.lookup?.([u, nums(near.position)[1], v])
+    if (state.lookup && !exact) {
+      choice = null
+      paint()
+      $('destCoords').textContent = 'Нет узла AI-сетки. Выберите другую точку.'
+      return
+    }
     choice = {
       dest_position: [fmt(u), nums(near.position)[1], fmt(v)].join(','),
       dest_level_name: level.value,
-      dest_game_vertex_id: near.game_vertex_id,
-      dest_level_vertex_id: near.level_vertex_id,
+      dest_game_vertex_id: exact?.game_vertex_id ?? near.game_vertex_id,
+      dest_level_vertex_id: exact?.level_vertex_id ?? near.level_vertex_id,
       dest_graph_point: '',
     }
     paint()
+    if (!exact) $('destCoords').textContent += ' · Вершины приблизительные'
   }
   level.onchange = load
   $('destFit').onclick = fit
@@ -415,7 +425,7 @@ function routeUp() {
   const { t, p } = hit,
     before = content(t.r)
   try {
-    updateRow(t.r, { [p.key + ':position']: p.xyz.join(',') })
+    updateRow(t.r, { [p.key + ':position']: p.xyz.join(','), ...movedVertices(p.xyz, p.key + ':') })
     recordEdit(t.r, before, 'Перемещение точки')
     routeInfo()
   } catch (err) {

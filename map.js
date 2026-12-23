@@ -134,6 +134,7 @@ function syncMap() {
   if (!catalog.local) loadWeapons(token)
 }
 async function loadTerrain(token, level) {
+  vertexStatus(prepareLevel(level))
   $('mapNote').textContent = 'Загрузка карты…'
   try {
     const { rect, texture } = catalog.maps.get(level) || {}
@@ -499,7 +500,9 @@ canvas.onlostpointercapture =
       if (routeMode()) return routeUp()
       if (drag?.changes) {
         try {
+          if (drag.changes.position) Object.assign(drag.changes, movedVertices(drag.it.xyz))
           updateRow(drag.it.r, drag.changes)
+          refreshItem(drag.it)
           recordEdit(drag.it.r, drag.before, drag.tool === 'scale' ? 'Размер зоны' : 'Перемещение')
         } catch (err) {
           refreshItem(drag.it)

@@ -219,6 +219,13 @@ async function loadCatalog(bytes, token) {
       }
     } else for (const [path, f] of files) if (path.startsWith('config/')) await load(path, f)
   } else {
+    if (sourceUrl !== defaultSource)
+      try {
+        const file = await onlineFile('game.graph')
+        cat.vertices = graphLevels(await file.arrayBuffer(), bytes)
+      } catch (e) {
+        if (!e.message.includes('HTTP 404')) cat.warning = e.message
+      }
     await Promise.all(
       [
         'game_maps_single',

@@ -36,13 +36,7 @@
         </article>
         <article>
           <h2>Источник gamedata</h2>
-          <label><input type="radio" name="mode" id="online" /> Репозиторий GitHub</label>
-          <p>
-            Тень Чернобыля ·
-            <a href="https://github.com/maxfu/gamedata" target="_blank" rel="noreferrer">maxfu/gamedata</a> ·
-            master
-          </p>
-          <label><input type="radio" name="mode" id="local" /> Локальная папка</label>
+          <label><input type="radio" name="mode" id="local" /> Локально · папка на компьютере</label>
           <p>
             Выберите gamedata с файлом spawns/all.spawn. В этом режиме запросов к GitHub нет. В Chrome и Edge
             при сборке предыдущая версия заменяет all.spawn.bak. Браузер может попросить повторно подтвердить
@@ -51,6 +45,22 @@
           <p id="folderNote"></p>
           <button id="folderButton">Выбрать папку</button>
           <input type="file" hidden id="folder" webkitdirectory />
+          <hr />
+          <label><input type="radio" name="mode" id="online" /> Онлайн · GitHub или облако</label>
+          <form id="connectOnline">
+            <input
+              type="url"
+              required
+              id="sourceUrl"
+              aria-label="Ссылка на gamedata"
+              placeholder="https://github.com/maxfu/gamedata"
+            />
+            <button class="primary">Подключить</button>
+          </form>
+          <p>
+            Укажите публичный репозиторий GitHub, папку в нём или HTTPS-папку с прямым доступом к файлам и
+            CORS. В корне нужна папка spawns. Страницы общего доступа и архивы не поддерживаются.
+          </p>
         </article>
         <button class="primary" id="back">К работе с all.spawn →</button>
       </section>
@@ -134,7 +144,7 @@
               <div id="copyForm" hidden>
                 <p>
                   Шаблоны из открытого спавна. Выберите объект и щёлкните по карте. Проверьте унаследованную
-                  логику и профиль. Высота и вершины берутся у ближайшего объекта.
+                  логику и профиль. Высота берётся у ближайшего объекта. Проверьте привязку к графу.
                 </p>
                 <div class="row">
                   <select id="addCategory" aria-label="Категория"></select
@@ -156,6 +166,7 @@
               </div>
               <div class="surface"><canvas id="terrain"></canvas><output id="hover"></output></div>
             </div>
+            <p id="vertexNote"></p>
             <p id="mapNote"></p>
             <p>
               Двойной щелчок открывает свойства. Колесо меняет масштаб карты. Тяните фон для прокрутки. Для
@@ -177,8 +188,8 @@
               <strong id="destCoords"></strong><button class="primary" id="destApply">Выбрать точку</button>
             </div>
             <p>
-              Перетаскивайте карту, приближайте колёсиком. Клик выбирает выход. Высота и номера вершин
-              приблизительны и берутся у ближайшего объекта.
+              Перетаскивайте карту, приближайте колёсиком. Клик выбирает выход. Высота берётся у ближайшего
+              объекта. При отсутствии готовой AI-сетки его вершины используются для приближённой привязки.
             </p>
           </dialog>
           <dialog id="properties">
@@ -226,7 +237,8 @@
             обновления вкладки.
           </p>
           <p>
-            Перед заменой файла сделайте резервную копию. Вершины графа при перемещении не пересчитываются.
+            Перед заменой файла сделайте резервную копию. При ручной правке LTX обновляйте вершины
+            самостоятельно.
           </p>
         </div>
       </section>
@@ -241,6 +253,7 @@
   <script src="map.js"></script>
   <script src="editor.js"></script>
   <script src="create.js"></script>
+  <script src="vertices.js"></script>
   <script src="navigation.js"></script>
   <script src="session.js"></script>
 </html>

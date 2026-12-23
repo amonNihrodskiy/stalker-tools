@@ -283,6 +283,7 @@ async function placeObject(e) {
     changes.artefact_position_offset = '0'
   }
   try {
+    Object.assign(changes, movedVertices(nums(position)))
     updateRow(r, changes)
     r.initial = content(r)
   } catch (error) {

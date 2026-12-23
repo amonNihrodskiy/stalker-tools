@@ -18,6 +18,7 @@ async function cacheProject() {
   const payload = {
     bytes: project.bytes,
     metadata,
+    sourceUrl,
     local,
     directory: local ? directory : null,
     folder: local ? folder : null,
@@ -106,6 +107,7 @@ async function restore() {
   try {
     const snap = await remember(null, view.cacheId)
     check(snap?.bytes && snap.local === view.local, 'Нет сохранённого проекта')
+    if (!snap.local) sourceUrl = snap.sourceUrl || defaultSource
     mode(snap.local)
     directory = snap.directory
     folder = snap.folder
@@ -180,6 +182,7 @@ $('reconnect').onclick = async () => {
   try {
     await allow(directory, 'read')
     $('reconnect').hidden = true
+    navigationCache.delete(project)
     catalog.atlases.clear()
     if (graphical) syncMap()
   } catch (err) {

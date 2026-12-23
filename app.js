@@ -19,7 +19,8 @@ const names = [
   'ЧАЭС-2',
   'Лаборатория X-10',
 ]
-const raw = 'https://raw.githubusercontent.com/maxfu/gamedata/master/spawns/all.spawn'
+let sourceUrl = preference('sourceUrl') || defaultSource
+$('sourceUrl').value = sourceUrl
 const drafts = new Map()
 let project,
   current,
@@ -49,8 +50,11 @@ function settings(open) {
 function mayReplace() {
   return (!drafts.size && !project?.deleted.size) || confirm('Несобранные правки будут потеряны. Продолжить?')
 }
-function mode(isLocal) {
-  if (isLocal !== local && mayReplace()) {
+function mode(isLocal, url = sourceUrl) {
+  if ((isLocal !== local || url !== sourceUrl) && mayReplace()) {
+    sourceUrl = url
+    preference('sourceUrl', url)
+    loadId++
     request++
     if (project) clearSession()
     local = isLocal
@@ -61,6 +65,7 @@ function mode(isLocal) {
     $('load').disabled = $('start').disabled = false
   }
   preference('mode', local ? 'local' : 'online')
+  $('sourceUrl').value = sourceUrl
   $('online').checked = !local
   $('local').checked = local
   $('folderButton').disabled = !local
@@ -69,8 +74,8 @@ function mode(isLocal) {
 function summary() {
   const source = local
     ? directory?.name || folder?.webkitRelativePath.split('/')[0] || 'Выберите папку'
-    : 'maxfu/gamedata'
-  $('source').textContent = (local ? 'Локально · ' : 'GitHub · ') + source + ' ⚙'
+    : sourceUrl.replace(/^https?:\/\/(github.com\/)?/, '')
+  $('source').textContent = (local ? 'Локально · ' : 'Онлайн · ') + source + ' ⚙'
   $('info').textContent =
     source +
     ' / spawns / all.spawn' +
@@ -163,8 +168,8 @@ async function openSpawn() {
       ? directory
         ? await localFile(directory, 'spawns/all.spawn')
         : folder
-      : await fetch(raw, { credentials: 'omit' })
-    if (!fromFolder) check(file.ok, 'GitHub вернул HTTP ' + file.status)
+      : await onlineFile('spawns/all.spawn')
+
     const bytes = new Uint8Array(await file.arrayBuffer())
     if (token !== request) return
     check(bytes.length <= 32000000, 'Файл больше 32 МБ')
@@ -320,7 +325,31 @@ $('settings').onclick = $('source').onclick = () => settings(true)
 $('work').onclick = $('back').onclick = () => settings(false)
 $('dark').onclick = () => theme(false)
 $('light').onclick = () => theme(true)
-$('online').onchange = () => mode(false)
+function connectOnline(open) {
+  const url = $('sourceUrl').value.trim()
+  try {
+    parseSource(url)
+  } catch (e) {
+    $('status').textContent = e.message
+    $('online').checked = !local
+    $('local').checked = local
+    return
+  }
+  mode(false, url)
+  if (open && !local && url === sourceUrl) {
+    settings(false)
+    openSpawn()
+  }
+}
+$('connectOnline').onsubmit = (e) => {
+  e.preventDefault()
+  connectOnline(true)
+}
+$('back').onclick = () => {
+  if (!local && $('sourceUrl').value.trim() !== sourceUrl) return connectOnline(true)
+  settings(false)
+}
+$('online').onchange = () => connectOnline(false)
 $('local').onchange = () => mode(true)
 $('folderButton').onclick = chooseFolder
 $('load').onclick = $('start').onclick = openSpawn

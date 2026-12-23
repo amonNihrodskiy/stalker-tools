@@ -1,0 +1,158 @@
+// SoC v8: hdrNODES8 + NodeCompressed7, chunked level.gct.
+function levelIndex(ai, table, spawn, level, vertices) {
+  const a = new DataView(ai),
+    g = new DataView(table)
+  const u = (p) => a.getUint32(p, true),
+    f = (p) => a.getFloat32(p, true),
+    c = (p) => g.getUint32(p, true)
+  const n = u(4),
+    size = f(8),
+    height = f(12),
+    xmin = f(16),
+    ymin = f(20),
+    zmin = f(24)
+  const stride = Math.floor((f(36) - zmin) / size + 1.501)
+  check(u(0) === 8 && n && ai.byteLength === 56 + 21 * n && size > 0 && height > 0 && stride > 0)
+  check(
+    c(0) === 0 &&
+      c(4) === 44 &&
+      c(8) === 8 &&
+      c(12) === n &&
+      c(52) === 1 &&
+      c(56) === 6 * n &&
+      table.byteLength === 60 + 6 * n,
+  )
+  for (let i = 0; i < 16; i++)
+    check(a.getUint8(40 + i) === g.getUint8(20 + i) && g.getUint8(36 + i) === spawn[28 + i])
+  const packed = (i) => u(72 + 21 * i) & 0xffffff
+  return ([x, y, z]) => {
+    const col = Math.round((x - xmin) / size),
+      row = Math.round((z - zmin) / size)
+    if (col < 0 || row < 0 || row >= stride || x > f(28) + size / 2) return
+    const key = col * stride + row
+    let lo = 0,
+      hi = n
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1
+      if (packed(mid) < key) lo = mid + 1
+      else hi = mid
+    }
+    let best,
+      delta = Infinity
+    for (let i = lo; i < n && packed(i) === key; i++) {
+      const h = ymin + (a.getUint16(75 + 21 * i, true) * height) / 65535
+      const d = Math.abs(y - h)
+      if (d >= delta) continue
+      const id = g.getUint16(60 + i * 6, true),
+        distance = g.getFloat32(62 + i * 6, true)
+      if (
+        id === 65535 ||
+        !Number.isFinite(distance) ||
+        distance < 0 ||
+        (vertices ? vertices[id] : levels[graph.findLastIndex((v) => v <= id)]) !== level
+      )
+        continue
+      best = { level_vertex_id: i, game_vertex_id: id, distance }
+      delta = d
+    }
+    return best
+  }
+}
+const navigationCache = new WeakMap()
+function prepareLevel(level) {
+  let cache = navigationCache.get(project)
+  if (!cache) {
+    cache = new Map()
+    navigationCache.set(project, cache)
+  }
+  if (cache.has(level)) return cache.get(level)
+  const state = { loading: true },
+    base = 'levels/' + level + '/level.',
+    snapshot = project
+  cache.set(level, state)
+  while (cache.size > 3) cache.delete(cache.keys().next().value)
+  Promise.all([asset(base + 'ai'), asset(base + 'gct')])
+    .then(([ai, gct]) => {
+      state.lookup = levelIndex(ai, gct, snapshot.bytes, level, snapshot.vertices)
+    })
+    .catch(() => {})
+    .finally(() => {
+      state.loading = false
+      if (snapshot === project && $('location').value === level) vertexStatus(state)
+    })
+  return state
+}
+function vertexStatus(state) {
+  $('vertexNote').textContent = state.loading
+    ? 'Чтение навигации…'
+    : state.lookup
+      ? 'Навигация · level.ai + level.gct'
+      : 'Нет совместимой навигации. Привязка вершин приблизительная, по исходным объектам и маршрутам.'
+}
+function samples(level) {
+  const out = []
+  for (const kind of ['alife', 'way']) {
+    for (const r of project.groups.get(kind + '_' + level + '.ltx') || []) {
+      if (r.template) continue
+      for (const [key, field] of r.fields) {
+        if (!/^(p\d+:)?position$/.test(key)) continue
+        const prefix = key.slice(0, -8),
+          read = (k) => Number(r.fields.get(prefix + k)?.value)
+        const level_vertex_id = read('level_vertex_id'),
+          game_vertex_id = read('game_vertex_id')
+        if (!(level_vertex_id < 4294967295 && game_vertex_id < 65535)) continue
+        if (
+          (project.vertices
+            ? project.vertices[game_vertex_id]
+            : levels[graph.findLastIndex((v) => v <= game_vertex_id)]) !== level
+        )
+          continue
+        out.push({ xyz: nums(field.value), level_vertex_id, game_vertex_id, distance: read('distance') })
+      }
+    }
+  }
+  return out
+}
+function movedVertices(xyz, prefix = '') {
+  const level = $('location').value,
+    state = prepareLevel(level)
+  check(!state.loading, 'Навигация ещё загружается. Повторите перемещение.')
+  check(level !== 'unknown', 'Не определена локация объекта.')
+  let near = state.lookup?.(xyz)
+  if (state.lookup) check(near, 'В этой точке нет узла AI-сетки. Выберите доступную точку.')
+  if (!near) {
+    state.samples ??= samples(level)
+    let min = Infinity
+    for (const s of state.samples) {
+      const d = Math.hypot(...s.xyz.map((x, i) => x - xyz[i]))
+      if (d < min) {
+        min = d
+        near = s
+      }
+    }
+    check(near, 'Нет данных для привязки вершин.')
+    if (!prefix && !Number.isFinite(near.distance)) {
+      let ref,
+        closest = Infinity
+      for (const s of state.samples) {
+        if (s.game_vertex_id !== near.game_vertex_id || !Number.isFinite(s.distance)) continue
+        const d = Math.hypot(...s.xyz.map((x, i) => x - xyz[i]))
+        if (d < closest) {
+          closest = d
+          ref = s
+        }
+      }
+      if (ref) near = { ...near, distance: ref.distance }
+    }
+    $('vertexNote').textContent =
+      'Приблизительная привязка · до образца ' +
+      min.toFixed(1) +
+      ' м. Проверьте вершины и distance перед сборкой.'
+  } else vertexStatus(state)
+  const result = {
+    [prefix + 'level_vertex_id']: near.level_vertex_id,
+    [prefix + 'game_vertex_id']: near.game_vertex_id,
+  }
+  if (!prefix && Number.isFinite(near.distance)) result.distance = near.distance
+  return result
+}

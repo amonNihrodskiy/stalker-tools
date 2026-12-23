@@ -793,3 +793,30 @@ canvas.panning {
 #destCoords {
   color: var(--accent);
 }
+#connectOnline {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+#sourceUrl {
+  flex: 1 1 250px;
+  min-width: 0;
+}
+#source,
+#info {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+#prefs hr {
+  border: 0;
+  border-top: 1px solid #606860;
+  margin: 24px 0;
+}
+#vertexNote {
+  font-size: 13px;
+  margin: 8px 0;
+}
+#vertexNote:empty {
+  display: none;
+}

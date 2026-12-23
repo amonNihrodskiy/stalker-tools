@@ -46,7 +46,9 @@ async function asset(path) {
   path = path.replaceAll('\\', '/').toLowerCase()
   const parts = path.split('/')
   check(
-    ['textures', 'meshes', 'config'].includes(parts[0]) && parts.every((s) => s && s !== '.' && s !== '..'),
+    (['textures', 'meshes', 'config'].includes(parts[0]) ||
+      /^levels\/[\w.-]+\/level\.(ai|gct)$/.test(path)) &&
+      parts.every((s) => s && s !== '.' && s !== '..'),
     'Некорректный путь',
   )
   if (local) {
@@ -54,11 +56,7 @@ async function asset(path) {
     check(file, 'Нет файла ' + path)
     return file.arrayBuffer()
   }
-  const res = await fetch(
-    'https://raw.githubusercontent.com/maxfu/gamedata/master/' + parts.map(encodeURIComponent).join('/'),
-    { credentials: 'omit' },
-  )
-  check(res.ok, 'Нет файла ' + path)
+  const res = await onlineFile(path)
   return res.arrayBuffer()
 }
 async function verify(handle, expected, message) {
@@ -90,4 +88,46 @@ async function saveLocal(dir, original, bytes) {
   await writeChecked(backup, original)
   await verify(target, original, conflict)
   await writeChecked(target, bytes)
+}
+
+const defaultSource = 'https://github.com/maxfu/gamedata'
+function parseSource(input) {
+  const url = new URL(input.trim())
+  check(
+    (url.protocol === 'https:' ||
+      (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))) &&
+      !url.username &&
+      !url.password &&
+      !url.search &&
+      !url.hash,
+    'Укажите публичный HTTPS-адрес папки без параметров и паролей.',
+  )
+  const parts = url.pathname.split('/').filter(Boolean)
+  if (['github.com', 'www.github.com'].includes(url.hostname)) {
+    const [owner, repo, type, branch, ...path] = parts
+    check(
+      owner && repo && (!type || (type === 'tree' && branch)),
+      'Вставьте ссылку на репозиторий GitHub или папку в нём.',
+    )
+    url.hostname = 'raw.githubusercontent.com'
+    url.pathname = '/' + [owner, repo.replace(/\.git$/, ''), branch || 'HEAD', ...path].join('/')
+  }
+  url.pathname = url.pathname.replace(/\/spawns\/all\.spawn$/i, '').replace(/\/*$/, '/')
+  check(!/\.(zip|rar|7z)\/$/i.test(url.pathname), 'Нужна распакованная папка gamedata.')
+  return url.href
+}
+async function onlineFile(path) {
+  const url = parseSource(sourceUrl) + path.split('/').map(encodeURIComponent).join('/')
+  let res
+  try {
+    res = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' })
+  } catch {
+    throw Error('Проверьте адрес, доступ к файлам и разрешение CORS.')
+  }
+  check(res.ok, 'HTTP ' + res.status + ' · ' + path)
+  check(
+    !res.headers.get('content-type')?.includes('text/html'),
+    'Получена веб-страница. Нужна прямая ссылка на папку с файлами.',
+  )
+  return res
 }
