@@ -1,110 +1,106 @@
 <!doctype html>
 <html lang="ru">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Зона / Инструменты S.T.A.L.K.E.R.</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#101311;color:#e9ede6;font:15px Arial,sans-serif;--line:#323832;--gold:#edb853}
-header,nav,.shell,.row,button,.brand{display:flex;align-items:center}
-header{justify-content:space-between;padding:18px 4%;background:#181c19}
-.brand{font:bold 22px monospace;letter-spacing:2px;gap:12px}
-svg{color:var(--gold)}small,.meta{font:12px monospace;color:#a4ac9f;letter-spacing:1px}
-button{font:inherit;font-weight:600;color:inherit;cursor:pointer;background:#242a25;border:1px solid #41483f;border-radius:6px;padding:13px 18px;gap:9px;justify-content:center}
-button:hover:not(:disabled){border-color:var(--gold)}button:disabled{color:#878e84;cursor:default;background:transparent}
-nav{background:#191e1a;border-block:1px solid var(--line)}
-nav button{flex:1;border:0;border-right:1px solid var(--line);border-radius:0;height:76px;font-size:19px}
-nav .on{background:#2c291e;box-shadow:inset 0 -3px var(--gold);color:var(--gold)}
-.shell{align-items:stretch;max-width:1550px;margin:auto}
-aside{width:255px;padding:40px 20px;min-height:calc(100vh - 160px);border-right:1px solid var(--line)}
-aside button{width:100%;justify-content:start;border:0;margin-top:9px;font-weight:500}
-aside small{margin-left:16px}aside b{font:23px monospace;width:25px}
-.on{color:var(--gold);background:#302c20}
-main{flex:1;padding:46px 6%;min-width:0}
-h1{font-size:38px;letter-spacing:-1px;margin:10px 0}p{color:#adb5aa;line-height:1.55;margin:8px 0 23px}
-.row{gap:6px;flex-wrap:wrap}.row button{padding:11px 20px;border:0}
-#drop{position:relative;isolation:isolate;overflow:hidden;border:1px dashed #68715f;border-radius:10px;text-align:center;background:#1b211c;margin:18px 0;padding:44px 15px}
-#drop.over{border-color:var(--gold)}
-#map{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-h2{margin:14px 0 4px;font-size:23px}
-.primary{margin:auto;background:var(--gold);border:0;color:#201c12;padding:14px 27px}
-.primary:hover{filter:brightness(1.1)}
-article{padding:19px 23px;background:#191e1a;border:1px solid var(--line);border-radius:9px;margin-top:18px}
-article p{margin:7px 0;font-size:14px}code,.meta{color:var(--gold)}
-#status{line-height:1.6;overflow-wrap:anywhere}
-@media(max-width:760px){.shell{display:block}aside{display:flex;padding:6px;width:auto;min-height:0;overflow:auto}aside button{white-space:nowrap;padding:8px;font-size:13px}aside small,.brand small,nav small{display:none}nav button{font-size:14px;padding:5px}main{padding:24px 5%}h1{font-size:30px}header button{font-size:12px}}
-</style>
-<header><div class="brand"><svg width="37" height="37" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3"><circle cx="20" cy="20" r="16"/><path d="M20 0v11M20 29v11M0 20h11M29 20h11"/><circle cx="20" cy="20" r="3"/></svg>ЗОНА <small>/ MOD TOOLS</small></div>
-<button id="connect">＋ Подключить gamedata</button></header>
-<nav><button class="on">Тень Чернобыля</button><button disabled>Чистое небо <small>СКОРО</small></button><button disabled>Зов Припяти <small>СКОРО</small></button></nav>
-<div class="shell"><aside><small>ИНСТРУМЕНТЫ</small><button class="on"><b>⬡</b>Работа с all.spawn</button><button disabled><b>♙</b>Редактор НПС</button><button disabled><b>☷</b>Редактор квестов</button></aside>
-<main><div class="meta">ТЧ &nbsp; / &nbsp; SPAWN V8</div>
-<h1>Работа с all.spawn</h1>
-<p>Файлы обрабатываются в браузере и остаются на вашем компьютере.</p>
-<div class="row"><button class="on" id="extract">Распаковать</button><button id="build">Собрать</button></div>
-<section id="drop"><svg id="map" viewBox="0 0 900 320" preserveAspectRatio="none"></svg>
-<svg width="56" height="56" viewBox="0 0 56 56" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"><path d="M4 17V9h18l6 6h23v32H4V17h47M28 40V23m-8 8 8-8 8 8"/></svg>
-<h2 id="promptText"></h2><p id="hint"></p><button class="primary" id="choose">Выбрать файл</button></section>
-<div role="status" id="status"></div>
-<article><strong>Как редактировать спавн</strong>
-<p>1. Распакуйте all.spawn. Откройте полученный ZIP в отдельной папке.</p>
-<p>2. В <code>alife_*.ltx</code> меняйте положение и поворот объектов, в <code>way_*.ltx</code> — координаты и флаги точек маршрутов. Сохраняйте порядок строк и UTF-8.</p>
-<p>3. Соберите ZIP из LTX и неизменённого <code>source.bin</code> без внешней папки. Загрузите его на вкладке «Собрать».</p>
-<p>Перед заменой сделайте копию оригинала. Вершины навигационного графа автоматически не пересчитываются.</p></article>
-<input type="file" hidden id="file"><input type="file" hidden id="folder" webkitdirectory>
-</main></div>
-<script src="fflate.js"></script><script src="spawn.js"></script>
-<script>
-const $=id=>document.getElementById(id)
-for(const [x,y] of [[45,295],[875,25]]){
- for(let r=15;r<380;r+=12){
- let d=''
- for(let i=0;i<160;i++){
- const t=i*Math.PI/80,a=r*(1+.11*Math.sin(5*t+r/100)+.06*Math.cos(8*t))
- d+=(i?'L':'M')+(x+a*Math.cos(t))+','+(y+a*.86*Math.sin(t))
- }
- $('map').innerHTML+='<path d="'+d+'Z" fill="none" stroke="#849879" opacity=".14"/>'
- }}
-let assembling=false
-function mode(value){
- assembling=value
- $('build').className=value?'on':''
- $('extract').className=value?'':'on'
- $('promptText').textContent=value?'Перетащите ZIP с правками':'Перетащите all.spawn сюда'
- $('hint').textContent=value?'Внутри должны быть source.bin и все файлы LTX':'Файл находится в gamedata / spawns'
- $('file').accept=value?'.zip':'.spawn'
- $('status').textContent=''
-}
-mode(false)
-$('build').onclick=()=>mode(true)
-$('extract').onclick=()=>mode(false)
-$('choose').onclick=()=>$('file').click()
-$('connect').onclick=()=>$('folder').click()
-$('folder').onchange=e=>{
- mode(false)
- const f=Array.from(e.target.files).find(f=>/^[^/]+\/spawns\/all\.spawn$/i.test(f.webkitRelativePath))
- e.target.value=''
- if(f)run(f)
- else $('status').textContent='В выбранной папке нет spawns/all.spawn'
-}
-$('file').onchange=e=>{run(e.target.files[0]);e.target.value=''}
-const dropZone=$('drop')
-dropZone.ondragover=e=>{e.preventDefault();dropZone.classList.add('over')}
-dropZone.ondragleave=()=>dropZone.classList.remove('over')
-dropZone.ondrop=e=>{e.preventDefault();dropZone.ondragleave();run(e.dataTransfer.files[0])}
-async function run(file){
- const build=assembling,out=$('status')
- try{
- check(file&&file.size<=32000000,'Выберите один файл до 32 МБ')
- out.textContent='Обработка…'
- const input=new Uint8Array(await file.arrayBuffer())
- const result=build?pack(input):unpack(input)
- const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([build?result.bytes:result.zip],{type:'application/octet-stream'}))
- a.download=build?'all.spawn':'spawn.zip'
- a.textContent='Скачать '+a.download;a.style.color='#edb853'
- out.textContent=result.objects+' объектов · '+result.paths+' маршрутов · '+(build?result.edits+' изменённых полей':result.groups.size+' файлов LTX')+(result.stock?'':' · Незнакомая сборка, локации помечены unknown')+' — '
- out.append(a);a.click()
- }catch(e){out.textContent='Ошибка обработки. '+e.message}
-}
-</script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Зона / Инструменты S.T.A.L.K.E.R.</title>
+  <link rel="stylesheet" href="style.css" />
+  <header>
+    <div class="brand">
+      <svg width="37" height="37" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3">
+        <circle cx="20" cy="20" r="16" />
+        <path d="M20 0v11M20 29v11M0 20h11M29 20h11" />
+        <circle cx="20" cy="20" r="3" /></svg
+      >ЗОНА <small>/ MOD TOOLS</small>
+    </div>
+    <button id="source"></button>
+  </header>
+  <nav>
+    <button class="on">Тень Чернобыля</button><button disabled>Чистое небо <small>СКОРО</small></button
+    ><button disabled>Зов Припяти <small>СКОРО</small></button>
+  </nav>
+  <div class="shell">
+    <aside>
+      <small>ИНСТРУМЕНТЫ</small>
+      <button id="work" class="on"><b>⬡</b> Работа с all.spawn</button>
+      <button disabled><b>♙</b> Редактор НПС</button>
+      <button disabled><b>☷</b> Редактор квестов</button>
+      <button id="settings"><b>⚙</b> Настройки</button>
+    </aside>
+    <main>
+      <section id="prefs" hidden>
+        <small>ПАРАМЕТРЫ САЙТА</small>
+        <h1>Настройки</h1>
+        <article>
+          <h2>Тема</h2>
+          <div class="row"><button id="dark">☾ Тёмная</button><button id="light">☼ Светлая</button></div>
+        </article>
+        <article>
+          <h2>Источник gamedata</h2>
+          <label><input type="radio" name="mode" id="online" /> Репозиторий GitHub</label>
+          <p>
+            Тень Чернобыля ·
+            <a href="https://github.com/maxfu/gamedata" target="_blank" rel="noreferrer">maxfu/gamedata</a> ·
+            master
+          </p>
+          <label><input type="radio" name="mode" id="local" /> Локальная папка</label>
+          <p>
+            Выберите gamedata с файлом spawns/all.spawn. В этом режиме запросов к GitHub нет. После
+            перезагрузки страницы папку нужно выбрать заново.
+          </p>
+          <button id="folderButton">Выбрать папку</button>
+          <input type="file" hidden id="folder" webkitdirectory />
+        </article>
+        <button class="primary" id="back">К работе с all.spawn →</button>
+      </section>
+      <section id="workspace">
+        <div class="row spread">
+          <h1>Работа с all.spawn</h1>
+          <button id="build" class="primary" hidden>Собрать all.spawn ↓</button>
+        </div>
+        <div class="row spread"><span id="info"></span><button id="load">Открыть all.spawn</button></div>
+        <div id="intro">
+          <svg width="86" height="86" viewBox="0 0 86 86" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="43" cy="43" r="40" stroke-dasharray="2 6" />
+            <path d="M16 31l27-14 27 14v25L43 71 16 56zM16 31l27 15 27-15M43 46v25M30 24l27 14" />
+          </svg>
+          <h2>Редактор спавна</h2>
+          <p>
+            Откройте all.spawn, чтобы выбрать локацию и работать с объектами и маршрутами прямо в браузере.
+          </p>
+          <button id="start" class="primary">Распаковать в памяти →</button>
+        </div>
+        <div id="panel" hidden>
+          <div class="row tools">
+            <select id="location" aria-label="Локация"></select>
+            <button id="alife"></button><button id="way"></button>
+          </div>
+          <div id="filename"></div>
+          <div class="editor">
+            <div class="list">
+              <input id="search" type="search" placeholder="Поиск по имени, ID, классу" aria-label="Поиск" />
+              <div id="records"></div>
+            </div>
+            <div class="detail">
+              <div class="row spread">
+                <strong id="title"></strong><button id="reset">Сбросить правки</button>
+              </div>
+              <textarea id="text" spellcheck="false" aria-label="Секция LTX" wrap="off"></textarea>
+            </div>
+          </div>
+          <p id="drafts"></p>
+          <p>
+            Изменяйте значения после знака = и текст внутри блока custom_data. Сохраняйте ключи и порядок
+            строк. Связи, имена точек и типы фигур доступны для чтения. Правки хранятся в этой вкладке до
+            перезагрузки.
+          </p>
+          <p>
+            Перед заменой файла сделайте резервную копию. Вершины графа при перемещении не пересчитываются.
+          </p>
+        </div>
+      </section>
+      <div role="status" id="status"></div>
+    </main>
+  </div>
+  <script src="spawn.js"></script>
+  <script src="app.js"></script>
 </html>

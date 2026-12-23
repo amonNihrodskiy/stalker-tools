@@ -1,116 +1,528 @@
-const levels='l01_escape l02_garbage l03_agroprom l03u_agr_underground l04_darkvalley l04u_labx18 l05_bar l06_rostok l08_yantar l08u_brainlab l07_military l10_radar l11_pripyat l12_stancia l12u_sarcofag l12u_control_monolith l12_stancia_2 l10u_bunker'.replace('l07_military_PLACEHOLDER','l08_yantar').split(' ')
-const graph=[0,252,416,703,811,1109,1168,1308,1438,1529,1545,1862,2117,2273,2402,2467,2517,2661]
-const starts=[0,887,1393,1863,2114,2798,3318,3714,4160,4565,4813,5736,6467,7071,7472,7766,7892,8349]
-const prefixes='esc gar agr kat val dar bar ros yan x16 mil rad pri aes sar mon aes2 bun'.split(' ')
-function check(ok,msg='Повреждённый файл или неподдерживаемая версия ТЧ'){if(!ok)throw Error(msg)}
-function parse(bytes){
- const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.length)
- const u=i=>view.getUint32(i,true), short=i=>view.getUint16(i,true)
- function chunks([i,end]){
-  const out=new Map()
-  while(i<end){
-   check(i+8<=end)
-   const id=u(i),next=i+8+u(i+4)
-   check(next<=end&&!out.has(id))
-   out.set(id,[i+8,next]);i=next
+const levels =
+  'l01_escape l02_garbage l03_agroprom l03u_agr_underground l04_darkvalley l04u_labx18 l05_bar l06_rostok l08_yantar l08u_brainlab l07_military l10_radar l11_pripyat l12_stancia l12u_sarcofag l12u_control_monolith l12_stancia_2 l10u_bunker'.split(
+    ' ',
+  )
+const graph = [
+  0, 252, 416, 703, 811, 1109, 1168, 1308, 1438, 1529, 1545, 1862, 2117, 2273, 2402, 2467, 2517, 2661,
+]
+const prefixes = 'esc gar agr kat val dar bar ros yan x16 mil rad pri aes sar mon aes2 bun'.split(' ')
+function check(ok, msg = 'Повреждённый файл или неподдерживаемая версия ТЧ') {
+  if (!ok) throw Error(msg)
+}
+function parse(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
+  const u = (i) => view.getUint32(i, true),
+    short = (i) => view.getUint16(i, true)
+  function chunks([i, end]) {
+    const out = new Map()
+    while (i < end) {
+      check(i + 8 <= end)
+      const id = u(i),
+        next = i + 8 + u(i + 4)
+      check(next <= end && !out.has(id))
+      out.set(id, [i + 8, next])
+      i = next
+    }
+    return out
+  }
+  const root = chunks([0, bytes.length])
+  check(root.has(0) && u(root.get(0)[0]) === 8)
+  function records(c) {
+    const r = chunks(c.get(1))
+    check(r.size === u(c.get(0)[0]))
+    return r
+  }
+  const objects = records(chunks(root.get(1))),
+    paths = records(chunks(root.get(3)))
+  const decoder = new TextDecoder('windows-1251')
+  const groups = new Map()
+  function row(type, level, id, name, cls) {
+    const file = type + '_' + (level || 'unknown') + '.ltx'
+    if (!groups.has(file)) groups.set(file, [])
+    const r = { id, name, cls, fields: new Map(), file }
+    groups.get(file).push(r)
+    return r
+  }
+  function stringAt(i, end) {
+    let j = i
+    while (j < end && bytes[j]) j++
+    check(j < end)
+    return [decoder.decode(bytes.subarray(i, j)), j + 1]
+  }
+  // Every editable property points at the original packet. Unknown bytes stay intact.
+  function reader(r, start, end, sizes = []) {
+    let p = start,
+      group = ''
+    function read(key, type = 'u8', count = 1, hex = false) {
+      const pos = p
+      let value
+      if (type === 'str') {
+        const pair = stringAt(p, end)
+        value = pair[0]
+        p = pair[1]
+      } else {
+        const step = width[type]
+        check(p + step * count <= end)
+        const values = []
+        for (let i = 0; i < count; i++, p += step) values.push(view['get' + methods[type]](p, true))
+        value = count === 1 ? values[0] : values.join(',')
+      }
+      if (key)
+        r.fields.set(key, {
+          pos,
+          end: p,
+          type,
+          count,
+          group,
+          sizes,
+          value: hex && value ? '0x' + value.toString(16) : String(value),
+        })
+      return value
+    }
+    return {
+      read,
+      group: (g) => (group = g),
+      left: () => end - p,
+      skip: (n) => {
+        p += n
+        check(p <= end)
+      },
+      pos: () => p,
+    }
+  }
+  function label(r, key, value, group = '') {
+    r.fields.set(key, { value, group })
+  }
+  const stock =
+    objects.size === 8660 &&
+    paths.size === 4302 &&
+    bytes.slice(12, 28).join() === '154,128,200,50,145,115,143,66,179,59,53,144,60,234,213,68'
+  const byVertex = (g) => (g < 2800 ? levels[graph.findLastIndex((v) => g >= v)] : undefined)
+  for (const [id, c] of objects) {
+    const rec = chunks(c),
+      packets = chunks(rec.get(1)),
+      [p, end] = packets.get(0),
+      [update, last] = packets.get(1)
+    check(short(p + 2) === 1 && p + 2 + short(p) === end && short(update) + update + 2 === last)
+    const [cls, j] = stringAt(p + 4, end),
+      [name, k] = stringAt(j, end),
+      pos = k + 2
+    check(pos + 44 <= end && short(pos + 34) === 118 && pos + 42 + short(pos + 42) === end)
+    const human = /^(stalker(_monolith|_zombied|_trader|_sakharov)?|m_barman|m_osoznanie)$/.test(cls)
+    const base = human ? stringAt(pos + 53, end)[1] + 13 : pos + 44
+    check(base + 18 <= end && u(base + 6) === 1, 'Неизвестная структура объекта ' + id + ' ' + cls)
+    const level = byVertex(short(base))
+    const r = row('alife', level, id, name, cls)
+    const sizes = [
+      root.get(1)[0] - 4,
+      chunks(root.get(1)).get(1)[0] - 4,
+      c[0] - 4,
+      rec.get(1)[0] - 4,
+      p - 4,
+      ~p,
+    ]
+    label(r, 'section_name', cls, 'cse_abstract')
+    reader(r, j, k, sizes).read('name', 'str')
+    const head = reader(r, pos, pos + 34)
+    head.read('position', 'f', 3)
+    head.read('direction', 'f', 3)
+    head.skip(8)
+    head.read('s_flags', 'u16', 1, true)
+    const state = reader(r, pos + 44, end, [...sizes, ~(pos + 42)])
+    const { read, group, skip, left } = state
+    const str = (k) => read(k, 'str'),
+      f = (k) => read(k, 'f'),
+      vec = (k) => read(k, 'f', 3)
+    const word = (k) => read(k, 'u16'),
+      int = (k) => read(k, 'u32'),
+      flag = (k) => read(k, 'u32', 1, true)
+    function trader() {
+      group('cse_alife_trader_abstract')
+      int('money')
+      flag('trader_flags')
+      str('specific_character')
+      str('character_profile')
+      int('community_index')
+      int('rank')
+      int('reputation')
+      str('character_name')
+    }
+    if (human) trader()
+    group('cse_alife_object')
+    word('game_vertex_id')
+    f('distance')
+    skip(4)
+    int('level_vertex_id')
+    flag('object_flags')
+    str('custom_data')
+    int('story_id')
+    int('spawn_story_id')
+    const upd = reader(r, update + 4, last)
+    upd.group('update')
+    const U = (k, t, n, h) => upd.read('upd:' + k, t, n, h)
+    const z = upd.left()
+    function skeleton() {
+      group('cse_ph_skeleton')
+      str('skeleton_name')
+      read('skeleton_flags')
+      word('skeleton_source_id')
+    }
+    function special() {
+      if (
+        /^(zone_|fireball_zone|script_zone|space_restrictor|smart_terrain|respawn|level_changer|climable_object)/.test(
+          cls,
+        )
+      ) {
+        group('cse_shape')
+        const count = read()
+        label(r, 'shapes', Array.from({ length: count }, (_, i) => 'shape' + i).join(','), 'cse_shape')
+        for (let i = 0; i < count; i++) {
+          const key = 'shape' + i + ':',
+            box = read()
+          check(box < 2)
+          label(r, key + 'type', box ? 'box' : 'sphere', 'cse_shape')
+          if (box) for (const axis of ['x', 'y', 'z']) vec(key + 'axis_' + axis)
+          vec(key + 'offset')
+          if (!box) f(key + 'radius')
+        }
+        if (cls === 'climable_object') return
+        group('cse_alife_space_restrictor')
+        read('restrictor_type')
+        if (cls === 'level_changer') {
+          group('cse_alife_level_changer')
+          word('dest_game_vertex_id')
+          int('dest_level_vertex_id')
+          vec('dest_position')
+          vec('dest_direction')
+          str('dest_level_name')
+          str('dest_graph_point')
+          read('silent_mode')
+        } else if (left() >= 20 && /^(zone_|fireball_zone)/.test(cls)) {
+          group('cse_alife_custom_zone')
+          f('max_power')
+          int('owner_id')
+          int('enabled_time')
+          int('disabled_time')
+          int('start_time_shift')
+          if (cls === 'fireball_zone') str('motion_name')
+          else if (left() >= 10) {
+            group('cse_alife_anomalous_zone')
+            f('offline_interactive_radius')
+            word('artefact_spawn_count')
+            flag('artefact_position_offset')
+            if (cls.startsWith('zone_burning_fuzz')) {
+              str('visual_name')
+              read('visual_flags')
+              str('idle_animation')
+              str('attack_animation')
+            }
+          }
+        }
+        return
+      }
+      group('cse_visual')
+      str('visual_name')
+      read('visual_flags')
+      if (cls === 'breakable_object') f('health')
+      else if (cls === 'm_trader') trader()
+      else if (cls === 'm_car') {
+        skeleton()
+        f('health')
+      } else if (cls === 'helicopter') {
+        str('motion_name')
+        skeleton()
+        str('startup_animation')
+        str('engine_sound')
+      } else if (cls.startsWith('physic_')) {
+        skeleton()
+        group('cse_alife_object_physic')
+        flag('physic_type')
+        f('mass')
+        str('fixed_bones')
+      } else if (cls === 'lights_hanging_lamp') {
+        skeleton()
+        group('cse_alife_object_hanging_lamp')
+        flag('main_color')
+        f('main_brightness')
+        str('main_color_animator')
+        f('main_range')
+        read('light_flags', 'u16', 1, true)
+        str('startup_animation')
+        str('lamp_fixed_bones')
+        f('health')
+        f('main_virtual_size')
+        f('ambient_radius')
+        f('ambient_power')
+        str('ambient_texture')
+        str('main_texture')
+        str('main_bone')
+        f('main_cone_angle')
+        str('glow_texture')
+        f('glow_radius')
+        str('ambient_bone')
+      } else if (z >= 40) {
+        group('cse_alife_creature_abstract')
+        const teams = ['g_team', 'g_squad', 'g_group']
+        for (const k of teams) read(k)
+        f('health')
+        for (const k of ['dynamic_out_restrictions', 'dynamic_in_restrictions']) {
+          const count = int()
+          if (count) read(k, 'u16', count)
+          else label(r, k, '')
+        }
+        skip(10)
+        U('health', 'f')
+        U('timestamp', 'u32', 1, true)
+        U('creature_flags', 'u8', 1, true)
+        U('position', 'f', 3)
+        U('o_model', 'f')
+        U('o_torso', 'f', 3)
+        for (const k of teams) U(k)
+        if (cls === 'actor') {
+          trader()
+          skeleton()
+          U('actor_state', 'u16', 1, true)
+          for (const key of ['accel', 'velocity']) {
+            U('actor_' + key + '_header', 'u16')
+            U('actor_' + key + '_data', 'f')
+          }
+          U('actor_radiation', 'f')
+          U('actor_weapon')
+          U('num_items', 'u16')
+        } else if (z >= 52) {
+          group('cse_alife_monster_abstract')
+          str('base_out_restrictors')
+          str('base_in_restrictors')
+          skip(3)
+          U('next_game_vertex_id', 'u16')
+          U('prev_game_vertex_id', 'u16')
+          U('distance_from_point', 'f')
+          U('distance_to_point', 'f')
+          if (human) {
+            group('cse_alife_human_abstract')
+            for (const n of [5, 4]) {
+              check(int() === n)
+              read('predicate' + n, 'u8', n)
+            }
+            U('start_dialog', 'str')
+          }
+          skeleton()
+        }
+      } else if (z) {
+        group('cse_alife_item')
+        f('condition')
+        const items = U('num_items', 'u8', 1, true)
+        if (items) {
+          U('ph_position', 'f', 3)
+          U('ph_rotation', 'u8', 4)
+          if (!(items & 128)) U('ph_linear_vel', 'u8', 3)
+        }
+        if (cls.startsWith('ammo_')) {
+          word('ammo_left')
+          U('ammo_left', 'u16')
+        } else if (z === 10 || z === 11) {
+          word('ammo_current')
+          word('ammo_elapsed')
+          read('weapon_state')
+          read('addon_flags')
+          read('ammo_type')
+          U('condition')
+          U('weapon_flags')
+          U('ammo_elapsed', 'u16')
+          for (const k of ['addon_flags', 'ammo_type', 'weapon_state', 'weapon_zoom', 'current_fire_mode'])
+            U(k)
+          if (upd.left()) U('ammo_ids')
+        } else if (upd.left() === 1) U('condition')
+      }
+    }
+    const before = r.fields.size
+    try {
+      special()
+    } catch (err) {
+      if (err instanceof RangeError || err.message.startsWith('Повреждённый')) {
+        for (const key of [...r.fields.keys()].slice(before)) r.fields.delete(key)
+        r.partial = true
+      } else throw err
+    }
+  }
+  // A path without graph coordinates may be named by a single level's logic.
+  const references = new Map()
+  for (const [file, rows] of groups) {
+    const level = file.slice(6, -4)
+    for (const r of rows) {
+      for (const token of r.fields.get('custom_data').value.match(/[a-z0-9_]+/gi) || []) {
+        if (!references.has(token)) references.set(token, level)
+        else if (references.get(token) !== level) references.set(token, null)
+      }
+    }
+  }
+  for (const [id, c] of paths) {
+    const rec = chunks(c),
+      [name] = stringAt(...rec.get(0)),
+      body = chunks(rec.get(1)),
+      points = []
+    let level
+    for (const [n, chunk] of records(body)) {
+      const [p, end] = chunks(chunk).get(1),
+        [, pos] = stringAt(p, end)
+      check(pos + 22 === end)
+      if (u(pos + 16) !== 0xffffffff) level ??= byVertex(short(pos + 20))
+      points.push({ n, p, end })
+    }
+    const ref = references.get(name)
+    const guess = ref || levels[prefixes.findLastIndex((v) => name.toLowerCase().startsWith(v))]
+    const r = row('way', level || guess, id, name, 'way')
+    r.guessed = !level && guess ? (ref ? 'по логике' : 'по имени') : ''
+    label(r, 'points', points.map(({ n }) => 'p' + n).join(','))
+    for (const { n, p, end } of points) {
+      const { read, group } = reader(r, p, end),
+        key = 'p' + n + ':'
+      group('p' + n)
+      read(key + 'name', 'str')
+      read(key + 'position', 'f', 3)
+      read(key + 'flags', 'u32', 1, true)
+      read(key + 'level_vertex_id', 'u32')
+      read(key + 'game_vertex_id', 'u16')
+    }
+    if (body.has(2)) {
+      const edges = reader(r, ...body.get(2))
+      while (edges.left()) {
+        const n = edges.read(null, 'u32'),
+          count = edges.read(null, 'u32'),
+          links = []
+        for (let i = 0; i < count; i++)
+          links.push('p' + edges.read(null, 'u32') + '(' + edges.read(null, 'f') + ')')
+        label(r, 'p' + n + ':links', links.join(','), 'links')
+      }
+    }
+  }
+  return { groups, objects: objects.size, paths: paths.size, stock, bytes }
+}
+const methods = { u8: 'Uint8', u16: 'Uint16', u32: 'Uint32', f: 'Float32' }
+const width = { u8: 1, u16: 2, u32: 4, f: 4 }
+
+function renderSection(r) {
+  let text = '[' + (r.cls === 'way' ? r.name : r.id) + ']',
+    last = ''
+  for (const [key, field] of r.fields) {
+    if (field.group && field.group !== last) {
+      last = field.group
+      text += '\n\n; ' + last + ' properties'
+    }
+    const v = field.value.replace(/\r\n?/g, '\n')
+    text += '\n' + key + ' = ' + (key === 'custom_data' ? '<<END\n' + v + '\nEND' : v)
+  }
+  return text
+}
+const cp1251 = new Map()
+const encoding = new TextDecoder('windows-1251')
+for (let i = 0; i < 256; i++) cp1251.set(encoding.decode(Uint8Array.of(i)), i)
+function sectionChanges(r, text) {
+  const original = renderSection(r).split('\n'),
+    lines = text.split('\n')
+  const changes = []
+  let i = 0,
+    j = 0
+  while (i < original.length) {
+    const line = original[i++],
+      input = lines[j++]
+    if (line === 'custom_data = <<END') {
+      check(input === line, 'Сохраните начало блока custom_data')
+      const a = original.indexOf('END', i),
+        b = lines.indexOf('END', j)
+      check(a >= 0 && b >= 0, 'Нет строки END в custom_data')
+      const v = lines.slice(j, b).join('\n')
+      if (v !== original.slice(i, a).join('\n')) change('custom_data', v)
+      i = a + 1
+      j = b + 1
+    } else if (input !== line) {
+      const at = line.indexOf(' = ')
+      check(
+        at > 0 && input?.startsWith(line.slice(0, at + 3)),
+        'Сохраните структуру строки ' + j + ' и порядок полей',
+      )
+      change(line.slice(0, at), input.slice(at + 3))
+    }
+  }
+  check(j === lines.length, 'Лишние строки после секции')
+  return changes
+  function change(key, value) {
+    const field = r.fields.get(key)
+    check(
+      field?.type && !(field.type === 'str' && !field.sizes.length),
+      'Поле ' + key + ' доступно только для чтения',
+    )
+    const { pos, end, type, count, sizes } = field
+    let data
+    if (type === 'str') {
+      data = Uint8Array.from([...value, '\0'], (c) => {
+        check(cp1251.has(c), 'Символ не входит в Windows-1251')
+        return cp1251.get(c)
+      })
+      check(!value.includes('\0') && data.length <= 65535, 'Недопустимая строка ' + key)
+    } else {
+      const vals = value.split(',').map((v) => v.trim()),
+        error = 'Проверьте значение ' + key
+      check(vals.length === count, error)
+      data = new Uint8Array(end - pos)
+      const view = new DataView(data.buffer)
+      vals.forEach((s, n) => {
+        const valid =
+          type === 'f'
+            ? /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(s) && Number.isFinite(Math.fround(+s))
+            : /^(?:0x[\da-f]+|\d+)$/i.test(s) && +s < 2 ** (width[type] * 8)
+        check(valid, error)
+        view['set' + methods[type]](n * width[type], +s, true)
+      })
+    }
+    changes.push({ pos, end, data, sizes })
+  }
+}
+function assemble(project, drafts) {
+  const changes = [],
+    deltas = new Map()
+  for (const [row, text] of drafts) {
+    try {
+      changes.push(...sectionChanges(row, text))
+    } catch (err) {
+      throw Error(row.file + ' [' + row.id + '] ' + err.message)
+    }
+  }
+  const bytes = project.bytes.slice(),
+    view = new DataView(bytes.buffer)
+  let length = bytes.length
+  for (const { pos, end, data, sizes } of changes) {
+    const delta = data.length - (end - pos)
+    length += delta
+    if (delta) for (const key of sizes) deltas.set(key, (deltas.get(key) || 0) + delta)
+  }
+  check(length <= 64000000, 'Превышен размер файла')
+  // Negative keys address the two nested 16-bit packet lengths.
+  for (const [key, delta] of deltas) {
+    if (key < 0) {
+      const size = view.getUint16(~key, true) + delta
+      check(size > 0 && size <= 65535, 'Слишком длинная секция')
+      view.setUint16(~key, size, true)
+    } else view.setUint32(key, view.getUint32(key, true) + delta, true)
+  }
+  const out = new Uint8Array(length)
+  let from = 0,
+    to = 0
+  for (const { pos, end, data } of changes.sort((a, b) => a.pos - b.pos)) {
+    check(pos >= from)
+    out.set(bytes.subarray(from, pos), to)
+    to += pos - from
+    out.set(data, to)
+    to += data.length
+    from = end
+  }
+  out.set(bytes.subarray(from), to)
+  if (changes.length) {
+    const result = parse(out)
+    check(
+      result.objects === project.objects && result.paths === project.paths,
+      'Ошибка повторной проверки сборки',
+    )
   }
   return out
- }
- const root=chunks([0,bytes.length])
- check(root.has(0)&&u(root.get(0)[0])===8)
- function records(c){
-  const r=chunks(c.get(1));check(r.size===u(c.get(0)[0]));return r
- }
- const objects=records(chunks(root.get(1))),paths=records(chunks(root.get(3)))
- const decoder=new TextDecoder('windows-1251')
- function str(i,end){
-  let j=i;while(j<end&&bytes[j])j++
-  check(j<end);return [decoder.decode(bytes.subarray(i,j)).replace(/[\r\n]/g,' '),j+1]
- }
- const groups=new Map()
- function add(type,level,id,title){
-  const file=type+'_'+(level||'unknown')+'.ltx'
-  if(!groups.has(file))groups.set(file,[])
-  const row={header:'['+id+']',title,fields:new Map()}
-  groups.get(file).push(row)
-  return (key,pos,integer=false)=>{
-   const val=integer?[u(pos)]:[0,4,8].map(d=>view.getFloat32(pos+d,true))
-   check(val.every(Number.isFinite))
-   row.fields.set(key,{pos,integer,value:val.join(', ')})
-  }
- }
- // Stock SoC objects are stored in contiguous level blocks.
- const stock=objects.size===8660&&paths.size===4302&&bytes.slice(12,28).join()==='154,128,200,50,145,115,143,66,179,59,53,144,60,234,213,68'
- for(const [id,c] of objects){
-  const rec=chunks(c),[p,end]=chunks(rec.get(1)).get(0)
-  check(short(p+2)===1&&p+2+short(p)===end)
-  const [cls,j]=str(p+4,end),[name,k]=str(j,end),pos=k+2
-  check(pos+36<=end&&short(pos+34)===118)
-  const level=stock?levels[starts.findLastIndex(v=>id>=v)]:undefined
-  const field=add('alife',level,id,cls+' / '+name)
-  field('position',pos);field('direction',pos+12)
- }
- for(const [id,c] of paths){
-  const rec=chunks(c),[name]=str(...rec.get(0)),points=[]
-  let level
-  for(const [n,chunk] of records(chunks(rec.get(1)))){
-   const [p,end]=chunks(chunk).get(1),[label,pos]=str(p,end)
-   check(pos+22===end)
-   const g=short(pos+20)
-   if(stock&&u(pos+16)!==0xffffffff&&g<2800)level??=levels[graph.findLastIndex(v=>g>=v)]
-   points.push({n,label,pos})
-  }
-  const guess=!level&&stock&&levels[prefixes.findLastIndex(v=>name.startsWith(v))]
-  const field=add('way',level||guess,id,name+(guess?' (по имени)':''))
-  for(const {n,label,pos} of points){
-   field('p'+n+'_position',pos);field('p'+n+'_flags',pos+12,true)
-   groups.get('way_'+(level||guess||'unknown')+'.ltx').at(-1).title+=' | p'+n+' '+label
-  }
- }
- return {groups,objects:objects.size,paths:paths.size,stock}
-}
-function unpack(bytes){
- const data=parse(bytes),files={'source.bin':bytes}
- for(const [file,rows] of data.groups){
-  files[file]=fflate.strToU8(rows.map(r=>'; '+r.title+'\n'+r.header+'\n'+Array.from(r.fields,([k,f])=>k+' = '+f.value).join('\n')).join('\n\n')+'\n')
- }
- return {...data,zip:fflate.zipSync(files,{level:3})}
-}
-function pack(zip){
- let total=0
- const files=fflate.unzipSync(zip,{filter:f=>{
-  total+=f.originalSize
-  check(total<=64000000&&/^(source\.bin|(way|alife)_\w+\.ltx)$/.test(f.name),'Проверьте содержимое ZIP');return true
- }})
- const bytes=files['source.bin'];check(bytes,'Нет source.bin')
- const data=parse(bytes),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.length)
- check(Object.keys(files).length===data.groups.size+1,'Изменился состав файлов')
- let edits=0
- for(const [file,rows] of data.groups){
-  check(files[file],'Нет '+file)
-  const lines=fflate.strFromU8(files[file]).split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith(';'))
-  let i=0
-  for(const r of rows){
-   const msg=file+' '+r.header
-   check(lines[i++]===r.header,msg+' — проверьте секцию')
-   for(const [key,f] of r.fields){
-    const [k,v,...rest]=(lines[i++]||'').split('=').map(s=>s.trim())
-    const err=msg+' — проверьте '+key
-    check(k===key&&v&&!rest.length,err)
-    if(v===f.value)continue
-    const values=v.split(',').map(s=>s.trim())
-    check(values.length===(f.integer?1:3),err)
-    values.forEach((s,j)=>{
-     check(/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(s)&&Number.isFinite(Math.fround(+s)),err)
-     if(f.integer){
-      check(Number.isInteger(+s)&&+s>=0&&+s<=4294967295,err)
-      view.setUint32(f.pos,+s,true)
-     }else view.setFloat32(f.pos+j*4,+s,true)
-    })
-    edits++
-   }
-  }
-  check(i===lines.length,file+' — лишние строки')
- }
- return {...data,bytes,edits}
 }
