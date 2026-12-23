@@ -496,11 +496,6 @@ textarea {
     margin: 0;
   }
 }
-#objectIndex {
-  padding: 8px;
-  width: 210px;
-  font: 13px monospace;
-}
 #metadata {
   display: flex;
   align-items: center;
@@ -696,7 +691,7 @@ textarea {
   color: var(--accent);
   overflow-wrap: anywhere;
 }
-.routes :is(#addObject, #objectIndex, #inspect, [data-tool='scale'], .filters .row) {
+.routes :is(#addObject, #inspect, [data-tool='scale'], .filters .row) {
   display: none;
 }
 .routeRow {

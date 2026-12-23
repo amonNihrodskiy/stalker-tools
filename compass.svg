@@ -1,17 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 9 232 232">
 <title>Артефакт «Компас»</title>
 <defs>
-<radialGradient id="core"><stop stop-color="#fffbd6"/><stop offset=".2" stop-color="#ffe485"/><stop offset=".48" stop-color="#e68b32"/><stop offset=".82" stop-color="#86341a"/><stop offset="1" stop-color="#231711"/></radialGradient>
-<linearGradient id="stone" x2="1" y2=".3"><stop stop-color="#271d18"/><stop offset=".3" stop-color="#77533c"/><stop offset=".55" stop-color="#e1c28d"/><stop offset=".68" stop-color="#6a4d39"/><stop offset="1" stop-color="#241f1a"/></linearGradient>
-<g id="shard" stroke-linejoin="round">
-<path fill="url(#stone)" stroke="#241910" d="M-14-28L-6-33L1-48L7-29L13-25L5-16L-5-15Z"/>
-<path fill="#ffdfa2" d="M-11-27L-5-32L1-47L-2-31L-6-25L-4-16Z"/>
-<path fill="#35281f" d="M1-44L7-29L12-25L5-18L6-26Z"/>
-<path fill="#ffa333" d="M-4-15L-2-26L2-22L8-23L4-16L0-9Z"/>
-</g>
-<g id="pair"><use href="#shard"/><use href="#shard" transform="rotate(36) scale(.96 .82)"/></g>
+ <radialGradient id="aura"><stop offset=".48" stop-color="#8bd9c7" stop-opacity=".8"/><stop offset="1" stop-color="#468b80" stop-opacity="0"/></radialGradient>
+ <radialGradient id="stone" cx=".42" cy=".4" r=".61"><stop stop-color="#161a1d"/><stop offset=".62" stop-color="#080a0d"/><stop offset=".84" stop-color="#101417"/><stop offset=".94" stop-color="#29363a"/><stop offset="1" stop-color="#05070b"/></radialGradient>
+ <linearGradient id="ice" x2="1" y2=".35"><stop stop-color="#efffff"/><stop offset=".12" stop-color="#81949f"/><stop offset=".39" stop-color="#354a56"/><stop offset=".63" stop-color="#bfd2d7"/><stop offset=".78" stop-color="#f3ffff"/><stop offset="1" stop-color="#617781"/></linearGradient>
+ <g id="crystal" stroke-linejoin="round">
+  <path d="M-10 1L-14-43L12-46L10 1Z" fill="url(#ice)" stroke="#29383e" stroke-width="1.6"/>
+  <path d="M-14-43L-8-48L13-46L6-39Z" fill="#dffaff"/>
+  <path d="M-12-43L5-40L-4-29Z" fill="#26343f"/>
+  <path d="M-11-39L-4-29L-7-10L-10-22ZM5-39L11-43L8-15L2-24Z" fill="#ddf7ff" opacity=".75"/>
+  <path d="M-9-15L-2-24L5-14L10-19L8 0L-8 0Z" fill="#0d242b" opacity=".61"/>
+  <path d="M-13-42L-10-7M-8-48L11-46L6-39L3-27" fill="none" stroke="#efffff" stroke-width="1.4"/>
+ </g>
 </defs>
-<circle r="30" fill="url(#core)"/>
-<use href="#pair"/><use href="#pair" transform="rotate(72)"/><use href="#pair" transform="rotate(144)"/><use href="#pair" transform="rotate(216)"/><use href="#pair" transform="rotate(288)"/>
-<path d="M-17 1L-7-3L-2-15L4-4L14-1L6 5L1 14L-4 4Z" fill="#fff2ac"/>
+<circle cx="131" cy="125" r="120" fill="url(#aura)"/>
+<g>
+ <use href="#crystal" transform="translate(69 121) rotate(-80) scale(.9 1.04)"/>
+ <use href="#crystal" transform="translate(81 151) rotate(-115) scale(1.08 .86)"/>
+ <use href="#crystal" transform="translate(199 100) rotate(69) scale(.94 .66)"/>
+ <use href="#crystal" transform="translate(190 137) rotate(102) scale(.83 .68)"/>
+ <use href="#crystal" transform="translate(170 163) rotate(138) scale(.87 .69)"/>
+ <use href="#crystal" transform="translate(154 175) rotate(154) scale(1 .63)"/>
+ <path d="M66 128Q68 85 101 68Q134 50 165 65Q201 80 202 123Q207 160 177 182Q148 203 111 189Q71 175 66 128Z" fill="url(#stone)" stroke="#688485" stroke-width="2"/>
+ <path d="M74 111L91 80L116 66L153 61L179 76L149 90L113 87L127 113L102 100L96 134ZM96 162L126 173L151 166L189 149L169 177L132 185Z" fill="#000308" opacity=".59"/>
+ <path d="M94 70L110 86L141 94L153 122L176 131L191 150M74 128L92 140L106 167L136 179L162 170M118 93L132 127L117 148L123 163M142 67L163 82L154 96M91 102L103 135L130 145L147 164" fill="none" stroke="#495155" stroke-width="1.6" opacity=".46"/>
+ <path d="M77 149Q104 200 171 170M89 79L106 68L122 64" fill="none" stroke="#8aaeb5" stroke-dasharray="5 3 13 9" stroke-width="2.4" opacity=".65"/>
+ <use href="#crystal" transform="translate(134 67) rotate(-4) scale(1 .77)"/>
+ <use href="#crystal" transform="translate(104 182) rotate(-151) scale(1.4 1.01)"/>
+ <use href="#crystal" transform="translate(174 89) rotate(42) scale(.94 .78)"/>
+ <path d="M69 106L79 83L94 77L100 98L110 108L91 121Z" fill="url(#ice)" stroke="#172a34" stroke-width="2"/>
+ <path d="M70 106L83 82L97 103L87 112Z" fill="#bfcde2"/><path d="M94 78L98 99L83 82ZM91 121L96 103L110 108Z" fill="#41545c"/>
+ <path d="M146 97L176 75L202 97L198 114L157 122Z" fill="url(#ice)" stroke="#26383e" stroke-width="2"/>
+ <path d="M162 85L178 75L201 96L198 112L181 115Z" fill="#c4c6d7"/>
+ <path d="M161 85L179 114L166 109L149 97ZM178 76L201 96L199 108Z" fill="#47515e"/>
+ <path d="M163 85L179 76L197 96M174 101L181 115L198 113" stroke="#f6ffff" stroke-width="3" fill="none"/>
+</g>
 </svg>

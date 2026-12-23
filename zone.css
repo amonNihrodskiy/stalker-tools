@@ -171,7 +171,6 @@ body dialog[id],
 }
 dialog::backdrop {
   background: #080d0acf;
-  backdrop-filter: blur(3px);
 }
 #intro {
   position: relative;
@@ -202,7 +201,7 @@ dialog::backdrop {
 }
 #intro img,
 .brand img {
-  filter: drop-shadow(0 0 8px #f6952e60);
+  filter: drop-shadow(0 0 8px #86d4c69c);
 }
 #intro:after,
 .projectBar h1:before {
@@ -561,4 +560,71 @@ button.primary {
     linear-gradient(var(--bg), transparent 35%),
     url(skyline.svg) left bottom/680px 230px no-repeat;
   opacity: 0.56;
+}
+#mapTools {
+  gap: 5px;
+}
+#mapTools button {
+  width: 38px;
+  height: 36px;
+  padding: 0;
+  flex: none;
+}
+#mapTools svg {
+  color: inherit;
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+#mapTools button:disabled {
+  opacity: 0.55;
+}
+#mapTools button:enabled:hover {
+  color: var(--accent);
+  background: var(--active);
+}
+#mapTools #removeMap:enabled:hover {
+  background: #783324;
+  color: #fff;
+}
+#mapTools #inspect {
+  margin-left: 9px;
+}
+#mapTools #minus {
+  margin-left: auto;
+}
+body,
+button:enabled,
+select:enabled,
+label,
+#terrain {
+  cursor:
+    url(pointer.svg) 2 2,
+    auto;
+}
+#mapPanel:has([data-tool='move'].on) #terrain {
+  cursor: move;
+}
+#mapPanel:has([data-tool='scale'].on) #terrain {
+  cursor: ew-resize;
+}
+#mapPanel:has(#placement:not([hidden])) #terrain {
+  cursor: crosshair;
+}
+@media (max-width: 520px) {
+  #mapTools {
+    gap: 2px;
+  }
+  #mapTools button {
+    width: calc((100% - 16px) / 9);
+    min-width: 29px;
+  }
+  #mapTools #inspect {
+    margin-left: 0;
+  }
 }

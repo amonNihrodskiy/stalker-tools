@@ -2,12 +2,12 @@
 <html lang="ru">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <link rel="icon" href="compass.svg" type="image/svg+xml" />
+  <link rel="icon" href="compass.svg?v=2" type="image/svg+xml" />
   <title>COMPASS / Инструменты S.T.A.L.K.E.R.</title>
   <link rel="stylesheet" href="style.css" /><link rel="stylesheet" href="zone.css" />
   <header>
     <div class="brand">
-      <img src="compass.svg" width="46" height="46" alt="" />COMPASS
+      <img src="compass.svg?v=2" width="46" height="46" alt="" />COMPASS
       <small>S.T.A.L.K.E.R. &nbsp; / &nbsp; MOD TOOLS</small>
     </div>
     <button id="source"></button>
@@ -71,7 +71,7 @@
           <button id="build" class="primary" hidden>Собрать all.spawn ↓</button>
         </div>
         <div id="intro">
-          <img src="compass.svg" width="90" height="90" alt="Артефакт Компас" />
+          <img src="compass.svg?v=2" width="90" height="90" alt="Артефакт Компас" />
           <h2>Редактор спавна</h2>
           <p>
             Откройте all.spawn, чтобы выбрать локацию и работать с объектами и маршрутами прямо в браузере.
@@ -99,14 +99,58 @@
             <span id="mapWarning"></span>
           </div>
           <div id="mapPanel" hidden>
-            <div class="row" id="mapTools">
-              <button id="addObject" class="primary">＋ Добавить объект</button
-              ><button data-tool="pick" class="on">↖ Выбор</button
-              ><button data-tool="move">✥ Перемещение</button><button data-tool="scale">⤢ Размер зоны</button>
-              <select id="objectIndex" aria-label="Найти объект на карте"></select
-              ><button id="inspect" disabled>Свойства</button
-              ><button class="danger" id="removeMap" disabled>Удалить</button><button id="minus">−</button
-              ><button id="fit">Вся карта</button><button id="plus">+</button>
+            <div class="row" id="mapTools" role="group" aria-label="Инструменты карты">
+              <button id="addObject" class="primary" title="Добавить объект" aria-label="Добавить объект">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 6L11 2L19 6L11 10ZM3 6V16L11 20V10M19 6V10M14 17H22M18 13V21" />
+                </svg>
+              </button>
+              <button data-tool="pick" class="on" title="Выбор" aria-label="Выбор">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 2L20 13L13 14L17 21L13 23L9 16L4 21Z" />
+                </svg>
+              </button>
+              <button data-tool="move" title="Перемещение" aria-label="Перемещение">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 2V22M2 12H22M8 6L12 2L16 6M8 18L12 22L16 18M6 8L2 12L6 16M18 8L22 12L18 16" />
+                </svg>
+              </button>
+              <button data-tool="scale" title="Размер зоны" aria-label="Размер зоны">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 8V3H8M16 3H21V8M21 16V21H16M8 21H3V16M4 20L20 4M6 13V18H11M13 6H18V11" />
+                </svg>
+              </button>
+              <button id="inspect" disabled title="Свойства" aria-label="Свойства">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M3 6H8M12 6H21M3 12H14M18 12H21M3 18H6M10 18H21M8 4H12V8H8ZM14 10H18V14H14ZM6 16H10V20H6Z"
+                  />
+                </svg>
+              </button>
+              <button
+                class="danger"
+                id="removeMap"
+                disabled
+                title="Удалить объект"
+                aria-label="Удалить объект"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 6H21M9 6V3H15V6M5 6L6 21H18L19 6M10 10V17M14 10V17" />
+                </svg>
+              </button>
+              <button id="minus" title="Отдалить" aria-label="Отдалить">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19" /></svg>
+              </button>
+              <button id="fit" title="Вся карта" aria-label="Вся карта">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15M7 12A5 5 0 1 0 17 12A5 5 0 1 0 7 12M12 10V14M10 12H14"
+                  />
+                </svg>
+              </button>
+              <button id="plus" title="Приблизить" aria-label="Приблизить">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19M12 5V19" /></svg>
+              </button>
             </div>
             <div class="row" id="placement" hidden>
               <strong id="placementText"></strong><button id="cancelPlacement">Отмена · Esc</button>

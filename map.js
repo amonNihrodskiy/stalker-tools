@@ -318,19 +318,15 @@ function filterItems() {
       ),
   )
   if (!visible.includes(selected)) selected = null
-  const choices = $('objectIndex')
-  choices.replaceChildren(new Option('Объекты · ' + visible.length, ''))
-  for (const it of visible) choices.add(new Option('#' + it.r.id + ' ' + it.caption, String(it.r.id)))
   markSelected()
   $('hover').textContent = visible.length + ' из ' + items.length + ' объектов'
   draw()
 }
 function markSelected() {
-  $('objectIndex').value = selected ? String(selected.r.id) : ''
   $('inspect').disabled = $('removeMap').disabled = !selected
 }
-$('objectIndex').onchange = (e) => {
-  selected = visible.find((it) => String(it.r.id) === e.target.value)
+function focusMapItem(item) {
+  selected = visible.includes(item) ? item : null
   if (selected) {
     cx = selected.xyz[0]
     cz = selected.xyz[2]

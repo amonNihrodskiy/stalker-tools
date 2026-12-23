@@ -263,7 +263,6 @@ $('locate').onclick = () => {
   if (!it) return
   revealItem(it)
   categories()
-  $('objectIndex').value = String(r.id)
-  $('objectIndex').onchange()
+  focusMapItem(it)
   $('terrain').scrollIntoView({ block: 'center' })
 }
