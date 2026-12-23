@@ -471,7 +471,7 @@ canvas.onpointermove = (e) => {
   const changes = {}
   if (tool === 'move') {
     const pos = [fmt(xyz[0] + dx / scale), xyz[1], fmt(xyz[2] - dy / scale)].join(',')
-    $('hover').textContent = 'X, Y, Z · ' + pos
+    showXYZ($('hover'), 'Положение объекта', nums(pos))
     changes.position = pos
     if (v['upd:position']) changes['upd:position'] = pos
     if (v['upd:ph_position']) changes['upd:ph_position'] = pos
@@ -582,6 +582,15 @@ function blocks(text) {
   })
   return result
 }
+function showXYZ(target, title, xyz) {
+  target.replaceChildren(title)
+  xyz.forEach((n, i) => {
+    const part = document.createElement('span')
+    part.className = 'axisValue'
+    part.textContent = 'XYZ'[i] + ' ' + fmt(n)
+    target.append(part)
+  })
+}
 function properties(it) {
   const { v, r } = it,
     form = $('fields')
@@ -607,8 +616,8 @@ function properties(it) {
     position:
       r.cls === 'level_changer'
         ? '1 · Вход — ' + $('location').selectedOptions[0].text
-        : 'Координаты X, Y, Z',
-    direction: 'Поворот',
+        : 'Положение объекта · м',
+    direction: 'Поворот объекта · рад',
     level_vertex_id: 'level_vertex_id',
     game_vertex_id: 'game_vertex_id',
     story_id: 'story_id',
@@ -622,6 +631,7 @@ function properties(it) {
     condition: 'Состояние',
     dest_level_name: 'Переход на уровень',
     dest_position: '2 · Выход — точка прибытия',
+    dest_direction: 'Поворот при выходе из перехода · рад',
     dest_game_vertex_id: 'Вершина графа назначения',
     dest_level_vertex_id: 'Вершина уровня назначения',
     dest_graph_point: 'Точка графа · dest_graph_point',
@@ -630,34 +640,60 @@ function properties(it) {
     main_range: 'Радиус света',
     max_power: 'Мощность',
   }
+  const vectors = new Map()
+  function property(key, label, locked = false) {
+    const meta = r.fields.get(key)
+    if (meta?.count !== 3) return field(key, label, v[key], false, locked || !meta?.type)
+    const wrap = document.createElement('div')
+    wrap.className = 'xyz'
+    wrap.setAttribute('role', 'group')
+    wrap.setAttribute('aria-label', label)
+    const caption = document.createElement('strong')
+    caption.textContent = label
+    wrap.append(caption)
+    const parts = v[key].split(',')
+    for (const [i, axis] of [...'XYZ'].entries()) {
+      const id = key + '_' + axis
+      field(id, axis, parts[i]?.trim() ?? '', false, locked)
+      const input = controls.get(id).input
+      input.inputMode = 'decimal'
+      input.setAttribute('aria-label', label + ' · ' + axis)
+      vectors.set(id, key)
+      wrap.append(input.parentElement)
+    }
+    form.append(wrap)
+  }
   for (const [key, label] of Object.entries(labels)) {
     if (v[key] === undefined || (key === 'story_id' && +v[key] === 4294967295)) continue
-    if (key === 'position' || key === 'dest_position') {
-      const wrap = document.createElement('div')
-      wrap.className = 'xyz'
-      const caption = document.createElement('strong')
-      caption.textContent = label
-      wrap.append(caption)
-      v[key].split(',').forEach((value, i) => {
-        const axis = 'XYZ'[i]
-        field(key + '_' + axis, axis, value.trim(), false, true)
-        const input = controls.get(key + '_' + axis).input
-        input.inputMode = 'decimal'
-        wrap.append(input.parentElement)
-      })
-      form.append(wrap)
-    } else
-      field(
+    property(
+      key,
+      label,
+      [
+        'position',
+        'dest_position',
+        'dest_level_name',
+        'dest_level_vertex_id',
+        'dest_game_vertex_id',
+      ].includes(key),
+    )
+  }
+  const shapeLabels = {
+    type: 'тип фигуры',
+    axis_x: 'вектор локальной оси X · м',
+    axis_y: 'вектор локальной оси Y · м',
+    axis_z: 'вектор локальной оси Z · м',
+    offset: 'смещение центра относительно объекта · м',
+    radius: 'радиус · м',
+  }
+  for (const key of Object.keys(v)) {
+    const shape = key.match(/^shape(\d+):(.+)$/)
+    if (shape)
+      property(
         key,
-        label,
-        v[key],
-        false,
-        !r.fields.get(key).type ||
-          ['dest_level_name', 'dest_level_vertex_id', 'dest_game_vertex_id'].includes(key),
+        'Фигура ' + (+shape[1] + 1) + ' · ' + (shapeLabels[shape[2]] || shape[2]),
+        shape[2] === 'type',
       )
   }
-  for (const key of Object.keys(v))
-    if (/^shape\d+:/.test(key)) field(key, key, v[key], false, key.endsWith(':type'))
   if (controls.has('visual_name')) modelSelector(form, controls.get('visual_name').input)
   if (controls.has('character_profile')) {
     const field = controls.get('character_profile').input
@@ -723,11 +759,12 @@ function properties(it) {
         patches = []
       for (const [key, { input, val }] of controls) {
         if (input.value === val) continue
-        if (key.startsWith('position_')) continue
-        if (key.startsWith('dest_position_')) {
-          changes.dest_position = [...'XYZ']
-            .map((a) => controls.get('dest_position_' + a).input.value)
-            .join(',')
+        const vector = vectors.get(key)
+        if (vector) {
+          if (vector !== 'position')
+            changes[vector] = [...'XYZ']
+              .map((axis) => controls.get(vector + '_' + axis).input.value.trim())
+              .join(',')
           continue
         }
         if (Object.hasOwn(sections, key)) {

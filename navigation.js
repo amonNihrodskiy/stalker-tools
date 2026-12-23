@@ -44,12 +44,7 @@ function panOrPick(surface, down, pan, pick) {
     surface.addEventListener(type, end, { signal: controller.signal })
 }
 function chooseDestination(existing, origin) {
-  $('entrance').textContent =
-    '1 · Вход — ' +
-    $('location').selectedOptions[0].text +
-    '   ·   X / Y / Z   ' +
-    nums(origin).map(fmt).join('   ·   ')
-
+  showXYZ($('entrance'), '1 · Вход — ' + $('location').selectedOptions[0].text, nums(origin))
   const dialog = $('destination'),
     level = $('destLevel'),
     surface = $('destMap'),
@@ -101,12 +96,9 @@ function chooseDestination(existing, origin) {
       g.restore()
     }
     $('destApply').disabled = !choice
-    $('destCoords').textContent = choice
-      ? '2 · Выход — ' +
-        level.selectedOptions[0].text +
-        '   ·   X / Y / Z   ' +
-        nums(choice.dest_position).map(fmt).join('   ·   ')
-      : 'Щёлкните по карте, чтобы выбрать место прибытия'
+    if (choice)
+      showXYZ($('destCoords'), '2 · Выход — ' + level.selectedOptions[0].text, nums(choice.dest_position))
+    else $('destCoords').textContent = 'Щёлкните по карте, чтобы выбрать место прибытия'
   }
   function fit() {
     const [a, b, c, d] = rect
@@ -198,7 +190,7 @@ function chooseDestination(existing, origin) {
       dest_graph_point: '',
     }
     paint()
-    if (!exact) $('destCoords').textContent += ' · Вершины приблизительные'
+    if (!exact) $('destCoords').append(' · Вершины приблизительные')
   }
   level.onchange = load
   $('destFit').onclick = fit
@@ -306,13 +298,14 @@ function routeInfo() {
   )
   $('routePoint').hidden = !t
   if (p) $('routePoint').value = p.key
-  $('hover').textContent = p
-    ? p.key +
-      ' · ' +
-      p.xyz.map(fmt).join(', ') +
-      ' · ' +
-      (p.targets.map((d) => '→ ' + d.key + ' (' + d.weight + ')').join(' ') || 'Нет исходящих связей')
-    : 'Выберите точку или маршрут слева'
+  if (!p) {
+    $('hover').textContent = 'Выберите точку или маршрут слева'
+    return
+  }
+  showXYZ($('hover'), 'Точка маршрута ' + p.key, p.xyz)
+  $('hover').append(
+    ' · ' + (p.targets.map((d) => '→ ' + d.key + ' (' + d.weight + ')').join(' ') || 'Нет исходящих связей'),
+  )
 }
 function selectRoute(t, p, focus = false) {
   routeSelection = t
@@ -413,7 +406,7 @@ function routeMove(e) {
     cz = routeGesture.cz + dy / scale
   } else if (modeTool === 'move' && Math.hypot(dx, dy) > 2) {
     hit.p.xyz = [+fmt(origin[0] + dx / scale), origin[1], +fmt(origin[2] - dy / scale)]
-    $('hover').textContent = hit.p.key + ' · ' + hit.p.xyz.join(', ')
+    showXYZ($('hover'), 'Точка маршрута ' + hit.p.key, hit.p.xyz)
   }
   scheduleDraw()
 }

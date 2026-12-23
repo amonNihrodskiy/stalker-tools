@@ -820,3 +820,11 @@ canvas.panning {
 #vertexNote:empty {
   display: none;
 }
+.axisValue {
+  display: inline-block;
+  margin-left: 0.5em;
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+}
