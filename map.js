@@ -239,6 +239,7 @@ function categories() {
       input.style.setProperty('--check-color', color)
       text.textContent = label
       num.textContent = count
+      num.title = 'На выбранной локации · ' + count
       box.append(input)
       if (icon) box.append(icon)
       box.append(text, num)
@@ -764,6 +765,13 @@ function properties(it, restored = {}) {
     form = $('fields')
   form.replaceChildren()
   $('objTitle').textContent = '#' + r.id + ' · ' + it.name
+  if (it.kind === 0) {
+    const note = document.createElement('div')
+    note.style.gridColumn = '1 / -1'
+    note.textContent =
+      'Группировка · ' + it.subgroup + ' — ' + (it.meta.factionSource || 'оценка по названию')
+    form.append(note)
+  }
   $('propError').textContent = ''
   const controls = new Map()
   function field(key, label, val, multi = false, locked = false) {

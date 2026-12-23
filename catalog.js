@@ -155,7 +155,7 @@ function readXml(cat, path, text) {
   } else if (path.includes('/gameplay/')) {
     for (const node of doc.querySelectorAll('specific_character[id],character[id]')) {
       const get = (k) => node.querySelector(k)?.textContent.trim()
-      const id = node.getAttribute('id').toLowerCase()
+      const id = node.getAttribute('id').trim().toLowerCase()
       const person = {
         icon: get('icon')?.toLowerCase(),
         name: get('name'),
@@ -169,9 +169,14 @@ function readXml(cat, path, text) {
         continue
       }
       cat.portraits.set(id, person)
-      if (person.group) {
-        if (!cat.byClass.has(person.group)) cat.byClass.set(person.group, [])
-        cat.byClass.get(person.group).push(person)
+      const classes = new Set(
+        [...node.querySelectorAll('class')]
+          .flatMap((c) => c.textContent.toLowerCase().split(/[,\s]+/))
+          .filter(Boolean),
+      )
+      for (const group of classes) {
+        if (!cat.byClass.has(group)) cat.byClass.set(group, [])
+        cat.byClass.get(group).push(person)
       }
       if (person.visual && person.icon) cat.byVisual.set(person.visual, person.icon)
     }
@@ -221,13 +226,15 @@ async function loadCatalog(bytes, token) {
     }
     const load = async (path, file) => {
       if (token !== request) return
-      if (
-        !path.endsWith('.ltx') &&
-        !/^config\/(text\/rus\/|gameplay\/.*(?:character|npc_profile)|ui\/).*\.xml$/.test(path)
-      )
-        return
+      if (!path.endsWith('.ltx') && !/^config\/(text\/rus\/|gameplay\/|ui\/).*\.xml$/.test(path)) return
       try {
         const text = decodeConfig(await (file.getFile ? await file.getFile() : file).arrayBuffer())
+        if (
+          path.includes('/gameplay/') &&
+          path.endsWith('.xml') &&
+          !/<(?:specific_character|character)\s/.test(text)
+        )
+          return
         if (path.endsWith('.ltx')) readLtx(cat, text)
         else readXml(cat, path, text)
       } catch {}
@@ -262,6 +269,7 @@ async function loadCatalog(bytes, token) {
     await Promise.all(
       [
         'game_maps_single',
+        'creatures/game_relations',
         'misc/artefacts',
         'misc/items',
         ...(sourceUrl === defaultSource ? [] : ['misc/outfit']),
@@ -300,7 +308,7 @@ function metadata(r, fields) {
   if (/^zone_flame(?:_small)?$/.test(r.cls)) return { title: 'Костёр', sprite: null }
   const k = r.cls,
     config = settingsFor(catalog, k)
-  const npc = characterInfo(catalog, r, fields)
+  const npc = characterInfo(catalog, r, fields, config)
   const translate = (key) => catalog.strings.get(key) || (/[а-яё]/i.test(key || '') ? key : '')
   const title =
     npc?.name ||
@@ -319,7 +327,14 @@ function metadata(r, fields) {
     (x >= 0 && y >= 0 && w > 0 && h > 0
       ? { name: config.icons_texture || 'ui/ui_icon_equipment', rect: [x, y, w, h] }
       : null)
-  return { title, description, sprite, community: npc?.community, approximate: npc?.approximate }
+  return {
+    title,
+    description,
+    sprite,
+    community: npc?.community,
+    factionSource: npc?.factionSource,
+    approximate: npc?.approximate,
+  }
 }
 function spriteImage(sprite) {
   const cat = catalog
@@ -468,30 +483,51 @@ const totalPortraits =
   'soldier_bandana_6 stalker_neytral_rukzak_4 soldier_beret stalker_neytral_balon_6 stalker_bar_security barman stalker_do_balon_1 stalker_do_balon_5 stalker_do_balon_3 stalker_do_komandir ucheniy_2 stalker_ki_head_5 stalker_bandit_borov stalker_do_balon_7 stalker_do_balon_6 stalker_neytral_balon_4 soldier_beret_1 green_stalker_8 green_stalker_1 trader stalker_neytral_balon_1 stalker_neytral_balon_5 stalker_do_balon_4 green_stalker_11 stalker_neytral_hood_4 stalker_sv_balon_10 stalker_sv_leader stalker_sv_max stalker_sv_cook stalker_sv_balon_1 stalker_ki_informator soldier_beret_2 soldier_beret_3 soldier_beret_5 stalker_neytral_rukzak_1 stalker_neytral_rukzak_3 stalker_prizrak green_stalker_7 stalker_sv_rukzak_1'.split(
     ' ',
   )
-function characterInfo(cat, r, fields) {
-  const read = (k) => fields?.[k] ?? r.fields.get(k)?.value ?? ''
-  const profile = read('character_profile').toLowerCase(),
-    specific = read('specific_character').toLowerCase()
+function characterInfo(cat, r, fields, config = settingsFor(cat, r.cls)) {
+  const read = (k) => String(fields?.[k] ?? r.fields.get(k)?.value ?? '').trim()
+  const profile = (read('character_profile') || config.character_profile || '').toLowerCase()
+  const specific = (read('specific_character') || config.specific_character || '').toLowerCase()
   if (
     !profile &&
     !specific &&
     !read('character_name') &&
+    !r.fields.has('character_profile') &&
     !/^(actor|stalker(?:_|$)|m_trader|m_barman)/.test(r.cls)
   )
     return
-  const visual = modelKey(read('visual_name')),
-    link = cat.profiles.get(profile)
-  const candidates = cat.byClass.get(link?.group || profile) || []
-  const person =
-    cat.portraits.get(specific) ||
-    cat.portraits.get(link?.ref) ||
-    cat.portraits.get(profile) ||
-    cat.portraits.get((read('name') || r.name || '').toLowerCase()) ||
-    (candidates.length === 1 ? candidates[0] : candidates.find((p) => visual && p.visual === visual)) ||
-    link
-  const communities = new Set(candidates.map((p) => p.community).filter(Boolean))
-  const community =
-    person?.community || link?.community || (communities.size === 1 ? [...communities][0] : undefined)
+  const visual = modelKey(read('visual_name') || config.visual)
+  const link = cat.profiles.get(profile)
+  const group = link?.group || profile
+  const candidates = cat.byClass.get(group) || []
+  const matches = visual ? candidates.filter((p) => p.visual === visual) : []
+  const pool = matches.length ? matches : candidates
+  const communities = new Set(pool.map((p) => p.community).filter(Boolean))
+  const objectName = (read('name') || r.name || '').trim().toLowerCase()
+  const exact = cat.portraits.get(specific) || cat.portraits.get(link?.ref) || cat.portraits.get(profile)
+  const named = cat.portraits.get(objectName)
+  const person = exact || named || (pool.length === 1 ? pool[0] : link)
+  // X-Ray stores an ordinal in community_index. The numbers after each
+  // community in game_relations.ltx are team IDs, not those ordinals.
+  const index = read('community_index')
+  const relations = cat.sections.get('game_relations')?.props.communities
+  const indexed =
+    relations && /^\d+$/.test(index) && +index < 65535
+      ? relations.toLowerCase().split(/\s*,\s*/)[2 * Number(index)]
+      : undefined
+  const [community, factionSource] = [
+    [indexed, 'community_index ' + index + ' · game_relations.ltx'],
+    [exact?.community, 'Персонаж · ' + (cat.portraits.has(specific) ? specific : link?.ref || profile)],
+    [link?.community, 'Профиль · ' + profile],
+    [named?.community, 'Имя объекта · ' + objectName],
+    [
+      communities.size === 1 ? [...communities][0] : null,
+      'Класс · ' + group + (matches.length ? ' · модель' : ''),
+    ],
+    [config.community?.toLowerCase(), 'Секция · ' + r.cls],
+  ].find(([code]) => code) || [
+    undefined,
+    communities.size > 1 ? 'Несколько группировок у класса ' + group : '',
+  ]
   const key = person?.name || ''
   const explicit = read('character_name')
   function nameOf(id) {
@@ -512,19 +548,20 @@ function characterInfo(cat, r, fields) {
   const base = icon.replace(/^ui_npc_u_|^ui_iconsnpc_/, '') || visual.split('/').at(-1)
   const sprite =
     cat.sprites.get(icon) || cat.sprites.get('ui_iconsnpc_' + base) || cat.sprites.get('ui_npc_u_' + base)
-  if (sprite) return { name, community, sprite }
+  if (sprite) return { name, factionSource, community, sprite }
   if (!cat.standardPortraits) {
     for (const candidate of candidates) {
       const similar = cat.sprites.get(candidate.icon)
-      if (similar) return { name, community, sprite: similar, approximate: true }
+      if (similar) return { name, factionSource, community, sprite: similar, approximate: true }
     }
-    if (!cat.hasNpcAtlas) return { name, community }
+    if (!cat.hasNpcAtlas) return { name, factionSource, community }
   }
   const i = totalPortraits.indexOf(base)
   if (cat.standardPortraits && (i >= 0 || base === 'actor' || profile === 'actor')) {
     const [x, y] = i < 0 ? [694, 216] : [(4 + Math.floor(i / 21)) * 83, (i % 21) * 47]
     return {
       name,
+      factionSource,
       community,
       sprite: { name: 'ui/ui_iconstotal', rect: i < 0 ? [x, y, 165, 108] : [x + 18, y, 47, 47] },
     }
@@ -545,6 +582,7 @@ function characterInfo(cat, r, fields) {
     .slice(1)
   return {
     name,
+    factionSource,
     community,
     approximate: true,
     sprite: { name: 'ui/ui_icons_npc', rect: [128 * x, 128 * y, 128, 128] },

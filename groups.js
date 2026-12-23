@@ -7,6 +7,8 @@ const communityLabels = new Map(
     neutral: 'Сталкеры',
     trader: 'Торговцы',
     bandit: 'Бандиты',
+    digger: 'Диггеры',
+    diggers: 'Диггеры',
     killer: 'Наёмники',
     merc: 'Наёмники',
     mercenary: 'Наёмники',
@@ -41,7 +43,11 @@ function factionLabel(it, cat) {
       (/[а-яё]/i.test(translated || '') ? translated : /[а-яё]/i.test(code) ? code : 'Другие группировки')
     )
   }
-  const role = [it.r.cls, it.v.character_profile, it.v.specific_character].join('_').toLowerCase().split('_')
+  if (it.meta.factionSource) return 'Не определено'
+  const role = [it.v.specific_character, it.v.character_profile, it.name, it.r.cls]
+    .join('_')
+    .toLowerCase()
+    .split('_')
   if (it.r.cls === 'actor') return 'Главный герой'
   if (role.includes('trader') || role.includes('barman')) return 'Торговцы'
   if (role.includes('sakharov')) return 'Учёные'

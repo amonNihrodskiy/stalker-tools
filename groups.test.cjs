@@ -36,3 +36,23 @@ test('map group labels and flat filters', () => {
   assert.equal(group(9, 'm_car', 'vehicles/btr'), 'БТР')
   assert.equal(group(12, 'physic_object', 'bochka_close_1'), 'Бочки')
 })
+test('mod factions use the community ordinal, profile links and inherited section defaults', () => {
+  const r = { cls: 'custom_guardsman', fields: new Map() }
+  readLtx(
+    catalog,
+    '[game_relations]\ncommunities = actor, 0, stalker, 5, digger, 18\n[base_guard]\ncharacter_profile = miners\n[custom_guardsman]:base_guard',
+  )
+  catalog.profiles.set('miners', { group: 'mine' })
+  catalog.byClass.set('mine', [{ community: 'digger' }, { community: 'digger' }])
+  const label = (values) => group(0, r.cls, '', metadata(r, values))
+  assert.equal(label({ community_index: '4294967295' }), 'Диггеры')
+  assert.equal(label({ community_index: '2', character_profile: 'camp' }), 'Диггеры')
+  assert.equal(label({ community_index: '1' }), 'Сталкеры')
+  catalog.byClass.set('mixed', [
+    { community: 'stalker', visual: 'common' },
+    { community: 'digger', visual: 'common' },
+  ])
+  assert.equal(label({ character_profile: 'mixed', visual_name: 'common' }), 'Не определено')
+  catalog.portraits.set('custom_digger', { community: 'digger' })
+  assert.equal(label({ character_profile: 'mixed', specific_character: 'custom_digger' }), 'Диггеры')
+})
