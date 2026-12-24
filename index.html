@@ -121,6 +121,7 @@
             ><button id="way"></button><button id="ltxMode" class="on">LTX</button
             ><button id="mapMode">2D</button
             ><button id="flightOpen" title="Свободный полёт над локацией">3D</button>
+            <button id="worldMode">Глобальная карта</button>
             <div id="mapActions">
               <button id="undo" title="Отменить" aria-label="Отменить" disabled>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -199,6 +200,20 @@
               </div>
             </dialog>
             <div class="atlas">
+              <div id="worldSide">
+                <strong>Наземные локации</strong>
+                <div id="worldList"></div>
+                <div id="worldFields" hidden>
+                  <strong id="worldId"></strong>
+                  <label>Слева<input type="number" step="any"></label>
+                  <label>Сверху<input type="number" step="any"></label>
+                  <label>Справа<input type="number" step="any"></label>
+                  <label>Снизу<input type="number" step="any"></label>
+                </div>
+                <button id="worldReset" disabled>Сбросить расположение</button>
+                <button id="worldSave" disabled class="primary">Сохранить LTX</button>
+                <small id="worldNote" role="status"></small>
+              </div>
               <div class="filters">
                 <input id="find" type="search" placeholder="Название, имя или ID" />
                 <div class="row"><button id="all">Все</button><button id="none">Снять все</button></div>
@@ -284,6 +299,12 @@
                       </svg>
                     </button>
                   </div>
+                  <div id="worldTools">
+                    <strong>Глобальная карта</strong>
+                    <small id="worldZoom"></small>
+                    <button id="worldFit" title="Вся карта" aria-label="Вся карта">◎</button>
+                    <button id="worldUndo" title="Отменить · Ctrl+Z" aria-label="Отменить" disabled>↶</button>
+                  </div>
                   <button id="widePda" title="На весь экран" aria-label="На весь экран" aria-pressed="false">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15" />
@@ -295,6 +316,10 @@
                   <canvas id="axisX" aria-label="Координата X в метрах"></canvas>
                   <canvas id="axisZ" aria-label="Координата Z в метрах"></canvas>
                   <div class="viewport"><canvas id="terrain"></canvas><output id="hover"></output></div>
+                </div>
+                <div id="worldView">
+                  <canvas id="worldCanvas"></canvas>
+                  <small>Колесо · масштаб　 СКМ · сдвиг карты　 ЛКМ · перемещение　 Углы · размер</small>
                 </div>
                 <div class="grille" aria-hidden="true"></div>
               </div>
@@ -414,6 +439,7 @@
   <script src="create.js"></script>
   <script src="vertices.js"></script>
   <script src="navigation.js"></script>
+  <script src="world.js"></script>
   <script src="session.js"></script>
   <script src="npc-xml.js"></script>
   <script src="npc-source.js"></script>

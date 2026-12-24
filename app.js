@@ -53,7 +53,7 @@ function spawnDirty() {
   )
 }
 function mayReplace() {
-  return !spawnDirty() || compassPrompt('Несобранные правки будут потеряны. Продолжить?')
+  return (!spawnDirty() && !worldEditor.dirty()) || compassPrompt('Несобранные правки будут потеряны. Продолжить?')
 }
 function syncSourceUI() {
   $('sourceUrl').value = sourceUrl
@@ -374,7 +374,7 @@ function switchLayer(type) {
 for (const type of ['alife', 'way']) $(type).onclick = () => switchLayer(type)
 $('search').oninput = list
 window.onbeforeunload = (e) => {
-  if (spawnDirty() && !saveView()) {
+  if ((spawnDirty() && !saveView()) || worldEditor.dirty()) {
     e.preventDefault()
     e.returnValue = true
   }

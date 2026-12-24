@@ -108,6 +108,7 @@ function categoryOf(r, visual) {
   return kinds.findIndex(([, color, re], i) => (i === 13 ? r.fields.has('g_team') : re.test(cls)))
 }
 function syncMap() {
+  worldEditor.leave()
   if (!graphical || $('flight').dataset.level !== $('location').value)
     $('flight').dispatchEvent(new Event('leaveScene'))
   cancelPlacement()

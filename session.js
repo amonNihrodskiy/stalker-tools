@@ -319,7 +319,7 @@ syncSourceUI()
 restore()
 gamedata.register({
   name: 'all.spawn',
-  dirty: spawnDirty,
+  dirty: () => spawnDirty() || worldEditor.dirty(),
   reset: resetSpawn,
 })
 $('closeProject').onclick = async () => {
@@ -327,6 +327,7 @@ $('closeProject').onclick = async () => {
   resetSpawn()
 }
 function resetSpawn() {
+  worldEditor.reset()
   clearSession()
   cancelPlacement()
   bounds = terrainRect = drag = routeSelection = pointSelection = routeGesture = null
