@@ -1,5 +1,5 @@
 // Decode the top mip level. Map alpha is a game overlay mask.
-function dds(buffer, opaque = false) {
+function dds(buffer, opaque = false, limit = Infinity) {
   const view = new DataView(buffer),
     u = (i) => view.getUint32(i, true),
     w = u(16),
@@ -8,13 +8,24 @@ function dds(buffer, opaque = false) {
     u(0) === 0x20534444 && w > 0 && h > 0 && w <= 8192 && h <= 8192 && w * h <= 16777216,
     'Некорректный DDS',
   )
-  const out = document.createElement('canvas')
-  out.width = w
-  out.height = h
-  const context = out.getContext('2d'),
-    pixels = context.createImageData(w, h),
-    p = pixels.data
+  // Skip large top levels when the file already contains smaller DXT mipmaps.
   const code = String.fromCharCode(...new Uint8Array(buffer, 84, 4))
+  let offset = 128,
+    width = w,
+    height = h
+  if (u(80) & 4 && ['DXT1', 'DXT3', 'DXT5'].includes(code)) {
+    for (let i = 1; i < u(28) && Math.max(width, height) > limit && Math.max(width, height) > 1; i++) {
+      offset += Math.ceil(width / 4) * Math.ceil(height / 4) * (code === 'DXT1' ? 8 : 16)
+      width = Math.max(1, width >> 1)
+      height = Math.max(1, height >> 1)
+    }
+  }
+  const out = document.createElement('canvas')
+  out.width = width
+  out.height = height
+  const context = out.getContext('2d'),
+    pixels = context.createImageData(width, height),
+    p = pixels.data
   if (!(u(80) & 4)) {
     check(u(88) === 32, 'Ожидается 32-битная текстура DDS')
     const order = [92, 96, 100, 104].map((i) => [255, 65280, 16711680, 4278190080].indexOf(u(i)))
@@ -22,15 +33,14 @@ function dds(buffer, opaque = false) {
       order.slice(0, 3).every((x) => x >= 0),
       'Неизвестная маска DDS',
     )
-    for (let i = 0; i < w * h * 4; i += 4)
+    for (let i = 0; i < width * height * 4; i += 4)
       for (let j = 0; j < 4; j++)
         p[i + j] = order[j] < 0 || (opaque && j === 3) ? 255 : view.getUint8(128 + i + order[j])
   } else {
     check(['DXT1', 'DXT3', 'DXT5'].includes(code), 'Не поддерживается DDS ' + code)
-    let offset = 128
     const rgb = (n) => [((n >> 11) * 255) / 31, (((n >> 5) & 63) * 255) / 63, ((n & 31) * 255) / 31, 255]
-    for (let y = 0; y < h; y += 4)
-      for (let x = 0; x < w; x += 4) {
+    for (let y = 0; y < height; y += 4)
+      for (let x = 0; x < width; x += 4) {
         const start = offset
         if (code !== 'DXT1') offset += 8
         const a = view.getUint16(offset, true),
@@ -50,8 +60,8 @@ function dds(buffer, opaque = false) {
         for (let i = 0; i < 16; i++) {
           const X = x + (i % 4),
             Y = y + (i >> 2)
-          if (X >= w || Y >= h) continue
-          const at = (Y * w + X) * 4,
+          if (X >= width || Y >= height) continue
+          const at = (Y * width + X) * 4,
             color = colors[(indices >>> (i * 2)) & 3]
           p.set(color, at)
           if (opaque) p[at + 3] = 255

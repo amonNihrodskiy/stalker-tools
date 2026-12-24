@@ -59,3 +59,51 @@ test('level v14 resolves fast geometry references and material names', () => {
   assert.equal(scene.textures[0], 'wood/wood_plank')
   assert.throws(() => decode({ level, geomx: geomx.slice(0, -1) }))
 })
+
+test('level.geom resolves static visuals without a fast path, packed UVs and shared tree windows', () => {
+  const words = (...v) => Buffer.from(new Uint32Array(v).buffer)
+  const chunk = (id, ...data) => {
+    const payload = Buffer.concat(data)
+    return Buffer.concat([words(id, payload.length), payload])
+  }
+  const version = chunk(1, words(14))
+  const vertex = (x, y, z) =>
+    Buffer.concat([
+      Buffer.from(new Float32Array([x, y, z]).buffer),
+      Buffer.from(new Int16Array([1024, -512]).buffer),
+    ])
+  const vb = chunk(
+    9,
+    words(1, 0, 2, 12 << 16, 6 + (5 << 16), 255, 17, 3),
+    vertex(-5, 0, -5),
+    vertex(5, 0, -5),
+    vertex(5, 0, 5),
+  )
+  const ib = chunk(10, words(1, 6), Buffer.from(new Uint16Array([0, 1, 2, 0, 2, 1]).buffer))
+  const sw = chunk(11, words(1, 0, 0, 0, 0, 1, 3, 1 + (3 << 16)))
+  const geom = Uint8Array.from(Buffer.concat([version, vb, ib, sw])).buffer
+  const ref = chunk(21, words(0, 0, 3, 0, 0, 3))
+  const mesh = chunk(0, chunk(1, words(4)), ref)
+  const transform = Buffer.from(new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 10, 0, 0, 1]).buffer)
+  const tree = chunk(
+    1,
+    chunk(1, words(4 + 11 * 256)),
+    chunk(21, words(0, 0, 3, 0, 0, 6)),
+    chunk(12, transform),
+    chunk(20, words(0)),
+  )
+  const level = Uint8Array.from(
+    Buffer.concat([
+      version,
+      chunk(2, words(1), Buffer.from('default/veh\\bus,lmap#1_1\0')),
+      chunk(3, mesh, tree),
+    ]),
+  ).buffer
+  const scene = decode({ level, geom })
+  assert.equal(scene.count, 2)
+  assert.deepEqual(scene.layers, ['veh/bus'])
+  assert.deepEqual([...scene.mapping.slice(0, 3)], [1, -0.5, 1])
+  assert.equal(scene.positions[9], 5)
+  assert.deepEqual(scene.vegetationTiles, [false, true])
+  assert.throws(() => decode({ level, geom: geom.slice(0, -1) }))
+})

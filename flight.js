@@ -89,14 +89,11 @@
     }
     if (graphical) open()
   }
-  async function geometry(level) {
+  async function geometry(level, kind) {
     const read = (name) => asset('levels/' + level + '/' + name)
-    try {
-      const geomx = await read('level.geomx')
-      return { level: await read('level'), geomx }
-    } catch {
-      return read('level.cform')
-    }
+    if (kind === 'cform') return read('level.cform')
+    const buffer = await read('level.' + kind)
+    return { level: await read('level'), [kind]: buffer }
   }
   async function open() {
     const id = ++serial,
@@ -114,7 +111,7 @@
     dialog.hidden = false
     hud.focus()
     try {
-      const [T, data] = await Promise.all([engine(), geometry(level)])
+      const T = await engine()
       if (id !== serial) return
       status.textContent = 'Подготовка участков карты…'
       function parseScene(input) {
@@ -130,17 +127,20 @@
             job.terminate()
             reject(Error('Не удалось прочитать геометрию'))
           }
-          job.postMessage(input, input.geomx ? [input.level, input.geomx] : [input])
+          job.postMessage(input, input.level ? [input.level, input.geomx || input.geom] : [input])
         })
       }
       let result
-      try {
-        result = await parseScene(data)
-      } catch (e) {
-        if (!data.geomx || id !== serial) throw e
-        const fallback = await asset(path)
-        if (id !== serial) return
-        result = await parseScene(fallback)
+      for (const kind of ['geom', 'geomx', 'cform']) {
+        try {
+          const input = await geometry(level, kind)
+          if (id !== serial) return
+          result = await parseScene(input)
+          break
+        } catch (e) {
+          if (id !== serial) return
+          if (kind === 'cform') throw e
+        }
       }
       if (id !== serial) return
       status.textContent = ''
@@ -189,7 +189,9 @@
     tex.wrapS = tex.wrapT = T.RepeatWrapping
     return tex
   }
-  function landscape(T, scene, data) {
+  function landscape(T, scene, data, webgl2) {
+    const mapped = webgl2 && data.layers?.length
+    const mapping = mapped ? new T.BufferAttribute(data.mapping, 3) : null
     const positions = new T.BufferAttribute(data.positions, 3)
     const kinds = new T.BufferAttribute(data.materials || new Uint8Array(positions.count), 1)
     const uniforms = {
@@ -200,30 +202,58 @@
       bounds: { value: new T.Vector4() },
       detail: { value: true },
       mist: { value: 390 },
+      diffuse: { value: null },
+      ready: { value: false },
     }
     const mat = new T.ShaderMaterial({
       uniforms,
+      defines: mapped ? { LEVEL_UV: 1 } : {},
       side: T.DoubleSide,
       vertexShader: `varying vec3 p; attribute float surfaceKind; varying float kind;
-    void main(){kind=surfaceKind;p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    #ifdef LEVEL_UV
+    attribute vec3 mapping; varying vec3 coord;
+    #endif
+    void main(){
+    #ifdef LEVEL_UV
+    coord=mapping;
+    #endif
+    kind=surfaceKind;p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader: `varying vec3 p; varying float kind;
+   #ifdef LEVEL_UV
+   varying vec3 coord;
+   uniform highp sampler2DArray diffuse;
+   uniform bool ready;
+   #endif
    uniform sampler2D turf,stone,atlas;
    uniform vec4 bounds;
    uniform bool hasMap,detail;
    uniform float mist;
    void main(){
     vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+    float light=.67+.15*n.y+.36*max(0.,dot(n,normalize(vec3(-.5,.8,.4))));
+    float fog=smoothstep(mist*.56,mist,distance(cameraPosition,p));
+    #ifdef LEVEL_UV
+    if(ready && abs(coord.z)>.5){
+      vec4 texel=texture(diffuse,vec3(coord.xy,abs(coord.z)-1.));
+      if(coord.z<0. && texel.a<.38)discard;
+      gl_FragColor=vec4(mix(texel.rgb*light,vec3(.71,.77,.78),fog),1.);
+      return;
+    }
+    #endif
     float up=smoothstep(.48,.92,n.y);
+    if(kind>.5)up=kind<1.5?1.:0.;
+    vec3 grass=vec3(0.);
+    if(up>0. || (kind>1.5&&kind<2.5)){
     vec2 uv=(p.xz*vec2(1.,-1.)-bounds.xy)/max(bounds.zw,vec2(.01));
-    vec3 grass=texture2D(turf,p.xz*.22).rgb*.58+texture2D(turf,p.zx*.047).rgb*.42;
+    grass=texture2D(turf,p.xz*.22).rgb*.58+texture2D(turf,p.zx*.047).rgb*.42;
     grass*=.8+.35*texture2D(turf,p.xz*.009).g;
     if(hasMap && all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.)))){
       vec3 aerial=texture2D(atlas,uv).rgb;
       grass=mix(grass,aerial*1.55*(grass+.62),.74);
     }
+    }
     vec2 face=abs(n.y)>.75?p.xz:vec2(abs(n.x)>abs(n.z)?p.z:p.x,p.y);
-    vec3 wall=texture2D(stone,face*.31).rgb;
-    if(kind>.5)up=kind<1.5?1.:0.;
+    vec3 wall=up>=1.?grass:texture2D(stone,face*.31).rgb;
     if(kind>1.5&&kind<2.5)wall=vec3(.31,.30,.28)*(.6+grass.r);
     if(kind>2.5&&kind<3.5)wall=vec3(.52,.38,.25)*(.45+texture2D(turf,face*vec2(.12,1.4)).r)*(.75+.25*smoothstep(.0,.06,fract(face.y*5.)));
     if(kind>3.5&&kind<4.5)wall=wall*vec3(.73,.62,.53);
@@ -233,8 +263,6 @@
       wall*=mix(vec3(1.),vec3(1.,.62,.49),step(.055,fract(brick.x))*step(.085,fract(brick.y)));
     }
     vec3 col=detail?mix(wall,grass,up):vec3(.63);
-    float light=.67+.15*n.y+.36*max(0.,dot(n,normalize(vec3(-.5,.8,.4))));
-    float fog=smoothstep(mist*.56,mist,distance(cameraPosition,p));
     gl_FragColor=vec4(mix(col*light,vec3(.71,.77,.78),fog),1.);
    }`,
     })
@@ -243,6 +271,7 @@
       const g = new T.BufferGeometry()
       g.setAttribute('position', positions)
       g.setAttribute('surfaceKind', kinds)
+      if (mapping) g.setAttribute('mapping', mapping)
       g.setIndex(new T.BufferAttribute(indices, 1))
       const box = new T.Box3(),
         v = new T.Vector3()
@@ -250,18 +279,21 @@
       g.boundingBox = box
       g.boundingSphere = box.getBoundingSphere(new T.Sphere())
       const mesh = new T.Mesh(g, mat)
+      mesh.userData.foliage = data.vegetationTiles[meshes.length]
+      mesh.frustumCulled = false
+      mesh.matrixAutoUpdate = false
       meshes.push(mesh)
       scene.add(mesh)
     }
-    return { meshes, mat, uniforms }
+    return { meshes, mat, uniforms, mapping }
   }
   function start(T, data, level, id) {
-    const gl = new T.WebGLRenderer({ antialias: true })
+    const gl = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
     view.prepend(gl.domElement)
     const scene = new T.Scene(),
       cam = new T.PerspectiveCamera(63, 1, 0.12, 2500)
     scene.background = new T.Color(0xb5c4c7)
-    const { meshes, mat, uniforms } = landscape(T, scene, data)
+    const { meshes, mat, uniforms, mapping } = landscape(T, scene, data, gl.capabilities.isWebGL2)
     const ctx = hud.getContext('2d'),
       keys = new Set(),
       ray = new T.Raycaster(),
@@ -428,7 +460,7 @@
       jump = 0,
       velocity = 0,
       jumpTime = 0
-    function cameraMode(on) {
+    function cameraMode(on, activate = true) {
       if (on === walking) return
       if (on && !walker.snap(cam.position)) {
         ray.setFromCamera({ x: 0, y: 0 }, cam)
@@ -443,7 +475,7 @@
       }
       cam.position.y -= jump
       jump = velocity = 0
-      if (on) followMouse(false)
+
       walking = on
       keys.clear()
       status.textContent = ''
@@ -455,9 +487,7 @@
         $(key).classList.toggle('on', active)
         $(key).setAttribute('aria-pressed', String(active))
       }
-      guide.textContent = on
-        ? 'WASD · идти　 Shift · бег　 Пробел · прыжок　 Тяните фон мышью для обзора　 Высота глаз · 1,7 м'
-        : flightGuide
+      if (activate) followMouse(true)
       hud.focus()
       request()
     }
@@ -523,6 +553,7 @@
           color,
           transparent: true,
           opacity: 0.14,
+          forceSinglePass: true,
           side: T.DoubleSide,
           depthWrite: false,
         })
@@ -601,11 +632,20 @@
             group.add(shape)
           }
         }
+        // Stationary zones retain their world transform between camera frames.
+        const preview = chosen && (angles || point)
+        if (!preview && group.userData.bounds && !group.userData.preview) {
+          group.visible = chosen || group.userData.bounds.distanceToPoint(cam.position) < 120
+          continue
+        }
+        group.userData.preview = !!preview
         const [x, y, z] = chosen && angles ? angles : rotation(it)
         if (it.meta.sign === 'ladder') group.rotation.set(x, y, -z, 'YXZ')
         else group.rotation.set(-x, -y, z, 'YXZ')
         group.scale.set(1, 1, -1)
         group.position.copy(world(chosen && point ? point : it.xyz))
+        group.userData.bounds = new T.Box3().setFromObject(group)
+        group.visible = chosen || group.userData.bounds.distanceToPoint(cam.position) < 120
       }
       for (const [it, group] of zones)
         if (!active.has(it)) {
@@ -661,6 +701,57 @@
     for (const b of $('flightTools').querySelectorAll('button')) b.disabled = false
     $('flightHome').onclick = home
     $('flightFocus').onclick = focus
+    // A shared texture array keeps one draw call per tile even on dense city blocks.
+    let loaded = 0
+    async function loadLevelTextures() {
+      const contextGL = gl.getContext()
+      const count = Math.min(data.layers.length, contextGL.getParameter(contextGL.MAX_ARRAY_TEXTURE_LAYERS))
+      const size = count > 256 ? 128 : 256,
+        stride = size * size * 4,
+        pixels = new Uint8Array(stride * count)
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = size
+      const context = canvas.getContext('2d', { willReadFrequently: true })
+      const available = new Set()
+      let next = 0,
+        since = performance.now()
+      async function load() {
+        while (id === serial && next < count) {
+          const layer = next++
+          try {
+            const bytes = await asset('textures/' + data.layers[layer] + '.dds')
+            if (id !== serial) return
+            const image = dds(bytes, !data.cutouts.includes(layer + 1), size)
+            context.clearRect(0, 0, size, size)
+            context.drawImage(image, 0, 0, size, size)
+            pixels.set(context.getImageData(0, 0, size, size).data, layer * stride)
+            available.add(layer + 1)
+          } catch {
+            /* Keep procedural shading for missing materials. */
+          }
+          if (performance.now() - since > 8) {
+            await new Promise((resolve) => setTimeout(resolve, 0))
+            since = performance.now()
+          }
+        }
+      }
+      await Promise.all([load(), load(), load()])
+      if (id !== serial || !available.size) return
+      for (let i = 2; i < data.mapping.length; i += 3)
+        if (!available.has(Math.abs(data.mapping[i]))) data.mapping[i] = 0
+      mapping.needsUpdate = true
+      const tex = new T.DataArrayTexture(pixels, size, size, count)
+      tex.wrapS = tex.wrapT = T.RepeatWrapping
+      tex.generateMipmaps = true
+      tex.minFilter = T.LinearMipmapLinearFilter
+      tex.magFilter = T.LinearFilter
+      tex.needsUpdate = true
+      uniforms.diffuse.value = tex
+      uniforms.ready.value = true
+      loaded = available.size
+      request()
+    }
+    if (mapping) loadLevelTextures().catch(() => {})
     if (level && data.fast) {
       for (const [slot, path] of [
         ['stone', 'ston/ston_beton_stena_iov_hi'],
@@ -714,6 +805,8 @@
         status.textContent = e.message
       }
     }
+    const frustum = new T.Frustum(),
+      clip = new T.Matrix4()
     function drawFrame(now) {
       frame = 0
       const dt = Math.min(0.05, (now - last) / 1000)
@@ -752,11 +845,21 @@
         cam.position.distanceTo(center) - span * 0.75,
       )
       uniforms.mist.value = far
-      cam.far = far
-      cam.updateProjectionMatrix()
+      if (cam.far !== far) {
+        cam.far = far
+        cam.updateProjectionMatrix()
+      }
       syncModels()
       syncZone()
       syncWaypoints()
+      // AABB culling is much tighter than a bounding sphere for flat terrain.
+      cam.updateMatrixWorld()
+      frustum.setFromProjectionMatrix(clip.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
+      for (const mesh of meshes) {
+        const box = mesh.geometry.boundingBox
+        mesh.visible =
+          frustum.intersectsBox(box) && (!mesh.userData.foliage || box.distanceToPoint(cam.position) < 180)
+      }
       gl.render(scene, cam)
       const w = hud.width,
         h = hud.height
@@ -766,7 +869,7 @@
         if (
           it !== item &&
           cam.position.y < hi[1] + 80 &&
-          vector.copy(world(it.xyz)).distanceToSquared(cam.position) > 120 ** 2
+          vector.set(it.xyz[0], it.xyz[1], -it.xyz[2]).distanceToSquared(cam.position) > 120 ** 2
         )
           continue
         if (models.has(it) || zones.has(it)) continue
@@ -791,7 +894,7 @@
         data.count.toLocaleString('ru') +
         ' △ · ' +
         (uniforms.hasMap.value ? 'DDS + ' : '') +
-        (data.fast ? 'GEOMX' : 'CFORM')
+        (data.mapping ? 'GEOM · DDS ' + loaded + '/' + data.layers.length : data.fast ? 'GEOMX' : 'CFORM')
       if (keys.size || velocity || jump) request()
     }
     const events = new AbortController()
@@ -848,16 +951,19 @@
           hud.requestPointerLock?.()?.catch(() => {})
         } catch {}
       } else if (locked()) document.exitPointerLock()
-      guide.textContent = on
-        ? 'Ctrl · освободить курсор　 Мышь · обзор　 WASD · полёт　 Q/E · высота　 Shift · ускорение'
-        : flightGuide
+      guide.textContent = walking
+        ? 'WASD · идти　 Shift · бег　 Пробел · прыжок　 ' +
+          (on ? 'Мышь · обзор　 Ctrl · освободить курсор' : 'Тяните фон мышью　 Ctrl · привязать камеру')
+        : on
+          ? 'Ctrl · освободить курсор　 Мышь · обзор　 WASD · полёт　 Q/E · высота　 Shift · ускорение'
+          : flightGuide
     }
     listen(document, 'pointerlockchange', () => {
       if (locked() && !following) document.exitPointerLock()
       else if (!locked() && following) followMouse(false)
     })
     listen(hud, 'mousemove', (e) => {
-      if (!following || walking || document.querySelector('dialog[open]')) return
+      if (!following || document.querySelector('dialog[open]')) return
       cam.rotation.set(
         Math.max(-1.56, Math.min(1.56, cam.rotation.x - e.movementY * 0.004)),
         cam.rotation.y - e.movementX * 0.004,
@@ -874,7 +980,6 @@
         if (e.key !== 'Control') ctrlAlone = false
         else if (!e.repeat)
           ctrlAlone =
-            !walking &&
             !e.altKey &&
             !e.shiftKey &&
             !e.metaKey &&
@@ -886,7 +991,7 @@
     listen(window, 'keyup', (e) => {
       if (e.key !== 'Control' || !ctrlAlone) return
       ctrlAlone = false
-      if (!walking && !document.querySelector('dialog[open]')) followMouse(!following)
+      if (!document.querySelector('dialog[open]')) followMouse(!following)
     })
     listen(window, 'blur', () => {
       ctrlAlone = false
@@ -951,7 +1056,7 @@
       const model = ray.intersectObjects([...models.values()], true)[0]
       // Ignore wireframe children. Their line tolerance can exceed the entire box.
       const zone = ray.intersectObjects(
-        [...zones.values()].flatMap((group) => group.children),
+        [...zones.values()].filter((group) => group.visible).flatMap((group) => group.children),
         false,
       )[0]
       if (model || zone) {
@@ -1095,13 +1200,15 @@
     const observer = new ResizeObserver(() => {
       const w = (hud.width = Math.max(1, view.clientWidth)),
         h = (hud.height = Math.max(1, view.clientHeight))
-      gl.setSize(w, h, false)
+      const ratio = Math.min(1, Math.sqrt(1800000 / (w * h)))
+      gl.setSize(Math.round(w * ratio), Math.round(h * ratio), false)
       cam.aspect = w / h
+      cam.updateProjectionMatrix()
       request()
     })
     observer.observe(view)
     dispose = () => {
-      cameraMode(false)
+      cameraMode(false, false)
       followMouse(false)
       precision.replaceChildren()
       events.abort()
@@ -1111,7 +1218,7 @@
       for (const resource of zoneResources) resource.dispose()
       destroyModels()
       for (const mesh of meshes) mesh.geometry.dispose()
-      for (const u of [uniforms.turf, uniforms.stone, uniforms.atlas]) u.value?.dispose()
+      for (const u of [uniforms.turf, uniforms.stone, uniforms.atlas, uniforms.diffuse]) u.value?.dispose()
       mat.dispose()
       gl.dispose()
       gl.forceContextLoss()

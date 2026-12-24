@@ -49,7 +49,7 @@ async function asset(path) {
     (path === 'scripts/level_tasks.script' ||
       path === 'scripts/new_location.script' ||
       ['textures', 'meshes', 'config'].includes(parts[0]) ||
-      /^levels\/[\w.-]+\/level(?:\.(ai|gct|cform|geomx|ltx))?$/.test(path)) &&
+      /^levels\/[\w.-]+\/level(?:\.(ai|gct|cform|geomx?|ltx))?$/.test(path)) &&
       parts.every((s) => s && s !== '.' && s !== '..'),
     'Некорректный путь',
   )
