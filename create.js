@@ -324,7 +324,60 @@ function modelSelector(host, input) {
     )
   }
 }
+function profileCategories(cat, spawn) {
+  const locations = new Map()
+  const register = (key, label) => {
+    if (!/[а-яё]/i.test(label)) return
+    locations.set(key, label)
+    locations.set(key.replace(/^l\d+u?_/, ''), label)
+  }
+  levels.forEach((key, i) => {
+    register(key, names[i])
+    register(prefixes[i], names[i])
+  })
+  for (const key of ['deadcity', 'dead_city', ...cat.maps.keys()]) register(key, levelLabel(cat, key))
+  const usage = new Map()
+  for (const [file, rows] of spawn.groups) {
+    if (!file.startsWith('alife_')) continue
+    const level = file.slice(6, -4)
+    for (const row of rows) {
+      const id = row.fields.get('character_profile')?.value?.toLowerCase()
+      if (!id) continue
+      if (!usage.has(id)) usage.set(id, new Set())
+      usage.get(id).add(level)
+    }
+  }
+  const aliases = [...locations.keys()].sort((a, b) => b.length - a.length)
+  function location(id) {
+    const alias = aliases.find((k) => id === k || id.startsWith(k + '_'))
+    return alias && locations.get(alias)
+  }
+  function faction(code) {
+    if (!code) return
+    const label = factionLabel({ meta: { community: code } }, cat)
+    if (label !== 'Другие группировки') return label
+  }
+  return (key, p, link) => {
+    const source = (p.source || link?.source || '')
+      .split('/')
+      .pop()
+      .toLowerCase()
+      .replace(/\.xml$/, '')
+      .replace(/^character_desc_/, '')
+    const fromFile = location(source) || communityLabels.get(source)
+    if (fromFile) return fromFile
+    const place = location(link?.ref || '') || location(key)
+    if (place) return place
+    const group = faction(p.community) || faction(link?.community) || communityLabels.get(link?.group)
+    if (group) return group
+    const used = usage.get(key)
+    if (used?.size === 1 && locations.has([...used][0])) return locations.get([...used][0])
+    for (const part of key.split('_')) if (communityLabels.has(part)) return communityLabels.get(part)
+    return 'Прочее'
+  }
+}
 function profileSelector(ids) {
+  const category = profileCategories(catalog, project)
   const file = $('profileSource'),
     input = $('newProfile'),
     browse = $('browseProfile')
@@ -339,20 +392,22 @@ function profileSelector(ids) {
       ? 'Случайное имя'
       : catalog.strings.get(p.name) || p.name || id
     const group = communityLabels.get(p.community) || p.community || 'Без группировки'
-    const source = (link?.source || p.source)?.replace(/^config\/gameplay\//, '') || 'all.spawn'
-    records.set(id, { ...p, name, group, source })
+    records.set(id, { ...p, name, group, category: category(key, p, link) })
   }
-  file.replaceChildren(
-    new Option('Все профили', ''),
-    ...[...new Set([...records.values()].map((p) => p.source))].sort().map((s) => new Option(s, s)),
-  )
+  const categories = [...new Set([...records.values()].map((p) => p.category))]
+  categories.sort((a, b) => (a === 'Прочее' ? 1 : b === 'Прочее' ? -1 : a.localeCompare(b, 'ru')))
+  file.replaceChildren(...categories.map((label) => new Option(label, label)))
+  const current = levelLabel(catalog, $('location').value)
+  if (categories.includes(current)) file.value = current
+  browse.disabled = !categories.length
+  if (!categories.length) file.add(new Option('Нет профилей', ''))
   input.onchange = () => {
     browse.textContent = input.value ? 'Профиль · ' + input.value : 'Выбрать профиль…'
     browse.title = input.value
   }
   browse.onclick = () =>
     selectionGallery(
-      [...records.keys()].filter((id) => !file.value || records.get(id).source === file.value).sort(),
+      [...records.keys()].filter((id) => records.get(id).category === file.value).sort(),
       input,
       records,
     )
@@ -499,7 +554,6 @@ function openNew() {
     $('newVisual').dispatchEvent(new Event('change'))
     $('newProfile').value = spec?.profile || ''
     $('newProfile').onchange()
-    $('profileSource').value = ''
     $('newName').placeholder = $('newClass').value + '_added_' + (project.objects + project.added.length)
   }
   $('newKind').onchange = sync
