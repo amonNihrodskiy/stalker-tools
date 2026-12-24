@@ -704,25 +704,96 @@ body dialog#modelGallery {
 #modelGallery .profileGrid span:last-child {
   min-width: 0;
 }
-#anomalyPreview:not([hidden]) {
-  display: flex;
+#pickSection,
+#modelGallery.sectionGallery .meshGrid button {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  grid-template-rows: auto;
+  gap: 12px;
+  text-align: left;
+  min-width: 0;
+  height: auto;
+  padding: 9px;
+  white-space: normal;
+  text-transform: none;
+  font:
+    14px/1.3 Arial,
+    sans-serif;
   align-items: center;
-  gap: 14px;
-  margin-top: 14px;
-  padding: 10px 14px;
+}
+#pickSection {
+  grid-column: 1/-1;
+  grid-row: 2;
+  grid-template-columns: 74px 1fr auto;
+}
+#pickSection:enabled::after {
+  content: 'Выбрать объект  ›';
+  font-weight: bold;
+  color: var(--accent);
+  padding-right: 6px;
+}
+#newForm .newGrid label:has(#newName) {
+  grid-column: 2;
+  grid-row: 1;
+}
+#newForm .newGrid label:has(#newShape) {
+  grid-column: 1/-1;
+}
+.sectionArt {
+  width: 74px;
+  height: 68px;
+  display: grid;
+  place-items: center;
   border: 1px solid var(--line);
-  background: var(--well);
+  background-color: #171b19;
+  background-image:
+    linear-gradient(#fff1 1px, transparent 1px), linear-gradient(90deg, #fff1 1px, transparent 1px);
+  background-size: 18px 17px;
+}
+.sectionArt canvas {
+  max-width: 70px;
+  max-height: 64px;
+  object-fit: contain;
+}
+.sectionText {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
-#anomalyPreview strong {
+.sectionText small {
   color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
-#anomalyPreview code {
-  display: block;
-  margin-top: 5px;
+.sectionText code {
   color: var(--dim);
+  font-size: 11px;
 }
-#anomalyPreview canvas {
-  background: #161a16;
-  border-radius: 4px;
+body dialog#modelGallery.sectionGallery {
+  width: min(940px, 95vw);
+}
+.sectionFilters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 10px;
+}
+.sectionFilters > * {
+  min-width: 0;
+  width: 100%;
+}
+.sectionGallery .meshGrid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+}
+#modelGallery.sectionGallery .meshGrid [aria-pressed='true'] {
+  background: linear-gradient(#da98232b, #da982316), var(--well);
+}
+@media (max-width: 550px) {
+  #pickSection {
+    grid-template-columns: 74px 1fr;
+  }
+  #pickSection:enabled::after {
+    grid-column: 1/-1;
+  }
 }

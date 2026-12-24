@@ -434,7 +434,7 @@ function profileCard(tile, id, p) {
       tile.firstChild.replaceChildren(c)
     })
 }
-function selectionGallery(names, input, records = null) {
+function selectionGallery(names, input, records = null, sections = null) {
   const dialog = document.createElement('dialog')
   dialog.id = 'modelGallery'
   dialog.innerHTML = `<h3>Выбор модели</h3>
@@ -448,6 +448,23 @@ function selectionGallery(names, input, records = null) {
     search.placeholder = 'Имя, ID или группировка'
     search.setAttribute('aria-label', 'Поиск профиля')
   }
+  let filter
+  if (sections) {
+    dialog.classList.add('sectionGallery')
+    dialog.querySelector('h3').textContent = 'Выбор объекта'
+    search.placeholder = 'Название или ID секции'
+    search.setAttribute('aria-label', 'Поиск объекта')
+    const tools = document.createElement('div')
+    tools.className = 'sectionFilters'
+    filter = document.createElement('select')
+    filter.setAttribute('aria-label', 'Категория объекта')
+    filter.add(new Option('Все категории', ''))
+    for (const family of new Set([...sections.values()].map((item) => item.family)))
+      filter.add(new Option(family, family))
+    search.before(tools)
+    tools.append(filter, search)
+    filter.onchange = render
+  }
   const cat = catalog,
     queue = new Set()
   let selected = input.value,
@@ -459,11 +476,12 @@ function selectionGallery(names, input, records = null) {
       tile.dataset.started = '1'
       observer.unobserve(tile)
       running++
-      meshPreview(tile.value, cat)
+      const load = sections ? sectionImage(sections.get(tile.value), cat) : meshPreview(tile.value, cat)
+      load
         .catch(() => null)
         .then((icon) => {
           if (!tile.isConnected || cat !== catalog) return
-          tile.firstChild.replaceChildren(icon || 'Нет превью')
+          if (icon || !sections) tile.firstChild.replaceChildren(icon || 'Нет превью')
         })
         .finally(() => {
           running--
@@ -489,7 +507,14 @@ function selectionGallery(names, input, records = null) {
     const query = search.value.trim().toLowerCase()
     for (const name of names) {
       const person = records?.get(name)
-      if (![name, person?.name, person?.group, person?.community].join(' ').toLowerCase().includes(query))
+      const item = sections?.get(name)
+      if (filter?.value && item.family !== filter.value) continue
+      if (
+        ![name, item?.label, item?.family, person?.name, person?.group, person?.community]
+          .join(' ')
+          .toLowerCase()
+          .includes(query)
+      )
         continue
       const tile = document.createElement('button'),
         preview = document.createElement('span'),
@@ -497,7 +522,8 @@ function selectionGallery(names, input, records = null) {
       tile.value = tile.title = name
       preview.textContent = '…'
       caption.textContent = name.split(/[\\/]/).pop()
-      if (person) profileCard(tile, name, person)
+      if (item) sectionCard(tile, item)
+      else if (person) profileCard(tile, name, person)
       else tile.append(preview, caption)
       tile.setAttribute('aria-pressed', name === selected)
       tile.onclick = () => {
@@ -509,7 +535,12 @@ function selectionGallery(names, input, records = null) {
       grid.append(tile)
       if (!person) observer.observe(tile)
     }
-    if (!grid.childElementCount) grid.textContent = records ? 'Профили не найдены' : 'Модели не найдены'
+    if (!grid.childElementCount)
+      grid.textContent = sections
+        ? 'Объекты не найдены'
+        : records
+          ? 'Профили не найдены'
+          : 'Модели не найдены'
     confirm.disabled = !grid.querySelector('[aria-pressed=true]')
     grid.scrollTop = 0
   }
@@ -530,28 +561,87 @@ function selectionGallery(names, input, records = null) {
   dialog.showModal()
   grid.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
 }
-function anomalyOptions(choices) {
-  const groups = new Map()
-  const items = choices.map(({ cls }) => {
-    const cfg = settingsFor(catalog, cls)
+function sectionInfo({ cls, kind, visual, profile }) {
+  const cfg = settingsFor(catalog, cls)
+  const r = { cls, fields: new Map() }
+  const meta = metadata(r, { visual_name: visual, character_profile: profile })
+  const index =
+    {
+      human: 0,
+      restrictor: 1,
+      box: 2,
+      lamp: 3,
+      anomaly: 5,
+      transition: 8,
+      weapon: 10,
+      shotgun: 10,
+      ammo: 11,
+      physical: 12,
+      monster: 13,
+      outfit: 14,
+    }[kind] ?? categoryOf(r, visual)
+  const base = { cls, visual, index, sign: meta.sign, sprite: meta.sprite, order: 0 }
+  if (kind === 'anomaly') {
     const key = cfg.inv_name || cfg.name
-    return { cls, ...anomalyLabel(cls, catalog.strings.get(key) || key) }
-  })
-  items.sort(
-    (a, b) => a.family.localeCompare(b.family, 'ru') || a.order - b.order || a.cls.localeCompare(b.cls),
-  )
-  for (const item of items) {
-    if (!groups.has(item.family)) {
-      const group = document.createElement('optgroup')
-      group.label = item.family
-      groups.set(item.family, group)
-    }
-    const option = new Option(item.label + '  ·  ' + item.cls, item.cls)
-    option.dataset.label = item.label
-    option.dataset.sign = item.type
-    groups.get(item.family).append(option)
+    const info = anomalyLabel(cls, catalog.strings.get(key) || key)
+    return { ...base, ...info, sign: info.type }
   }
-  return [...groups.values()]
+  const family =
+    kind === 'outfit'
+      ? 'Броня'
+      : subgroup({ r, kind: index, model: visual || '', meta, v: { character_profile: profile } }, catalog) ||
+        kinds[index][0]
+  const common = {
+    script_zone: 'Сценарная зона',
+    space_restrictor: 'Пространственный рестриктор',
+    physic_object: 'Физический объект',
+    physic_destroyable_object: 'Разрушаемый объект',
+    inventory_box: 'Ящик для хранения',
+    lights_hanging_lamp: 'Подвесная лампа',
+    level_changer: 'Переход между локациями',
+    stalker: 'Сталкер',
+    guitar_a: 'Гитара',
+    harmonica_a: 'Губная гармошка',
+    device_artifact_merger: 'Преобразователь артефактов',
+  }
+  const fallback = fallbackNames[cls.replace(/_(a|absorbation)$/, '')]
+  let label = meta.title || common[cls] || fallback || schemas[kind][0]
+  if (kind === 'monster') {
+    const strength = { weak: 'слабый', normal: 'обычный', strong: 'сильный' }[cls.split('_').at(-1)]
+    label = 'Мутант · ' + family + (strength ? ' · ' + strength : '')
+  }
+  if (cls.endsWith('_absorbation')) label += ' · Поглощение'
+  return { ...base, family, label }
+}
+function sectionBadge(item) {
+  const icon = document.createElement('canvas')
+  icon.width = icon.height = 56
+  icon.getContext('2d').drawImage(item.sign ? anomalyIcon(item.sign) : markerIcon(item.index), 0, 0, 56, 56)
+  return icon
+}
+async function sectionImage(item, cat) {
+  if (item.sprite) {
+    const img = await spriteImage(item.sprite)
+    const [x, y, w, h] = item.sprite.rect
+    if (img && x >= 0 && y >= 0 && x + w <= img.width && y + h <= img.height) {
+      const c = document.createElement('canvas')
+      c.width = w
+      c.height = h
+      c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h)
+      return c
+    }
+  }
+  if (item.visual && cat === catalog) return meshPreview(item.visual, cat)
+}
+function sectionCard(node, item) {
+  node.innerHTML =
+    '<span class="sectionArt"></span><span class="sectionText"><small></small><strong></strong><code></code></span>'
+  node.querySelector('small').textContent = item.family
+  node.querySelector('strong').textContent = item.label
+  node.querySelector('code').textContent = item.cls
+  const art = node.firstChild
+  art.append(sectionBadge(item))
+  return art
 }
 function openNew() {
   const { sections, profiles } = projectOptions()
@@ -560,40 +650,60 @@ function openNew() {
   $('newModelArea').replaceChildren()
   $('newName').value = ''
   $('newError').textContent = ''
+  let cards
   function sync() {
     const kind = $('newKind').value
     const choices = [...sections.values()].filter((s) => s.kind === kind)
     const fallback = schemas[kind][1]
-    $('newClass').replaceChildren(
-      ...(kind === 'anomaly' ? anomalyOptions(choices) : choices.map(({ cls }) => new Option(cls, cls))),
-    )
-    if (choices.some((s) => s.cls === fallback)) $('newClass').value = fallback
+    const sorted = choices
+      .map(sectionInfo)
+      .sort(
+        (a, b) =>
+          a.family.localeCompare(b.family, 'ru') ||
+          a.order - b.order ||
+          a.label.localeCompare(b.label, 'ru') ||
+          a.cls.localeCompare(b.cls),
+      )
+    cards = new Map(sorted.map((item) => [item.cls, item]))
+    $('newClass').value = cards.has(fallback) ? fallback : sorted[0]?.cls || ''
+    $('pickSection').disabled = !cards.size
+    $('newForm').querySelector('.primary').disabled = !cards.size
+    $('pickSection').onclick = () => selectionGallery([...cards.keys()], $('newClass'), null, cards)
     $('newShape').parentElement.hidden = !['anomaly', 'restrictor', 'transition'].includes(kind)
     $('newModelArea').hidden = !$('newShape').parentElement.hidden
     $('newProfile').parentElement.hidden = kind !== 'human'
     apply()
   }
+  function updatePreview() {
+    const spec = sections.get($('newClass').value)
+    const item =
+      spec && sectionInfo({ ...spec, visual: $('newVisual').value, profile: $('newProfile').value })
+    const button = $('pickSection')
+    if (item) {
+      const art = sectionCard(button, item)
+      sectionImage(item, catalog)
+        .then((icon) => {
+          if (icon && art.isConnected) art.replaceChildren(icon)
+        })
+        .catch(() => {})
+    } else button.textContent = 'Нет доступных секций'
+  }
   function apply() {
     const spec = sections.get($('newClass').value)
-    const option = $('newClass').selectedOptions[0],
-      preview = $('anomalyPreview')
-    preview.hidden = !option?.dataset.sign
-    if (!preview.hidden) {
-      const icon = preview.querySelector('canvas')
-      const ctx = icon.getContext('2d')
-      ctx.clearRect(0, 0, 48, 48)
-      ctx.drawImage(anomalyIcon(option.dataset.sign), 0, 0, 48, 48)
-      preview.querySelector('strong').textContent = option.dataset.label
-      preview.querySelector('code').textContent = option.value
-    }
     $('newVisual').value = spec?.visual || ''
-    $('newVisual').dispatchEvent(new Event('change'))
     $('newProfile').value = spec?.profile || ''
-    $('newProfile').onchange()
+    profileCaption()
+    $('newVisual').dispatchEvent(new Event('change'))
     $('newName').placeholder = $('newClass').value + '_added_' + (project.objects + project.added.length)
   }
+  const profileCaption = $('newProfile').onchange
+  $('newProfile').onchange = () => {
+    profileCaption()
+    updatePreview()
+  }
+  $('newVisual').onchange = updatePreview
   $('newKind').onchange = sync
-  $('newClass').oninput = apply
+  $('newClass').onchange = apply
   sync()
   modelSelector($('newModelArea'), $('newVisual'))
   $('newForm').onsubmit = (e) => {
@@ -630,7 +740,9 @@ function openNew() {
       placing.newName = name
       $('library').close()
       $('placement').hidden = false
-      $('placementText').textContent = placementHint($('newClass').selectedOptions[0].dataset.label || name)
+      $('placementText').textContent = placementHint(
+        $('pickSection').querySelector('strong')?.textContent || name,
+      )
       canvas.style.cursor = 'copy'
     } catch (err) {
       $('newError').textContent = err.message

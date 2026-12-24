@@ -210,8 +210,8 @@
               <form id="newForm">
                 <div class="newGrid">
                   <label>Тип пакета<select id="newKind"></select></label>
-                  <label
-                    >Секция конфига<select id="newClass" required></select></label>
+                  <input type="hidden" id="newClass" />
+                  <button type="button" id="pickSection" aria-label="Выбрать объект" aria-haspopup="dialog"></button>
                   <label>Имя объекта<input id="newName" /></label>
                   <label
                     >Форма<select id="newShape">
@@ -219,10 +219,6 @@
                       <option value="box">Параллелепипед</option>
                     </select></label
                   >
-                </div>
-                <div id="anomalyPreview" hidden aria-live="polite">
-                  <canvas width="48" height="48" aria-hidden="true"></canvas>
-                  <div><strong></strong><code></code></div>
                 </div>
                 <input type="hidden" id="newVisual" />
                 <datalist id="profiles"></datalist>

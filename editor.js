@@ -198,7 +198,18 @@ function templates() {
         (r.fields.get('character_profile')?.value || '') +
         '|' +
         (r.fields.get('shape0:type')?.value || '')
-      if (!unique.has(key)) unique.set(key, { r, model, kind: categoryOf(r, model), meta: metadata(r) })
+      if (unique.has(key)) continue
+      const kind = categoryOf(r, model),
+        meta = metadata(r)
+      const packet = inferKind(r.cls, settingsFor(catalog, r.cls))
+      if (kind === 5) {
+        const info = anomalyLabel(r.cls, meta.title)
+        meta.title = info.label
+        meta.sign = info.type
+      } else if (!meta.title && packet) {
+        meta.title = sectionInfo({ cls: r.cls, kind: packet, visual: model }).label
+      }
+      unique.set(key, { r, model, kind, meta })
     }
   return [...unique.values()]
 }
@@ -223,11 +234,12 @@ $('addObject').onclick = () => {
         label = document.createElement('span'),
         sub = document.createElement('small')
       label.textContent = meta.title || r.name || r.cls
+      b.title = [label.textContent, r.name, r.cls, model].filter(Boolean).join(' · ')
       sub.textContent = r.cls + ' · ' + (model || r.name) + ' · #' + r.id
       label.append(sub)
       b.append(label)
       if (meta.sprite) placeIcon(meta.sprite, b)
-      else b.prepend(categoryIcon(kind))
+      else b.prepend(sectionBadge({ index: kind, sign: meta.sign }))
       b.onclick = () => {
         placing = r
         $('library').close()
