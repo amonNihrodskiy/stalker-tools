@@ -508,6 +508,42 @@
       }
       return paints.get(color)
     }
+    const wayPaint = new T.MeshBasicMaterial({ toneMapped: false })
+    zoneResources.push(wayPaint)
+    let wayMesh, wayList, wayRoute, wayPoint, wayRefs
+    const bars = [
+      [0.019, 1.55, 0.019, 0.775],
+      [1.1, 0.019, 0.019, 1.02],
+      [0.019, 0.019, 1.1, 1.02],
+    ]
+    function syncWaypoints() {
+      const routes = routeMode() ? shownRoutes : null
+      if (wayList === routes && wayRoute === routeSelection && wayPoint === pointSelection) return
+      wayList = routes
+      wayRoute = routeSelection
+      wayPoint = pointSelection
+      if (wayMesh) {
+        scene.remove(wayMesh)
+        wayMesh.dispose()
+        wayMesh = null
+      }
+      wayRefs = (routes || []).flatMap((t) => t.points.map((p) => ({ t, p })))
+      if (!wayRefs.length) return
+      wayMesh = new T.InstancedMesh(cube, wayPaint, bars.length * wayRefs.length)
+      const matrix = new T.Matrix4()
+      wayRefs.forEach(({ t, p }, i) => {
+        const [x, y, z] = p.xyz
+        const color = new T.Color(
+          p === pointSelection ? 0xffcc44 : t === routeSelection ? 0xa0ff55 : 0x35ef49,
+        )
+        bars.forEach(([sx, sy, sz, h], j) => {
+          const index = i * bars.length + j
+          wayMesh.setMatrixAt(index, matrix.makeScale(sx, sy, sz).setPosition(x, y + h, -z))
+          wayMesh.setColorAt(index, color)
+        })
+      })
+      scene.add(wayMesh)
+    }
     function syncZone() {
       const active = new Set()
       for (const it of pins) {
@@ -527,19 +563,23 @@
           for (const key of v.shapes.split(',').filter(Boolean)) {
             const round = v[key + ':type'] === 'sphere'
             const shape = new T.Mesh(round ? ball : cube, fill)
+            shape.userData.it = it
             shape.matrixAutoUpdate = false
             if (round) shape.matrix.makeScale(...Array(3).fill(+v[key + ':radius']))
             else
               shape.matrix.makeBasis(
                 ...['x', 'y', 'z'].map((axis) => new T.Vector3(...nums(v[key + ':axis_' + axis]))),
               )
+            // Climbable OBB axes store half-extents. Keep the local offset unchanged.
+            if (!round && it.meta.sign === 'ladder') shape.matrix.scale(new T.Vector3(2, 2, 2))
             shape.matrix.setPosition(...nums(v[key + ':offset']))
             shape.add(new T.LineSegments(round ? rings : edges, line))
             group.add(shape)
           }
         }
         const [x, y, z] = chosen && angles ? angles : rotation(it)
-        group.rotation.set(-x, -y, z, 'YXZ')
+        if (it.meta.sign === 'ladder') group.rotation.set(x, y, -z, 'YXZ')
+        else group.rotation.set(-x, -y, z, 'YXZ')
         const size = chosen ? zoneScale : 1
         group.scale.set(size, size, -size)
         group.position.copy(world(chosen && point ? point : it.xyz))
@@ -742,6 +782,7 @@
       cam.updateProjectionMatrix()
       syncModels()
       syncZone()
+      syncWaypoints()
       gl.render(scene, cam)
       const w = hud.width,
         h = hud.height
@@ -755,37 +796,21 @@
           vector.copy(world(it.xyz)).distanceToSquared(cam.position) > 120 ** 2
         )
           continue
-        if (models.has(it) || (!show && it !== item)) continue
+        if (models.has(it) || zones.has(it) || !show) continue
         vector.copy(world(it === item && point ? point : it.xyz)).project(cam)
         if (Math.max(Math.abs(vector.x), Math.abs(vector.y), Math.abs(vector.z)) > 1) continue
         const x = ((1 + vector.x) * w) / 2,
           y = ((1 - vector.y) * h) / 2
         spots.push({ x, y, it })
-        ctx.beginPath()
-        ctx.arc(x, y, it === item ? 8 : 4, 0, 2 * Math.PI)
-        ctx.fillStyle = it === item ? '#ffb737' : kinds[it.kind][1]
-        ctx.fill()
-        ctx.strokeStyle = it === item ? 'white' : '#151711'
-        ctx.stroke()
-      }
-      if (routeMode()) {
-        ctx.lineWidth = 2
-        for (const t of shownRoutes) {
-          ctx.strokeStyle = t === routeSelection ? '#ffe14b' : '#46ff74'
-          ctx.beginPath()
-          for (const p of t.points) {
-            vector.copy(world(p.xyz)).project(cam)
-            if (Math.max(Math.abs(vector.x), Math.abs(vector.y), Math.abs(vector.z)) > 1) continue
-            const x = ((1 + vector.x) * w) / 2,
-              y = ((1 - vector.y) * h) / 2
-            ctx.moveTo(x - 5, y)
-            ctx.lineTo(x + 5, y)
-            ctx.moveTo(x, y - 5)
-            ctx.lineTo(x, y + 5)
-          }
-          ctx.stroke()
+        const icon =
+          it.anomaly || it.meta.sign
+            ? anomalyIcon(it.anomaly || it.meta.sign)
+            : it.stash || markerIcon(it.kind)
+        ctx.drawImage(icon, x - 10, y - 10, 20, 20)
+        if (it === item) {
+          ctx.strokeStyle = '#ffb737'
+          ctx.strokeRect(x - 11, y - 11, 22, 22)
         }
-        ctx.lineWidth = 1
       }
       $('flightCoords').textContent =
         label(xyz(cam.position)) +
@@ -891,10 +916,16 @@
     }
     function pick(e) {
       aim(e)
-      const hit = ray.intersectObjects([...models.values()], true)[0]
-      if (hit) {
-        const wall = ray.intersectObjects(meshes, false)[0]
-        if (!wall || wall.distance + 0.03 >= hit.distance) return hit.object.userData.it
+      const model = ray.intersectObjects([...models.values()], true)[0]
+      // Ignore wireframe children. Their line tolerance can exceed the entire box.
+      const zone = ray.intersectObjects(
+        [...zones.values()].flatMap((group) => group.children),
+        false,
+      )[0]
+      if (model || zone) {
+        const limit = (ray.intersectObjects(meshes, false)[0]?.distance ?? Infinity) + 0.03
+        if (model && model.distance <= limit) return model.object.userData.it
+        if (zone && zone.distance <= limit) return zone.object.userData.it
       }
       let best = null,
         d = 12
@@ -911,7 +942,7 @@
     listen(hud, 'pointerdown', (e) => {
       hud.focus()
       hud.setPointerCapture(e.pointerId)
-      const target = mode || placing ? null : pick(e)
+      const target = mode || placing || e.button === 1 ? null : pick(e)
       if (target && target !== item) {
         if (point || angles || zoneScale !== 1) {
           status.textContent = 'Примените правки или отмените их'
@@ -975,9 +1006,18 @@
     })
     listen(hud, 'pointercancel', () => (dragging = null))
     listen(hud, 'pointerup', (e) => {
-      const click = dragging && !dragging.moved && !dragging.target
+      const click = e.button !== 1 && dragging && !dragging.moved && !dragging.target
       dragging = null
       if (!click) return
+      if (wayMesh && !mode && !placing) {
+        aim(e)
+        const hit = ray.intersectObject(wayMesh, false)[0]
+        if (hit && hit.distance <= (ray.intersectObjects(meshes, false)[0]?.distance ?? Infinity) + 0.03) {
+          const { t, p } = wayRefs[Math.floor(hit.instanceId / bars.length)]
+          selectRoute(t, p)
+        }
+        return
+      }
       if (mode || placing) {
         aim(e)
         const hit = ray.intersectObjects(meshes, false)[0]
@@ -1017,6 +1057,7 @@
       events.abort()
       observer.disconnect()
       cancelAnimationFrame(frame)
+      wayMesh?.dispose()
       for (const resource of zoneResources) resource.dispose()
       destroyModels()
       for (const mesh of meshes) mesh.geometry.dispose()
