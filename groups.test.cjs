@@ -1,12 +1,12 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
-const { catalog, subgroup, metadata, readLtx, flatCategories } = Function(
+const { catalog, subgroup, metadata, readLtx, flatCategories, modelCategory } = Function(
   'local',
   fs.readFileSync('catalog.js', 'utf8') +
     ';' +
     fs.readFileSync('groups.js', 'utf8') +
-    ';return {catalog,subgroup,metadata,readLtx,flatCategories}',
+    ';return {catalog,subgroup,metadata,readLtx,flatCategories,modelCategory}',
 )(true)
 const group = (kind, cls, model = '', meta = {}) =>
   subgroup({ kind, r: { cls }, v: {}, meta, model }, catalog)
@@ -75,4 +75,17 @@ test('distinguish stashes and combine explosive props', () => {
   for (const type of ['fuelcan', 'barrel', 'mobiltank'])
     assert.equal(group(12, 'explosive_' + type), 'Взрывные объекты')
   assert.equal(group(12, 'physic_object', 'kanistra_01', { sign: 'canister' }), 'Канистры')
+})
+test('mesh categories support nested paths, mod folders and loose equipment', () => {
+  for (const [path, label] of Object.entries({
+    'Physics\\Door\\codedoor_left.ogf': 'Двери',
+    'physics/anomaly/anomaly_liana': 'Аномалии',
+    'physics/vehicles/btr/car': 'Транспорт',
+    'actors/monolit/soldier': 'Монолит',
+    'monsters/pseudodog/dog': 'Псевдособака',
+    'weapons/ak74/ak74': 'Автоматы',
+    'equipments/item_aptechka': 'Медицина',
+    'physics/custom_props/widget': 'Папка · custom_props',
+  }))
+    assert.equal(modelCategory(path), label)
 })

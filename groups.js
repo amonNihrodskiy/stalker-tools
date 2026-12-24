@@ -183,3 +183,88 @@ function subgroup(it, cat) {
     return 'Прочее'
   }
 }
+
+// Use the subfolder under the selected mesh root, keeping custom mod folders selectable.
+const modelFolders = new Map(
+  Object.entries({
+    anomaly: 'Аномалии',
+    anomalies: 'Аномалии',
+    artefacts: 'Артефакты',
+    artifacts: 'Артефакты',
+    door: 'Двери',
+    doors: 'Двери',
+    balon: 'Баллоны',
+    box: 'Ящики',
+    boxes: 'Ящики',
+    dead_body: 'Тела',
+    decor: 'Декорации',
+    equipment_cache: 'Тайники',
+    keyboard: 'Клавиатуры',
+    krovati: 'Кровати',
+    large_trash: 'Крупный мусор',
+    small_trash: 'Мелкий мусор',
+    light: 'Освещение',
+    lights: 'Освещение',
+    rope: 'Верёвки',
+    stol: 'Столы',
+    stul: 'Стулья',
+    technica: 'Техника',
+    vehicles: 'Транспорт',
+    zabor: 'Ограждения',
+    furniture: 'Мебель',
+    barrel: 'Бочки',
+    barrels: 'Бочки',
+    hero: 'Главный герой',
+    barman: 'Бармены',
+    izgoy: 'Изгои',
+    militari: 'Военные',
+    neytral: 'Сталкеры',
+    novice: 'Новички',
+    stalker_zombi: 'Зомбированные',
+    ucheniy: 'Учёные',
+    kontroler: 'Контролёр',
+    krovosos: 'Кровосос',
+    mutant_boar: 'Кабан',
+    psevdogigant: 'Псевдогигант',
+    ammo: 'Боеприпасы',
+    grenade: 'Гранаты',
+    bm_16: 'Дробовики',
+    walter_99: 'Пистолеты',
+    bred: 'Еда',
+    actors: 'Персонажи',
+    monsters: 'Мутанты',
+    equipments: 'Снаряжение',
+    weapons: 'Оружие',
+    physics: 'Физические объекты',
+    trees: 'Деревья',
+    plants: 'Растения',
+    rocks: 'Камни',
+    buildings: 'Здания',
+    items: 'Предметы',
+  }),
+)
+function modelCategory(path) {
+  const parts = modelKey(path).split('/').filter(Boolean)
+  const file = parts.pop() || ''
+  const [root, folder] = parts
+  const match = (rules, key) => rules.find(([re]) => re.test(key))?.[1]
+  if (modelFolders.has(folder)) return modelFolders.get(folder)
+  if (root === 'actors' && communityLabels.has(folder)) return communityLabels.get(folder)
+  if (root === 'monsters') {
+    const species = match(mutantTypes, folder || file)
+    if (species) return species
+  }
+  if (root === 'weapons') {
+    const id = folder || file
+    const family = match(weapons, id.startsWith('wpn_') ? id : 'wpn_' + id) || match(supplies, id)
+    if (family) return family
+  }
+  if (folder) return 'Папка · ' + folder
+  if (/^(anomaly|zone)_/.test(file)) return 'Аномалии'
+  if (/^(artefact|artifact|af)_/.test(file)) return 'Артефакты'
+  if (/suit|exoskelet|gasmask/.test(file)) return 'Броня'
+  if (/aptechka/.test(file)) return 'Медицина'
+  if (/guitar|harmonica/.test(file)) return 'Музыкальные инструменты'
+  if (/minipda|transiver|notebook|projector/.test(file)) return 'Приборы'
+  return match(supplies, file) || match(physicalTypes, file) || modelFolders.get(root) || 'Прочее'
+}

@@ -293,7 +293,7 @@ function modelSelector(host, input) {
   area.append(group, browse)
   host.append(area)
   const current = projectOptions()
-  const prefix = (s) => s.split(/[\\/]/)[0]
+  const prefix = (s) => modelKey(s).split('/')[0]
   function refresh() {
     const prev = group.value || prefix(input.value)
     group.replaceChildren(
@@ -448,18 +448,23 @@ function selectionGallery(names, input, records = null, sections = null) {
     search.placeholder = 'Имя, ID или группировка'
     search.setAttribute('aria-label', 'Поиск профиля')
   }
+  const categories = records
+    ? null
+    : new Map(names.map((name) => [name, sections ? sections.get(name).family : modelCategory(name)]))
   let filter
   if (sections) {
     dialog.classList.add('sectionGallery')
     dialog.querySelector('h3').textContent = 'Выбор объекта'
     search.placeholder = 'Название или ID секции'
     search.setAttribute('aria-label', 'Поиск объекта')
+  }
+  if (categories) {
     const tools = document.createElement('div')
     tools.className = 'sectionFilters'
     filter = document.createElement('select')
-    filter.setAttribute('aria-label', 'Категория объекта')
+    filter.setAttribute('aria-label', sections ? 'Категория объекта' : 'Категория модели')
     filter.add(new Option('Все категории', ''))
-    for (const family of new Set([...sections.values()].map((item) => item.family)))
+    for (const family of [...new Set(categories.values())].sort((a, b) => a.localeCompare(b, 'ru')))
       filter.add(new Option(family, family))
     search.before(tools)
     tools.append(filter, search)
@@ -508,9 +513,10 @@ function selectionGallery(names, input, records = null, sections = null) {
     for (const name of names) {
       const person = records?.get(name)
       const item = sections?.get(name)
-      if (filter?.value && item.family !== filter.value) continue
+      const family = categories?.get(name)
+      if (filter?.value && family !== filter.value) continue
       if (
-        ![name, item?.label, item?.family, person?.name, person?.group, person?.community]
+        ![name, item?.label, family, person?.name, person?.group, person?.community]
           .join(' ')
           .toLowerCase()
           .includes(query)
