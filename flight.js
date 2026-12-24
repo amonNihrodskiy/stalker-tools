@@ -443,6 +443,7 @@
       }
       cam.position.y -= jump
       jump = velocity = 0
+      if (on) followMouse(false)
       walking = on
       keys.clear()
       status.textContent = ''
@@ -833,6 +834,64 @@
         reset()
       } else controls()
     })
+    let following = false,
+      ctrlAlone = false
+    const locked = () => document.pointerLockElement === hud
+    function followMouse(on) {
+      following = on
+      dragging = null
+      ctrlAlone = false
+      if (on) {
+        hud.focus()
+        // With no browser permission, relative movement still works over the canvas.
+        try {
+          hud.requestPointerLock?.()?.catch(() => {})
+        } catch {}
+      } else if (locked()) document.exitPointerLock()
+      guide.textContent = on
+        ? 'Ctrl · освободить курсор　 Мышь · обзор　 WASD · полёт　 Q/E · высота　 Shift · ускорение'
+        : flightGuide
+    }
+    listen(document, 'pointerlockchange', () => {
+      if (locked() && !following) document.exitPointerLock()
+      else if (!locked() && following) followMouse(false)
+    })
+    listen(hud, 'mousemove', (e) => {
+      if (!following || walking || document.querySelector('dialog[open]')) return
+      cam.rotation.set(
+        Math.max(-1.56, Math.min(1.56, cam.rotation.x - e.movementY * 0.004)),
+        cam.rotation.y - e.movementX * 0.004,
+        0,
+        'YXZ',
+      )
+      request()
+    })
+    // Toggle on release so Ctrl+Z and other shortcuts keep their normal meaning.
+    listen(
+      window,
+      'keydown',
+      (e) => {
+        if (e.key !== 'Control') ctrlAlone = false
+        else if (!e.repeat)
+          ctrlAlone =
+            !walking &&
+            !e.altKey &&
+            !e.shiftKey &&
+            !e.metaKey &&
+            !e.target.matches('input,textarea,select,[contenteditable]') &&
+            !document.querySelector('dialog[open]')
+      },
+      true,
+    )
+    listen(window, 'keyup', (e) => {
+      if (e.key !== 'Control' || !ctrlAlone) return
+      ctrlAlone = false
+      if (!walking && !document.querySelector('dialog[open]')) followMouse(!following)
+    })
+    listen(window, 'blur', () => {
+      ctrlAlone = false
+      if (following) followMouse(false)
+    })
     listen(window, 'keydown', (e) => {
       if (document.querySelector('dialog[open]')) return
       if (e.defaultPrevented) return
@@ -852,6 +911,7 @@
         return
       }
       if (e.key === 'Escape') {
+        if (following) return followMouse(false)
         if (panel.classList.contains('widePda')) {
           wide(false)
           return
@@ -874,7 +934,7 @@
       request()
     })
     listen(hud, 'dblclick', (e) => {
-      if (mode || placing) return
+      if (following || mode || placing) return
       if (item && pick(e) === item) {
         focus()
         return
@@ -913,6 +973,7 @@
     listen(hud, 'contextmenu', (e) => e.preventDefault())
     listen(hud, 'pointerdown', (e) => {
       hud.focus()
+      if (following) return
       hud.setPointerCapture(e.pointerId)
       const target = mode || placing || e.button === 1 ? null : pick(e)
       if (target && target !== item) {
@@ -1041,6 +1102,7 @@
     observer.observe(view)
     dispose = () => {
       cameraMode(false)
+      followMouse(false)
       precision.replaceChildren()
       events.abort()
       observer.disconnect()
@@ -1069,6 +1131,7 @@
     ) {
       lookAt(world([-205, -20, -135]), 24, 42)
     } else home()
+    if (document.activeElement === hud && !document.querySelector('dialog[open]')) followMouse(true)
     if (level) {
       let info = levelMap(catalog, level)
       const attach = (layer) => {
