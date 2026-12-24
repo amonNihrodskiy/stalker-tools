@@ -861,16 +861,62 @@ const LevelImport = (() => {
       bar.value = n
     }
   }
+  const blocked = $('importBlocked'),
+    preview = $('importPreview'),
+    controls = $('importControls')
+  let previewId = 0
+  function resetCards() {
+    previewId++
+    fields.replaceChildren()
+    blocked.open = false
+    blocked.lastElementChild.replaceChildren()
+    controls.replaceChildren()
+    preview.replaceChildren()
+  }
+  async function showCard(o) {
+    const id = ++previewId
+    for (const item of options.values()) item.row.classList.toggle('current', item === o)
+    if (!controls.contains(o.details)) controls.replaceChildren(o.details)
+    const path = o.texture.value
+    preview.textContent = 'Загрузка карты…'
+    try {
+      const source = files
+      if (path) await source.load?.([path])
+      if (id !== previewId) return
+      const buffer = await source.get(path || 'levels/' + o.key + '/level.ai').arrayBuffer()
+      if (id !== previewId) return
+      const image = path ? dds(buffer, true, 512) : walkablePlan(buffer).image
+      preview.replaceChildren(image)
+      const caption = document.createElement('span')
+      caption.textContent = path ? 'Карта КПК' : 'Схема по AI-сетке'
+      preview.append(caption)
+    } catch {
+      if (id === previewId) preview.textContent = 'Предпросмотр недоступен'
+    }
+  }
   function sync() {
     let count = 0
     for (const o of options.values()) {
+      o.row.classList.toggle('chosen', o.box.checked)
       o.box.disabled = !!o.reason
-      o.details.hidden = !o.box.checked
+      if (!o.reason) {
+        o.label.disabled = o.texture.disabled = !o.box.checked
+        o.title.textContent = o.label.value.trim() || o.key
+        o.title.nextElementSibling.textContent =
+          o.title.textContent === o.key ? (o.box.checked ? 'К подключению' : 'Выбрать локацию') : o.key
+      }
       if (o.box.checked && !o.reason) count++
     }
-    $('importActions').hidden = !options.size
+    $('importWorkspace').hidden = !options.size
+    const unavailable = blocked.lastElementChild.childElementCount
+    blocked.hidden = !unavailable
+    blocked.firstElementChild.textContent = 'Недоступные локации · ' + unavailable
+    $('importSettings').hidden = options.size === unavailable
+    $('importWorkspace').classList.toggle('single', options.size - unavailable === 1)
+    $('importAll').disabled = count === options.size - unavailable
+    $('importNone').disabled = !count
     apply.disabled = !count
-    $('importCount').textContent = 'Выбрано — ' + count
+    $('importCount').textContent = 'Выбрано ' + count + ' из ' + (options.size - unavailable)
   }
   for (const id of ['importAll', 'importNone'])
     $(id).onclick = () => {
@@ -879,6 +925,7 @@ const LevelImport = (() => {
     }
   function clear() {
     plan = null
+    $('importDetails').open = false
     $('importDetails').hidden = true
     $('importPaths').textContent = ''
     apply.textContent = 'Проверить пакет'
@@ -894,43 +941,13 @@ const LevelImport = (() => {
       'Сначала сохраните изменения в редакторах.',
     )
   }
-  $('syncMapName').onclick = async () => {
-    const key = worldEditor.selectedLevel()
-    if (!key || busy) return
-    try {
-      clean()
-      const label = levelLabel(catalog, key)
-      check(label && label !== key, 'У локации нет русского названия в редакторе.')
-      busy = true
-      const patch = { writes: new Map(), before: new Map(), warnings: [] }
-      const dir = directory
-      await LevelImport.stageNames(dir, new Map([[key, label]]), patch)
-      if (!patch.writes.size) return await compassPrompt(patch.warnings.join('\n'), null)
-      const path = [...patch.writes.keys()][0]
-      if (
-        !(await compassPrompt(
-          'Добавить в ' + path + ' перевод «' + key + '» → «' + label + '»? Будет создана резервная копия.',
-          'Записать название',
-        ))
-      )
-        return
-      await allow(dir, 'readwrite')
-      await LevelImport.commit(dir, patch, () => {})
-      catalog.strings.set(key, label)
-      await compassPrompt('Перевод сохранён. Полностью перезапустите игру.', null)
-    } catch (e) {
-      await compassPrompt(e.message, null)
-    } finally {
-      busy = false
-    }
-  }
   $('importLevel').onclick = () => {
     files = null
     picker.value = ''
     $('addonName').textContent = ''
     $('pickAddon').hidden = !supported
     $('addonFallback').hidden = supported
-    fields.replaceChildren()
+    resetCards()
     options = new Map()
     clear()
     progress(
@@ -950,7 +967,7 @@ const LevelImport = (() => {
   dialog.onclose = () => {
     files = options = plan = null
     picker.value = ''
-    fields.replaceChildren()
+    resetCards()
   }
   $('importClose').onclick = () => dialog.close()
   $('pickAddon').onclick = async () => {
@@ -971,7 +988,7 @@ const LevelImport = (() => {
     progress('Поиск локаций…')
     options = new Map()
     files = new Map()
-    fields.replaceChildren()
+    resetCards()
     clear()
     try {
       if (root) files = await LevelResources.openFolder(root)
@@ -990,24 +1007,36 @@ const LevelImport = (() => {
       const single = rows.filter((r) => !r.reason).length === 1
       for (const { key, reason, caption, map } of rows) {
         const row = document.createElement('fieldset'),
-          legend = document.createElement('legend'),
-          title = document.createElement('label'),
+          title = document.createElement('strong'),
           box = document.createElement('input'),
           details = document.createElement('div'),
           label = document.createElement('input'),
           texture = document.createElement('select')
         box.type = 'checkbox'
         box.checked = single && !reason
-        title.append(box, key)
-        legend.append(title)
-        row.append(legend)
-        fields.append(row)
-        options.set(key, { label, texture, box, details, reason })
+        box.setAttribute('aria-label', 'Подключить ' + key)
+        const o = { key, row, label, texture, box, details, reason, title }
+        options.set(key, o)
         if (reason) {
-          row.className = 'unavailable'
-          row.append(reason)
+          title.textContent = key
+          row.append(box, title, reason)
+          blocked.lastElementChild.append(row)
           continue
         }
+        const card = document.createElement('button'),
+          code = document.createElement('small')
+        code.textContent = key
+        card.append(title, code)
+        card.onclick = () => {
+          if (!box.checked) {
+            box.checked = true
+            fields.oninput()
+          }
+          showCard(o)
+        }
+        box.onchange = () => showCard(o)
+        row.append(card, box)
+        fields.append(row)
         label.value = caption || (key === 'l18_swamp' ? 'Болота' : key)
         label.setAttribute('aria-label', 'Название ' + key)
         texture.setAttribute('aria-label', 'Карта ' + key)
@@ -1019,11 +1048,31 @@ const LevelImport = (() => {
           ),
         )
         if (match || textures.includes(map)) texture.value = match || map
-        details.append('Название в редакторе и КПК', label, 'Карта локации', texture)
-        row.append(details)
+        for (const [name, input] of [
+          ['Название в редакторе и КПК', label],
+          ['Карта локации', texture],
+        ]) {
+          const field = document.createElement('label')
+          field.append(name, input)
+          details.append(field)
+        }
+        texture.onchange = () => showCard(o)
       }
       check(options.size, 'Нет папок levels/<локация>/')
-      progress('Локаций — ' + options.size + '. Проверьте названия и карты. Основные файлы пока не изменены.')
+      if (single) {
+        $('importSettings').append(preview)
+        fields.after(controls)
+      } else $('importSettings').append(preview, controls)
+      const first = [...options.values()].find((o) => !o.reason)
+      if (first) showCard(first)
+      else blocked.open = true
+      progress(
+        !first
+          ? 'Нет доступных локаций. Разверните раздел с причинами.'
+          : single
+            ? 'Проверьте название и карту перед записью.'
+            : 'Нажмите на карточку, чтобы выбрать и настроить локацию.',
+      )
       clear()
     } catch (e) {
       progress(e.message)
@@ -1042,6 +1091,7 @@ const LevelImport = (() => {
         : 'Проверьте выбранные локации перед записью.',
     )
   }
+  controls.oninput = fields.oninput
   apply.onclick = async () => {
     if (busy || !options?.size) return
     busy = true

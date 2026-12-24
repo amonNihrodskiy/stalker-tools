@@ -1076,23 +1076,322 @@ body dialog.compassPrompt {
   border-top: 3px solid var(--gold);
 }
 #importDialog::backdrop, #removeDialog::backdrop { background: #050907ca }
-#importFields fieldset, #removeDialog form, #importDialog label {
+#removeDialog form {
   display: grid;
   gap: 9px;
   margin: 14px 0;
   min-width: 0;
   border-color: var(--line);
 }
-#importFields legend { color: var(--accent) }
-#importNote { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.5 }
-#importDialog :is(input,select) { width: 100%; min-width: 0 }
-
-#importDetails { margin-bottom: 12px }
-#importPaths { max-height: 24vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere }
-#importFields { max-height: 43vh; overflow: auto; overscroll-behavior: contain }
-#importFields legend label { display:flex; align-items:center; margin:0; cursor:pointer }
-#importFields input[type=checkbox] { width:18px; height:18px; accent-color:var(--gold) }
-#importFields .unavailable { color:var(--muted); font-size:13px }
-#importFields fieldset:has(:checked) { border-color:var(--gold) }
-#importFields fieldset div:not([hidden]) { display:grid; gap:6px }
-#importProgress { width:100%; height:12px; margin-bottom:14px; accent-color:var(--gold) }
+#importDialog {
+  width: min(880px, 96vw);
+  padding: 0;
+  border-radius: 9px;
+  box-shadow: 0 20px 70px #0009;
+}
+#importDialog:not(:has(#importWorkspace:not([hidden]))) {
+  width: min(550px, 96vw);
+}
+#importDialog .importHead,
+.importBottom {
+  background: var(--grain), var(--bg);
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.importHead small {
+  color: var(--accent);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font: bold 11px monospace;
+}
+#importTitle {
+  margin: 5px 0 0;
+  font-size: 21px;
+}
+#importClose {
+  font-size: 22px;
+  width: 36px;
+  height: 36px;
+  justify-content: center;
+  padding: 0;
+}
+.importBody {
+  padding: 16px 20px;
+}
+#importDialog .importSource .row {
+  gap: 14px;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+#pickAddon {
+  gap: 9px;
+}
+#pickAddon svg {
+  color: var(--accent);
+}
+#importWorkspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.importChoices {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: clamp(330px, 50dvh, 480px);
+}
+#importActions {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#importActions button {
+  font-size: 12px;
+  padding: 7px 9px;
+}
+#importCount {
+  margin-right: auto;
+  font-size: 14px;
+}
+#importFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+#importFields:empty {
+  display: none;
+}
+#importFields fieldset,
+#importBlocked fieldset {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+#importFields button {
+  width: 100%;
+  height: 100%;
+  min-height: 110px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  background:
+    linear-gradient(0deg, var(--well) 5%, transparent),
+    repeating-radial-gradient(ellipse at 86% -35%, transparent 0 11px, var(--edge) 12px 13px), var(--bg);
+  padding: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-shadow: none;
+  color: var(--ink);
+}
+#importFields button::before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--accent);
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  margin: 0 0 9px 3px;
+  background: radial-gradient(circle, var(--accent) 2px, transparent 3px);
+}
+#importFields button small {
+  font: 12px monospace;
+  color: var(--dim);
+}
+#importFields .chosen button {
+  background-color: var(--active);
+  color: var(--accent);
+}
+#importFields .current button,
+#importFields button:hover {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+#importDialog input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--gold);
+}
+#importFields input {
+  position: absolute;
+  right: 11px;
+  top: 11px;
+  cursor: pointer;
+}
+#importBlocked {
+  overflow: auto;
+  min-height: 32px;
+  font-size: 13px;
+  color: var(--dim);
+  border-top: 1px solid var(--line);
+}
+#importDialog summary {
+  cursor: pointer;
+  font-weight: bold;
+  padding: 9px 0;
+}
+#importBlocked fieldset {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 7px 0;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+#importBlocked strong {
+  margin-right: auto;
+}
+#importSettings {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  min-width: 0;
+}
+#importPreview {
+  display: grid;
+  place-items: center;
+  position: relative;
+  height: clamp(150px, 24dvh, 270px);
+  background:
+    repeating-linear-gradient(90deg, var(--edge) 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(0deg, var(--edge) 0 1px, transparent 1px 24px), var(--well);
+  border-radius: 4px;
+  overflow: hidden;
+  color: var(--dim);
+  font-size: 13px;
+}
+#importPreview :is(canvas, img) {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+#importPreview span {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  background: #101411dc;
+  color: #f8eaca;
+  font: 11px monospace;
+  padding: 5px 8px;
+  border-radius: 3px;
+}
+#importControls label {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--dim);
+  font-weight: bold;
+  font-size: 13px;
+}
+#importControls :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  font-size: 14px;
+  padding: 10px;
+}
+.importBottom {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+}
+.importBottom > div {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  max-height: 24vh;
+}
+#importNote,
+#importPaths {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  margin: 0;
+  color: var(--dim);
+  font-size: 13px;
+}
+#importProgress {
+  width: 100%;
+  accent-color: var(--gold);
+  height: 10px;
+}
+#importDetails {
+  color: var(--accent);
+}
+@media (max-width: 720px) {
+  #importWorkspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .importBottom {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .importBottom > div {
+    flex: auto;
+  }
+  #importDialog .importHead,
+  .importBody,
+  .importBottom {
+    padding: 12px;
+  }
+}
+#importWorkspace.single {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+}
+.single #importFields {
+  grid-template-columns: 1fr;
+  flex-shrink: 0;
+}
+.single #importFields button {
+  min-height: 84px;
+  padding: 12px 44px;
+}
+.single #importFields button::before {
+  position: absolute;
+  left: 14px;
+  top: 30px;
+}
+.single #importFields input {
+  top: 33px;
+}
+.single #importActions {
+  display: none;
+}
+.single #importControls label {
+  margin: 0 0 12px;
+}
+.single #importPreview {
+  height: 100%;
+  min-height: 240px;
+}
+.single .importChoices {
+  overflow: auto;
+  max-height: none;
+  gap: 8px;
+}
+.single #importBlocked {
+  max-height: 140px;
+}
+#importWorkspace:has(#importSettings[hidden]) {
+  grid-template-columns: 1fr;
+}
+@media (max-width: 720px) {
+  #importWorkspace.single {
+    grid-template-columns: 1fr;
+  }
+}

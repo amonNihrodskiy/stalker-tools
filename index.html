@@ -216,7 +216,6 @@
                   <label>Справа<input type="number" step="any"></label>
                   <label>Снизу<input type="number" step="any"></label>
                 </div>
-                <button id="syncMapName" title="Добавить перевод выбранной локации в config/text/rus">Записать название в КПК</button>
                 <button id="worldReset" disabled>Сбросить расположение</button>
                 <button id="worldSave" disabled class="primary">Сохранить LTX</button>
                 <small id="worldNote" role="status"></small>
@@ -344,15 +343,25 @@
             </div>
           </div>
           <dialog id="importDialog" aria-labelledby="importTitle">
-            <div class="row spread"><h2 id="importTitle">Подключить локацию</h2><button id="importClose">Закрыть ×</button></div>
-            <div class="row"><button id="pickAddon" hidden>Выбрать папку gamedata</button><span id="addonName"></span></div>
+            <div class="row spread importHead"><div><small>КПК / Глобальная карта</small><h2 id="importTitle">Подключить локацию</h2></div><button id="importClose" aria-label="Закрыть">×</button></div>
+            <div class="importBody"><div class="importSource">
+            <div class="row"><button id="pickAddon" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 19V5h8l2 3h9v3M2 19l3-8h18l-3 8Z"/></svg>Выбрать папку gamedata</button><span id="addonName"></span></div>
             <label id="addonFallback">Папка gamedata дополнения<input type="file" id="importFolder" webkitdirectory multiple></label>
-            <div id="importActions" class="row" hidden><button id="importAll">Все доступные</button><button id="importNone">Снять все</button><span id="importCount"></span></div>
-            <div id="importFields"></div>
+            </div>
+            <div id="importWorkspace" hidden>
+              <div class="importChoices">
+                <div id="importActions" class="row"><strong id="importCount"></strong><button id="importAll">Все доступные</button><button id="importNone">Снять все</button></div>
+                <div id="importFields"></div>
+                <details id="importBlocked"><summary></summary><div></div></details>
+              </div>
+              <div id="importSettings"><div id="importPreview"></div><div id="importControls"></div></div>
+            </div>
+            </div>
+            <div class="importBottom"><div>
             <p id="importNote" role="status"></p>
             <progress id="importProgress" hidden aria-label="Запись файлов"></progress>
             <details id="importDetails" hidden><summary>Файлы для записи</summary><pre id="importPaths"></pre></details>
-            <button id="importApply" class="primary" disabled>Проверить пакет</button>
+            </div><button id="importApply" class="primary" disabled>Проверить пакет</button></div>
           </dialog>
           <dialog id="removeDialog">
             <form method="dialog"><h2>Удалить локацию</h2>

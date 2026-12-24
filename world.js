@@ -159,7 +159,6 @@ const worldEditor = (() => {
     const available = doc.layers.filter((l) => !project.removedLevels.has(l.key))
     if (!available.includes(current)) current = available.find((l) => !l.hidden) || available[0]
     $('worldFields').hidden = !current
-    $('syncMapName').disabled = !current
     $('dropLevel').disabled =
       !available.length &&
       !$('location').options.length &&
