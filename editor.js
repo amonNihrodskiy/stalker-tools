@@ -147,9 +147,10 @@ function undoChange() {
     for (const id of action.ids) project.deleted.delete(id)
     summary()
     populateLocations()
-    $('location').value = action.level
+    if (Array.from($('location').options).some((o) => o.value === action.level))
+      $('location').value = action.level
     historyUI()
-    showTab('alife')
+    worldEditor.refresh(action.level)
     return
   }
   const rows = project.groups.get(action.file),

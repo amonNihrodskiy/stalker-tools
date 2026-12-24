@@ -148,15 +148,21 @@ async function onlineFile(path) {
 }
 
 // Verify all inputs before backing up or writing. Commit the spawn last.
-async function saveSpotProject(dir, original, bytes, changes, sources) {
+async function saveSpotProject(dir, original, bytes, changes, sources, mapPatch = null) {
   const records = []
   for (const [path, expected] of [
-    ...Object.entries(spotPaths).map(([key, path]) => [path, sources[key].bytes]),
+    ...(sources ? Object.entries(spotPaths).map(([key, path]) => [path, sources[key].bytes]) : []),
+    ...(mapPatch ? [[mapPatch.path, mapPatch.expected]] : []),
     ['spawns/all.spawn', original],
   ]) {
     const [folder, name] = path.split('/')
     const parent = await child(dir, folder, true)
-    const next = path === 'spawns/all.spawn' ? bytes : changes.find((c) => c.path === path)?.bytes
+    const next =
+      path === 'spawns/all.spawn'
+        ? bytes
+        : path === mapPatch?.path
+          ? mapPatch.bytes
+          : changes.find((c) => c.path === path)?.bytes
     const conflict = path + ' изменён вне редактора. Откройте gamedata заново.'
     let target
     try {

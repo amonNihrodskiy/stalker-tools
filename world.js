@@ -32,7 +32,7 @@ function worldLayout(text) {
     const start = line.index + m[1].length
     layers.push({ key, texture: info.texture, rect, original: rect, start, end: start + m[2].length })
   }
-  check(layers.length, 'В game_maps_single.ltx не найдены наземные локации с global_rect.')
+  check(layers.length || active, 'В game_maps_single.ltx нет списка локаций.')
   return { bounds, layers, texture: global.texture }
 }
 function worldChanges(layers) {
@@ -42,6 +42,28 @@ function worldText(text, layers) {
   for (const l of worldChanges(layers).reverse())
     text = text.slice(0, l.start) + l.rect.join(', ') + text.slice(l.end)
   return text
+}
+// Disable only the registration. Keep the section, textures and graph for existing references.
+function removeWorldLevels(text, removed) {
+  let inside = false
+  return text.replace(/[^\r\n]+/g, (line) => {
+    const code = line.split(';')[0].trim().toLowerCase()
+    const header = code.match(/^\[([^\]]+)\]/)
+    if (header) inside = header[1].trim() === 'level_maps_single'
+    else if (inside && removed.has(code.split('=')[0].trim())) return '; ' + line
+    return line
+  })
+}
+function readWorldConfig(bytes) {
+  let encoding = 'utf-8',
+    text
+  try {
+    text = new TextDecoder(encoding, { fatal: true, ignoreBOM: true }).decode(bytes)
+  } catch {
+    encoding = 'windows-1251'
+    text = new TextDecoder(encoding).decode(bytes)
+  }
+  return { text, encoding, bytes }
 }
 const worldEditor = (() => {
   const panel = $('panel'),
@@ -95,7 +117,7 @@ const worldEditor = (() => {
         ctx.fillRect(X(a), Y(i), (c - a) * scale, 1)
     }
     for (const l of [...doc.layers.filter((l) => l !== current), current]) {
-      if (!l || l.hidden) continue
+      if (!l || l.hidden || project.removedLevels.has(l.key)) continue
       const [left, top, right, bottom] = l.rect
       const u = X(left),
         v = Y(top),
@@ -134,14 +156,20 @@ const worldEditor = (() => {
   }
   function update() {
     const changes = worldChanges(doc.layers)
+    const available = doc.layers.filter((l) => !project.removedLevels.has(l.key))
+    if (!available.includes(current)) current = available.find((l) => !l.hidden) || available[0]
+    $('worldFields').hidden = !current
+    $('syncMapName').disabled = !current
+    $('dropLevel').disabled = !available.length && !$('location').options.length
     for (const l of doc.layers) {
+      l.button.parentElement.hidden = project.removedLevels.has(l.key)
       l.button.classList.toggle('on', l === current)
       l.button.textContent = l.label + (changes.includes(l) ? ' •' : '')
     }
-    $('worldId').textContent = current.key
-    $('worldId').title = current.texture || ''
-    current.rect.forEach((v, i) => (inputs[i].value = v))
-    $('worldUndo').disabled = !history.length
+    $('worldId').textContent = current?.key || ''
+    $('worldId').title = current?.texture || ''
+    current?.rect.forEach((v, i) => (inputs[i].value = v))
+    $('worldUndo').disabled = !history.length && !historyStack.at(-1)?.level
     $('worldReset').disabled = !changes.includes(current)
     $('worldSave').disabled = !changes.length || writing
     $('worldSave').textContent =
@@ -174,7 +202,10 @@ const worldEditor = (() => {
   }
   $('worldUndo').onclick = () => {
     const action = history.pop()
-    if (!action) return
+    if (!action) {
+      if (historyStack.at(-1)?.level) undoChange()
+      return
+    }
     action.layer.rect = action.before
     choose(action.layer, true)
   }
@@ -197,13 +228,14 @@ const worldEditor = (() => {
   function hit(e) {
     const u = e.offsetX,
       v = e.offsetY
-    if (!current.hidden) {
+    if (current && !current.hidden) {
       for (const i of [0, 2])
         for (const j of [1, 3])
           if (Math.abs(u - X(current.rect[i])) <= 8 && Math.abs(v - Y(current.rect[j])) <= 8)
             return { layer: current, i, j, cursor: j - i === 1 ? 'nwse-resize' : 'nesw-resize' }
     }
     const layer = [current, ...doc.layers.slice().reverse()].find((l) => {
+      if (!l || project.removedLevels.has(l.key)) return false
       const [a, b, c, d] = l.rect
       return !l.hidden && u >= X(a) && u <= X(c) && v >= Y(b) && v <= Y(d)
     })
@@ -213,7 +245,7 @@ const worldEditor = (() => {
     if (!doc || writing || gesture || !e.isPrimary || e.button > 1) return
     const target = e.button === 1 ? {} : hit(e)
     if (target.layer) choose(target.layer)
-    gesture = { ...target, id: e.pointerId, u: e.offsetX, v: e.offsetY, x, y, before: current.rect }
+    gesture = { ...target, id: e.pointerId, u: e.offsetX, v: e.offsetY, x, y, before: current?.rect }
     canvas.setPointerCapture(e.pointerId)
   }
   canvas.onpointermove = (e) => {
@@ -276,14 +308,7 @@ const worldEditor = (() => {
     try {
       const bytes = new Uint8Array(await asset(path))
       if (id !== generation) return
-      let encoding = 'utf-8',
-        text
-      try {
-        text = new TextDecoder(encoding, { fatal: true, ignoreBOM: true }).decode(bytes)
-      } catch {
-        encoding = 'windows-1251'
-        text = new TextDecoder(encoding).decode(bytes)
-      }
+      const { text, encoding } = readWorldConfig(bytes)
       const layout = worldLayout(text)
       doc = { ...layout, text, bytes, encoding }
       const list = $('worldList')
@@ -324,7 +349,7 @@ const worldEditor = (() => {
           }
         }
       }
-      if (!dirty()) {
+      if (!dirty() && !project.removedLevels.size) {
         const count = doc.layers.filter((l) => l.image).length
         note(
           (doc.image ? 'Фон DDS' : 'Нет фоновой DDS · сетка') + ' · карты ' + count + '/' + doc.layers.length,
@@ -423,5 +448,62 @@ const worldEditor = (() => {
     $('worldSave').disabled = $('worldUndo').disabled = $('worldReset').disabled = true
     canvas.width = 0
   }
-  return { leave, reset, dirty, selectedLevel: () => current?.key, writing: () => writing }
+  function refresh(restore) {
+    const wasOpen = active()
+    showTab('alife', wasOpen)
+    if (doc && restore) current = doc.layers.find((l) => l.key === restore) || current
+    if (wasOpen) {
+      $('mapMode').classList.remove('on')
+    }
+    if (doc) update()
+    if (wasOpen)
+      note(
+        project.removedLevels.size
+          ? 'Удаление в черновике · Ctrl+Z для отмены. Скомпилируйте all.spawn для сохранения.'
+          : '',
+      )
+  }
+  async function removalPatch() {
+    if (!project.removedLevels.size) return null
+    check(!writing && !dirty(), 'Сначала сохраните расположение карт.')
+    let source = doc
+    if (!source) {
+      try {
+        source = readWorldConfig(new Uint8Array(await asset(path)))
+      } catch (e) {
+        if (e.name === 'NotFoundError') return null
+        throw e
+      }
+    }
+    const text = removeWorldLevels(source.text, project.removedLevels)
+    if (text === source.text) return null
+    const layout = worldLayout(text)
+    return { path, expected: source.bytes, bytes: NpcXml.encode(text, source.encoding), text, layout }
+  }
+  function saved(patch) {
+    if (!doc || !patch) return
+    const next = new Map(patch.layout.layers.map((l) => [l.key, l]))
+    doc.layers = doc.layers.filter((l) => {
+      if (!next.has(l.key)) {
+        l.button.parentElement.remove()
+        return false
+      }
+      Object.assign(l, next.get(l.key))
+      return true
+    })
+    doc.text = patch.text
+    doc.bytes = patch.bytes
+    history = []
+  }
+  return {
+    refresh,
+    removalPatch,
+    saved,
+    available: () => doc?.layers.filter((l) => !project.removedLevels.has(l.key)) || [],
+    leave,
+    reset,
+    dirty,
+    selectedLevel: () => current?.key,
+    writing: () => writing,
+  }
 })()

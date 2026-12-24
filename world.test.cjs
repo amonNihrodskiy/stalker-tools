@@ -1,7 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const read = (name) => require('node:fs').readFileSync(name, 'utf8')
-const { worldLayout, worldText } = Function(
+const { worldLayout, worldText, removeWorldLevels } = Function(
   'check',
   'local',
   'levels',
@@ -11,7 +11,7 @@ const { worldLayout, worldText } = Function(
     read('map.js').match(/function validTerrain[^]*?\n}/)[0] +
     '\n' +
     read('world.js').split('const worldEditor')[0] +
-    ';return {worldLayout,worldText}',
+    ';return {worldLayout,worldText,removeWorldLevels}',
 )(assert.ok, true, [], [])
 const config =
   '\uFEFF' +
@@ -53,4 +53,13 @@ test('world: active surface layers only, preserve original formatting and local 
 test('world: reject invalid map bounds and ambiguous assignments', () => {
   assert.throws(() => worldLayout(config.replace('1024', '0')), /bound_rect/)
   assert.throws(() => worldLayout(config + 'global_rect=1,2,3,4'), /Повтор/)
+})
+
+test('level deletion disables only active map entries and preserves section data', () => {
+  const text = config.replace('L01_ESCAPE', 'L01_ESCAPE = 1 ; note')
+  const removed = new Set(['l01_escape', 'station'])
+  const output = removeWorldLevels(text, removed)
+  assert.equal(output, text.replace('L01_ESCAPE', '; L01_ESCAPE').replace('station\r\n', '; station\r\n'))
+  assert.deepEqual(worldLayout(output).layers, [])
+  assert.equal(removeWorldLevels(output, removed), output)
 })

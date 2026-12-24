@@ -228,7 +228,7 @@ function activeRows(file) {
 function entries(type) {
   return activeRows(fileName(type))
 }
-function showTab(type) {
+function showTab(type, keepWorld = false) {
   tab = entries(type).length ? type : entries('alife').length || !entries('way').length ? 'alife' : 'way'
   $('mapWarning').textContent =
     catalog.warning ||
@@ -248,7 +248,7 @@ function showTab(type) {
     (catalog.vertices ? ' · game.graph' : project.stock ? '' : ' · Уровни оценены по графу ТЧ')
   $('search').value = ''
   list()
-  syncMap()
+  syncMap(keepWorld)
 }
 function list() {
   const q = $('search').value.toLowerCase().trim()
@@ -324,18 +324,29 @@ $('build').onclick = async () => {
     )
     if (direct) await allow(directory, 'readwrite')
     await buildStep('Сборка all.spawn', 2)
+    const mapPatch = await worldEditor.removalPatch()
     const bytes = assemble(project, drafts)
     await buildStep(direct ? 'Резервное копирование и запись' : 'Подготовка загрузки', 3)
     if (direct) {
+      if (patch || mapPatch)
+        await saveSpotProject(
+          directory,
+          project.bytes,
+          bytes,
+          patch || [],
+          patch ? catalog.spots.sources : null,
+          mapPatch,
+        )
+      else await saveLocal(directory, project.bytes, bytes)
       if (patch) {
-        await saveSpotProject(directory, project.bytes, bytes, patch, catalog.spots.sources)
         const sources = { ...catalog.spots.sources }
         for (const [key, path] of Object.entries(spotPaths)) {
           const updated = patch.find((c) => c.path === path)
           if (updated) sources[key] = spotSource(updated.bytes)
         }
         catalog.spots = indexSpots(sources)
-      } else await saveLocal(directory, project.bytes, bytes)
+      }
+      worldEditor.saved(mapPatch)
       await buildStep('Проверка и обновление проекта', 4)
       const level = $('location').value
       project = parse(bytes, catalog.vertices)
@@ -345,16 +356,32 @@ $('build').onclick = async () => {
       populateLocations()
       if ([...$('location').options].some((o) => o.value === level)) $('location').value = level
       await cacheProject()
-      showTab(tab)
-      project.compiledMessage = patch
-        ? 'Спавн и метки записаны · копии .bak'
-        : 'all.spawn записан · копия .bak'
+      if ($('panel').classList.contains('world')) worldEditor.refresh()
+      else showTab(tab)
+      project.compiledMessage = mapPatch
+        ? 'Спавн и список локаций записаны · копии .bak'
+        : patch
+          ? 'Спавн и метки записаны · копии .bak'
+          : 'all.spawn записан · копия .bak'
     } else {
       const a = document.createElement('a')
       a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))
       a.download = 'all.spawn'
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+      if (mapPatch) {
+        await compassPrompt(
+          'Для удаления с глобальной карты замените также config/game_maps_single.ltx.',
+          'Скачать LTX',
+        ).then((ok) => {
+          if (!ok) return
+          const link = document.createElement('a')
+          link.href = URL.createObjectURL(new Blob([mapPatch.bytes]))
+          link.download = 'game_maps_single.ltx'
+          link.click()
+          setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+        })
+      }
       project.compiledMessage = 'all.spawn собран · ' + bytes.length.toLocaleString('ru') + ' байт'
     }
     project.compiledVersion = spawnVersion()
@@ -444,6 +471,9 @@ $('dropLevel').onclick = async () => {
   const dialog = $('removeDialog'),
     select = $('removeKey')
   select.replaceChildren(...Array.from($('location').options, (o) => new Option(o.text, o.value)))
+  for (const layer of worldEditor.available())
+    if (!Array.from(select.options).some((o) => o.value === layer.key))
+      select.add(new Option(layer.label, layer.key))
   select.value = worldEditor.selectedLevel() || $('location').value
   if (!select.value) select.value = $('location').value
   dialog.returnValue = ''
@@ -454,25 +484,17 @@ $('dropLevel').onclick = async () => {
     ids = activeRows('alife_' + level + '.ltx').map((r) => r.id),
     paths = activeRows('way_' + level + '.ltx').length
   if (!level) return
-  if (!ids.length && !paths) {
-    project.removedLevels.add(level)
-    pushChange({ level, ids, label: 'Удаление пустой локации' })
-    populateLocations()
-    showTab('alife')
-    $('resume').textContent = 'Все записи локации уже удалены. Соберите all.spawn для сохранения.'
-    return
-  }
   if (project.table.hasEdges && ids.length)
     return compassPrompt('Удаление недоступно при наличии связей графа ALife.', null)
   if (
     !(await compassPrompt(
       'Удалить «' +
         select.selectedOptions[0].text +
-        '» из all.spawn?\nОбъектов — ' +
+        '» из all.spawn и списка карт?\nОбъектов — ' +
         ids.length +
         ', маршрутов — ' +
         paths +
-        '.\n\nСвязи в скриптах, входящие переходы и game.graph останутся. Возможны поломка квестов, вылеты и невозможность начать игру. Сделайте резервную копию. Продолжаете на свой страх и риск?',
+        '.\n\nИзменения запишутся при компиляции all.spawn. Папка уровня, связи в скриптах, входящие переходы и game.graph останутся. Возможны поломка квестов, вылеты и невозможность начать игру. Сделайте резервную копию. Продолжаете на свой страх и риск?',
       'Удалить локацию',
     ))
   )
@@ -481,8 +503,10 @@ $('dropLevel').onclick = async () => {
   for (const id of ids) project.deleted.add(id)
   pushChange({ level, ids, label: 'Удаление локации' })
   summary()
+  const previous = $('location').value
   populateLocations()
-  showTab('alife')
+  if (Array.from($('location').options).some((o) => o.value === previous)) $('location').value = previous
+  worldEditor.refresh()
   $('resume').textContent = 'Удалена локация ' + level + ' · Ctrl+Z для отмены до сборки'
 }
 
