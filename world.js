@@ -160,7 +160,6 @@ const worldEditor = (() => {
     if (!available.includes(current)) current = available.find((l) => !l.hidden) || available[0]
     $('worldFields').hidden = !current
     $('syncMapName').disabled = !current
-    $('repairTerrain').disabled = !current
     $('dropLevel').disabled =
       !available.length &&
       !$('location').options.length &&

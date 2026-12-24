@@ -869,7 +869,7 @@ const LevelImport = (() => {
       if (o.box.checked && !o.reason) count++
     }
     $('importActions').hidden = !options.size
-    apply.disabled = repairKey ? !files?.size : !count
+    apply.disabled = !count
     $('importCount').textContent = 'Выбрано — ' + count
   }
   for (const id of ['importAll', 'importNone'])
@@ -924,12 +924,7 @@ const LevelImport = (() => {
       busy = false
     }
   }
-  let repairKey
-  $('repairTerrain').onclick = () => openImport(worldEditor.selectedLevel())
-  $('importLevel').onclick = () => openImport()
-  function openImport(key) {
-    repairKey = key
-    $('importTitle').textContent = key ? 'Текстуры · ' + key : 'Подключить локацию'
+  $('importLevel').onclick = () => {
     files = null
     picker.value = ''
     $('addonName').textContent = ''
@@ -939,9 +934,7 @@ const LevelImport = (() => {
     options = new Map()
     clear()
     progress(
-      key
-        ? 'Выберите исходную gamedata этой локации. Сначала редактор покажет список изменений. Объекты и переходы сохранятся.'
-        : 'Выберите gamedata дополнения с config, levels, spawns/all.spawn и game.graph. Отметьте нужные локации.',
+      'Выберите gamedata дополнения с config, levels, spawns/all.spawn и game.graph. Отметьте нужные локации.',
     )
     dialog.showModal()
   }
@@ -981,7 +974,7 @@ const LevelImport = (() => {
     fields.replaceChildren()
     clear()
     try {
-      if (root) files = await LevelResources.openFolder(root, repairKey)
+      if (root) files = await LevelResources.openFolder(root)
       else
         for (const file of picker.files) {
           const path = file.webkitRelativePath.split('/').slice(1).join('/').toLowerCase()
@@ -992,11 +985,6 @@ const LevelImport = (() => {
           )
           files.set(path, file)
         }
-      if (repairKey) {
-        sync()
-        progress('Нажмите «Проверить пакет», чтобы сравнить материалы.')
-        return
-      }
       const rows = await LevelResources.inspect(directory, files, project)
       const textures = files.maps || [...files.keys()].filter((p) => /^textures\/map\/.*\.dds$/.test(p))
       const single = rows.filter((r) => !r.reason).length === 1
@@ -1055,59 +1043,44 @@ const LevelImport = (() => {
     )
   }
   apply.onclick = async () => {
-    if (busy || (!repairKey && !options?.size)) return
+    if (busy || !options?.size) return
     busy = true
     const target = directory
     for (const el of dialog.querySelectorAll('button,input,select')) el.disabled = true
     try {
       clean()
       if (!plan) {
-        if (repairKey) {
-          plan = await LevelResources.repair(target, files, repairKey, progress)
-          if (!plan.writes.size) {
-            progress(['Нет изменений для записи.', ...plan.warnings].join('\n'))
-            plan = null
-            return
-          }
-          progress(
-            [
-              'Будет записано файлов — ' + plan.writes.size + '. Объекты и переходы сохранятся.',
-              ...plan.warnings,
-            ].join('\n'),
-          )
-        } else {
-          progress('Поиск файлов выбранных уровней…')
-          const choices = new Map(
-            [...options]
-              .filter(([, o]) => o.box.checked && !o.reason)
-              .map(([k, o]) => [k, { label: o.label.value, texture: o.texture.value }]),
-          )
-          const selected = files.selected ? await files.selected(choices, progress) : files
-          progress('Проверка графа и спавна…')
-          plan = await LevelImport.prepare(target, selected, project.bytes, choices, progress)
-          const m = plan.merged
-          progress(
-            [
-              'Объектов +' +
-                m.objects +
-                ' · маршрутов +' +
-                m.paths +
-                ' · пропущено игроков ' +
-                m.skipped +
-                ' · переименовано ' +
-                m.renamed,
-              'Будет записано файлов — ' +
-                plan.writes.size +
-                ', из них с резервными копиями — ' +
-                plan.before.size +
-                '. Совпадающие ресурсы сохранены из основной игры — ' +
-                plan.kept.length +
-                '.',
-              'Существующие значения LTX сохраняются. Новые секции и ключи добавляются. Переходы между картами нужно настроить отдельно.',
-              ...plan.warnings,
-            ].join('\n'),
-          )
-        }
+        progress('Поиск файлов выбранных уровней…')
+        const choices = new Map(
+          [...options]
+            .filter(([, o]) => o.box.checked && !o.reason)
+            .map(([k, o]) => [k, { label: o.label.value, texture: o.texture.value }]),
+        )
+        const selected = files.selected ? await files.selected(choices, progress) : files
+        progress('Проверка графа и спавна…')
+        plan = await LevelImport.prepare(target, selected, project.bytes, choices, progress)
+        const m = plan.merged
+        progress(
+          [
+            'Объектов +' +
+              m.objects +
+              ' · маршрутов +' +
+              m.paths +
+              ' · пропущено игроков ' +
+              m.skipped +
+              ' · переименовано ' +
+              m.renamed,
+            'Будет записано файлов — ' +
+              plan.writes.size +
+              ', из них с резервными копиями — ' +
+              plan.before.size +
+              '. Совпадающие ресурсы сохранены из основной игры — ' +
+              plan.kept.length +
+              '.',
+            'Существующие значения LTX сохраняются. Новые секции и ключи добавляются. Переходы между картами нужно настроить отдельно.',
+            ...plan.warnings,
+          ].join('\n'),
+        )
         $('importDetails').hidden = false
         $('importPaths').textContent = [
           ...[...plan.writes.keys()].map(
@@ -1115,7 +1088,7 @@ const LevelImport = (() => {
           ),
           ...plan.kept.map((path) => 'Оставить основной · ' + path),
         ].join('\n')
-        apply.textContent = repairKey ? 'Записать материалы' : 'Подключить и записать в gamedata'
+        apply.textContent = 'Подключить и записать в gamedata'
         return
       }
       await allow(target, 'readwrite')
@@ -1123,10 +1096,6 @@ const LevelImport = (() => {
         names = plan.keys.join(', ')
       const stamp = await LevelImport.commit(target, plan, progress)
       dialog.close()
-      if (repairKey) {
-        await compassPrompt('Материалы записаны. Перезапустите игру и обновите вкладку редактора.', null)
-        return
-      }
       await openSpawn()
       if (project) {
         $('location').value = key
