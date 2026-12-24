@@ -122,6 +122,25 @@ test('level.geom resolves static visuals without a fast path, packed UVs and sha
     ]),
   ).buffer
   assert.deepEqual(decode({ level: posts, geom }).vegetationTiles, [false])
+  // The same instancing record is used by vegetation and vehicles.
+  for (const material of [
+    'def_shaders\\def_objects_lod/veh\\veh_bochka_pricep',
+    'def_shaders\\def_objects_lod/veh\\veh_uazik',
+    'def_shaders\\def_objects_lod/veh\\veh_bus',
+    'flora\\trunk_wave/veh\\veh_bus',
+    'flora\\leaf_wave/mtl\\mtl_bochka_01',
+  ]) {
+    const vehicles = Uint8Array.from(
+      Buffer.concat([
+        version,
+        chunk(2, words(2), Buffer.from('flora\\leaf_wave/trees\\trees_elka\0' + material + '\0')),
+        chunk(3, mesh, tree),
+      ]),
+    ).buffer
+    const result = decode({ level: vehicles, geom })
+    assert.deepEqual(result.vegetationTiles, [true, false], material)
+    assert.deepEqual(result.cutouts, [1], material)
+  }
   // Bushes baked into static level geometry can have no tree transform.
   const bushLevel = Uint8Array.from(
     Buffer.concat([version, chunk(2, words(1), Buffer.from('default/trees\\bush_01\0')), chunk(3, mesh)]),

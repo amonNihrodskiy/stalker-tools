@@ -118,7 +118,7 @@
       function parseScene(input) {
         if (location.protocol === 'file:') return decodeCform(input)
         return new Promise((resolve, reject) => {
-          const job = (worker = new Worker('cform.js'))
+          const job = (worker = new Worker($('levelDecoder').src))
           job.onmessage = (e) => {
             job.terminate()
             if (e.data.error) reject(Error(e.data.error))
