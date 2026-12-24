@@ -144,6 +144,7 @@ function levelGeometry({ level, geomx, geom }) {
       start,
       type,
       layer,
+      foliage: node.has(12) || /^(trees|bushes|shrubs)\//.test(path),
       transform: node.get(12),
     })
     total += n
@@ -194,10 +195,10 @@ function levelGeometry({ level, geomx, geom }) {
     }
   }
   const faces = new Uint32Array(buffer, 36 + total * 12)
-  const vegetation = geom ? new Uint8Array(count) : null
+  const vegetation = new Uint8Array(count)
   p = 0
-  for (const { idx, base, n, offset, size, transform } of parts) {
-    if (transform && vegetation) vegetation.fill(1, p / 4, p / 4 + size / 3)
+  for (const { idx, base, n, offset, size, foliage } of parts) {
+    if (foliage) vegetation.fill(1, p / 4, p / 4 + size / 3)
     for (let i = 0; i < size; i++) {
       const j = idx[offset + i]
       if (j >= n) fail()

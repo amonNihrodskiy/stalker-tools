@@ -6,6 +6,7 @@
     status = $('flightStatus')
   const guide = dialog.querySelector('footer'),
     flightGuide = guide.textContent
+  let showTrees = true
   let library,
     worker,
     dispose,
@@ -455,7 +456,24 @@
     function request() {
       if (!frame && id === serial) frame = requestAnimationFrame(drawFrame)
     }
-    const walker = groundWalker(T, meshes)
+    const bare = meshes.filter((mesh) => !mesh.userData.foliage)
+    const trees = $('flightTrees')
+    let surfaces, walker
+    function updateTrees() {
+      trees.disabled = bare.length === meshes.length
+      trees.classList.toggle('on', showTrees && !trees.disabled)
+      trees.setAttribute('aria-pressed', String(showTrees && !trees.disabled))
+      trees.title = trees.disabled
+        ? 'На этой карте нет отдельного слоя растительности'
+        : showTrees
+          ? 'Скрыть деревья и кусты'
+          : 'Показать деревья и кусты'
+      surfaces = showTrees ? meshes : bare
+      // Rebuild the local collision cache so hidden branches no longer block movement.
+      walker = surfaces.length ? groundWalker(T, surfaces) : null
+      $('walkMode').disabled = !walker
+      if (!walker && walking) cameraMode(false, false)
+    }
     let walking = false,
       jump = 0,
       velocity = 0,
@@ -464,7 +482,7 @@
       if (on === walking) return
       if (on && !walker.snap(cam.position)) {
         ray.setFromCamera({ x: 0, y: 0 }, cam)
-        const hit = ray.intersectObjects(meshes, false)[0]
+        const hit = ray.intersectObjects(surfaces, false)[0]
         const landing = hit?.point.clone()
         if (landing) landing.y += 0.2
         if (!landing || !walker.snap(landing)) {
@@ -699,6 +717,13 @@
       }
     }
     for (const b of $('flightTools').querySelectorAll('button')) b.disabled = false
+    updateTrees()
+    trees.onclick = () => {
+      showTrees = !showTrees
+      updateTrees()
+      hud.focus()
+      request()
+    }
     $('flightHome').onclick = home
     $('flightFocus').onclick = focus
     // A shared texture array keeps one draw call per tile even on dense city blocks.
@@ -858,7 +883,8 @@
       for (const mesh of meshes) {
         const box = mesh.geometry.boundingBox
         mesh.visible =
-          frustum.intersectsBox(box) && (!mesh.userData.foliage || box.distanceToPoint(cam.position) < 180)
+          frustum.intersectsBox(box) &&
+          (!mesh.userData.foliage || (showTrees && box.distanceToPoint(cam.position) < 180))
       }
       gl.render(scene, cam)
       const w = hud.width,
@@ -1045,7 +1071,7 @@
         return
       }
       ray.setFromCamera({ x: (2 * e.offsetX) / hud.width - 1, y: 1 - (2 * e.offsetY) / hud.height }, cam)
-      const hit = ray.intersectObjects(meshes, false)[0]
+      const hit = ray.intersectObjects(surfaces, false)[0]
       if (hit) lookAt(hit.point, Math.min(18, hit.distance * 0.25), Math.min(30, hit.distance * 0.4))
     })
     function aim(e) {
@@ -1060,7 +1086,7 @@
         false,
       )[0]
       if (model || zone) {
-        const limit = (ray.intersectObjects(meshes, false)[0]?.distance ?? Infinity) + 0.03
+        const limit = (ray.intersectObjects(surfaces, false)[0]?.distance ?? Infinity) + 0.03
         if (model && model.distance <= limit) return model.object.userData.it
         if (zone && zone.distance <= limit) return zone.object.userData.it
       }
@@ -1160,11 +1186,11 @@
       if (wayMesh && !mode && !placing) {
         aim(e)
         const hit = ray.intersectObject(wayMesh, false)[0]
-        if (hit && hit.distance <= (ray.intersectObjects(meshes, false)[0]?.distance ?? Infinity) + 0.03) {
+        if (hit && hit.distance <= (ray.intersectObjects(surfaces, false)[0]?.distance ?? Infinity) + 0.03) {
           const { t, p } = wayRefs[Math.floor(hit.instanceId / bars.length)]
           selectRoute(t, p)
         } else if (modeTool === 'move' && pointSelection) {
-          const floor = ray.intersectObjects(meshes, false)[0]
+          const floor = ray.intersectObjects(surfaces, false)[0]
           if (floor)
             try {
               editPoints(routeSelection, [[pointSelection, xyz(floor.point)]])
@@ -1176,7 +1202,7 @@
       }
       if (mode || placing) {
         aim(e)
-        const hit = ray.intersectObjects(meshes, false)[0]
+        const hit = ray.intersectObjects(surfaces, false)[0]
         if (!hit) {
           status.textContent = 'Выберите точку на поверхности'
           return

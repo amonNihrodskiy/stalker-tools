@@ -105,5 +105,10 @@ test('level.geom resolves static visuals without a fast path, packed UVs and sha
   assert.deepEqual([...scene.mapping.slice(0, 3)], [1, -0.5, 1])
   assert.equal(scene.positions[9], 5)
   assert.deepEqual(scene.vegetationTiles, [false, true])
+  // Bushes baked into static level geometry can have no tree transform.
+  const bushLevel = Uint8Array.from(
+    Buffer.concat([version, chunk(2, words(1), Buffer.from('default/trees\\bush_01\0')), chunk(3, mesh)]),
+  ).buffer
+  assert.deepEqual(decode({ level: bushLevel, geom }).vegetationTiles, [true])
   assert.throws(() => decode({ level, geom: geom.slice(0, -1) }))
 })
