@@ -99,7 +99,7 @@ function saveView() {
     records: $('records').scrollTop,
     prefs: !$('prefs').hidden,
     dialog: dialog ? Object.fromEntries(new FormData($('propForm'))) : null,
-    dialogTop: $('properties').scrollTop,
+    dialogTop: $('propBody').scrollTop,
     removedLevels: [...project.removedLevels],
     deleted: [...project.deleted],
     historyStack,
@@ -266,7 +266,7 @@ async function restore() {
           const control = $('propForm').elements.namedItem(name)
           if (control && (!control.readOnly || name.startsWith('dest_'))) control.value = val
         }
-        $('properties').scrollTop = view.dialogTop
+        $('propBody').scrollTop = view.dialogTop
       }
     } else {
       $('search').value = view.search

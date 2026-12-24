@@ -203,7 +203,8 @@ function propertyLayout(it, controls, restored) {
     current.value = key
     for (const b of tabs.children) b.setAttribute('aria-pressed', b.value === key)
     for (const [id, panel] of panels) panel.hidden = id !== key
-    $('properties').scrollTop = 0
+    const body = $('propBody')
+    body.scrollTop = Math.min(body.scrollTop, tabs.parentElement.offsetTop - body.offsetTop)
   }
   for (const [key, panel] of panels) {
     if (!panel.childElementCount) continue

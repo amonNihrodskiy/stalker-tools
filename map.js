@@ -1024,7 +1024,17 @@ function properties(it, restored = {}) {
     field(key, label, value, true)
     const input = controls.get(key).input
     input.placeholder = 'Введите содержимое без [' + key + '] и END'
+    const section = document.createElement('details')
+    section.className = 'logicSection'
+    section.open = true
+    const title = document.createElement('summary')
+    title.textContent = label
+    const editor = input.parentElement
+    editor.replaceWith(section)
+    section.append(title, editor)
+    input.setAttribute('aria-label', label)
     if (key === 'spawn' || key === 'drop_box') inventoryPanel(input, key, label, restored[key] ?? value)
+    else editor.firstChild.remove()
     return input
   }
   for (const [key, label] of Object.entries(sections)) {
@@ -1039,7 +1049,7 @@ function properties(it, restored = {}) {
     button.textContent = label.includes('[') ? label : label + ' · [' + key + ']'
     button.onclick = () => {
       const input = sectionField(key, label, '')
-      picker.before(input.closest('.inventory') || input.parentElement)
+      picker.before(input.closest('.logicSection'))
       button.remove()
       picker.open = false
       if (picker.childElementCount === 1) picker.remove()
@@ -1126,5 +1136,5 @@ function properties(it, restored = {}) {
   }
   $('toText').onclick = () => commit(true)
   $('properties').showModal()
-  $('properties').scrollTop = 0
+  $('propBody').scrollTop = 0
 }
