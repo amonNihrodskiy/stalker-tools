@@ -48,11 +48,19 @@ function inventoryPanel(input, key, label, initial) {
   function change(cls, amount) {
     clearTimeout(timer)
     input.value = changeStack(key, input.value, cls, amount)
+    input.dispatchEvent(new Event('change', { bubbles: true }))
     render()
   }
   const resize = new ResizeObserver(() => compactGrid(grid))
   resize.observe(grid)
-  $('properties').addEventListener('close', () => resize.disconnect(), { once: true })
+  const dialog = $('properties')
+  function disconnect() {
+    resize.disconnect()
+    dialog.removeEventListener('close', disconnect)
+    dialog.removeEventListener('refreshProperties', disconnect)
+  }
+  dialog.addEventListener('close', disconnect)
+  dialog.addEventListener('refreshProperties', disconnect)
   function edit(open) {
     editor.hidden = !open
     toggle.setAttribute('aria-expanded', String(open))

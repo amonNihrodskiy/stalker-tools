@@ -207,7 +207,10 @@ function spotPanel(it, panel, restored, controls, destination) {
     const asset = catalog.spotTypes?.get(key),
       sprite = typeof asset === 'string' ? catalog.sprites.get(asset) : asset
     if (sprite) placeIcon(sprite, b)
-    b.onclick = () => choose(key)
+    b.onclick = () => {
+      choose(key)
+      type.dispatchEvent(new Event('change', { bubbles: true }))
+    }
     grid.append(b)
   }
   choose(type.value)

@@ -379,3 +379,12 @@ body dialog#properties {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+#propForm button.primary:disabled {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--dim);
+  box-shadow: none;
+  text-shadow: none;
+  filter: grayscale(1);
+}

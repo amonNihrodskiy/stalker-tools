@@ -878,6 +878,7 @@ function showXYZ(target, title, xyz) {
 function properties(it, restored = {}) {
   const { v, r } = it,
     form = $('fields')
+  $('properties').dispatchEvent(new Event('refreshProperties'))
   form.replaceChildren()
   $('objTitle').textContent = '#' + r.id + ' · ' + it.name
   $('propError').textContent = ''
@@ -1006,6 +1007,7 @@ function properties(it, restored = {}) {
           value.split(',').forEach((v, i) => (controls.get(key + '_' + 'XYZ'[i]).input.value = v))
         else controls.get(key).input.value = value
       }
+      syncApply()
     }
     form.append(change)
   }
@@ -1061,6 +1063,14 @@ function properties(it, restored = {}) {
   }
   if (r.fields.has('custom_data') && picker.childElementCount > 1) form.append(picker)
   const healthState = propertyLayout(it, controls, restored)
+  const apply = $('propForm').querySelector('button.primary')
+  function syncApply() {
+    $('propError').textContent = ''
+    apply.disabled =
+      ![...controls.values()].some(({ input, val }) => input.value !== val) && !$('spotPanel')?.readSpot?.()
+  }
+  form.oninput = form.onchange = syncApply
+  syncApply()
   $('removeProp').onclick = () => removeObject(r)
   $('dismiss').onclick = () => $('properties').close()
   $('undoObject').onclick = () => {
@@ -1132,11 +1142,20 @@ function properties(it, restored = {}) {
       } else recordEdit(r, before, 'Свойства')
       refreshItem(it)
       categories()
-      $('properties').close()
       if (toText) {
+        $('properties').close()
         graphical = false
         showTab('alife')
         focusRow(r)
+      } else {
+        // Rebuild from the committed row so subsequent edits use fresh section offsets and IDs.
+        const top = $('propBody').scrollTop
+        const folded = [...form.querySelectorAll('.logicSection:not([open]) textarea')].map((el) => el.name)
+        properties(it, { _panel: form.querySelector('[name="_panel"]').value })
+        for (const el of form.querySelectorAll('.logicSection textarea')) {
+          if (folded.includes(el.name)) el.closest('details').open = false
+        }
+        $('propBody').scrollTop = top
       }
     } catch (err) {
       $('propError').textContent = err.message
@@ -1144,9 +1163,9 @@ function properties(it, restored = {}) {
   }
   $('propForm').onsubmit = (e) => {
     e.preventDefault()
-    commit(false)
+    if (!apply.disabled) commit(false)
   }
   $('toText').onclick = () => commit(true)
-  $('properties').showModal()
+  if (!$('properties').open) $('properties').showModal()
   $('propBody').scrollTop = 0
 }

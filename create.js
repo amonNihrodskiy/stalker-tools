@@ -556,7 +556,7 @@ function selectionGallery(names, input, records = null, sections = null) {
   cancel.onclick = () => dialog.close()
   confirm.onclick = () => {
     input.value = selected
-    input.dispatchEvent(new Event('change'))
+    input.dispatchEvent(new Event('change', { bubbles: true }))
     dialog.close()
   }
   dialog.onclose = () => {
