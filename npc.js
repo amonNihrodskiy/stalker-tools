@@ -54,7 +54,7 @@
     $('work').classList.remove('on')
     $('npcTool').classList.add('on')
     panel.hidden = false
-    if (!src && !panel.querySelector('.npcLayout').inert) configured()
+    if (!dirty() && !panel.querySelector('.npcLayout').inert) configured()
   }
   $('npcTool').onclick = open
   for (const id of ['settings', 'source', 'work'])

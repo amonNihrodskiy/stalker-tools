@@ -65,7 +65,8 @@ function freshPacket(spec) {
     }
   } else {
     state.push(...string(visual), 0)
-    if (kind === 'physical') state.push(...skeleton(), ...int(3), ...float(10), 0)
+    if (kind === 'physical')
+      state.push(...skeleton(), ...int(3), ...float(10), ...string(isDoor(visual) ? 'link' : ''))
     else if (kind === 'lamp')
       state.push(
         ...skeleton(''),

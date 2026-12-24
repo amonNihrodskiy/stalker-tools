@@ -36,7 +36,6 @@ const gamedata = {
     this.controller.abort()
     this.controller = new AbortController()
     this.revision = crypto.getRandomValues(new Uint32Array(4)).join('-')
-    preference('revision', this.revision)
     if (selection) {
       directory = selection.directory || null
       files = selection.files || new Map()
@@ -49,6 +48,7 @@ const gamedata = {
     sourceUrl = url
     preference('mode', local ? 'local' : 'online')
     preference('sourceUrl', sourceUrl)
+    preference('revision', this.revision)
     for (const editor of this.editors) editor.reset()
     $('status').textContent = 'Источник обновлён для всех инструментов ТЧ.'
     return true

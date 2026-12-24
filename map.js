@@ -45,6 +45,15 @@ function values(r) {
   return result
 }
 function updateRow(r, changes) {
+  if (r.fields.has('fixed_bones') && (changes.position || changes.visual_name || changes.direction)) {
+    const currentValues = values(r)
+    if (
+      isDoor(changes.visual_name || currentValues.visual_name || changes.name || r.name) &&
+      !currentValues.fixed_bones &&
+      !changes.fixed_bones
+    )
+      changes.fixed_bones = 'link'
+  }
   let inside = false
   const lines = content(r)
     .split('\n')
@@ -99,7 +108,8 @@ function categoryOf(r, visual) {
   return kinds.findIndex(([, color, re], i) => (i === 13 ? r.fields.has('g_team') : re.test(cls)))
 }
 function syncMap() {
-  $('flight').dispatchEvent(new Event('leaveScene'))
+  if (!graphical || $('flight').dataset.level !== $('location').value)
+    $('flight').dispatchEvent(new Event('leaveScene'))
   cancelPlacement()
   const empty = !entries('alife').length && !entries('way').length
   if (empty) {
@@ -112,7 +122,7 @@ function syncMap() {
   if (routeMode() && modeTool === 'scale') document.querySelector('[data-tool=pick]').click()
   $('mapMode').disabled = !entries(tab).length && !empty
   $('ltxMode').disabled = empty
-  $('mapMode').classList.toggle('on', graphical)
+  $('mapMode').classList.toggle('on', graphical && $('flight').hidden)
   $('ltxMode').classList.toggle('on', !graphical)
   $('mapPanel').hidden = !graphical
   $('ltxPanel').hidden = graphical

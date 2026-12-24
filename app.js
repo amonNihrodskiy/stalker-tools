@@ -42,7 +42,10 @@ function settings(open) {
   $('status').textContent = ''
 }
 function mayReplace() {
-  return (!drafts.size && !project?.deleted.size) || confirm('Несобранные правки будут потеряны. Продолжить?')
+  return (
+    (!drafts.size && !project?.deleted.size && !project?.removedLevels.size) ||
+    confirm('Несобранные правки будут потеряны. Продолжить?')
+  )
 }
 function syncSourceUI() {
   $('sourceUrl').value = sourceUrl
@@ -63,13 +66,11 @@ function summary() {
       ? '   ·   Объекты ' +
         (project.objects + project.added.length - project.deleted.size) +
         '   ·   Маршруты ' +
-        project.paths
+        (project.paths - removedRoutes(project).size)
       : '')
-  $('load').textContent = project
-    ? 'Открыть заново'
-    : local && !gamedata.root
-      ? 'Выбрать папку'
-      : 'Открыть all.spawn'
+  $('info').hidden = !project
+  $('load').classList.toggle('primary', !project)
+  $('load').textContent = project ? 'Открыть заново' : 'Распаковать all.spawn'
   $('panel').hidden = $('build').hidden = !project
   $('build').textContent = local && directory ? 'Собрать и записать в gamedata' : 'Собрать all.spawn ↓'
   $('folderNote').textContent = directory
@@ -127,9 +128,10 @@ $('folder').onchange = (e) => {
 async function openSpawn() {
   if (local && !gamedata.root) return chooseFolder()
   if (!mayReplace()) return
+  resetSpawn()
   const token = ++request
   $('panel').inert = true
-  $('load').disabled = $('start').disabled = true
+  $('load').disabled = true
   $('status').textContent = 'Чтение all.spawn…'
   try {
     const fromFolder = local
@@ -163,13 +165,14 @@ async function openSpawn() {
   } catch (err) {
     if (token === request) $('status').textContent = 'Не удалось открыть all.spawn. ' + err.message
   } finally {
-    if (token === request) $('panel').inert = $('load').disabled = $('start').disabled = false
+    if (token === request) $('panel').inert = $('load').disabled = false
   }
 }
 function fileName(type) {
   return type + '_' + $('location').value + '.ltx'
 }
 function activeRows(file) {
+  if (project.removedLevels.has(file.replace(/^(alife|way)_/, '').slice(0, -4))) return []
   const rows = project.groups.get(file) || []
   return project.deleted.size && file.startsWith('alife_')
     ? rows.filter((r) => !project.deleted.has(r.id))
@@ -318,13 +321,13 @@ $('connectOnline').onsubmit = (e) => {
 $('online').onchange = connectOnline
 $('local').onchange = () => applySource(true)
 $('folderButton').onclick = chooseFolder
-$('load').onclick = $('start').onclick = openSpawn
+$('load').onclick = openSpawn
 $('location').onchange = () => showTab(tab)
 $('alife').onclick = () => showTab('alife')
 $('way').onclick = () => showTab('way')
 $('search').oninput = list
 window.onbeforeunload = (e) => {
-  if ((drafts.size || project?.deleted.size) && !saveView()) {
+  if ((drafts.size || project?.deleted.size || project?.removedLevels.size) && !saveView()) {
     e.preventDefault()
     e.returnValue = true
   }
@@ -341,6 +344,7 @@ function populateLocations() {
   ])
   const options = []
   for (const key of keys) {
+    if (project.removedLevels.has(key)) continue
     const present = ['alife', 'way'].some((t) => project.groups.has(t + '_' + key + '.ltx'))
     if (!present && (serviceLevel(key) || !catalog.maps.get(key)?.texture)) continue
     options.push(key)
@@ -357,4 +361,31 @@ $('serviceLevels').onchange = () => {
   populateLocations()
   if ([...$('location').options].some((o) => o.value === before)) $('location').value = before
   else showTab(tab)
+}
+$('dropLevel').onclick = () => {
+  const level = $('location').value,
+    ids = entries('alife').map((r) => r.id),
+    paths = entries('way').length
+  if (!ids.length && !paths) return alert('На локации нет объектов или маршрутов.')
+  if (project.table.hasEdges && ids.length)
+    return alert('Удаление недоступно при наличии связей графа ALife.')
+  if (
+    !confirm(
+      'Удалить «' +
+        $('location').selectedOptions[0].text +
+        '» из all.spawn?\nОбъектов — ' +
+        ids.length +
+        ', маршрутов — ' +
+        paths +
+        '.\n\nСвязи в скриптах, входящие переходы и game.graph останутся. Возможны поломка квестов, вылеты и невозможность начать игру. Сделайте резервную копию. Продолжаете на свой страх и риск?',
+    )
+  )
+    return
+  project.removedLevels.add(level)
+  for (const id of ids) project.deleted.add(id)
+  pushChange({ level, ids, label: 'Удаление локации' })
+  summary()
+  populateLocations()
+  showTab('alife')
+  $('resume').textContent = 'Удалена локация ' + level + ' · Ctrl+Z для отмены до сборки'
 }

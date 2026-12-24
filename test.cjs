@@ -108,6 +108,12 @@ if (process.argv[3]) {
       fs.readFileSync('create.js', 'utf8').split('const schemas')[0] +
       ';return freshPacket',
   )()
+  assert.equal(
+    make({ kind: 'physical', cls: 'physic_object', visual: 'physics/door/door_trader' }).fields.get(
+      'fixed_bones',
+    ).value,
+    'link',
+  )
   const cases = {
     item: 'new_test_item',
     human: 'stalker',
@@ -169,4 +175,17 @@ if (process.argv[3]) {
   assert.equal(renderSection(result.groups.get(way).find((r) => r.id === route.id)), changes.get(point))
   sample.deleted.clear()
   assert.deepEqual(assemble(sample, new Map()), src)
+}
+{
+  const sample = parse(src)
+  const level = 'l01_escape'
+  const objects = sample.groups.get('alife_' + level + '.ltx'),
+    routes = sample.groups.get('way_' + level + '.ltx')
+  for (const row of objects) sample.deleted.add(row.id)
+  sample.removedLevels.add(level)
+  const result = parse(assemble(sample, new Map()))
+  assert.equal(result.paths, sample.paths - routes.length)
+  assert.equal(result.objects, sample.objects - objects.length)
+  assert.equal(result.groups.has('way_' + level + '.ltx'), false)
+  assert.equal(result.groups.has('alife_' + level + '.ltx'), false)
 }

@@ -25,28 +25,27 @@
     return library
   }
   const pda = document.querySelector('.atlas .pda')
-  const solo = document.createElement('div')
-  solo.id = 'flightSolo'
-  solo.className = 'pda'
-  solo.hidden = true
-  solo.append(pda.querySelector('.rail').cloneNode(true), pda.querySelector('.grille').cloneNode(true))
-  $('intro').after(solo)
+  const panel = $('panel')
+  function wide(on) {
+    panel.classList.toggle('widePda', on)
+    $('widePda').setAttribute('aria-pressed', String(on))
+    $('widePda').title = on ? 'Свернуть' : 'На весь экран'
+    if (!on && document.fullscreenElement === panel) document.exitFullscreen().catch(() => {})
+  }
+  document.addEventListener('fullscreenchange', () => wide(document.fullscreenElement === panel))
   dialog.addEventListener('leaveScene', close)
   new MutationObserver(() => {
-    if ($('workspace').hidden || (!solo.hidden && project) || ($('panel').hidden && solo.hidden)) close()
+    if ($('workspace').hidden || panel.hidden) close()
   }).observe($('workspace'), { attributes: true, subtree: true, attributeFilter: ['hidden'] })
   function close() {
     if (dialog.hidden) return
-    if (solo.hidden) cancelPlacement()
+    wide(false)
+    cancelPlacement()
     serial++
     worker?.terminate()
     dispose?.()
     dispose = null
     dialog.hidden = true
-    if (!solo.hidden) {
-      solo.hidden = true
-      $('intro').hidden = !!project
-    }
     $('flightOpen').classList.remove('on')
     $('mapMode').classList.toggle('on', graphical)
     if (project && graphical) scheduleDraw()
@@ -61,64 +60,44 @@
     true,
   )
   $('flightClose').onclick = close
-  $('flightFile').onclick = () => $('cformFile').click()
-  $('cformFile').onchange = (e) => {
-    const file = new Map([...e.target.files].map((f) => [f.name.toLowerCase(), f]))
-    e.target.value = ''
-    if (file.size) open(file)
-  }
   $('flightOpen').onclick = () => {
     if (!dialog.hidden) return
     cancelPlacement()
-    if (!graphical || tab !== 'alife') {
+    if (!graphical) {
       const row = current
       graphical = true
-      showTab('alife')
+      showTab(tab)
       if (graphical && row && tab === 'alife') focusMapItem(visible.find((it) => it.r === row))
     }
     if (graphical) open()
   }
-  async function geometry(file, level) {
-    const read = (name) => (file ? file.get(name)?.arrayBuffer() : asset('levels/' + level + '/' + name))
-    if (!file || (file.has('level') && file.has('level.geomx'))) {
-      try {
-        const geomx = await read('level.geomx')
-        return { level: await read('level'), geomx }
-      } catch (e) {
-        if (file) throw e
-      }
+  async function geometry(level) {
+    const read = (name) => asset('levels/' + level + '/' + name)
+    try {
+      const geomx = await read('level.geomx')
+      return { level: await read('level'), geomx }
+    } catch {
+      return read('level.cform')
     }
-    if (file && !file.has('level.cform'))
-      throw Error('Выберите level.cform или сразу два файла — level и level.geomx')
-    return read('level.cform')
   }
-  async function open(file) {
+  async function open() {
     const id = ++serial,
-      level = file ? null : $('location').value
+      level = $('location').value
     const path = 'levels/' + level + '/level.cform'
-    $('flightName').textContent = file
-      ? file.has('level.geomx')
-        ? 'level + level.geomx'
-        : 'level.cform'
-      : $('location').selectedOptions[0].text + ' · 3D'
+    dialog.dataset.level = level
+    $('flightName').textContent = $('location').selectedOptions[0].text + ' · 3D'
     $('flightPick').hidden = true
     $('flightCoords').textContent = ''
     for (const b of dialog.querySelectorAll('header button')) b.disabled = b.id !== 'flightClose'
     status.textContent = 'Чтение геометрии…'
-    const frame = file ? solo : pda
-    frame.insertBefore(dialog, frame.querySelector('.grille'))
-    if (file) {
-      solo.hidden = false
-      $('intro').hidden = true
-    } else {
-      $('flightOpen').classList.add('on')
-      $('mapMode').classList.remove('on')
-    }
-    $('flightClose').hidden = !file
+    pda.insertBefore(dialog, pda.querySelector('.grille'))
+    $('flightOpen').classList.add('on')
+    $('mapMode').classList.remove('on')
+    $('flightClose').hidden = true
     dialog.hidden = false
     hud.focus()
     try {
-      const [T, data] = await Promise.all([engine(), geometry(file, level)])
+      const [T, data] = await Promise.all([engine(), geometry(level)])
       if (id !== serial) return
       status.textContent = 'Подготовка участков карты…'
       function parseScene(input) {
@@ -141,8 +120,8 @@
       try {
         result = await parseScene(data)
       } catch (e) {
-        if (!data.geomx || id !== serial || (file && !file.has('level.cform'))) throw e
-        const fallback = await (file ? file.get('level.cform').arrayBuffer() : asset(path))
+        if (!data.geomx || id !== serial) throw e
+        const fallback = await asset(path)
         if (id !== serial) return
         result = await parseScene(fallback)
       }
@@ -150,7 +129,7 @@
       status.textContent = ''
       start(T, result, level, id)
     } catch (e) {
-      if (id === serial) status.textContent = (file ? '' : path + '\n') + e.message
+      if (id === serial) status.textContent = path + '\n' + e.message
     }
   }
   // Tiled fine detail remains available with a standalone collision file.
@@ -422,7 +401,10 @@
       if (!frame && id === serial) frame = requestAnimationFrame(drawFrame)
     }
     const walker = groundWalker(T, meshes)
-    let walking = false
+    let walking = false,
+      jump = 0,
+      velocity = 0,
+      jumpTime = 0
     function cameraMode(on) {
       if (on === walking) return
       if (on && !walker.snap(cam.position)) {
@@ -436,6 +418,8 @@
         }
         cam.position.copy(landing)
       }
+      cam.position.y -= jump
+      jump = velocity = 0
       walking = on
       keys.clear()
       status.textContent = ''
@@ -448,7 +432,7 @@
         $(key).setAttribute('aria-pressed', String(active))
       }
       guide.textContent = on
-        ? 'WASD · идти　 Shift · бег　 Тяните фон мышью для обзора　 Высота глаз · 1,7 м'
+        ? 'WASD · идти　 Shift · бег　 Пробел · прыжок　 Тяните фон мышью для обзора　 Высота глаз · 1,7 м'
         : flightGuide
       hud.focus()
       request()
@@ -500,42 +484,71 @@
       precision.append(group)
     }
     // Match the spawn shape basis and offsets used by the 2D map.
-    let zoneScale = 1,
-      zoneValues
-    const zone = new T.Group()
-    const sphere = new T.WireframeGeometry(new T.SphereGeometry(1, 16, 10))
-    const box = new T.EdgesGeometry(new T.BoxGeometry())
-    const wire = new T.LineBasicMaterial({
-      color: 0xffc052,
-      depthTest: false,
-      transparent: true,
-      opacity: 0.78,
-    })
-    scene.add(zone)
-    function syncZone() {
-      zone.visible = !!(level && item?.v.shapes && (modeTool === 'scale' || zoneScale !== 1))
-      if (!zone.visible) return
-      const v = item.v
-      if (zoneValues !== v) {
-        zoneValues = v
-        zone.clear()
-        for (const key of v.shapes.split(',').filter(Boolean)) {
-          const round = v[key + ':type'] === 'sphere'
-          const line = new T.LineSegments(round ? sphere : box, wire)
-          line.matrixAutoUpdate = false
-          if (round) line.matrix.makeScale(...Array(3).fill(+v[key + ':radius']))
-          else
-            line.matrix.makeBasis(
-              ...['x', 'y', 'z'].map((axis) => new T.Vector3(...nums(v[key + ':axis_' + axis]))),
-            )
-          line.matrix.setPosition(...nums(v[key + ':offset']))
-          zone.add(line)
-        }
+    let zoneScale = 1
+    const zones = new Map(),
+      zoneResources = [],
+      paints = new Map()
+    const cube = new T.BoxGeometry(),
+      ball = new T.SphereGeometry(1, 16, 10)
+    const edges = new T.EdgesGeometry(cube),
+      rings = new T.WireframeGeometry(ball)
+    zoneResources.push(cube, ball, edges, rings)
+    function zonePaint(color) {
+      if (!paints.has(color)) {
+        const fill = new T.MeshBasicMaterial({
+          color,
+          transparent: true,
+          opacity: 0.14,
+          side: T.DoubleSide,
+          depthWrite: false,
+        })
+        const line = new T.LineBasicMaterial({ color, transparent: true, opacity: 0.58, depthWrite: false })
+        zoneResources.push(fill, line)
+        paints.set(color, { fill, line })
       }
-      const [x, y, z] = angles || rotation(item)
-      zone.rotation.set(-x, -y, z, 'YXZ')
-      zone.scale.set(zoneScale, zoneScale, -zoneScale)
-      zone.position.copy(world(point || item.xyz))
+      return paints.get(color)
+    }
+    function syncZone() {
+      const active = new Set()
+      for (const it of pins) {
+        const v = it.v
+        if (!v.shapes) continue
+        const chosen = it === item
+        const color = chosen ? '#ffc052' : it.meta.sign === 'ladder' ? '#42dcff' : kinds[it.kind][1]
+        active.add(it)
+        let group = zones.get(it)
+        if (!group || group.userData.values !== v || group.userData.color !== color) {
+          if (group) scene.remove(group)
+          group = new T.Group()
+          group.userData = { values: v, color }
+          zones.set(it, group)
+          scene.add(group)
+          const { fill, line } = zonePaint(color)
+          for (const key of v.shapes.split(',').filter(Boolean)) {
+            const round = v[key + ':type'] === 'sphere'
+            const shape = new T.Mesh(round ? ball : cube, fill)
+            shape.matrixAutoUpdate = false
+            if (round) shape.matrix.makeScale(...Array(3).fill(+v[key + ':radius']))
+            else
+              shape.matrix.makeBasis(
+                ...['x', 'y', 'z'].map((axis) => new T.Vector3(...nums(v[key + ':axis_' + axis]))),
+              )
+            shape.matrix.setPosition(...nums(v[key + ':offset']))
+            shape.add(new T.LineSegments(round ? rings : edges, line))
+            group.add(shape)
+          }
+        }
+        const [x, y, z] = chosen && angles ? angles : rotation(it)
+        group.rotation.set(-x, -y, z, 'YXZ')
+        const size = chosen ? zoneScale : 1
+        group.scale.set(size, size, -size)
+        group.position.copy(world(chosen && point ? point : it.xyz))
+      }
+      for (const [it, group] of zones)
+        if (!active.has(it)) {
+          scene.remove(group)
+          zones.delete(it)
+        }
     }
     function controls() {
       $('flightPick').hidden = !item
@@ -583,6 +596,14 @@
       }
     }
     for (const b of dialog.querySelectorAll('header button')) b.disabled = false
+    $('widePda').onclick = () => {
+      if (panel.classList.contains('widePda')) wide(false)
+      else {
+        wide(true)
+        panel.requestFullscreen?.().catch(() => {})
+      }
+      hud.focus()
+    }
     $('flightHome').onclick = home
     $('flightFocus').onclick = focus
     $('flightPins').disabled = !pins.length
@@ -685,7 +706,8 @@
       last = now
       const key = (k) => Number(keys.has('Key' + k))
       const fast = keys.has('ShiftLeft') || keys.has('ShiftRight')
-      if (walking)
+      if (walking) {
+        cam.position.y -= jump
         walker.move(
           cam.position,
           cam.rotation.y,
@@ -693,7 +715,17 @@
           key('W') - key('S'),
           dt * (fast ? 6 : 2.7),
         )
-      else {
+        if (velocity || jump) {
+          const elapsed = Math.max(0.001, Math.min(0.2, (now - jumpTime) / 1000))
+          jumpTime = now
+          const next = Math.max(0, jump + velocity * elapsed - 7 * elapsed * elapsed)
+          velocity -= 14 * elapsed
+          const ceiling = walker.clearance(cam.position)
+          jump = Math.max(0, Math.min(ceiling, next))
+          if (jump === 0 || jump < next) velocity = 0
+          cam.position.y += jump
+        }
+      } else {
         const speed = dt * (fast ? 75 : 11)
         cam.translateZ((key('S') - key('W')) * speed)
         cam.translateX((key('D') - key('A')) * speed)
@@ -736,6 +768,25 @@
         ctx.strokeStyle = it === item ? 'white' : '#151711'
         ctx.stroke()
       }
+      if (routeMode()) {
+        ctx.lineWidth = 2
+        for (const t of shownRoutes) {
+          ctx.strokeStyle = t === routeSelection ? '#ffe14b' : '#46ff74'
+          ctx.beginPath()
+          for (const p of t.points) {
+            vector.copy(world(p.xyz)).project(cam)
+            if (Math.max(Math.abs(vector.x), Math.abs(vector.y), Math.abs(vector.z)) > 1) continue
+            const x = ((1 + vector.x) * w) / 2,
+              y = ((1 - vector.y) * h) / 2
+            ctx.moveTo(x - 5, y)
+            ctx.lineTo(x + 5, y)
+            ctx.moveTo(x, y - 5)
+            ctx.lineTo(x, y + 5)
+          }
+          ctx.stroke()
+        }
+        ctx.lineWidth = 1
+      }
       $('flightCoords').textContent =
         label(xyz(cam.position)) +
         ' · ' +
@@ -743,7 +794,7 @@
         ' △ · ' +
         (uniforms.hasMap.value ? 'DDS + ' : '') +
         (data.fast ? 'GEOMX' : 'CFORM')
-      if (keys.size) request()
+      if (keys.size || velocity || jump) request()
     }
     const events = new AbortController()
     const listen = (target, type, fn, capture = false) =>
@@ -773,9 +824,13 @@
         true,
       )
     }
+    listen(dialog, 'routeFocus', () => {
+      if (pointSelection) lookAt(world(pointSelection.xyz), 5, 8)
+      request()
+    })
     listen(dialog, 'sceneFilter', () => {
       if (!level) return
-      pins = visible.slice()
+      pins = routeMode() ? [] : visible.slice()
       $('flightPins').disabled = !pins.length
       if (item !== selected || !pins.includes(item)) {
         item = pins.includes(selected) ? selected : null
@@ -790,7 +845,20 @@
         document.querySelector('dialog[open]')
       )
         return
+      if (walking && e.code === 'Space' && !e.target.matches('button')) {
+        e.preventDefault()
+        if (!e.repeat && !jump && !velocity) {
+          velocity = 5
+          jumpTime = performance.now()
+          request()
+        }
+        return
+      }
       if (e.key === 'Escape') {
+        if (panel.classList.contains('widePda')) {
+          wide(false)
+          return
+        }
         if (mode || angles || point || zoneScale !== 1) reset()
         else close()
         return
@@ -949,9 +1017,7 @@
       events.abort()
       observer.disconnect()
       cancelAnimationFrame(frame)
-      sphere.dispose()
-      box.dispose()
-      wire.dispose()
+      for (const resource of zoneResources) resource.dispose()
       destroyModels()
       for (const mesh of meshes) mesh.geometry.dispose()
       for (const u of [uniforms.turf, uniforms.stone, uniforms.atlas]) u.value?.dispose()

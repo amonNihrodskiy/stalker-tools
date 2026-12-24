@@ -181,3 +181,19 @@
   background: #493b23;
   border-color: #d4a548;
 }
+#panel.widePda {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--bg);
+  padding: 8px;
+  width: 100vw;
+  height: 100dvh;
+}
+#flight #widePda {
+  font-size: 19px;
+  padding: 2px 8px;
+}
+#panel.widePda #widePda {
+  color: var(--accent);
+}

@@ -442,6 +442,7 @@ function parse(bytes, vertices = null) {
     table,
     added: [],
     deleted: new Set(),
+    removedLevels: new Set(),
   }
 }
 const methods = { u8: 'Uint8', u16: 'Uint16', u32: 'Uint32', f: 'Float32' }
@@ -589,7 +590,55 @@ function extendSpawn(project, drafts) {
   }
   return assemble(expanded, remapped)
 }
+function isDoor(visual) {
+  return /(?:^|[\\/_-])(?:doors?|dver|doorway)(?:[_.\\/0-9-]|$)/i.test(visual || '')
+}
+function removedRoutes(project) {
+  const ids = new Set()
+  for (const level of project.removedLevels || [])
+    for (const r of project.groups.get('way_' + level + '.ltx') || []) ids.add(r.id)
+  return ids
+}
+// Patrol records have their own chunk IDs, independent of object IDs.
+function stripRoutes(bytes, ids, project) {
+  const src = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
+  const read = (p) => src.getUint32(p, true)
+  function find(start, end, key) {
+    for (let p = start; p < end; p += 8 + read(p + 4)) if (read(p) === key) return p
+    throw Error('Нет таблицы маршрутов')
+  }
+  const root = find(0, bytes.length, 3),
+    end = root + 8 + read(root + 4)
+  const count = find(root + 8, end, 0) + 8,
+    list = find(root + 8, end, 1),
+    limit = list + 8 + read(list + 4)
+  const output = bytes.slice(),
+    dest = new DataView(output.buffer)
+  let at = list + 8,
+    n = 0
+  for (let p = at; p < limit; ) {
+    const next = p + 8 + read(p + 4)
+    if (!ids.has(read(p))) {
+      output.set(bytes.subarray(p, next), at)
+      dest.setUint32(at, n++, true)
+      at += next - p
+    }
+    p = next
+  }
+  output.set(bytes.subarray(limit), at)
+  const delta = limit - at
+  for (const p of [root + 4, list + 4]) dest.setUint32(p, read(p) - delta, true)
+  dest.setUint32(count, n, true)
+  const result = output.slice(0, bytes.length - delta)
+  check(parse(result, project.vertices).paths === project.paths - ids.size, 'Ошибка удаления маршрутов')
+  return result
+}
 function assemble(project, drafts) {
+  const removed = removedRoutes(project)
+  if (removed.size) {
+    const keep = new Map([...drafts].filter(([r]) => r.packet || !removed.has(r.id)))
+    return stripRoutes(assemble({ ...project, removedLevels: new Set() }, keep), removed, project)
+  }
   if (project.added.length || project.deleted.size) return extendSpawn(project, drafts)
   const changes = [],
     deltas = new Map()

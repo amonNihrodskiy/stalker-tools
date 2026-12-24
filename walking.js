@@ -75,6 +75,10 @@ function groundWalker(T, meshes) {
     return true
   }
   return {
+    clearance(p) {
+      collect(p)
+      return Math.max(0, (hit(p, up, 1.2)?.distance ?? 1.2) - 0.1)
+    },
     snap: (p) => land(p, true),
     move(p, yaw, right, forward, distance) {
       const length = Math.hypot(right, forward)

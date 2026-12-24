@@ -102,7 +102,7 @@
         <div class="row projectBar">
           <h1>Работа с all.spawn</h1>
           <span id="info"></span>
-          <button id="load">Открыть all.spawn</button>
+          <button id="load" class="primary">Распаковать all.spawn</button>
           <button id="closeProject">Закрыть проект</button>
           <button id="build" class="primary" hidden>Собрать all.spawn ↓</button>
         </div>
@@ -112,14 +112,12 @@
           <p>
             Откройте all.spawn, чтобы выбрать локацию и работать с объектами и маршрутами прямо в браузере.
           </p>
-          <button id="flightFile">3D · открыть файлы уровня</button>
-          <small>level.cform или пара level + level.geomx</small>
-          <button id="start" class="primary">Распаковать в памяти →</button>
         </div>
         <div id="panel" hidden>
           <div class="row tools">
-            <select id="location" aria-label="Локация"></select>
-            <button id="alife"></button><button id="way"></button><button id="ltxMode" class="on">LTX</button
+            <select id="location" aria-label="Локация"></select
+            ><button id="dropLevel" class="danger">Удалить локацию</button> <button id="alife"></button
+            ><button id="way"></button><button id="ltxMode" class="on">LTX</button
             ><button id="mapMode">2D</button
             ><button id="flightOpen" title="Свободный полёт над локацией">3D</button
             ><button id="undo" disabled>↶ Отменить</button>
@@ -343,7 +341,8 @@
           <path d="m5 12 2-4 5-1 4 5h4 M12 7l-2 7 5 3 1 5 M10 14l-2 5-4 3" />
         </svg>
       </button>
-      <button id="flightHome">Обзор</button>
+      <button id="widePda" title="На весь экран" aria-label="На весь экран" aria-pressed="false">⛶</button
+      ><button id="flightHome">Обзор</button>
       <button id="flightFocus">К объекту</button>
       <button id="flightPins" class="on">Метки</button>
       <button id="flightTexture" class="on">Текстуры</button>
@@ -382,7 +381,6 @@
       · отмена
     </footer>
   </section>
-  <input hidden type="file" id="cformFile" multiple />
   <script src="spawn.js"></script>
   <script src="storage.js"></script>
   <script src="gamedata.js"></script>

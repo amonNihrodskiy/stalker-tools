@@ -277,6 +277,7 @@ function filterRoutes() {
     list.append(b)
   }
   routeInfo()
+  $('flight').dispatchEvent(new Event('sceneFilter'))
   draw()
 }
 function routeInfo() {
@@ -309,6 +310,7 @@ function selectRoute(t, p, focus = false) {
   routeSelection = t
   pointSelection = p
   if (focus && t?.points.length) {
+    $('flight').dispatchEvent(new Event('routeFocus'))
     const xx = t.points.map((v) => v.xyz[0]),
       zz = t.points.map((v) => v.xyz[2])
     const a = Math.min(...xx),
@@ -324,6 +326,7 @@ function selectRoute(t, p, focus = false) {
     )
   }
   routeInfo()
+  $('flight').dispatchEvent(new Event('sceneFilter'))
   draw()
 }
 function drawRoutes() {

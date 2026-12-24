@@ -18,6 +18,7 @@ async function cacheProject() {
   cacheId = null
   const { images, atlases, ...metadata } = catalog
   const payload = {
+    revision,
     bytes: project.bytes,
     metadata,
     sourceUrl,
@@ -99,6 +100,7 @@ function saveView() {
     prefs: !$('prefs').hidden,
     dialog: dialog ? Object.fromEntries(new FormData($('propForm'))) : null,
     dialogTop: $('properties').scrollTop,
+    removedLevels: [...project.removedLevels],
     deleted: [...project.deleted],
     historyStack,
     added: project.added.map((r) => [r.template.file, r.template.id, r.file, r.initial, r.generated]),
@@ -151,12 +153,33 @@ async function restore() {
   try {
     const snap = await remember(null, view.cacheId)
     check(snap?.bytes && snap.local === view.local, 'Нет сохранённого проекта')
+    check(
+      (!snap.revision || snap.revision === gamedata.revision) &&
+        snap.local === local &&
+        (local || snap.sourceUrl === sourceUrl),
+      'Источник проекта изменился',
+    )
     if (!snap.local) sourceUrl = snap.sourceUrl || defaultSource
     local = snap.local
     syncSourceUI()
     directory = snap.directory
     folder = snap.folder
     files = snap.files || new Map()
+    const clean =
+      !view.drafts?.length &&
+      !view.added?.length &&
+      !view.deleted?.length &&
+      !view.removedLevels?.length &&
+      !view.dialog
+    const refresh =
+      clean && (!local || (directory && (await directory.queryPermission({ mode: 'read' })) === 'granted'))
+    if (refresh) {
+      const currentFile = local
+        ? await localFile(directory, 'spawns/all.spawn')
+        : await onlineFile('spawns/all.spawn')
+      snap.bytes = new Uint8Array(await currentFile.arrayBuffer())
+      snap.metadata = await loadCatalog(snap.bytes, request)
+    }
     catalog = Object.assign(makeCatalog(), snap.metadata)
     if (!local && !catalog.npcLoaded) {
       await onlineCharacters(catalog, request)
@@ -179,6 +202,7 @@ async function restore() {
       const template = spec ? freshPacket(spec) : project.groups.get(source).find((r) => r.id === id)
       cloneRow(template, target, initial)
     }
+    project.removedLevels = new Set(view.removedLevels || [])
     project.deleted = new Set(view.deleted || [])
     historyStack = view.historyStack || []
     historyUI()
@@ -188,6 +212,7 @@ async function restore() {
       drafts.set(r, text)
     }
     cacheId = view.cacheId
+    if (refresh) await cacheProject()
     summary()
     $('serviceLevels').checked = view.serviceLevels || serviceLevel(view.level)
     populateLocations()
@@ -286,7 +311,7 @@ syncSourceUI()
 restore()
 gamedata.register({
   name: 'all.spawn',
-  dirty: () => drafts.size || project?.deleted.size || project?.added.length,
+  dirty: () => drafts.size || project?.deleted.size || project?.removedLevels.size || project?.added.length,
   reset: resetSpawn,
 })
 $('closeProject').onclick = () => {
@@ -304,7 +329,7 @@ function resetSpawn() {
   $('serviceLevels').checked = false
   $('location').replaceChildren()
   $('categories').replaceChildren()
-  $('panel').inert = $('load').disabled = $('start').disabled = false
+  $('panel').inert = $('load').disabled = false
   $('mapWarning').textContent = $('mapNote').textContent = $('vertexNote').textContent = ''
   $('find').value = $('search').value = ''
   $('terrain').width = 0
@@ -333,3 +358,22 @@ $('locate').onclick = () => {
   focusMapItem(it)
   $('terrain').scrollIntoView({ block: 'center' })
 }
+// Another tab can change the shared source while this tab still holds old File objects.
+function checkSourceRevision() {
+  const next = preference('revision')
+  if (!next || next === gamedata.revision) return
+  if (
+    [...gamedata.editors].some((e) => e.dirty?.() || e.busy?.()) ||
+    document.querySelector('.shell').inert
+  ) {
+    $('status').textContent =
+      'В другой вкладке изменена gamedata. Здесь открыт предыдущий источник. Сохраните правки перед обновлением.'
+    return
+  }
+  clearSession()
+  location.reload()
+}
+window.addEventListener('storage', (e) => {
+  if (e.key === gameKey('revision')) setTimeout(checkSourceRevision, 150)
+})
+window.addEventListener('pageshow', checkSourceRevision)

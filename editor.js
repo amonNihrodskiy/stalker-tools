@@ -127,6 +127,16 @@ function undoChange() {
   if (!project || drag || $('properties').open) return
   const action = historyStack.pop()
   if (!action) return
+  if (action.level) {
+    project.removedLevels.delete(action.level)
+    for (const id of action.ids) project.deleted.delete(id)
+    summary()
+    populateLocations()
+    $('location').value = action.level
+    historyUI()
+    showTab('alife')
+    return
+  }
   const rows = project.groups.get(action.file),
     r = rows.find((r) => r.id === action.id)
   if (action.remove) {
