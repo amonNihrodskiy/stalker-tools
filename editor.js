@@ -324,6 +324,11 @@ async function placeObject(e, hit) {
     level_vertex_id: near.v.level_vertex_id,
     distance: near.v.distance,
   }
+  if (isEntryZone(r)) {
+    const v = values(source)
+    if (v.custom_data.includes('new_location.metka'))
+      changes.custom_data = zoneSpotLogic(v.custom_data, +v.story_id, false)
+  }
   for (const key of ['story_id', 'spawn_story_id']) if (r.fields.has(key)) changes[key] = '4294967295'
   for (const key of ['upd:position', 'upd:ph_position']) if (r.fields.has(key)) changes[key] = position
   if (r.fields.has('artefact_spawn_count')) {

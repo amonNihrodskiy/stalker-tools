@@ -47,6 +47,7 @@ async function asset(path) {
   const parts = path.split('/')
   check(
     (path === 'scripts/level_tasks.script' ||
+      path === 'scripts/new_location.script' ||
       ['textures', 'meshes', 'config'].includes(parts[0]) ||
       /^levels\/[\w.-]+\/level(?:\.(ai|gct|cform|geomx|ltx))?$/.test(path)) &&
       parts.every((s) => s && s !== '.' && s !== '..'),
@@ -144,4 +145,64 @@ async function onlineFile(path) {
     'Получена веб-страница. Нужна прямая ссылка на папку с файлами.',
   )
   return res
+}
+
+// Verify all inputs before backing up or writing. Commit the spawn last.
+async function saveSpotProject(dir, original, bytes, changes, sources) {
+  const records = []
+  for (const [path, expected] of [
+    ...Object.entries(spotPaths).map(([key, path]) => [path, sources[key].bytes]),
+    ['spawns/all.spawn', original],
+  ]) {
+    const [folder, name] = path.split('/')
+    const parent = await child(dir, folder, true)
+    const next = path === 'spawns/all.spawn' ? bytes : changes.find((c) => c.path === path)?.bytes
+    const conflict = path + ' изменён вне редактора. Откройте gamedata заново.'
+    let target
+    try {
+      target = await child(parent, name)
+    } catch (err) {
+      if (err.name !== 'NotFoundError') throw err
+    }
+    if (expected) {
+      check(target, conflict)
+      await verify(target, expected, conflict)
+    } else check(!target, conflict)
+    if (next) records.push({ parent, name, target, next, expected, conflict })
+  }
+  for (const r of records)
+    if (r.expected) {
+      const backup = await r.parent.getFileHandle(r.name + '.bak', { create: true })
+      await writeChecked(backup, r.expected)
+    }
+  const touched = []
+  try {
+    for (const r of records) {
+      if (r.target) await verify(r.target, r.expected, r.conflict)
+      else {
+        try {
+          await child(r.parent, r.name)
+          throw Error(r.conflict)
+        } catch (err) {
+          if (err.name !== 'NotFoundError') throw err
+        }
+        r.target = await r.parent.getFileHandle(r.name, { create: true })
+      }
+      touched.push(r)
+      await writeChecked(r.target, r.next)
+    }
+  } catch (err) {
+    const failed = []
+    for (const r of touched.reverse()) {
+      try {
+        if (r.expected) await writeChecked(r.target, r.expected)
+        else await r.parent.removeEntry(r.name)
+      } catch {
+        failed.push(r.name)
+      }
+    }
+    if (failed.length)
+      throw Error(err.message + ' Проверьте файлы и резервные копии .bak: ' + failed.join(', '))
+    throw err
+  }
 }

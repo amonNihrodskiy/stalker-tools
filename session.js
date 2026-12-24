@@ -187,7 +187,7 @@ async function restore() {
       snap.metadata = await loadCatalog(snap.bytes, request)
     }
     catalog = Object.assign(makeCatalog(), snap.metadata)
-    if (!catalog.spots) await loadSpots(catalog)
+    if (!catalog.spots?.sources) await loadSpots(catalog)
     if (!local && !catalog.npcLoaded) {
       await onlineCharacters(catalog, request)
       snap.metadata = {

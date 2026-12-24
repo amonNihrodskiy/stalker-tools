@@ -1,11 +1,14 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
-const { parseSpots, buildSpots, storyIndex, encoding } = Function(
-  fs.readFileSync('spawn.js', 'utf8') +
+const { indexSpots, spotSource, buildSpots, storyIndex, zoneSpotLogic, saveSpotProject } = Function(
+  'const window={};' +
+    fs.readFileSync('storage.js', 'utf8') +
+    '\n' +
+    fs.readFileSync('spawn.js', 'utf8') +
     '\n' +
     fs.readFileSync('spots.js', 'utf8') +
-    '; const drafts=new Map();return {parseSpots,buildSpots,storyIndex,encoding}',
+    '; const drafts=new Map();return {indexSpots,spotSource,buildSpots,storyIndex,zoneSpotLogic, saveSpotProject}',
 )()
 const script = [
   'function add_lchanger_location()',
@@ -18,36 +21,142 @@ const script = [
   ' add_location(10000,"red_location","other")',
   'end',
 ].join('\r\n')
-function fixture(ids) {
-  const rows = ids.map((id, i) => ({ id: i, fields: new Map([['story_id', { value: String(id) }]]) }))
+const source = (text) => spotSource(new TextEncoder().encode(text))
+function fixture(ids, locations = '') {
+  const rows = ids.map((id, i) => ({
+    id: i,
+    cls: i ? 'space_restrictor' : 'level_changer',
+    fields: new Map([['story_id', { value: String(id) }]]),
+  }))
   return [
     { groups: new Map([['alife_test.ltx', rows]]), spotEdits: new Map(), deleted: new Set() },
-    { spots: parseSpots(script), sections: new Map([['story_ids', { props: { 10001: 'reserved' } }]]) },
+    {
+      spots: indexSpots({
+        tasks: source(script),
+        registry: source('[story_ids]\r\n 091 = "exit"\r\n 10001 = "reserved"'),
+        locations: locations ? source(locations) : spotSource(),
+      }),
+      sections: new Map(),
+    },
   ]
 }
-test('PDA edits preserve unrelated Lua, skip comments and round-trip CP1251 captions', () => {
-  const [proj, cat] = fixture([91, 10002])
+function apply(cat, changes) {
+  const { sources } = cat.spots
+  for (const change of changes) {
+    const key = change.path.includes('level_tasks')
+      ? 'tasks'
+      : change.path.includes('new_location')
+        ? 'locations'
+        : 'registry'
+    sources[key] = spotSource(change.bytes)
+  }
+  cat.spots = indexSpots(sources)
+}
+test('PDA separates transitions and persistent locations, preserving custom Lua and registry IDs', () => {
+  const [proj, cat] = fixture([91, 10002], 'function other() end\r\n')
   assert.deepEqual([...cat.spots.marks.keys()], [91])
   assert.equal(buildSpots(proj, cat), undefined)
   const { used } = storyIndex(proj, cat)
   for (const id of [91, 10000, 10001, 10002]) assert(used.has(id))
   proj.spotEdits.set(0, { sid: 91, type: 'blue_location', hint: 'Свалка' })
   proj.spotEdits.set(1, { sid: 10002, type: 'green_location', hint: 'Ферма "Юг"' })
-  const code = encoding.decode(buildSpots(proj, cat).bytes)
-  assert(code.endsWith(script.slice(script.indexOf('function other'))))
-  const parsed = parseSpots(code)
-  assert.equal(parsed.marks.get(91).hint, 'Свалка')
-  assert.equal(parsed.marks.get(10002).hint, 'Ферма "Юг"')
+  apply(cat, buildSpots(proj, cat))
+  const { tasks, registry, locations } = cat.spots.sources
+  assert(tasks.text.endsWith(script.slice(script.indexOf('function other'))))
+  assert(!tasks.text.includes('10002'))
+  assert(locations.text.startsWith('function other() end\r\n'))
+  assert(locations.text.includes('map_add_object_spot_ser'))
+  assert(locations.text.includes('compass_entry(10002,'))
+  assert.equal(cat.spots.marks.get(10002).entry, true)
+  assert.equal(cat.spots.marks.get(91).hint, 'Свалка')
+  assert.equal(cat.spots.marks.get(10002).hint, 'Ферма "Юг"')
+  assert.equal(registry.text.split('compass_spot_').length, 2)
+  proj.spotEdits.clear()
+  proj.spotEdits.set(1, { sid: 10002, type: 'blue_location', hint: 'Дом' })
+  const updates = buildSpots(proj, cat)
+  assert.deepEqual(
+    updates.map((c) => c.path),
+    ['scripts/new_location.script'],
+  )
+  apply(cat, updates)
+  assert.equal(cat.spots.marks.get(10002).hint, 'Дом')
   proj.spotEdits.set(0, { sid: 91, type: '', hint: '' })
-  assert(!parseSpots(encoding.decode(buildSpots(proj, cat).bytes)).marks.has(91))
+  proj.spotEdits.set(1, { sid: 10002, type: '', hint: '' })
+  apply(cat, buildSpots(proj, cat))
+  assert.equal(cat.spots.marks.size, 0)
 })
-test('PDA build rejects duplicate and stale bindings, missing hook yields only a snippet', () => {
+test('PDA build rejects duplicate, stale and missing bindings', () => {
   const [proj, cat] = fixture([91, 91])
   proj.spotEdits.set(0, { sid: 91, type: 'green_location', hint: 'Ферма' })
   assert.throws(() => buildSpots(proj, cat), /Повторяется/)
   proj.deleted.add(1)
-  cat.spots = parseSpots('function custom() end')
-  assert(buildSpots(proj, cat).manual)
   proj.spotEdits.get(0).sid = 42
   assert.throws(() => buildSpots(proj, cat), /story_id/)
+  cat.spots = indexSpots({ ...cat.spots.sources, tasks: source('function custom() end') })
+  assert.throws(() => buildSpots(proj, cat), /add_lchanger_location/)
+})
+test('PDA write rolls back all files on late error, then checks for external changes', async () => {
+  const [proj, cat] = fixture([91, 10002])
+  proj.spotEdits.set(1, { sid: 10002, type: 'green_location', hint: 'Ферма' })
+  const changes = buildSpots(proj, cat)
+  const files = new Map([
+    ['all.spawn', Uint8Array.of(1)],
+    ['level_tasks.script', cat.spots.sources.tasks.bytes],
+    ['game_story_ids.ltx', cat.spots.sources.registry.bytes],
+  ])
+  const original = new Map(files)
+  let fail = true
+  const dir = {
+    getDirectoryHandle: async () => dir,
+    keys: () => files.keys(),
+    removeEntry: async (key) => files.delete(key),
+    getFileHandle: async (name, options) => {
+      if (!files.has(name) && !options?.create) throw new DOMException(name, 'NotFoundError')
+      return {
+        name,
+        getFile: async () => new Blob([files.get(name)]),
+        createWritable: async () => ({
+          write: async (data) => {
+            if (name === 'all.spawn' && fail) {
+              fail = false
+              throw Error('disk error')
+            }
+            files.set(name, data)
+          },
+          close: async () => {},
+          abort: async () => {},
+        }),
+      }
+    },
+  }
+  const write = () =>
+    saveSpotProject(dir, original.get('all.spawn'), Uint8Array.of(2), changes, cat.spots.sources)
+  await assert.rejects(write(), /disk error/)
+  for (const [name, data] of original) {
+    assert.deepEqual(files.get(name), data)
+    assert.deepEqual(files.get(name + '.bak'), data)
+  }
+  assert(!files.has('new_location.script'))
+  files.set('game_story_ids.ltx', Uint8Array.of(5))
+  await assert.rejects(write(), /изменён вне/)
+  assert.deepEqual(files.get('all.spawn'), original.get('all.spawn'))
+})
+test('first entry adds one effect and removing it restores the original restrictor logic', () => {
+  const added = zoneSpotLogic('', 12345, true)
+  assert.equal(
+    added,
+    '[logic]\nactive = sr_idle\n\n[sr_idle]\non_actor_inside = sr_idle@end %=new_location.metka12345%\n\n[sr_idle@end]',
+  )
+  assert.equal(zoneSpotLogic(added, 12345, false), '')
+  const data =
+    '[spawner]\ncond = foo\n[logic]\nactive = sr_idle@test\n[sr_idle@test]\non_actor_inside = sr_idle@next %=other%\non_actor_inside2 = nil\n[sr_idle@next]\non_actor_inside = nil'
+  const edit = zoneSpotLogic(data, 12345, true)
+  assert(
+    edit.includes(
+      'on_actor_inside = never %=new_location.metka12345%\non_actor_inside2 = sr_idle@next %=other%\non_actor_inside3 = nil',
+    ),
+  )
+  assert.equal(zoneSpotLogic(edit, 12345, true), edit)
+  assert.equal(zoneSpotLogic(edit, 12345, false), data)
+  assert.throws(() => zoneSpotLogic('[logic]\ncfg = scripts\\other.ltx', 12345, true), /Внешняя/)
 })

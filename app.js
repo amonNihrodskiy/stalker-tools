@@ -72,7 +72,7 @@ function hasSpotChanges() {
 }
 function updateBuildLabel() {
   $('build').textContent = hasSpotChanges()
-    ? 'Собрать с метками · ZIP ↓'
+    ? 'Записать спавн и метки в gamedata'
     : local && directory
       ? 'Собрать и записать в gamedata'
       : 'Собрать all.spawn ↓'
@@ -293,11 +293,23 @@ $('build').onclick = async () => {
   $('source').disabled = true
   try {
     const patch = buildSpots(project, catalog)
-    const direct = !patch && local && directory
+    const direct = local && directory
+    check(
+      !patch || direct,
+      'Для записи меток откройте локальную папку gamedata с доступом на запись в Chrome или Edge.',
+    )
     if (direct) await allow(directory, 'readwrite')
     const bytes = assemble(project, drafts)
     if (direct) {
-      await saveLocal(directory, project.bytes, bytes)
+      if (patch) {
+        await saveSpotProject(directory, project.bytes, bytes, patch, catalog.spots.sources)
+        const sources = { ...catalog.spots.sources }
+        for (const [key, path] of Object.entries(spotPaths)) {
+          const updated = patch.find((c) => c.path === path)
+          if (updated) sources[key] = spotSource(updated.bytes)
+        }
+        catalog.spots = indexSpots(sources)
+      } else await saveLocal(directory, project.bytes, bytes)
       const level = $('location').value
       project = parse(bytes, catalog.vertices)
       drafts.clear()
@@ -307,21 +319,16 @@ $('build').onclick = async () => {
       if ([...$('location').options].some((o) => o.value === level)) $('location').value = level
       await cacheProject()
       showTab(tab)
-      $('status').textContent =
-        'Записан spawns/all.spawn. Предыдущая версия сохранена в spawns/all.spawn.bak.'
+      $('status').textContent = patch
+        ? 'Записаны spawns/all.spawn и метки КПК. Предыдущие версии сохранены рядом с файлами в .bak.'
+        : 'Записан spawns/all.spawn. Предыдущая версия сохранена в spawns/all.spawn.bak.'
     } else {
       const a = document.createElement('a')
-      a.href = URL.createObjectURL(
-        patch ? spotZip(bytes, patch) : new Blob([bytes], { type: 'application/octet-stream' }),
-      )
-      a.download = patch ? 'gamedata.zip' : 'all.spawn'
+      a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))
+      a.download = 'all.spawn'
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 30000)
-      $('status').textContent = patch
-        ? patch.manual
-          ? 'В ZIP — all.spawn и фрагмент для ручной вставки в scripts/level_tasks.script.'
-          : 'Распакуйте ZIP в gamedata с заменой обоих файлов. Сохраните резервную копию.'
-        : 'Собран all.spawn · ' + bytes.length + ' байт'
+      $('status').textContent = 'Собран all.spawn · ' + bytes.length + ' байт'
     }
   } catch (err) {
     $('status').textContent = 'Сборка остановлена. ' + err.message

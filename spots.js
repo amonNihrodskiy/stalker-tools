@@ -41,29 +41,86 @@ function parseSpots(text) {
   }
   return { text, start, marks, reserved }
 }
-async function loadSpots(cat) {
-  if (!local)
-    await Promise.all(
-      ['ui/map_spots.xml', 'game_story_ids.ltx'].map(async (p) => {
-        try {
-          const text = decodeConfig(await asset('config/' + p))
-          if (p.endsWith('.xml')) readXml(cat, 'config/' + p, text)
-          else readLtx(cat, text)
-        } catch {}
-      }),
-    )
+const spotPaths = {
+  tasks: 'scripts/level_tasks.script',
+  registry: 'config/game_story_ids.ltx',
+  locations: 'scripts/new_location.script',
+}
+function spotSource(bytes) {
   let text = '',
     utf = false
-  try {
-    const bytes = new Uint8Array(await asset('scripts/level_tasks.script'))
+  if (bytes) {
     if (bytes.some((b) => b >= 128))
       try {
         text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
         utf = true
       } catch {}
     if (!utf) text = encoding.decode(bytes)
-  } catch {}
-  cat.spots = { ...parseSpots(text), utf }
+  }
+  return { bytes, text, utf, nl: text.includes('\r\n') || !text ? '\r\n' : '\n' }
+}
+function spotBytes(src, text) {
+  if (src.utf) return new TextEncoder().encode(text)
+  return Uint8Array.from([...text], (c) => {
+    check(cp1251.has(c), 'Символ «' + c + '» не входит в Windows-1251')
+    return cp1251.get(c)
+  })
+}
+function indexSpots(sources) {
+  const result = parseSpots(sources.tasks.text)
+  result.sources = sources
+  const registry = sources.registry.text
+  const section = /^[ \t]*\[(?:game_)?story_ids\][^\r\n]*/im.exec(registry.replace(/^\ufeff/, ' '))
+  const ids = (result.ids = new Set())
+  if (section) {
+    const from = section.index + section[0].length
+    const body = registry.slice(from).split(/^[ \t]*\[/m)[0]
+    result.registryEnd = from + body.length
+    for (const m of body.matchAll(/^[ \t]*(\d+)[ \t]*=/gm)) {
+      ids.add(+m[1])
+      result.reserved.add(+m[1])
+    }
+  }
+  const text = sources.locations.text
+  for (const m of text.matchAll(/story_object\s*\(\s*(\d+)/g)) result.reserved.add(+m[1])
+  const block = /^-- COMPASS spots begin\r?\n([\s\S]*?)^-- COMPASS spots end[ \t]*\r?$/m.exec(text)
+  result.block = block?.[0]
+  result.custom = new Map()
+  for (const m of (block?.[1] || '').matchAll(
+    /^[ \t]*compass_(?:spot|entry)\((\d+), "([\w.-]+)", "((?:\\.|[^"\\])*)"\)[ \t]*\r?$/gm,
+  )) {
+    const sid = +m[1],
+      mark = {
+        custom: true,
+        entry: m[0].trimStart().startsWith('compass_entry('),
+        type: m[2],
+        hint: m[3].replace(/\\(["\\])/g, '$1'),
+        multiple: result.marks.has(sid),
+      }
+    result.marks.set(sid, mark)
+    result.custom.set(sid, mark)
+    result.reserved.add(sid)
+  }
+  return result
+}
+async function loadSpots(cat) {
+  if (!local)
+    try {
+      readXml(cat, 'config/ui/map_spots.xml', decodeConfig(await asset('config/ui/map_spots.xml')))
+    } catch {}
+  const sources = {}
+  await Promise.all(
+    Object.entries(spotPaths).map(async ([key, path]) => {
+      let bytes
+      try {
+        bytes = new Uint8Array(await asset(path))
+      } catch (e) {
+        if (local && directory && e.name !== 'NotFoundError' && !e.message.startsWith('Нет файла ')) throw e
+      }
+      sources[key] = spotSource(bytes)
+    }),
+  )
+  cat.spots = indexSpots(sources)
 }
 const spotLabels = {
   find_item_location: ['⌕', 'Поиск предмета'],
@@ -101,13 +158,18 @@ function spotPanel(it, panel, restored, controls, destination) {
   const [type, hint] = panel.querySelectorAll('input'),
     grid = panel.lastElementChild
   panel.firstChild.textContent =
-    (sid === 4294967295 ? 'Свободный story_id будет назначен автоматически.' : 'story_id · ' + sid) +
+    (sid === 4294967295 || sid === 65535
+      ? 'Свободный story_id будет назначен автоматически.'
+      : 'story_id · ' + sid) +
     ' ' +
-    (catalog.spots?.start >= 0
-      ? 'Сборка в ZIP с all.spawn и level_tasks.script.'
-      : 'Нет стандартной функции в scripts/level_tasks.script. В ZIP будет фрагмент для ручной вставки.')
+    (!directory
+      ? 'Для записи подключите локальную папку gamedata с правом записи.'
+      : catalog.spots?.start >= 0
+        ? 'Сохранение в gamedata с резервными копиями .bak.'
+        : 'Не найдена функция add_lchanger_location в scripts/level_tasks.script.')
+  if (isEntryZone(r)) panel.firstChild.textContent += ' Метка появится при первом входе в зону.'
   if (old?.multiple) {
-    panel.textContent = 'У объекта несколько меток. Измените их в level_tasks.script.'
+    panel.textContent = 'У объекта несколько меток. Проверьте скрипты меток.'
     return
   }
   const label = catalog.strings.get(current?.hint) || current?.hint || ''
@@ -176,7 +238,12 @@ function storyIndex(proj, cat) {
           id = drafts.has(r) || r.template ? +values(r).story_id : original
         used.add(original)
         used.add(id)
-        if (id === 4294967295 || proj.deleted.has(r.id)) continue
+        if (proj.deleted.has(r.id)) continue
+        check(
+          r.template || original === id || !cat.spots?.marks.has(original),
+          'Нельзя сменить story_id привязанной метки',
+        )
+        if (id === 4294967295 || id === 65535) continue
         const other = owners.get(id)
         check(
           !other ||
@@ -188,112 +255,234 @@ function storyIndex(proj, cat) {
               !other.template),
           'Повторяется story_id ' + id,
         )
-        check(
-          r.template || original === id || !cat.spots?.marks.has(original),
-          'Нельзя сменить story_id привязанной метки',
-        )
         owners.set(id, r)
       }
   return { used, owners }
 }
+function isEntryZone(r) {
+  return /^(space_restrictor|script_zone)/.test(r.cls)
+}
+// New zones switch to an empty terminal section. In existing schemes, never runs
+// the effect without switching state, and the original conditions follow it.
+function zoneSpotLogic(data, sid, enabled) {
+  const effect = '%=new_location.metka' + sid + '%'
+  const trigger = 'on_actor_inside = sr_idle@end ' + effect
+  const fresh = '[logic]\nactive = sr_idle\n\n[sr_idle]\n' + trigger + '\n\n[sr_idle@end]'
+  if (data === fresh || data.endsWith('\n\n' + fresh)) {
+    if (enabled) return data
+    return data === fresh ? '' : data.slice(0, -fresh.length - 2)
+  }
+  const lines = data.split('\n')
+  const header = (i) => lines[i]?.match(/^\s*\[([^\]]+)\]/)?.[1].toLowerCase()
+  const end = (i) => {
+    let j = i + 1
+    while (j < lines.length && !header(j)) j++
+    return j
+  }
+  const index = lines.findIndex(
+    (s) => s.trim() === 'on_actor_inside = never ' + effect || s.trim() === trigger,
+  )
+  function renumber(start, stop, delta) {
+    for (let i = start; i < stop; i++)
+      lines[i] = lines[i].replace(/^([ \t]*on_actor_inside)(\d*)(?=\s*=)/i, (_, key, n) => {
+        const num = Number(n || 1) + delta
+        return key + (num > 1 ? num : '')
+      })
+  }
+  if (index !== -1) {
+    if (enabled) return data
+    if (lines[index].trim().startsWith('on_actor_inside = never')) renumber(index + 1, end(index), -1)
+    lines.splice(index, 1)
+    return lines.join('\n')
+  }
+  if (!enabled) return data
+  check(
+    !data.includes('new_location.metka'),
+    'В логике уже есть другой вызов метки. Проверьте on_actor_inside.',
+  )
+  const logic = lines.findIndex((_, i) => header(i) === 'logic')
+  if (logic < 0) {
+    check(
+      !lines.some((_, i) => ['sr_idle', 'sr_idle@end'].includes(header(i))),
+      'Обнаружены секции sr_idle без [logic]. Укажите активную секцию.',
+    )
+    return data ? data + '\n\n' + fresh : fresh
+  }
+  const body = lines.slice(logic + 1, end(logic)).join('\n')
+  const active = body.match(/^[ \t]*active\s*=\s*(sr_[\w@.-]+)[ \t]*(?:;.*)?$/im)?.[1].toLowerCase()
+  const start = active ? lines.findIndex((_, i) => header(i) === active) : -1
+  check(
+    start >= 0 && !/^[ \t]*cfg\s*=/im.test(body),
+    'Внешняя или условная логика рестриктора. Для выдачи метки нужна локальная активная секция sr_idle или sr_*.',
+  )
+  renumber(start + 1, end(start), 1)
+  lines.splice(start + 1, 0, 'on_actor_inside = never ' + effect)
+  return lines.join('\n')
+}
+
 function prepareSpot(r, changes) {
   const edit = $('spotPanel')?.readSpot?.()
   if (!edit) return
   const { used, owners } = storyIndex(project, catalog)
   let sid = +values(r).story_id
-  if (sid === 4294967295) {
+  if (sid === 4294967295 || sid === 65535) {
     sid = 10000
     while (used.has(sid)) sid++
     check(sid < 65535, 'Нет свободного story_id')
   } else check(owners.get(sid) === r, 'Проверьте story_id')
+  if (isEntryZone(r)) {
+    changes.custom_data = zoneSpotLogic(changes.custom_data ?? values(r).custom_data, sid, !!edit.type)
+  }
   changes.story_id = String(sid)
   return { ...edit, sid }
 }
+function spotArgs(type, hint) {
+  check(/^[\w.-]+$/.test(type) && !/[\x00-\x1f]/.test(hint), 'Недопустимая метка КПК')
+  return ' "' + type + '", "' + hint.replace(/["\\]/g, '\\$&') + '")'
+}
+function locationBlock(marks, nl) {
+  return [
+    '-- COMPASS spots begin',
+    'function compass_apply_spots()',
+    '    local sim = alife()',
+    '    if not sim then return end',
+    '    local function compass_spot(sid, kind, hint)',
+    '        local obj = sim:story_object(sid)',
+    '        if not obj then return end',
+    '        local count = level.map_has_object_spot(obj.id, kind)',
+    '        if count and count ~= 0 then return true end',
+    '        local add = level.map_add_object_spot_ser or level.map_add_object_spot',
+    '        add(obj.id, kind, hint)',
+    '        return true',
+    '    end',
+    '    local function compass_entry(sid, kind, hint)',
+    '        local given = false',
+    '        local name = "metka" .. sid',
+    '        local key = "compass_" .. name',
+    '        local fallback = not level.map_add_object_spot_ser and db and db.actor and xr_logic and xr_logic.pstor_store and xr_logic.pstor_retrieve',
+    '        if fallback and xr_logic.pstor_retrieve(db.actor, key, false) then',
+    '            given = compass_spot(sid, kind, hint)',
+    '        end',
+    '        new_location[name] = function()',
+    '            if given then return end',
+    '            given = compass_spot(sid, kind, hint)',
+    '            if given and fallback then xr_logic.pstor_store(db.actor, key, true) end',
+    '        end',
+    '        xr_effects["new_location." .. name] = new_location[name]',
+    '    end',
+    ...[...marks].map(
+      ([sid, m]) =>
+        '    ' + (m.entry ? 'compass_entry' : 'compass_spot') + '(' + sid + ',' + spotArgs(m.type, m.hint),
+    ),
+    'end',
+    '-- COMPASS spots end',
+  ].join(nl)
+}
 function buildSpots(proj, cat) {
   const { owners } = storyIndex(proj, cat)
-  const src = cat.spots || parseSpots('')
-  let text = src.text
+  const edits = [...proj.spotEdits].filter(
+    ([id, m]) => !proj.deleted.has(id) && (m.type || cat.spots?.marks.has(m.sid)),
+  )
+  if (!edits.length) return
+  const src = cat.spots
+  check(
+    src?.sources && src.start >= 0,
+    'Нужна функция add_lchanger_location в scripts/level_tasks.script. Откройте распакованную gamedata.',
+  )
+  const { tasks, registry, locations } = src.sources
   const additions = [],
-    patches = []
-  for (const [id, { sid, type, hint }] of proj.spotEdits) {
-    if (proj.deleted.has(id)) continue
-    check(owners.get(sid)?.id === id, 'Проверьте story_id объекта #' + id)
+    patches = [],
+    registrations = [],
+    custom = new Map(src.custom)
+  let updateLocations = false
+  for (const [id, { sid, type, hint }] of edits) {
+    const owner = owners.get(sid)
+    check(owner?.id === id, 'Проверьте story_id объекта #' + id)
     const old = src.marks.get(sid)
-    check(!old?.multiple && /^[\w.-]*$/.test(type) && !/[\x00-\x1f]/.test(hint), 'Недопустимая метка КПК')
-    const args = ' "' + type + '", "' + hint.replace(/["\\]/g, '\\$&') + '")'
-    if (old) patches.push({ ...old, replacement: type ? old.prefix + args : 'do end' })
-    else if (type)
-      additions.push(
-        '\tdo local obj = alife():story_object(' +
-          sid +
-          ') if obj then level.map_add_object_spot(obj.id,' +
-          args +
-          ' end end',
-      )
+    check(!old?.multiple, 'Несколько меток для story_id ' + sid)
+    const transition = owner.cls === 'level_changer'
+    if (type && !src.ids.has(sid)) {
+      check(src.registryEnd !== undefined, 'Нет секции [story_ids] в config/game_story_ids.ltx')
+      const base = 'compass_spot_' + sid
+      let name = base,
+        i = 1
+      while (registry.text.toLowerCase().includes('"' + name + '"')) name = base + '_' + i++
+      registrations.push('  ' + sid + ' = "' + name + '"')
+    }
+    if (old && !old.custom)
+      patches.push({ ...old, replacement: transition && type ? old.prefix + spotArgs(type, hint) : 'do end' })
+    if (old?.custom) {
+      custom.delete(sid)
+      updateLocations = true
+    }
+    if (!type) continue
+    if (transition) {
+      if (!old || old.custom)
+        additions.push(
+          '\tdo local obj = alife():story_object(' +
+            sid +
+            ') if obj then level.map_add_object_spot(obj.id,' +
+            spotArgs(type, hint) +
+            ' end end',
+        )
+    } else {
+      if (isEntryZone(owner)) {
+        const outside = locations.text.replace(src.block || '', '')
+        check(
+          !new RegExp('\\bmetka' + sid + '\\b').test(outside),
+          'Имя metka' + sid + ' уже занято в new_location.script',
+        )
+      }
+      custom.set(sid, { type, hint, entry: isEntryZone(owner) })
+      updateLocations = true
+    }
   }
-  if (!patches.length && !additions.length) return
+  const changes = []
+  function change(key, text) {
+    const source = src.sources[key]
+    if (text !== source.text) changes.push({ path: spotPaths[key], bytes: spotBytes(source, text) })
+  }
+  if (registrations.length) {
+    const at = src.registryEnd,
+      nl = registry.nl
+    change(
+      'registry',
+      registry.text.slice(0, at) + nl + registrations.join(nl) + nl + registry.text.slice(at),
+    )
+  }
+  let text = tasks.text
   for (const p of patches.sort((a, b) => b.start - a.start))
     text = text.slice(0, p.start) + p.replacement + text.slice(p.end)
-  const nl = text.includes('\r\n') ? '\r\n' : '\n',
-    insert = additions.join(nl) + nl,
-    manual = src.start < 0
-  text = manual
-    ? '-- Вставьте в начало функции add_lchanger_location() в scripts/level_tasks.script (Windows-1251).\r\n' +
-      insert
-    : text.slice(0, src.start) + insert + text.slice(src.start)
-  return {
-    manual,
-    bytes:
-      src.utf && !manual
-        ? new TextEncoder().encode(text)
-        : Uint8Array.from([...text], (c) => {
-            check(cp1251.has(c), 'Символ «' + c + '» не входит в Windows-1251')
-            return cp1251.get(c)
-          }),
-  }
-}
-// Two uncompressed ZIP entries with ASCII paths. Keep the source directory untouched.
-function spotZip(spawn, patch) {
-  const parts = [],
-    directory = []
-  let offset = 0,
-    size = 0
-  function header(...fields) {
-    const bytes = []
-    for (const [v, n = 2] of fields) for (let i = 0; i < n; i++) bytes.push((v >>> (8 * i)) & 255)
-    return Uint8Array.from(bytes)
-  }
-  for (const [path, data] of [
-    ['spawns/all.spawn', spawn],
-    [patch.manual ? 'compass_spots.txt' : 'scripts/level_tasks.script', patch.bytes],
-  ]) {
-    const name = new TextEncoder().encode(path)
-    let crc = -1
-    for (const b of data) {
-      crc ^= b
-      for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0)
+  if (updateLocations) {
+    const block = locationBlock(custom, locations.nl)
+    if (src.block) {
+      check(
+        src.block.trimEnd() === locationBlock(src.custom, locations.nl),
+        'Блок COMPASS в new_location.script изменён вручную. Проверьте его перед записью.',
+      )
+      change(
+        'locations',
+        locations.text.replace(src.block, () => block + (src.block.endsWith('\r') ? '\r' : '')),
+      )
+    } else {
+      check(
+        !/compass_apply_spots|-- COMPASS spots/.test(locations.text),
+        'В new_location.script уже есть другая функция compass_apply_spots.',
+      )
+      change(
+        'locations',
+        locations.text + (locations.text ? locations.nl + locations.nl : '') + block + locations.nl,
+      )
     }
-    const common = [
-      [20],
-      [0],
-      [0],
-      [0],
-      [33],
-      [~crc, 4],
-      [data.length, 4],
-      [data.length, 4],
-      [name.length],
-      [0],
-    ]
-    const entry = header([0x04034b50, 4], ...common),
-      central = header([0x02014b50, 4], [20], ...common, [0], [0], [0], [0, 4], [offset, 4])
-    parts.push(entry, name, data)
-    directory.push(central, name)
-    offset += entry.length + name.length + data.length
-    size += central.length + name.length
+    if (
+      !/^[ \t]*new_location\.compass_apply_spots\(\)/m.test(
+        text.slice(src.start).split(/^[ \t]*function\s+/m)[0],
+      )
+    )
+      additions.push('\tnew_location.compass_apply_spots()')
   }
-  return new Blob(
-    [...parts, ...directory, header([0x06054b50, 4], [0], [0], [2], [2], [size, 4], [offset, 4], [0])],
-    { type: 'application/zip' },
-  )
+  if (additions.length)
+    text = text.slice(0, src.start) + additions.join(tasks.nl) + tasks.nl + text.slice(src.start)
+  change('tasks', text)
+  return changes
 }
