@@ -17,7 +17,8 @@ function nearestVertex(rows, x, z) {
 function panOrPick(surface, down, pan, pick) {
   if (!down.isPrimary || down.button !== 0) return
   const id = down.pointerId
-  let moved = false
+  let moved = false,
+    last = down
   const controller = new AbortController()
   function move(e) {
     if (e.pointerId !== id) return
@@ -26,7 +27,8 @@ function panOrPick(surface, down, pan, pick) {
     moved ||= Math.hypot(dx, dy) >= 5
     if (moved) {
       surface.classList.add('panning')
-      pan(dx, dy)
+      pan(e.clientX - last.clientX, e.clientY - last.clientY)
+      last = e
     }
   }
   function end(e) {
@@ -75,6 +77,7 @@ function chooseDestination(existing, origin) {
     g.fillStyle = light ? '#e7ede5' : '#101b1b'
     g.fillRect(0, 0, W, H)
     const [a, b, c, d] = texture?.rect || rect
+    ;[x, z, s] = mapView([a, b, c, d], W, H, x, z)
     if (texture) g.drawImage(texture.image, X(a), Y(d), (c - a) * s, (d - b) * s)
     g.fillStyle = light ? '#304634aa' : '#cadcd655'
     for (const p of points) {
@@ -105,7 +108,6 @@ function chooseDestination(existing, origin) {
     const [a, b, c, d] = rect
     x = (a + c) / 2
     z = (b + d) / 2
-    s = Math.min((W - 18) / (c - a), (H - 18) / (d - b))
     paint()
   }
   async function load() {
@@ -140,24 +142,13 @@ function chooseDestination(existing, origin) {
     ((e.offsetX * W) / surface.clientWidth - W / 2) / s,
     ((e.offsetY * H) / surface.clientHeight - H / 2) / s,
   ]
-  surface.onwheel = (e) => {
-    e.preventDefault()
-    const [a, b] = pointer(e),
-      next = Math.max(0.05, Math.min(300, s * (e.deltaY < 0 ? 1.3 : 1 / 1.3)))
-    x += a * (1 - s / next)
-    z -= b * (1 - s / next)
-    s = next
-    paint()
-  }
   surface.onpointerdown = (e) => {
-    const startX = x,
-      startZ = z
     panOrPick(
       surface,
       e,
       (dx, dy) => {
-        x = startX - (dx * W) / surface.clientWidth / s
-        z = startZ + (dy * H) / surface.clientHeight / s
+        x -= (dx * W) / surface.clientWidth / s
+        z += (dy * H) / surface.clientHeight / s
         paint()
       },
       pick,
@@ -202,7 +193,6 @@ function chooseDestination(existing, origin) {
   return new Promise((resolve) => {
     dialog.onclose = () => {
       surface.onpointerdown = null
-      surface.onwheel = null
       token++
       resolve(result)
     }
@@ -312,11 +302,6 @@ function selectRoute(t, p, focus = false) {
       d = Math.max(...zz)
     cx = (a + c) / 2
     cz = (b + d) / 2
-    scale = Math.min(
-      35,
-      (canvas.clientWidth - 80) / Math.max(10, c - a),
-      (canvas.clientHeight - 80) / Math.max(10, d - b),
-    )
   }
   routeInfo()
   $('flight').dispatchEvent(new Event('sceneFilter'))
@@ -388,7 +373,7 @@ function routeDown(e) {
     }
   if (hit) selectRoute(hit.t, hit.p)
   canvas.setPointerCapture(e.pointerId)
-  routeGesture = { x: e.offsetX, y: e.offsetY, cx, cz, hit, origin: hit?.p.xyz }
+  routeGesture = { x: e.offsetX, y: e.offsetY, hit, origin: hit?.p.xyz }
 }
 function routeMove(e) {
   if (!routeGesture) return
@@ -396,8 +381,9 @@ function routeMove(e) {
     dx = e.offsetX - x,
     dy = e.offsetY - y
   if (!hit) {
-    cx = routeGesture.cx - dx / scale
-    cz = routeGesture.cz + dy / scale
+    routeGesture.x = e.offsetX
+    routeGesture.y = e.offsetY
+    return panMap(dx, dy)
   } else if (modeTool === 'move' && Math.hypot(dx, dy) > 2) {
     hit.p.xyz = [+fmt(origin[0] + dx / scale), origin[1], +fmt(origin[2] - dy / scale)]
     showXYZ($('hover'), 'Точка маршрута ' + hit.p.key, hit.p.xyz)
@@ -423,11 +409,11 @@ function refreshCrosses() {
   $('flight').dispatchEvent(new Event('sceneFilter'))
 }
 function refreshRoutes(id) {
-  const view = [cx, cz, scale]
+  const view = [cx, cz]
   summary()
   showTab(tab)
   if (!graphical) return
-  ;[cx, cz, scale] = view
+  ;[cx, cz] = view
   if (routeMode()) {
     const t = routes.find((t) => t.r.id === id)
     if (t) selectRoute(t, t.points[0])

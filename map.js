@@ -371,7 +371,6 @@ function focusMapItem(item) {
   if (selected) {
     cx = selected.xyz[0]
     cz = selected.xyz[2]
-    scale = Math.max(3, scale)
   }
   markSelected()
   draw()
@@ -380,12 +379,31 @@ $('inspect').onclick = () => {
   if (routeMode()) return routeDialog('edit')
   if (selected) properties(selected)
 }
+// Cover the viewport with a little extra room to pan along the shorter axis.
+function mapView([a, b, c, d], w, h, x, z) {
+  const s = 1.12 * Math.max(w / (c - a), h / (d - b))
+  const rx = w / (2 * s),
+    rz = h / (2 * s)
+  return [Math.max(a + rx, Math.min(c - rx, x)), Math.max(b + rz, Math.min(d - rz, z)), s]
+}
+function constrainMap() {
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight
+  if (w && h) {
+    ;[cx, cz, scale] = mapView(terrainRect || bounds, w, h, cx, cz)
+  }
+}
+function panMap(dx, dy) {
+  cx -= dx / scale
+  cz += dy / scale
+  constrainMap()
+  scheduleDraw()
+}
 function fitMap() {
   if (!graphical || !bounds) return
-  const [a, b, c, d] = bounds
+  const [a, b, c, d] = terrainRect || bounds
   cx = (a + c) / 2
   cz = (b + d) / 2
-  scale = Math.max(0.001, Math.min((canvas.clientWidth - 20) / (c - a), (canvas.clientHeight - 20) / (d - b)))
   draw()
 }
 const px = (x) => canvas.clientWidth / 2 + (x - cx) * scale
@@ -510,6 +528,7 @@ function drawAxis(axis, horizontal, length, span, center, light) {
 }
 function draw() {
   if (!graphical || !bounds) return
+  constrainMap()
   const W = canvas.clientWidth,
     H = canvas.clientHeight,
     dpr = devicePixelRatio
@@ -593,13 +612,6 @@ function draw() {
   for (const it of visible) if (it !== selected && it.meta.sprite) marker(it)
   if (selected) marker(selected)
 }
-function zoom(f, x = canvas.clientWidth / 2, y = canvas.clientHeight / 2) {
-  const next = Math.max(0.01, Math.min(300, scale * f))
-  cx += (x - canvas.clientWidth / 2) * (1 / scale - 1 / next)
-  cz -= (y - canvas.clientHeight / 2) * (1 / scale - 1 / next)
-  scale = next
-  draw()
-}
 // Project each local half-axis to the map and invert the basis for pointer deltas.
 function boxHandle(it, e) {
   if (!it?.v.shapes || zoneAxis(it.v) !== 'auto') return
@@ -660,29 +672,13 @@ function hit(e) {
     }
   return best
 }
-canvas.onwheel = (e) => {
-  e.preventDefault()
-  if (document.querySelector('dialog[open]')) return
-  zoom(e.deltaY < 0 ? 1.25 : 0.8, e.offsetX, e.offsetY)
-}
 canvas.onpointerdown = (e) => {
   if (routeMode()) return routeDown(e)
   if (placing) {
-    const source = placing,
-      startX = cx,
-      startZ = cz
-    panOrPick(
-      canvas,
-      e,
-      (dx, dy) => {
-        cx = startX - dx / scale
-        cz = startZ + dy / scale
-        scheduleDraw()
-      },
-      (event) => {
-        if (placing === source) placeObject(event)
-      },
-    )
+    const source = placing
+    panOrPick(canvas, e, panMap, (event) => {
+      if (placing === source) placeObject(event)
+    })
     return
   }
   const target = hit(e),
@@ -703,8 +699,6 @@ canvas.onpointerdown = (e) => {
     tool,
     x: e.offsetX,
     y: e.offsetY,
-    cx,
-    cz,
     handle,
     axis: tool === 'scale' ? zoneAxis(it.v) : null,
     v: { ...it?.v },
@@ -734,9 +728,9 @@ canvas.onpointermove = (e) => {
     dx = e.offsetX - drag.x,
     dy = e.offsetY - drag.y
   if (tool === 'pan') {
-    cx = drag.cx - dx / scale
-    cz = drag.cz + dy / scale
-    scheduleDraw()
+    drag.x = e.offsetX
+    drag.y = e.offsetY
+    panMap(dx, dy)
     return
   }
   if (tool === 'pick') return
@@ -815,8 +809,6 @@ $('none').onclick = () => {
 }
 $('find').oninput = () => (routeMode() ? filterRoutes() : filterItems())
 $('fit').onclick = fitMap
-$('plus').onclick = () => zoom(1.5)
-$('minus').onclick = () => zoom(1 / 1.5)
 $('mapMode').onclick = () => {
   graphical = true
   showTab(tab)

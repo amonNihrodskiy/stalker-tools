@@ -364,10 +364,10 @@ $('load').onclick = openSpawn
 $('location').onchange = () => showTab(tab)
 function switchLayer(type) {
   if (type === tab) return
-  const view = graphical && [cx, cz, scale]
+  const view = graphical && [cx, cz]
   showTab(type)
   if (view && graphical) {
-    ;[cx, cz, scale] = view
+    ;[cx, cz] = view
     draw()
   }
 }

@@ -87,7 +87,6 @@ function saveView() {
     types: [...typeFilters].map(([k, v]) => [k, [...v]]),
     x: cx,
     z: cz,
-    scale,
     route: routeSelection?.r.id,
     point: pointSelection?.key,
     selected: selected?.r.id,
@@ -262,7 +261,6 @@ async function restore() {
       document.querySelector('[data-tool="' + view.modeTool + '"]')?.click()
       cx = view.x
       cz = view.z
-      scale = view.scale
       if (routeMode()) {
         const t = shownRoutes.find((r) => r.r.id === view.route)
         selectRoute(t, t?.byKey.get(view.point))

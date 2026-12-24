@@ -183,18 +183,12 @@
                   <path d="M3 6H21M9 6V3H15V6M5 6L6 21H18L19 6M10 10V17M14 10V17" />
                 </svg>
               </button>
-              <button id="minus" title="Отдалить" aria-label="Отдалить">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19" /></svg>
-              </button>
-              <button id="fit" title="Вся карта" aria-label="Вся карта">
+              <button id="fit" title="По центру" aria-label="По центру">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path
                     d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15M7 12A5 5 0 1 0 17 12A5 5 0 1 0 7 12M12 10V14M10 12H14"
                   />
                 </svg>
-              </button>
-              <button id="plus" title="Приблизить" aria-label="Приблизить">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19M12 5V19" /></svg>
               </button>
             </div>
             <div class="row" id="placement" hidden>
@@ -273,7 +267,7 @@
             </div>
             <div class="row">
               <select id="destLevel" aria-label="Локация назначения"></select
-              ><button id="destFit">Вся карта</button><small id="destSource"></small>
+              ><button id="destFit">По центру</button><small id="destSource"></small>
             </div>
             <p id="entrance"></p>
             <canvas id="destMap" width="960" height="510"></canvas>
@@ -281,7 +275,7 @@
               <strong id="destCoords"></strong><button class="primary" id="destApply">Выбрать точку</button>
             </div>
             <p>
-              Перетаскивайте карту, приближайте колёсиком. Клик выбирает выход. Высота берётся у ближайшего
+              Перетаскивайте карту мышью. Клик выбирает выход. Высота берётся у ближайшего
               объекта. При отсутствии готовой AI-сетки его вершины используются для приближённой привязки.
             </p>
           </dialog>
