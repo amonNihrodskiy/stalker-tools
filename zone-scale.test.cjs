@@ -29,3 +29,15 @@ test('sphere uses uniform scale even when a box axis is selected', () => {
   const sphere = { shapes: 'shape0', 'shape0:type': 'sphere', 'shape0:radius': '3' }
   assert.deepEqual(scale(sphere, 'z', 2), { 'shape0:radius': '6' })
 })
+test('automatic resizing locks the first drag direction and leaves height unchanged', () => {
+  const gesture = Function(
+    source.slice(source.indexOf('function zoneGesture('), source.indexOf('function scaleZone(')) +
+      ';return zoneGesture',
+  )()
+  const width = { axis: 'auto' }
+  assert.deepEqual(gesture(width, 12, 1), { axis: 'x', delta: 12 })
+  assert.deepEqual(gesture(width, 18, 24), { axis: 'x', delta: 18 })
+  const length = { axis: 'auto' }
+  assert.deepEqual(gesture(length, 1, -20), { axis: 'z', delta: 20 })
+  assert.deepEqual(gesture(length, 25, 12), { axis: 'z', delta: -12 })
+})

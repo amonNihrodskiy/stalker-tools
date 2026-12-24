@@ -977,8 +977,9 @@
       if (!dragging.moved && Math.hypot(dx, dy) < 3) return
       dragging.moved = true
       if (dragging.resize) {
-        const { axis, ratio } = dragging
-        const factor = Math.max(0.05, Math.min(20, ratio[axis] * Math.exp(dx / (e.shiftKey ? 500 : 100))))
+        const { axis, delta } = zoneGesture(dragging, dx, dy)
+        const { ratio } = dragging
+        const factor = Math.max(0.05, Math.min(20, ratio[axis] * Math.exp(delta / (e.shiftKey ? 500 : 100))))
         const ratios = { ...ratio, [axis]: factor }
         const changes = {}
         scaleZone(changes, item.v, ratios)

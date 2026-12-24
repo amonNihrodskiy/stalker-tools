@@ -385,6 +385,16 @@ const nums = (s) => s.split(',').map(Number)
 function zoneAxis(v) {
   return v.shapes.split(',').some((k) => v[k + ':type'] === 'box') ? $('zoneAxis').value : 'all'
 }
+function zoneGesture(state, dx, dy) {
+  // Lock the axis on the first movement beyond the drag threshold.
+  if (state.axis === 'auto') {
+    state.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'z'
+  }
+  const axis = state.axis
+  state.vertical ??= axis === 'z' && Math.abs(dy) > Math.abs(dx)
+  const delta = state.vertical ? -dy : dx
+  return { axis, delta }
+}
 function scaleZone(changes, v, ratios) {
   for (const key of Object.keys(v)) {
     const match = /^shape\d+:(?:offset|axis_([xyz])|radius)$/.exec(key)
@@ -689,9 +699,11 @@ canvas.onpointermove = (e) => {
     if (v['upd:position']) changes['upd:position'] = pos
     if (v['upd:ph_position']) changes['upd:ph_position'] = pos
   } else {
-    const ratio = Math.max(0.05, Math.min(20, Math.exp(dx / 100)))
-    $('hover').textContent = 'Размер · ' + Math.round(ratio * 100) + ' %'
-    scaleZone(changes, v, { all: 1, [drag.axis]: ratio })
+    const { axis, delta } = zoneGesture(drag, dx, dy)
+    const ratio = Math.max(0.05, Math.min(20, Math.exp(delta / 100)))
+    $('hover').textContent =
+      (axis === 'all' ? 'Размер' : axis === 'x' ? 'Ширина' : 'Длина') + ' · ' + Math.round(ratio * 100) + ' %'
+    scaleZone(changes, v, { all: 1, [axis]: ratio })
     it.v = { ...v }
   }
   try {
