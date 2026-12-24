@@ -382,12 +382,19 @@ function fitMap() {
 const px = (x) => canvas.clientWidth / 2 + (x - cx) * scale
 const py = (z) => canvas.clientHeight / 2 - (z - cz) * scale
 const nums = (s) => s.split(',').map(Number)
-function scaleZone(changes, v, ratio) {
-  for (const key of Object.keys(v))
-    if (/^shape\d+:(offset|axis_[xyz]|radius)$/.test(key))
+function zoneAxis(v) {
+  return v.shapes.split(',').some((k) => v[k + ':type'] === 'box') ? $('zoneAxis').value : 'all'
+}
+function scaleZone(changes, v, ratios) {
+  for (const key of Object.keys(v)) {
+    const match = /^shape\d+:(?:offset|axis_([xyz])|radius)$/.exec(key)
+    if (!match) continue
+    const ratio = ratios.all * (ratios[match[1]] ?? 1)
+    if (ratio !== 1)
       changes[key] = nums(v[key])
         .map((x) => fmt(x * ratio))
         .join(',')
+  }
 }
 function shape(it, test = null) {
   let found = false
@@ -634,6 +641,7 @@ canvas.onpointerdown = (e) => {
     y: e.offsetY,
     cx,
     cz,
+    axis: tool === 'scale' ? zoneAxis(it.v) : null,
     v: { ...it?.v },
     xyz: it?.xyz,
   }
@@ -683,7 +691,8 @@ canvas.onpointermove = (e) => {
   } else {
     const ratio = Math.max(0.05, Math.min(20, Math.exp(dx / 100)))
     $('hover').textContent = 'Размер · ' + Math.round(ratio * 100) + ' %'
-    scaleZone(changes, v, ratio)
+    scaleZone(changes, v, { all: 1, [drag.axis]: ratio })
+    it.v = { ...v }
   }
   try {
     drag.changes = changes
@@ -746,6 +755,7 @@ $('ltxMode').onclick = () => {
 for (const button of document.querySelectorAll('[data-tool]'))
   button.onclick = () => {
     modeTool = button.dataset.tool
+    $('zoneAxis').hidden = modeTool !== 'scale'
     for (const b of document.querySelectorAll('[data-tool]')) b.classList.toggle('on', b === button)
   }
 new ResizeObserver(draw).observe(canvas)

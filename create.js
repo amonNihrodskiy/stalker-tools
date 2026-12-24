@@ -283,42 +283,123 @@ async function discoverModels() {
 }
 function modelSelector(host, input) {
   const group = document.createElement('select'),
-    model = document.createElement('select')
+    browse = document.createElement('button')
   group.setAttribute('aria-label', 'Папка модели')
-  model.setAttribute('aria-label', 'Модель')
+  browse.type = 'button'
+  browse.textContent = 'Выбрать модель…'
   const area = document.createElement('div')
   area.className = 'modelPick'
-  area.append(group, model)
+  area.append(group, browse)
   host.append(area)
   const current = projectOptions()
+  const prefix = (s) => s.split(/[\\/]/)[0]
   function refresh() {
-    const names = [...current.models].sort()
-    const prefix = (s) => s.split(/[\\/]/)[0]
     const prev = group.value || prefix(input.value)
     group.replaceChildren(
       new Option('Все папки', ''),
-      ...[...new Set(names.map(prefix))].map((n) => new Option(n, n)),
+      ...[...new Set([...current.models].map(prefix))].sort().map((n) => new Option(n, n)),
     )
     group.value = prev
-    function list() {
-      model.replaceChildren(new Option('Выберите модель', ''))
-      for (const name of names)
-        if (!group.value || prefix(name) === group.value) model.add(new Option(name, name))
-      model.value = input.value
-    }
-    group.onchange = list
-    list()
   }
-  model.onchange = () => {
-    if (model.value) {
-      input.value = model.value
-      input.dispatchEvent(new Event('change'))
-    }
-  }
+  input.addEventListener('change', () => {
+    group.value = prefix(input.value)
+  })
   refresh()
-  discoverModels().then(() => {
+  const ready = discoverModels().then(() => {
     if (area.isConnected) refresh()
   })
+  browse.onclick = async () => {
+    await ready
+    if (!area.isConnected || current !== projectOptions()) return
+    modelGallery([...current.models].filter((n) => !group.value || prefix(n) === group.value).sort(), input)
+  }
+}
+function modelGallery(names, input) {
+  const dialog = document.createElement('dialog')
+  dialog.id = 'modelGallery'
+  dialog.innerHTML = `<h3>Выбор модели</h3>
+    <input type="search" placeholder="Поиск по названию или пути" aria-label="Поиск модели">
+    <div class="meshGrid"></div>
+    <footer><button class="primary" disabled>Выбрать</button><button>Отменить</button></footer>`
+  const [search, grid, confirm, cancel] = dialog.querySelectorAll('input,.meshGrid,footer button')
+  const cat = catalog,
+    queue = new Set()
+  let selected = input.value,
+    running = 0
+  function pump() {
+    while (running < 2 && queue.size && dialog.open && cat === catalog) {
+      const tile = queue.values().next().value
+      queue.delete(tile)
+      tile.dataset.started = '1'
+      observer.unobserve(tile)
+      running++
+      meshPreview(tile.value, cat)
+        .catch(() => null)
+        .then((icon) => {
+          if (!tile.isConnected || cat !== catalog) return
+          tile.firstChild.replaceChildren(icon || 'Нет превью')
+        })
+        .finally(() => {
+          running--
+          pump()
+        })
+    }
+  }
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        const tile = e.target
+        if (!e.isIntersecting || !tile.isConnected) queue.delete(tile)
+        else if (!tile.dataset.started) queue.add(tile)
+      }
+      pump()
+    },
+    { root: grid, rootMargin: '100px' },
+  )
+  function render() {
+    observer.disconnect()
+    queue.clear()
+    grid.replaceChildren()
+    const query = search.value.trim().toLowerCase()
+    for (const name of names) {
+      if (!name.toLowerCase().includes(query)) continue
+      const tile = document.createElement('button'),
+        preview = document.createElement('span'),
+        caption = document.createElement('span')
+      tile.value = tile.title = name
+      preview.textContent = '…'
+      caption.textContent = name.split(/[\\/]/).pop()
+      tile.append(preview, caption)
+      tile.setAttribute('aria-pressed', name === selected)
+      tile.onclick = () => {
+        grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', false)
+        tile.setAttribute('aria-pressed', true)
+        selected = name
+        confirm.disabled = false
+      }
+      grid.append(tile)
+      observer.observe(tile)
+    }
+    if (!grid.childElementCount) grid.textContent = 'Модели не найдены'
+    confirm.disabled = !grid.querySelector('[aria-pressed=true]')
+    grid.scrollTop = 0
+  }
+  search.oninput = render
+  cancel.onclick = () => dialog.close()
+  confirm.onclick = () => {
+    input.value = selected
+    input.dispatchEvent(new Event('change'))
+    dialog.close()
+  }
+  dialog.onclose = () => {
+    observer.disconnect()
+    queue.clear()
+    dialog.remove()
+  }
+  input.closest('dialog').append(dialog)
+  render()
+  dialog.showModal()
+  grid.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
 }
 function openNew() {
   const { sections, profiles } = projectOptions()
@@ -330,10 +411,9 @@ function openNew() {
   function sync() {
     const kind = $('newKind').value
     const choices = [...sections.values()].filter((s) => s.kind === kind)
-    $('newSections').replaceChildren(
-      ...choices.map((s) => new Option(metadata({ cls: s.cls, fields: new Map() }).title || s.cls, s.cls)),
-    )
-    $('newClass').value = schemas[kind][1]
+    const fallback = schemas[kind][1]
+    $('newClass').replaceChildren(...choices.map(({ cls }) => new Option(cls, cls)))
+    if (choices.some((s) => s.cls === fallback)) $('newClass').value = fallback
     $('newShape').parentElement.hidden = !['anomaly', 'restrictor', 'transition'].includes(kind)
     $('newVisual').parentElement.hidden = $('newModelArea').hidden = !$('newShape').parentElement.hidden
     $('newProfile').parentElement.hidden = kind !== 'human'
@@ -342,6 +422,7 @@ function openNew() {
   function apply() {
     const spec = sections.get($('newClass').value)
     $('newVisual').value = spec?.visual || ''
+    $('newVisual').dispatchEvent(new Event('change'))
     $('newProfile').value = spec?.profile || ''
     $('newName').placeholder = $('newClass').value + '_added_' + (project.objects + project.added.length)
   }

@@ -158,6 +158,11 @@
                   <path d="M3 8V3H8M16 3H21V8M21 16V21H16M8 21H3V16M4 20L20 4M6 13V18H11M13 6H18V11" />
                 </svg>
               </button>
+              <select id="zoneAxis" hidden aria-label="Размер зоны" title="Тяните вправо или влево. Сферы меняются равномерно">
+                <option value="all">Все оси</option>
+                <option value="x">Ширина X</option>
+                <option value="z">Длина Z</option>
+              </select>
               <button id="inspect" disabled title="Свойства" aria-label="Свойства">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path
@@ -205,10 +210,7 @@
                 <div class="newGrid">
                   <label>Тип пакета<select id="newKind"></select></label>
                   <label
-                    >Секция конфига<input id="newClass" list="newSections" required /><datalist
-                      id="newSections"
-                    ></datalist
-                  ></label>
+                    >Секция конфига<select id="newClass" required></select></label>
                   <label>Имя объекта<input id="newName" /></label>
                   <label
                     >Форма<select id="newShape">
@@ -223,7 +225,7 @@
                 </div>
                 <div id="newModelArea"></div>
                 <p>
-                  Можно ввести секцию из мода, которой ещё нет в спавне. Выберите совместимый тип пакета.
+                  Список секций зависит от типа пакета.
                   После размещения проверьте свойства и вершины графа.
                 </p>
                 <p id="newError"></p>

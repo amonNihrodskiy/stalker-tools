@@ -484,7 +484,7 @@
       precision.append(group)
     }
     // Match the spawn shape basis and offsets used by the 2D map.
-    let zoneScale = 1
+    let zoneScale = null
     const zones = new Map(),
       zoneResources = [],
       paints = new Map()
@@ -547,7 +547,7 @@
     function syncZone() {
       const active = new Set()
       for (const it of pins) {
-        const v = it.v
+        const v = it === item && zoneScale ? zoneScale.preview : it.v
         if (!v.shapes) continue
         const chosen = it === item
         const color = chosen ? '#ffc052' : it.meta.sign === 'ladder' ? '#42dcff' : kinds[it.kind][1]
@@ -580,8 +580,7 @@
         const [x, y, z] = chosen && angles ? angles : rotation(it)
         if (it.meta.sign === 'ladder') group.rotation.set(x, y, -z, 'YXZ')
         else group.rotation.set(-x, -y, z, 'YXZ')
-        const size = chosen ? zoneScale : 1
-        group.scale.set(size, size, -size)
+        group.scale.set(1, 1, -1)
         group.position.copy(world(chosen && point ? point : it.xyz))
       }
       for (const [it, group] of zones)
@@ -594,8 +593,8 @@
       $('flightPick').hidden = !item
       $('flightFocus').disabled = !item
       $('flightMove').classList.toggle('on', mode)
-      $('flightCancel').hidden = !(mode || point || angles || zoneScale !== 1)
-      $('flightApply').hidden = !(point || angles || zoneScale !== 1)
+      $('flightCancel').hidden = !(mode || point || angles || zoneScale)
+      $('flightApply').hidden = !(point || angles || zoneScale)
       $('flightObject').textContent = item ? '#' + item.r.id + ' · ' + (item.name || item.r.cls) : ''
       if (item) {
         const values = [...(point || item.xyz), ...(angles || rotation(item)).map((v) => (v * 180) / Math.PI)]
@@ -606,7 +605,7 @@
       status.textContent = mode && !point ? 'Щёлкните по поверхности для переноса' : ''
       if (level && modeTool === 'scale' && item && !mode && !placing) {
         if (!item.v.shapes) status.textContent = 'У объекта нет зоны'
-        else $('flightObject').textContent += ' · Размер ' + Math.round(zoneScale * 100) + ' %'
+        else $('flightObject').textContent += ' · Размер ' + (zoneScale ? zoneScale.label : '100 %')
       }
       request()
     }
@@ -615,7 +614,7 @@
       mode = false
       point = null
       angles = null
-      zoneScale = 1
+      zoneScale = null
       controls()
     }
     function turn(amount) {
@@ -728,7 +727,7 @@
             .map((v, i) => (v === original[i] ? item.v.direction.split(',')[i] : fmt(v)))
             .join(',')
         }
-        if (zoneScale !== 1) scaleZone(changes, item.v, zoneScale)
+        if (zoneScale) Object.assign(changes, zoneScale.changes)
         const approximate = point && !prepareLevel(level).lookup
         updateRow(item.r, changes)
         refreshItem(item)
@@ -841,7 +840,7 @@
         $('mapTools'),
         'click',
         (e) => {
-          if ((point || angles || zoneScale !== 1) && e.target.closest('#addObject,#inspect,#removeMap')) {
+          if ((point || angles || zoneScale) && e.target.closest('#addObject,#inspect,#removeMap')) {
             e.stopPropagation()
             status.textContent = 'Примените правки или отмените их'
           }
@@ -884,7 +883,7 @@
           wide(false)
           return
         }
-        if (mode || angles || point || zoneScale !== 1) reset()
+        if (mode || angles || point || zoneScale) reset()
         else close()
         return
       }
@@ -944,7 +943,7 @@
       hud.setPointerCapture(e.pointerId)
       const target = mode || placing || e.button === 1 ? null : pick(e)
       if (target && target !== item) {
-        if (point || angles || zoneScale !== 1) {
+        if (point || angles || zoneScale) {
           status.textContent = 'Примените правки или отмените их'
           return
         }
@@ -960,7 +959,8 @@
         moved: false,
         target,
         resize: level && modeTool === 'scale' && item?.v.shapes && !placing && !mode && e.button === 0,
-        ratio: zoneScale,
+        ratio: zoneScale?.ratios || { all: 1, x: 1, z: 1 },
+        axis: item?.v.shapes ? zoneAxis(item.v) : null,
         turn: e.button === 2,
       }
       if (target) {
@@ -977,7 +977,15 @@
       if (!dragging.moved && Math.hypot(dx, dy) < 3) return
       dragging.moved = true
       if (dragging.resize) {
-        zoneScale = Math.max(0.05, Math.min(20, dragging.ratio * Math.exp(dx / (e.shiftKey ? 500 : 100))))
+        const { axis, ratio } = dragging
+        const factor = Math.max(0.05, Math.min(20, ratio[axis] * Math.exp(dx / (e.shiftKey ? 500 : 100))))
+        const ratios = { ...ratio, [axis]: factor }
+        const changes = {}
+        scaleZone(changes, item.v, ratios)
+        const label = (axis === 'all' ? '' : axis.toUpperCase() + ' ') + Math.round(factor * 100) + ' %'
+        zoneScale = Object.keys(changes).length
+          ? { ratios, changes, label, preview: { ...item.v, ...changes } }
+          : null
         controls()
         return
       }
@@ -1035,7 +1043,7 @@
         point = xyz(hit.point)
         mode = false
         controls()
-      } else if (!point && !angles && zoneScale === 1) {
+      } else if (!point && !angles && !zoneScale) {
         item = null
         if (level) focusMapItem(null)
         reset()

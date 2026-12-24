@@ -178,6 +178,18 @@ function mapModel(it) {
   state.queue.set(name, loadId)
   pumpModels(state, catalog)
 }
+async function meshPreview(name, cat) {
+  const { parts, proxy } = await displayMesh(name)
+  if (proxy) return
+  for (const p of parts) {
+    if (cat !== catalog) return
+    if (!p.texture) continue
+    try {
+      p.image = await cachedResource('textures/' + p.texture.replace(/\.dds$/i, '') + '.dds', dds)
+    } catch {}
+  }
+  if (cat === catalog) return modelThumbnail(parts)
+}
 function pumpModels(state, cat) {
   while (state.running < 2 && state.queue.size && cat === catalog) {
     const [name, token] = state.queue.entries().next().value
@@ -185,19 +197,10 @@ function pumpModels(state, cat) {
     if (token !== loadId || !graphical || routeMode()) continue
     state.icons.set(name, null)
     state.running++
-    async function load() {
-      const { parts, proxy } = await displayMesh(name)
-      if (proxy) return
-      for (const p of parts) {
-        if (cat !== catalog) return
-        if (!p.texture) continue
-        try {
-          p.image = await cachedResource('textures/' + p.texture.replace(/\.dds$/i, '') + '.dds', dds)
-        } catch {}
-      }
-      if (cat === catalog) state.icons.set(name, modelThumbnail(parts))
-    }
-    load()
+    meshPreview(name, cat)
+      .then((icon) => {
+        if (cat === catalog && icon) state.icons.set(name, icon)
+      })
       .catch(() => {})
       .finally(() => {
         state.running--

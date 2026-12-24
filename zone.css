@@ -628,3 +628,56 @@ label,
     margin-left: 0;
   }
 }
+#zoneAxis {
+  width: auto;
+  height: 36px;
+  padding: 0 6px;
+}
+body dialog#modelGallery {
+  width: min(750px, 94vw);
+  max-height: 92dvh;
+  padding: 18px;
+}
+#modelGallery[open] {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 52dvh) auto;
+  gap: 12px;
+}
+#modelGallery h3 {
+  margin: 0;
+}
+#modelGallery footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.meshGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  align-content: start;
+  padding: 4px;
+}
+#modelGallery .meshGrid button {
+  display: grid;
+  grid-template-rows: 100px auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font: 13px monospace;
+  text-transform: none;
+  padding: 8px;
+}
+.meshGrid span:first-child {
+  display: grid;
+  place-items: center;
+}
+#modelGallery .meshGrid [aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  color: var(--accent);
+}
