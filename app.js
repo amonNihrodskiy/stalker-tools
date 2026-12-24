@@ -337,18 +337,16 @@ theme(preference('theme') === 'light')
 function populateLocations() {
   const select = $('location')
   select.replaceChildren()
-  const keys = new Set([
-    ...levels,
-    ...catalog.maps.keys(),
-    ...[...project.groups.keys()].map((f) => f.replace(/^(alife|way)_/, '').slice(0, -4)),
-  ])
-  const options = []
-  for (const key of keys) {
-    if (project.removedLevels.has(key)) continue
-    const present = ['alife', 'way'].some((t) => project.groups.has(t + '_' + key + '.ltx'))
-    if (!present && (serviceLevel(key) || !catalog.maps.get(key)?.texture)) continue
-    options.push(key)
-  }
+  // Map textures outlive spawn records. Only the two spawn tables establish membership.
+  const keys = new Set(
+    [...project.groups.keys()].map((file) => file.replace(/^(alife|way)_/, '').slice(0, -4)),
+  )
+  const options = [...new Set([...levels, ...keys])].filter(
+    (key) =>
+      !project.removedLevels.has(key) &&
+      ['alife', 'way'].some((type) => project.groups.get(type + '_' + key + '.ltx')?.length),
+  )
+  $('dropLevel').disabled = !options.length
   const regular = options.some((k) => !serviceLevel(k))
   $('serviceToggle').hidden = !regular || !options.some(serviceLevel)
   for (const key of options) {
@@ -366,7 +364,15 @@ $('dropLevel').onclick = () => {
   const level = $('location').value,
     ids = entries('alife').map((r) => r.id),
     paths = entries('way').length
-  if (!ids.length && !paths) return alert('На локации нет объектов или маршрутов.')
+  if (!level) return
+  if (!ids.length && !paths) {
+    project.removedLevels.add(level)
+    pushChange({ level, ids, label: 'Удаление пустой локации' })
+    populateLocations()
+    showTab('alife')
+    $('resume').textContent = 'Все записи локации уже удалены. Соберите all.spawn для сохранения.'
+    return
+  }
   if (project.table.hasEdges && ids.length)
     return alert('Удаление недоступно при наличии связей графа ALife.')
   if (
