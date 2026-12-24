@@ -64,14 +64,6 @@ function syncSourceUI() {
   $('folderButton').disabled = !local
   summary()
 }
-function hasSpotChanges() {
-  return (
-    project &&
-    [...project.spotEdits].some(
-      ([id, edit]) => !project.deleted.has(id) && (edit.type || catalog.spots?.marks.has(edit.sid)),
-    )
-  )
-}
 let compiling = false
 // Downloads leave the editable drafts in memory. Compare them to the last exported version.
 function spawnVersion() {
@@ -98,23 +90,16 @@ async function buildStep(message, step) {
   // Let the browser paint the stage before synchronous binary processing.
   await new Promise((resolve) => setTimeout(resolve, 30))
 }
-function updateBuildLabel() {
-  if (!compiling) {
-    const saved = project?.compiledVersion !== undefined && project.compiledVersion === spawnVersion()
-    $('build').disabled = !!saved
-    if (saved) buildNotice(project.compiledMessage, 'saved')
-    else if (
-      !project ||
-      $('buildNotice').dataset.state !== 'error' ||
-      project.failedVersion !== spawnVersion()
-    )
-      buildNotice('Не забудьте сохранить перед закрытием', 'reminder')
-  }
-  $('build').textContent = hasSpotChanges()
-    ? 'Записать спавн и метки в gamedata'
-    : local && directory
-      ? 'Собрать и записать в gamedata'
-      : 'Собрать all.spawn ↓'
+function updateBuildState() {
+  if (compiling) return
+  const compiled = project?.compiledVersion !== undefined
+  const saved = compiled && project.compiledVersion === spawnVersion()
+  const changed = compiled ? !saved : spawnDirty()
+  $('build').disabled = !project || !changed
+  if (saved) buildNotice(project.compiledMessage, 'saved')
+  else if (!project || !changed) buildNotice('', 'clean')
+  else if ($('buildNotice').dataset.state !== 'error' || project.failedVersion !== spawnVersion())
+    buildNotice('Не забудьте сохранить перед закрытием', 'reminder')
 }
 function summary() {
   const source = local
@@ -131,9 +116,8 @@ function summary() {
       : '')
   $('info').hidden = !project
   $('load').classList.toggle('primary', !project)
-  $('load').textContent = project ? 'Открыть заново' : 'Распаковать all.spawn'
   $('panel').hidden = $('build').hidden = !project
-  updateBuildLabel()
+  updateBuildState()
   $('folderNote').textContent = directory
     ? 'Подключена папка ' + directory.name
     : files.size
@@ -312,7 +296,7 @@ function count() {
   if (project.deleted.size) $('drafts').textContent += ' · Удалено объектов — ' + project.deleted.size
   if (project.spotEdits.size) $('drafts').textContent += ' · Меток КПК — ' + project.spotEdits.size
   $('reset').disabled = !drafts.has(current) && !(current?.packet && project.spotEdits.has(current.id))
-  updateBuildLabel()
+  updateBuildState()
 }
 $('text').oninput = (e) => {
   const before = content(current)
@@ -381,7 +365,7 @@ $('build').onclick = async () => {
   } finally {
     compiling = false
     document.querySelector('.shell').inert = false
-    updateBuildLabel()
+    updateBuildState()
   }
 }
 $('settings').onclick = () => settings(true)

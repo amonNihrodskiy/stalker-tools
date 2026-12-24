@@ -1006,7 +1006,7 @@ body dialog.compassPrompt {
 #buildNotice[data-state='reminder'] {
   font-size: clamp(14px, 1.08vw, 21px);
   color: #ff6656;
-  animation: saveReminder 4s ease-in-out infinite;
+  animation: saveReminder 2.6s ease-in-out infinite;
 }
 #buildNotice[data-state='error'] {
   color: #ff776b;
@@ -1020,8 +1020,11 @@ body dialog.compassPrompt {
   accent-color: var(--gold);
 }
 @keyframes saveReminder {
-  50% {
-    opacity: 0.7;
+  0%, 25%, 100% {
+    opacity: 1;
+  }
+  60%, 65% {
+    opacity: 0.08;
   }
 }
 @media (prefers-reduced-motion: reduce) {
