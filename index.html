@@ -217,6 +217,7 @@
                   <label>Снизу<input type="number" step="any"></label>
                 </div>
                 <button id="syncMapName" title="Добавить перевод выбранной локации в config/text/rus">Записать название в КПК</button>
+                <button id="repairTerrain" title="Сравнить материалы уровня с исходной gamedata">Проверить текстуры</button>
                 <button id="worldReset" disabled>Сбросить расположение</button>
                 <button id="worldSave" disabled class="primary">Сохранить LTX</button>
                 <small id="worldNote" role="status"></small>
@@ -317,7 +318,7 @@
                     <button id="importLevel" title="Подключить локацию" aria-label="Подключить локацию">
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 9 6 2 3v15l7 3 4-3M9 6v15M18 7v10M13 12h10"/></svg>
                     </button>
-                    <button id="dropLevel" class="danger" title="Удалить локацию из all.spawn" aria-label="Удалить локацию">
+                    <button id="dropLevel" class="danger" title="Удалить локацию" aria-label="Удалить локацию">
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
                     </button>
                     <button id="worldFit" title="Вся карта" aria-label="Вся карта">◎</button>
@@ -346,14 +347,18 @@
           <dialog id="importDialog" aria-labelledby="importTitle">
             <div class="row spread"><h2 id="importTitle">Подключить локацию</h2><button id="importClose">Закрыть ×</button></div>
             <label>Папка gamedata дополнения<input type="file" id="importFolder" webkitdirectory multiple></label>
+            <div id="importActions" class="row" hidden><button id="importAll">Все доступные</button><button id="importNone">Снять все</button><span id="importCount"></span></div>
             <div id="importFields"></div>
             <p id="importNote" role="status"></p>
+            <progress id="importProgress" hidden aria-label="Запись файлов"></progress>
             <details id="importDetails" hidden><summary>Файлы для записи</summary><pre id="importPaths"></pre></details>
             <button id="importApply" class="primary" disabled>Проверить пакет</button>
           </dialog>
           <dialog id="removeDialog">
-            <form method="dialog"><h2>Удалить локацию из all.spawn</h2>
+            <form method="dialog"><h2>Удалить локацию</h2>
               <select id="removeKey" aria-label="Удаляемая локация"></select>
+              <label><input type="checkbox" id="purgeLevel"> Полное удаление, включая game.graph и папку уровня</label>
+              <small id="purgeNote"></small>
               <div class="row"><button value="cancel">Отмена</button><button class="danger" value="remove">Продолжить</button></div>
             </form>
           </dialog>
@@ -498,7 +503,9 @@
   <script src="npc-source.js"></script>
   <script src="npc.js"></script>
   <script src="level-import.js"></script>
+  <script src="level-resources.js"></script>
+  <script src="level-remove.js"></script>
   <script id="levelDecoder" src="cform.js?v=4"></script>
   <script src="walking.js"></script>
-  <script src="flight.js?v=4"></script>
+  <script src="flight.js?v=5"></script>
 </html>

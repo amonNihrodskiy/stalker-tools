@@ -160,7 +160,11 @@ const worldEditor = (() => {
     if (!available.includes(current)) current = available.find((l) => !l.hidden) || available[0]
     $('worldFields').hidden = !current
     $('syncMapName').disabled = !current
-    $('dropLevel').disabled = !available.length && !$('location').options.length
+    $('repairTerrain').disabled = !current
+    $('dropLevel').disabled =
+      !available.length &&
+      !$('location').options.length &&
+      !project.vertices?.some((k) => !project.removedLevels.has(k))
     for (const l of doc.layers) {
       l.button.parentElement.hidden = project.removedLevels.has(l.key)
       l.button.classList.toggle('on', l === current)

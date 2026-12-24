@@ -185,3 +185,11 @@ test('legacy entry blocks upgrade without notifying on save restoration', () => 
   const [, custom] = fixture([91, 10002], old.replace('local sim', '-- edited\n    local sim'))
   assert.throws(() => buildSpots(proj, custom), /изменён вручную/)
 })
+test('full level deletion removes linked PDA marks and preserves other IDs', () => {
+  const [p, cat] = fixture([91, 92])
+  p.deleted.add(0)
+  p.purgedLevels = new Map([['test', [0]]])
+  apply(cat, buildSpots(p, cat))
+  assert.equal(cat.spots.marks.has(91), false)
+  assert.ok(cat.spots.sources.registry.text.includes('reserved'))
+})

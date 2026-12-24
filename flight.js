@@ -204,6 +204,8 @@
       detail: { value: true },
       mist: { value: 390 },
       diffuse: { value: null },
+      terrainMap: { value: null },
+      terrainLayer: { value: -1 },
       ready: { value: false },
     }
     const mat = new T.ShaderMaterial({
@@ -223,6 +225,8 @@
    #ifdef LEVEL_UV
    varying vec3 coord;
    uniform highp sampler2DArray diffuse;
+   uniform sampler2D terrainMap;
+   uniform float terrainLayer;
    uniform bool ready;
    #endif
    uniform sampler2D turf,stone,atlas;
@@ -235,7 +239,8 @@
     float fog=smoothstep(mist*.56,mist,distance(cameraPosition,p));
     #ifdef LEVEL_UV
     if(ready && abs(coord.z)>.5){
-      vec4 texel=texture(diffuse,vec3(coord.xy,abs(coord.z)-1.));
+      vec4 texel=abs(abs(coord.z)-terrainLayer)<.5 ? texture2D(terrainMap,coord.xy)
+        : texture(diffuse,vec3(coord.xy,abs(coord.z)-1.));
       #ifdef CUTOUT
       if(texel.a<.38)discard;
       #endif
@@ -777,16 +782,28 @@
       const canvas = document.createElement('canvas')
       canvas.width = canvas.height = size
       const context = canvas.getContext('2d', { willReadFrequently: true })
+      // Terrain spans the entire level. Keep it out of the small tiled-material resolution budget.
+      const terrain = data.layers.findIndex((name) => name.startsWith('terrain/') && !name.endsWith('_mask'))
       const available = new Set()
       let next = 0,
         since = performance.now()
       async function load() {
-        while (id === serial && next < count) {
-          const layer = next++
+        while (id === serial && next < count + Number(terrain >= count)) {
+          const layer = next === count ? terrain : next
+          next++
           try {
             const bytes = await asset('textures/' + data.layers[layer] + '.dds')
             if (id !== serial) return
-            const image = dds(bytes, !data.cutouts.includes(layer + 1), size)
+            const image = dds(bytes, !data.cutouts.includes(layer + 1), layer === terrain ? 2048 : size)
+            if (layer === terrain) {
+              const tex = new T.CanvasTexture(image)
+              tex.flipY = false
+              tex.wrapS = tex.wrapT = T.RepeatWrapping
+              uniforms.terrainMap.value = tex
+              uniforms.terrainLayer.value = layer + 1
+              available.add(layer + 1)
+              if (layer >= count) continue
+            }
             context.clearRect(0, 0, size, size)
             context.drawImage(image, 0, 0, size, size)
             pixels.set(context.getImageData(0, 0, size, size).data, layer * stride)
@@ -1315,7 +1332,8 @@
       for (const resource of zoneResources) resource.dispose()
       destroyModels()
       for (const mesh of meshes) mesh.geometry.dispose()
-      for (const u of [uniforms.turf, uniforms.stone, uniforms.atlas, uniforms.diffuse]) u.value?.dispose()
+      for (const u of [uniforms.turf, uniforms.stone, uniforms.atlas, uniforms.diffuse, uniforms.terrainMap])
+        u.value?.dispose()
       cutout.dispose()
       decal.dispose()
       mat.dispose()

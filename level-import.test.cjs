@@ -2,7 +2,7 @@ const fs = require('node:fs'),
   test = require('node:test'),
   assert = require('node:assert/strict')
 const load = (p) => fs.readFileSync(p, 'utf8')
-const { api, parse, freshPacket, copyRoute, assemble } = Function(
+const { api, removal, resources, parse, freshPacket, copyRoute, assemble } = Function(
   'window',
   [
     'const local=false',
@@ -13,7 +13,9 @@ const { api, parse, freshPacket, copyRoute, assemble } = Function(
     load('vertices.js'),
     load('create.js').split('const schemas')[0],
     load('level-import.js').split(/;\s*\(\(\)\s*=>/)[0],
-    'return {api:LevelImport,parse,freshPacket,copyRoute,assemble}',
+    load('level-remove.js'),
+    load('level-resources.js'),
+    'return {api:LevelImport,removal:LevelRemoval,resources:LevelResources,parse,freshPacket,copyRoute,assemble}',
   ].join(';\n'),
 )({})
 function graph(key, guid) {
@@ -80,6 +82,15 @@ test('merge v8 graph, duplicate level ID, object and route vertices, and cross t
     [1, 0, 3, 2],
   )
   assert.equal(new DataView(checked.vertices.buffer).getUint32(84 + 36, true), 42 * 4 + 24 + 20)
+  const selected = api.selectLevels(checked, result.bytes, new Set(['swamp']), [])
+  assert.deepEqual(selected.graph.names, ['swamp', 'swamp'])
+  const subset = parse(selected.spawn, selected.graph.names)
+  assert.equal(subset.objects, 1)
+  assert.equal(subset.groups.get('way_swamp.ltx')[0].fields.get('p0:game_vertex_id').value, '1')
+  assert.deepEqual(api.selectLevels(checked, result.bytes, new Set(['base']), []).graph.names, [
+    'base',
+    'base',
+  ])
   const output = parse(result.bytes, checked.names)
   assert.equal(output.objects, 2)
   assert.equal(output.groups.get('alife_swamp.ltx')[0].fields.get('game_vertex_id').value, '2')
@@ -106,6 +117,17 @@ test('merge v8 graph, duplicate level ID, object and route vertices, and cross t
   assert.equal(gct[36], 1)
   assert.equal(gct[60], 2)
   assert.equal(gct[16], 4)
+  const removed = new Set(['base'])
+  const reduced = removal.pruneGraph(checked, removed)
+  assert.deepEqual([...reduced.index], [-1, -1, 0, 1])
+  assert.equal(removal.remapTable(gct, checked, reduced, 'swamp')[60], 0)
+  output.deleted.add(0)
+  const compact = removal.remapSpawn(assemble(output, new Map()), checked, reduced, removed)
+  const rest = parse(compact.result, compact.names)
+  assert.deepEqual(compact.names, ['swamp', 'swamp'])
+  assert.equal(rest.groups.get('alife_swamp.ltx')[0].fields.get('game_vertex_id').value, '0')
+  assert.equal(rest.groups.get('way_swamp.ltx')[0].fields.get('p0:game_vertex_id').value, '1')
+  assert.deepEqual(api.graphData(reduced.graph, compact.result).edges, b.edges)
   assert.throws(() => api.graphData(graph('swamp', 1), extra), /не соответствует/)
 })
 test('LTX retains base values, comments and adds new properties and sections once', () => {
@@ -176,4 +198,105 @@ test('PDA level names are escaped, idempotent and preserve custom translations',
     api.mapTranslation(next.replace('Болота &amp; лес', 'l18_swamp'), 'l18_swamp', 'Болота & лес'),
     next,
   )
+})
+test('terrain conflict redirects material, mask and details without importing unrelated levels', async () => {
+  const existing = new Map([['textures/terrain/base.dds', new Blob(['stock'])]])
+  const directory = (prefix = '') => ({
+    async getDirectoryHandle(name) {
+      return directory(prefix + name + '/')
+    },
+    async *keys() {},
+    async getFileHandle(name) {
+      if (!existing.has(prefix + name)) throw new DOMException('missing', 'NotFoundError')
+      return { getFile: async () => existing.get(prefix + name) }
+    },
+  })
+  const lines = Buffer.from('levels\\test_asfalt/terrain\\base,lmap#1\0')
+  const files = new Map([
+    [
+      'levels/test/level',
+      new Blob([new Uint32Array([2, lines.length + 4, 1]), lines, new Uint32Array([3, 0])]),
+    ],
+    ['levels/extra/level', new Blob(['extra'])],
+    ['textures/terrain/base.dds', new Blob(['addon'])],
+    ['textures/terrain/base_mask.dds', new Blob(['mask'])],
+    [
+      'textures/textures.ltx',
+      new Blob(['[association]\r\nterrain\\base = detail\\gravel, 2\r\nother = secret\r\n']),
+    ],
+    ['textures/detail/gravel.dds', new Blob(['gravel'])],
+    ['textures/misc/unused.dds', new Blob(['unused'])],
+    ['shaders/r2/levels_test_asfalt.s', new Blob([''])],
+  ])
+  const writes = new Map()
+  await resources.collect({
+    dir: directory(),
+    files,
+    included: new Set(['test']),
+    writes,
+    before: new Map(),
+    kept: [],
+    warnings: [],
+    progress() {},
+    donor: freshPacket({ cls: 'space_restrictor', kind: 'restrictor' }).raw,
+    b: { names: ['test'] },
+    support: [],
+  })
+  const level = writes.get('levels/test/level')
+  assert.equal(
+    (await resources.materials(level)).lines[0],
+    'levels\\test_asfalt/terrain\\base_compass_test,lmap#1',
+  )
+  assert.equal(new DataView(await level.slice(-8).arrayBuffer()).getUint32(0, true), 3)
+  assert.ok(writes.has('textures/terrain/base_compass_test_mask.dds'))
+  assert.ok(writes.has('textures/detail/gravel.dds'))
+  assert.ok(writes.has('shaders/r2/levels_test_asfalt.s'))
+  assert.ok(!writes.has('textures/terrain/base.dds'))
+  assert.ok(!writes.has('textures/misc/unused.dds'))
+  assert.ok(!writes.has('levels/extra/level'))
+  const ltx = new TextDecoder().decode(writes.get('textures/textures.ltx'))
+  assert.match(ltx, /base_compass_test/)
+  assert.doesNotMatch(ltx, /secret/)
+  existing.set('levels/test/level', files.get('levels/test/level'))
+  const repair = await resources.repair(directory(), files, 'test', () => {})
+  assert.deepEqual([...repair.before.keys()], ['levels/test/level'])
+  assert.ok(!repair.writes.has('spawns/all.spawn'))
+  assert.ok(!repair.writes.has('game.graph'))
+  existing.set('textures/terrain/base.dds', files.get('textures/terrain/base.dds'))
+  const same = await resources.repair(directory(), files, 'test', () => {})
+  assert.ok(!same.writes.has('levels/test/level'))
+  assert.ok(same.writes.has('textures/terrain/base_mask.dds'))
+})
+test('folder inspection lists existing and incomplete levels without reading their geometry', async () => {
+  const dir = {
+    async *keys() {},
+    async getDirectoryHandle() {
+      throw new DOMException('missing', 'NotFoundError')
+    },
+  }
+  const spawn = freshPacket({ cls: 'space_restrictor', kind: 'restrictor' }).raw
+  spawn[28] = 2
+  const files = new Map([
+    ['game.graph', new Blob([graph('swamp', 2)])],
+    ['spawns/all.spawn', new Blob([spawn])],
+    ['config/game_levels.ltx', new Blob(['[level01]\nname = swamp\nid = 1'])],
+    ['config/game_maps_single.ltx', new Blob(['[swamp]\ntexture = map\\map_swamp'])],
+    [
+      'levels/swamp/level.geom',
+      {
+        size: 123,
+        arrayBuffer() {
+          throw new Error('unexpected geometry read')
+        },
+      },
+    ],
+    ['levels/base/level', new Blob(['base'])],
+  ])
+  const rows = await resources.inspect(dir, files, { vertices: ['base'], groups: new Map() })
+  assert.deepEqual(
+    rows.map((r) => r.key),
+    ['base', 'swamp'],
+  )
+  assert.match(rows[0].reason, /Уже подключена/)
+  assert.match(rows[1].reason, /level.gct/)
 })

@@ -144,6 +144,7 @@ function undoChange() {
   }
   if (action.level) {
     project.removedLevels.delete(action.level)
+    project.purgedLevels.delete(action.level)
     for (const id of action.ids) project.deleted.delete(id)
     summary()
     populateLocations()

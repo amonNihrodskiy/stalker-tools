@@ -107,6 +107,7 @@ function saveView() {
     deletedRoutes: [...project.deletedRoutes],
     copies: project.copies,
     removedLevels: [...project.removedLevels],
+    purgedLevels: [...project.purgedLevels],
     deleted: [...project.deleted],
     historyStack,
     added: project.added.map((r) => [r.template.file, r.template.id, r.file, r.initial, r.generated]),
@@ -221,6 +222,7 @@ async function restore() {
     project.deletedRoutes = new Set(view.deletedRoutes || [])
     for (const copy of view.copies || []) copyRoute(project, copy)
     project.removedLevels = new Set(view.removedLevels || [])
+    project.purgedLevels = new Map(view.purgedLevels || [])
     project.deleted = new Set(view.deleted || [])
     historyStack = view.historyStack || []
     historyUI()

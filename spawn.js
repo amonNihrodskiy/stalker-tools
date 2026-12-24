@@ -447,6 +447,7 @@ function parse(bytes, vertices = null) {
     deletedRoutes: new Set(),
     copies: [],
     removedLevels: new Set(),
+    purgedLevels: new Map(),
   }
 }
 const methods = { u8: 'Uint8', u16: 'Uint16', u32: 'Uint32', f: 'Float32' }

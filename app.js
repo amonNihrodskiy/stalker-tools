@@ -73,6 +73,7 @@ function spawnVersion() {
     [...project.deleted],
     [...project.deletedRoutes],
     [...project.removedLevels],
+    [...project.purgedLevels],
     project.copies,
     [...project.spotEdits],
   ])
@@ -324,11 +325,31 @@ $('build').onclick = async () => {
     )
     if (direct) await allow(directory, 'readwrite')
     await buildStep('Сборка all.spawn', 2)
-    const mapPatch = await worldEditor.removalPatch()
-    const bytes = assemble(project, drafts)
+    const full = project.purgedLevels.size > 0
+    check(!full || direct, 'Полное удаление требует локальной папки с правом записи.')
+    let mapPatch = await worldEditor.removalPatch()
+    let bytes = assemble(project, drafts)
     await buildStep(direct ? 'Резервное копирование и запись' : 'Подготовка загрузки', 3)
     if (direct) {
-      if (patch || mapPatch)
+      if (full) {
+        const saved = await LevelRemoval.save(
+          directory,
+          project,
+          bytes,
+          patch,
+          catalog.spots?.sources,
+          mapPatch,
+          (msg, n, total) => buildNotice(msg, 'busy', total ? 2 + (2 * n) / total : 2),
+        )
+        bytes = saved.bytes
+        mapPatch = saved.mapPatch
+        catalog.vertices = saved.names
+        for (const key of project.purgedLevels.keys()) {
+          catalog.maps.delete(key)
+          catalog.strings.delete(key)
+          catalog.sections.delete(key)
+        }
+      } else if (patch || mapPatch)
         await saveSpotProject(
           directory,
           project.bytes,
@@ -358,11 +379,13 @@ $('build').onclick = async () => {
       await cacheProject()
       if ($('panel').classList.contains('world')) worldEditor.refresh()
       else showTab(tab)
-      project.compiledMessage = mapPatch
-        ? 'Спавн и список локаций записаны · копии .bak'
-        : patch
-          ? 'Спавн и метки записаны · копии .bak'
-          : 'all.spawn записан · копия .bak'
+      project.compiledMessage = full
+        ? 'Удаление завершено · резервные копии .bak и compass-backups'
+        : mapPatch
+          ? 'Спавн и список локаций записаны · копии .bak'
+          : patch
+            ? 'Спавн и метки записаны · копии .bak'
+            : 'all.spawn записан · копия .bak'
     } else {
       const a = document.createElement('a')
       a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))
@@ -474,8 +497,21 @@ $('dropLevel').onclick = async () => {
   for (const layer of worldEditor.available())
     if (!Array.from(select.options).some((o) => o.value === layer.key))
       select.add(new Option(layer.label, layer.key))
+  for (const key of new Set(project.vertices || []))
+    if (!project.removedLevels.has(key) && !Array.from(select.options).some((o) => o.value === key))
+      select.add(new Option(levelLabel(catalog, key), key))
   select.value = worldEditor.selectedLevel() || $('location').value
   if (!select.value) select.value = $('location').value
+  const purge = $('purgeLevel')
+  select.onchange = () => {
+    const supported = local && directory && project.vertices?.includes(select.value)
+    purge.disabled = !supported
+    purge.checked = !!supported
+    $('purgeNote').textContent = supported
+      ? 'При компиляции будет создана резервная копия. Снимите флажок, чтобы убрать только спавн и карту.'
+      : 'Для полного удаления подключите локальную папку с совместимым game.graph.'
+  }
+  select.onchange()
   dialog.returnValue = ''
   dialog.showModal()
   await new Promise((resolve) => (dialog.onclose = resolve))
@@ -484,21 +520,34 @@ $('dropLevel').onclick = async () => {
     ids = activeRows('alife_' + level + '.ltx').map((r) => r.id),
     paths = activeRows('way_' + level + '.ltx').length
   if (!level) return
-  if (project.table.hasEdges && ids.length)
+  const full = purge.checked
+  const incoming = full ? LevelRemoval.incoming(project, level) : []
+  if (full && activeRows('alife_' + level + '.ltx').some((r) => r.cls === 'actor'))
+    return compassPrompt('Сначала перенесите игрока на другую локацию.', null)
+  if (project.table.hasEdges && (ids.length || incoming.length))
     return compassPrompt('Удаление недоступно при наличии связей графа ALife.', null)
   if (
     !(await compassPrompt(
       'Удалить «' +
         select.selectedOptions[0].text +
-        '» из all.spawn и списка карт?\nОбъектов — ' +
+        (full ? '» полностью?' : '» из all.spawn и списка карт?') +
+        '\nОбъектов — ' +
         ids.length +
         ', маршрутов — ' +
         paths +
-        '.\n\nИзменения запишутся при компиляции all.spawn. Папка уровня, связи в скриптах, входящие переходы и game.graph останутся. Возможны поломка квестов, вылеты и невозможность начать игру. Сделайте резервную копию. Продолжаете на свой страх и риск?',
+        (full
+          ? '. Входящих переходов — ' +
+            incoming.length +
+            '.\n\nПри компиляции будут удалены levels/' +
+            level +
+            ', записи графа и конфигов, маршруты и переходы на этот уровень. Копия папки останется в compass-backups. Общие файлы и сторонние скрипты останутся. Проверьте квесты и начните новую игру.'
+          : '.\n\nИзменения запишутся при компиляции all.spawn. Папка уровня, связи в скриптах, входящие переходы и game.graph останутся. Возможны поломка квестов, вылеты и невозможность начать игру. Сделайте резервную копию. Продолжаете на свой страх и риск?'),
       'Удалить локацию',
     ))
   )
     return
+  ids.push(...incoming)
+  if (full) project.purgedLevels.set(level, ids)
   project.removedLevels.add(level)
   for (const id of ids) project.deleted.add(id)
   pushChange({ level, ids, label: 'Удаление локации' })

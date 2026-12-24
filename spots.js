@@ -404,6 +404,19 @@ function buildSpots(proj, cat) {
   const edits = [...proj.spotEdits].filter(
     ([id, m]) => !proj.deleted.has(id) && (m.type || cat.spots?.marks.has(m.sid)),
   )
+  const purge = new Map()
+  if (proj.purgedLevels?.size && cat.spots?.marks) {
+    const ids = new Set([...proj.purgedLevels.values()].flat())
+    for (const rows of proj.groups.values())
+      for (const r of rows) {
+        if (!ids.has(r.id) || !canSetSpot(r) || r.template) continue
+        const sid = Number(r.fields.get('story_id').value)
+        if (!owners.has(sid) && cat.spots.marks.has(sid) && !purge.has(sid)) {
+          purge.set(sid, r)
+          edits.push([r.id, { sid, type: '' }])
+        }
+      }
+  }
   if (!edits.length) return
   const src = cat.spots
   check(
@@ -419,7 +432,7 @@ function buildSpots(proj, cat) {
   const legacyBlock = previousBlock && previousBlock === locationBlock(src.custom, locations.nl, true)
   let updateLocations = !!legacyBlock
   for (const [id, { sid, type, hint }] of edits) {
-    const owner = owners.get(sid)
+    const owner = owners.get(sid) || purge.get(sid)
     check(owner?.id === id, 'Проверьте story_id объекта #' + id)
     check(canSetSpot(owner), 'Метки доступны только для переходов и рестрикторов')
     const old = src.marks.get(sid)
@@ -466,12 +479,17 @@ function buildSpots(proj, cat) {
     const source = src.sources[key]
     if (text !== source.text) changes.push({ path: spotPaths[key], bytes: spotBytes(source, text) })
   }
-  if (registrations.length) {
+  if (registrations.length || purge.size) {
     const at = src.registryEnd,
       nl = registry.nl
     change(
       'registry',
-      registry.text.slice(0, at) + nl + registrations.join(nl) + nl + registry.text.slice(at),
+      (registrations.length
+        ? registry.text.slice(0, at) + nl + registrations.join(nl) + nl + registry.text.slice(at)
+        : registry.text
+      ).replace(/^[ \t]*(\d+)[ \t]*=[ \t]*"compass_spot_\d+(?:_\d+)?"[ \t]*\r?$/gm, (line, id) =>
+        purge.has(+id) ? '' : line,
+      ),
     )
   }
   let text = tasks.text
