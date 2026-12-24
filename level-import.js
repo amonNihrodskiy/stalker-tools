@@ -201,6 +201,11 @@ const LevelImport = (() => {
     view(combined).setUint32(0, points + more, true)
     root.set(2, combined)
     const rows = records(extra)
+    const resources = []
+    for (const r of rows)
+      if (r.packet && r.cls !== 'actor') {
+        for (const [k, f] of r.fields) if (/visual|custom_data|model/.test(k)) resources.push(String(f.value))
+      }
     let skipped = 0
     for (const kind of [1, 3]) {
       const table = chunks(root.get(kind)),
@@ -288,6 +293,7 @@ const LevelImport = (() => {
     )
     return {
       bytes: result,
+      resources,
       objects: extra.objects - skipped,
       paths: extra.paths,
       skipped,
@@ -518,6 +524,26 @@ const LevelImport = (() => {
     const { result } = LevelRemoval.remapSpawn(assemble(p, new Map()), source, next, removed)
     return { spawn: result, graph: graphData(next.graph, result), next }
   }
+  function combinePackage({ source, donor, choices, base, a, lc }) {
+    const warnings = []
+    const subset = selectLevels(source, donor, choices, warnings)
+    const graph = mergeGraphs(a, subset.graph, lc)
+    const merged = mergeSpawn(base, subset.spawn, a, subset.graph, graph.bytes)
+    return { warnings, subset, graph, merged }
+  }
+  async function combineAsync(input) {
+    if (typeof Worker === 'undefined' || location.protocol === 'file:') return combinePackage(input)
+    const worker = new Worker('level-worker.js')
+    try {
+      return await new Promise((resolve, reject) => {
+        worker.onerror = (e) => reject(Error(e.message || 'Не удалось запустить проверку спавна'))
+        worker.onmessage = ({ data }) => (data.error ? reject(Error(data.error)) : resolve(data.result))
+        worker.postMessage(input)
+      })
+    } finally {
+      worker.terminate()
+    }
+  }
   async function prepare(dir, files, original, choices, progress) {
     const writes = new Map(),
       warnings = [],
@@ -542,9 +568,6 @@ const LevelImport = (() => {
     check(donor.length <= 32000000, 'Слишком большой all.spawn в дополнении')
     const a = graphData(await required(gp, true), base),
       source = graphData(await required(gp), donor)
-    const subset = selectLevels(source, donor, choices, warnings)
-    donor = subset.spawn
-    const b = subset.graph
     const lt = decodeConfig(await required(lp, true)),
       mt = decodeConfig(await required(mp, true)),
       sourceMap = decodeConfig(await required(mp))
@@ -559,8 +582,15 @@ const LevelImport = (() => {
     const global = worldLayout(mt).bounds,
       width = global[2] - global[0],
       height = global[3] - global[1]
-    const graph = mergeGraphs(a, b, lc)
-    const merged = mergeSpawn(base, donor, a, b, graph.bytes)
+    const {
+      subset,
+      graph,
+      merged,
+      warnings: skipped,
+    } = await combineAsync({ source, donor, choices, base, a, lc })
+    warnings.push(...skipped)
+    donor = subset.spawn
+    const b = subset.graph
     const reloaded = graphData(graph.bytes, merged.bytes)
     check(
       reloaded.names.every((key, i) => key === (i < a.n ? a.names[i] : b.names[i - a.n])),
@@ -704,9 +734,7 @@ const LevelImport = (() => {
       kept,
       warnings,
       progress,
-      donor,
-      b,
-      maps,
+      resources: merged.resources,
       support,
     })
     const labels = new Map([...included].map((key) => [key, choices.get(key).label.trim()]))
@@ -800,6 +828,7 @@ const LevelImport = (() => {
     ini,
     blocks,
     section,
+    combinePackage,
     mergeGraphs,
     mergeSpawn,
     matchTable,
@@ -813,6 +842,7 @@ const LevelImport = (() => {
 })()
 
 ;(() => {
+  if (typeof document === 'undefined') return
   const dialog = $('importDialog'),
     picker = $('importFolder'),
     note = $('importNote'),
@@ -902,6 +932,9 @@ const LevelImport = (() => {
     $('importTitle').textContent = key ? 'Текстуры · ' + key : 'Подключить локацию'
     files = null
     picker.value = ''
+    $('addonName').textContent = ''
+    $('pickAddon').hidden = !supported
+    $('addonFallback').hidden = supported
     fields.replaceChildren()
     options = new Map()
     clear()
@@ -927,7 +960,18 @@ const LevelImport = (() => {
     fields.replaceChildren()
   }
   $('importClose').onclick = () => dialog.close()
-  picker.onchange = async () => {
+  $('pickAddon').onclick = async () => {
+    try {
+      const root = await window.showDirectoryPicker({ id: 'compass-addon', mode: 'read' })
+      if (dialog.open) await readFolder(root)
+    } catch (e) {
+      if (e.name !== 'AbortError') progress(e.message)
+    }
+  }
+  picker.onchange = () => readFolder()
+  async function readFolder(root) {
+    $('pickAddon').disabled = true
+    $('addonName').textContent = root?.name || ''
     busy = true
     picker.disabled = true
     $('importClose').disabled = true
@@ -937,21 +981,24 @@ const LevelImport = (() => {
     fields.replaceChildren()
     clear()
     try {
-      for (const file of picker.files) {
-        const path = file.webkitRelativePath.split('/').slice(1).join('/').toLowerCase()
-        check(
-          path.split('/').every((k) => k && k !== '.' && k !== '..' && !k.includes('\\')) && !files.has(path),
-          'Недопустимый или повторный путь ' + path,
-        )
-        files.set(path, file)
-      }
+      if (root) files = await LevelResources.openFolder(root, repairKey)
+      else
+        for (const file of picker.files) {
+          const path = file.webkitRelativePath.split('/').slice(1).join('/').toLowerCase()
+          check(
+            path.split('/').every((k) => k && k !== '.' && k !== '..' && !k.includes('\\')) &&
+              !files.has(path),
+            'Недопустимый или повторный путь ' + path,
+          )
+          files.set(path, file)
+        }
       if (repairKey) {
         sync()
         progress('Нажмите «Проверить пакет», чтобы сравнить материалы.')
         return
       }
       const rows = await LevelResources.inspect(directory, files, project)
-      const textures = [...files.keys()].filter((p) => /^textures\/map\/.*\.dds$/.test(p))
+      const textures = files.maps || [...files.keys()].filter((p) => /^textures\/map\/.*\.dds$/.test(p))
       const single = rows.filter((r) => !r.reason).length === 1
       for (const { key, reason, caption, map } of rows) {
         const row = document.createElement('fieldset'),
@@ -994,6 +1041,7 @@ const LevelImport = (() => {
       progress(e.message)
     } finally {
       busy = false
+      $('pickAddon').disabled = false
       picker.disabled = false
       $('importClose').disabled = false
     }
@@ -1028,13 +1076,15 @@ const LevelImport = (() => {
             ].join('\n'),
           )
         } else {
-          progress('Проверка графа и спавна…')
+          progress('Поиск файлов выбранных уровней…')
           const choices = new Map(
             [...options]
               .filter(([, o]) => o.box.checked && !o.reason)
               .map(([k, o]) => [k, { label: o.label.value, texture: o.texture.value }]),
           )
-          plan = await LevelImport.prepare(target, files, project.bytes, choices, progress)
+          const selected = files.selected ? await files.selected(choices, progress) : files
+          progress('Проверка графа и спавна…')
+          plan = await LevelImport.prepare(target, selected, project.bytes, choices, progress)
           const m = plan.merged
           progress(
             [

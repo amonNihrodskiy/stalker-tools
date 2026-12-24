@@ -346,7 +346,8 @@
           </div>
           <dialog id="importDialog" aria-labelledby="importTitle">
             <div class="row spread"><h2 id="importTitle">Подключить локацию</h2><button id="importClose">Закрыть ×</button></div>
-            <label>Папка gamedata дополнения<input type="file" id="importFolder" webkitdirectory multiple></label>
+            <div class="row"><button id="pickAddon" hidden>Выбрать папку gamedata</button><span id="addonName"></span></div>
+            <label id="addonFallback">Папка gamedata дополнения<input type="file" id="importFolder" webkitdirectory multiple></label>
             <div id="importActions" class="row" hidden><button id="importAll">Все доступные</button><button id="importNone">Снять все</button><span id="importCount"></span></div>
             <div id="importFields"></div>
             <p id="importNote" role="status"></p>

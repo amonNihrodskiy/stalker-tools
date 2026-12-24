@@ -3,8 +3,99 @@ const LevelResources = (() => {
   const { bytes, ini, existing, graphData, combine, encodeLike, blocks, section } = LevelImport
   const norm = (s) => s.trim().toLowerCase().replaceAll('\\', '/')
   const required = ['level', 'level.geom', 'level.cform', 'level.ai', 'level.gct']
+  // Keep directory handles instead of creating File objects for the entire mod.
+  async function openFolder(root, repairKey) {
+    const folders = new Map(),
+      files = new Map()
+    async function list(path) {
+      if (!folders.has(path))
+        folders.set(
+          path,
+          (async () => {
+            const at = path.lastIndexOf('/')
+            const dir = path ? (await list(path.slice(0, Math.max(0, at)))).get(path.slice(at + 1)) : root
+            const result = new Map()
+            if (dir?.kind === 'directory')
+              for await (const handle of dir.values()) {
+                const key = handle.name.toLowerCase()
+                if (result.has(key)) result.set(key, null)
+                else result.set(key, handle)
+              }
+            return result
+          })(),
+        )
+      return folders.get(path)
+    }
+    async function load(paths) {
+      const target = this
+      const pending = [...paths].filter(
+        (p) => !target.has(p) && p.split('/').every((k) => k && k !== '.' && k !== '..' && !k.includes('\\')),
+      )
+      let index = 0
+      async function worker() {
+        while (index < pending.length) {
+          const p = pending[index++],
+            at = p.lastIndexOf('/')
+          const entry = (await list(p.slice(0, Math.max(0, at)))).get(p.slice(at + 1))
+          check(entry !== null, 'Повтор имени файла · ' + p)
+          if (entry?.kind === 'file') target.set(p, await entry.getFile())
+        }
+      }
+      await Promise.all(Array.from({ length: Math.min(8, pending.length) }, worker))
+    }
+    files.load = load
+    if (repairKey) {
+      await files.load(['levels/' + repairKey + '/level'])
+      check(files.size, 'Не найден levels/' + repairKey + '/level')
+      return files
+    }
+    await files.load([
+      'config/game_levels.ltx',
+      'config/game_maps_single.ltx',
+      'game.graph',
+      'spawns/all.spawn',
+    ])
+    files.levels = [...(await list('levels'))].filter(([, h]) => h?.kind === 'directory').map(([k]) => k)
+    files.maps = [...(await list('textures/map'))]
+      .filter(([k, h]) => h?.kind === 'file' && k.endsWith('.dds'))
+      .map(([k]) => 'textures/map/' + k)
+    files.selected = async (choices, progress) => {
+      const selected = new Map(files)
+      selected.load = load
+      const paths = new Set()
+      async function tree(path, config = false) {
+        for (const [name, entry] of await list(path)) {
+          const p = path + '/' + name
+          check(entry, 'Повтор имени · ' + p)
+          if (entry.kind === 'directory') await tree(p, config)
+          else if (config ? /\.(ltx|xml)$/.test(name) : !name.endsWith('.bak')) paths.add(p)
+        }
+      }
+      for (const [key, opt] of choices) {
+        progress('Поиск файлов · ' + key)
+        await tree('levels/' + key)
+        if (opt.texture) paths.add(opt.texture)
+        for (const base of [
+          'config',
+          'config/misc',
+          'config/scripts',
+          'config/text/rus',
+          'config/creatures',
+          'config/weathers',
+        ]) {
+          await tree(base + '/' + key, true)
+          for (const ext of ['ltx', 'xml']) paths.add(base + '/' + key + '.' + ext)
+        }
+      }
+      await selected.load(paths)
+      return selected
+    }
+    return files
+  }
   async function inspect(dir, files, project) {
-    const keys = new Set([...files.keys()].map((p) => p.match(/^levels\/([^/]+)\//)?.[1]).filter(Boolean))
+    const keys = new Set(
+      files.levels || [...files.keys()].map((p) => p.match(/^levels\/([^/]+)\//)?.[1]).filter(Boolean),
+    )
     const lp = 'config/game_levels.ltx',
       mp = 'config/game_maps_single.ltx'
     const config = async (f) => ini(f ? decodeConfig(await bytes(f)) : '').sections
@@ -21,27 +112,9 @@ const LevelResources = (() => {
         check(files.get(path)?.size, 'Нет ' + path)
       const spawn = files.get('spawns/all.spawn')
       check(spawn.size <= 32000000, 'Слишком большой all.spawn')
-      const data = await bytes(spawn)
-      graph = graphData(await bytes(files.get('game.graph')), data)
+      // The graph GUID is in the first 44 bytes. Parse the full spawn only after selection.
+      graph = graphData(await bytes(files.get('game.graph')), await bytes(spawn.slice(0, 44)))
       for (const l of graph.levels) keys.add(l.key)
-      const source = parse(data, graph.names)
-      check(!source.table.hasEdges, 'Связи ALife в дополнении не поддерживаются')
-      const used = new Set(),
-        routes = new Set()
-      for (const rows of project.groups.values())
-        for (const r of rows) {
-          if (r.packet) used.add(+r.fields.get('story_id')?.value)
-          else routes.add(r.name)
-        }
-      for (const l of graph.levels) {
-        for (const r of source.groups.get('alife_' + l.key + '.ltx') || []) {
-          const id = +r.fields.get('story_id')?.value
-          if (r.cls !== 'actor' && id >= 0 && id !== 65535 && id !== 4294967295 && used.has(id))
-            l.conflict = 'Занят story_id ' + id
-        }
-        for (const r of source.groups.get('way_' + l.key + '.ltx') || [])
-          if (routes.has(r.name)) l.conflict = 'Занят маршрут ' + r.name
-      }
     } catch (e) {
       problem = e.message
     }
@@ -68,10 +141,10 @@ const LevelResources = (() => {
         if (problem) throw Error(problem)
         const l = graph.levels.find((l) => l.key === key)
         const folder = 'levels/' + key + '/'
+        await files.load?.(required.map((name) => folder + name))
         const missing = required.filter((name) => !files.get(folder + name)?.size)
         check(!missing.length, 'Нет файлов · ' + missing.join(', '))
         check(l && graph.names.includes(key), 'Нет вершин в game.graph')
-        if (l.conflict) throw Error(l.conflict)
         check(src && map && Number(src.id) === l.id, 'Проверьте game_levels.ltx и game_maps_single.ltx')
         const ai = files.get(folder + 'level.ai'),
           gct = files.get(folder + 'level.gct')
@@ -128,15 +201,20 @@ const LevelResources = (() => {
     kept,
     warnings,
     progress,
-    donor,
-    b,
-    maps,
+    resources = [],
     support,
   }) {
     const queue = new Set(),
       textures = new Set(),
       aliases = new Map(),
       missing = new Set()
+    const pending = new Set()
+    async function resolve() {
+      if (!pending.size) return
+      await files.load(pending)
+      for (const path of pending) if (files.has(path) && !writes.has(path)) queue.add(path)
+      pending.clear()
+    }
     const checked = new Set()
     async function conflict(name) {
       if (checked.has(name)) return false
@@ -158,7 +236,8 @@ const LevelResources = (() => {
       return false
     }
     function add(path) {
-      if (files.has(path) && !writes.has(path)) queue.add(path)
+      if (files.load) pending.add(path)
+      else if (files.has(path) && !writes.has(path)) queue.add(path)
     }
     function texture(name) {
       const key = norm(name).replace(/\.dds$/, '')
@@ -181,7 +260,7 @@ const LevelResources = (() => {
       text = text.replaceAll('\\\\', '\\')
       for (const m of text.matchAll(/[a-z0-9_#-]+(?:[\\/][a-z0-9_#.-]+)+/gi)) {
         const name = norm(m[0])
-        if (files.has('textures/' + name.replace(/\.dds$/, '') + '.dds')) texture(name)
+        if (files.load || files.has('textures/' + name.replace(/\.dds$/, '') + '.dds')) texture(name)
         add('meshes/' + name.replace(/\.ogf$/, '') + '.ogf')
         add('sounds/' + name.replace(/\.ogg$/, '') + '.ogg')
         add('config/' + name)
@@ -200,12 +279,7 @@ const LevelResources = (() => {
       )
         add(path)
     }
-    if (donor)
-      for (const rows of parse(donor, b.names).groups.values())
-        for (const r of rows) {
-          if (!r.packet || r.cls === 'actor') continue
-          for (const [k, f] of r.fields) if (/visual|custom_data|model/.test(k)) references(String(f.value))
-        }
+    for (const text of resources) references(text)
     references(support.join('\n'))
     for (const key of included) {
       progress('Поиск материалов · ' + key)
@@ -218,6 +292,13 @@ const LevelResources = (() => {
       if (!table) {
         warnings.push(key + ' · не удалось прочитать таблицу материалов')
         continue
+      }
+      if (files.load) {
+        for (const line of table.lines) {
+          const split = line.indexOf('/')
+          if (split >= 0) for (const raw of line.slice(split + 1).split(',')) texture(raw)
+        }
+        await resolve()
       }
       let changed = false
       for (const line of table.lines) {
@@ -272,21 +353,28 @@ const LevelResources = (() => {
         )
       }
     }
-    for (const path of queue) {
-      const file = files.get(path)
-      if (!/\.(ogf|thm|ltx|s|script|xml|vs|ps|h)$/.test(path)) continue
-      const text = new TextDecoder('windows-1251').decode(await bytes(file))
-      references(text)
-      if (path.startsWith('shaders/')) {
-        const folder = path.slice(0, path.lastIndexOf('/') + 1)
-        for (const m of text.matchAll(/#include\s+["<]([\w./-]+)[">]/gi)) add(folder + norm(m[1]))
-        for (const m of text.matchAll(/\bbegin\s*\(\s*["']([\w-]+)["']\s*,\s*["']([\w-]+)["']/gi)) {
-          add(folder + norm(m[1]) + '.vs')
-          add(folder + norm(m[2]) + '.ps')
+    const scanned = new Set()
+    do {
+      await resolve()
+      for (const path of queue) {
+        if (scanned.has(path)) continue
+        scanned.add(path)
+        const file = files.get(path)
+        if (!/\.(ogf|thm|ltx|s|script|xml|vs|ps|h)$/.test(path)) continue
+        const text = new TextDecoder('windows-1251').decode(await bytes(file))
+        references(text)
+        if (path.startsWith('shaders/')) {
+          const folder = path.slice(0, path.lastIndexOf('/') + 1)
+          for (const m of text.matchAll(/#include\s+["<]([\w./-]+)[">]/gi)) add(folder + norm(m[1]))
+          for (const m of text.matchAll(/\bbegin\s*\(\s*["']([\w-]+)["']\s*,\s*["']([\w-]+)["']/gi)) {
+            add(folder + norm(m[1]) + '.vs')
+            add(folder + norm(m[2]) + '.ps')
+          }
         }
       }
-    }
+    } while (pending.size)
     const dictionary = 'textures/textures.ltx'
+    await files.load?.([dictionary])
     if (files.has(dictionary)) {
       let extra = ''
       const raw = await bytes(files.get(dictionary))
@@ -317,6 +405,7 @@ const LevelResources = (() => {
         } else writes.set(dictionary, encodeLike(raw, extra))
       }
     }
+    await resolve()
     for (const source of queue) {
       const file = files.get(source)
       let path = source
@@ -365,6 +454,13 @@ const LevelResources = (() => {
       'Таблицы материалов различаются. Проверьте версию локации. Возможно, текстуры уже переназначены.',
     )
     const files = new Map([...source].filter(([p]) => p.startsWith('textures/') || p.startsWith('shaders/')))
+    if (source.load)
+      files.load = async function (paths) {
+        await source.load.call(
+          this,
+          [...paths].filter((p) => /^(textures|shaders)\//.test(p)),
+        )
+      }
     files.set(path, file)
     const plan = { keys: [key], writes: new Map(), before: new Map(), warnings: [], kept: [] }
     await collect({ ...plan, dir, files, included: new Set([key]), progress, support: [] })
@@ -372,5 +468,5 @@ const LevelResources = (() => {
     else plan.before.set(path, raw)
     return plan
   }
-  return { inspect, collect, materials, repair }
+  return { openFolder, inspect, collect, materials, repair }
 })()

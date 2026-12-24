@@ -300,3 +300,49 @@ test('folder inspection lists existing and incomplete levels without reading the
   assert.match(rows[0].reason, /Уже подключена/)
   assert.match(rows[1].reason, /level.gct/)
 })
+test('direct mod access skips unrelated subtrees, unused DDS files and unselected levels', async () => {
+  const read = []
+  const folder = (name, ...children) => ({
+    name,
+    kind: 'directory',
+    async *values() {
+      yield* children
+    },
+  })
+  const file = (name) => ({
+    name,
+    kind: 'file',
+    async getFile() {
+      read.push(name)
+      return new Blob([name])
+    },
+  })
+  const forbidden = (name) => ({
+    name,
+    kind: 'directory',
+    async *values() {
+      throw Error('Unexpected enumeration: ' + name)
+    },
+  })
+  const root = folder(
+    'gamedata',
+    folder('levels', folder('swamp', file('level.geom'), folder('sub', file('nested'))), forbidden('other')),
+    folder(
+      'textures',
+      folder('map', file('swamp.dds'), file('other.dds')),
+      folder('terrain', file('soil.dds'), file('unused.dds')),
+      forbidden('unrelated'),
+    ),
+    forbidden('videos'),
+    file('game.graph'),
+    folder('spawns', file('all.spawn')),
+  )
+  const src = await resources.openFolder(root)
+  assert.deepEqual(read.sort(), ['all.spawn', 'game.graph'])
+  assert.deepEqual(src.levels, ['swamp', 'other'])
+  assert.equal(src.maps.length, 2)
+  const selected = await src.selected(new Map([['swamp', { texture: 'textures/map/swamp.dds' }]]), () => {})
+  await selected.load(['textures/terrain/soil.dds', 'textures/terrain/missing.dds'])
+  assert.deepEqual(read.sort(), ['all.spawn', 'game.graph', 'level.geom', 'nested', 'soil.dds', 'swamp.dds'])
+  assert.equal(src.has('textures/terrain/soil.dds'), false)
+})
