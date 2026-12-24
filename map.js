@@ -415,6 +415,7 @@ function panMap(dx, dy) {
   cx -= dx / scale
   cz += dy / scale
   constrainMap()
+  if (drag?.tool === 'move' && drag.pointer) updateDrag(...drag.pointer)
   scheduleDraw()
 }
 function fitMap() {
@@ -713,6 +714,8 @@ canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId)
   drag = {
     before: it && content(it.r),
+    startX: cx,
+    startZ: cz,
     it,
     tool,
     x: e.offsetX,
@@ -742,15 +745,55 @@ canvas.onpointermove = (e) => {
         ' объектов'
     return
   }
-  const { it, v, tool, xyz } = drag,
-    dx = e.offsetX - drag.x,
-    dy = e.offsetY - drag.y
-  if (tool === 'pan') {
+  if (drag.tool === 'pan') {
+    panMap(e.offsetX - drag.x, e.offsetY - drag.y)
     drag.x = e.offsetX
     drag.y = e.offsetY
-    panMap(dx, dy)
     return
   }
+  if (drag.tool === 'move') {
+    if (!drag.pointer && Math.hypot(e.offsetX - drag.x, e.offsetY - drag.y) < 2) return
+    // Pointer capture continues outside the canvas. Keep the grab point at its edge.
+    drag.pointer = [
+      Math.max(0, Math.min(canvas.clientWidth, e.offsetX)),
+      Math.max(0, Math.min(canvas.clientHeight, e.offsetY)),
+    ]
+    updateDrag(...drag.pointer)
+    if (!drag.frame) startEdgePan(drag)
+  } else updateDrag(e.offsetX, e.offsetY)
+}
+function edgeSpeed(position, size) {
+  const margin = Math.min(56, size / 4)
+  if (!margin) return 0
+  const depth = Math.max(0, 1 - Math.min(position, size - position) / margin)
+  return Math.sign(position - size / 2) * 650 * depth * depth
+}
+function startEdgePan(state) {
+  let previous = performance.now()
+  function step(now) {
+    state.frame = null
+    if (drag !== state || !graphical || routeMode()) return
+    const [x, y] = state.pointer
+    const vx = edgeSpeed(x, canvas.clientWidth)
+    const vy = edgeSpeed(y, canvas.clientHeight)
+    if (!vx && !vy) return
+    const seconds = Math.min(0.05, (now - previous) / 1000)
+    previous = now
+    const oldX = cx,
+      oldZ = cz
+    if (seconds > 0) {
+      panMap(-vx * seconds, -vy * seconds)
+      if (oldX === cx && oldZ === cz) return
+    }
+    state.frame = requestAnimationFrame(step)
+  }
+  state.frame = requestAnimationFrame(step)
+}
+function updateDrag(x, y) {
+  const { it, v, tool, xyz } = drag
+  // Use actual camera movement after clamping, including manual wheel scrolling.
+  const dx = x - drag.x + (tool === 'move' ? (cx - drag.startX) * scale : 0)
+  const dy = y - drag.y - (tool === 'move' ? (cz - drag.startZ) * scale : 0)
   if (tool === 'pick') return
   if (Math.hypot(dx, dy) < 2) {
     if (drag.changes) {
@@ -796,6 +839,7 @@ canvas.onlostpointercapture =
   canvas.onpointerup =
     () => {
       if (routeMode()) return routeUp()
+      if (drag?.frame) cancelAnimationFrame(drag.frame)
       if (drag?.changes) {
         try {
           if (drag.changes.position) Object.assign(drag.changes, objectVertices(drag.it.r, drag.it.xyz))
