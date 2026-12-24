@@ -41,3 +41,18 @@ test('automatic resizing locks the first drag direction and leaves height unchan
   assert.deepEqual(gesture(length, 1, -20), { axis: 'z', delta: 20 })
   assert.deepEqual(gesture(length, 25, 12), { axis: 'z', delta: -12 })
 })
+test('box edges and corners use directional cursors and independent local scales', () => {
+  const handle = Function(`const px=x=>x,py=z=>z,scale=30,zoneAxis=()=>'auto',nums=s=>s.split(',').map(Number)
+ ${source.slice(source.indexOf('function boxHandle('), source.indexOf('function resizeHandle('))}
+ return boxHandle`)()
+  const item = {
+    xyz: [0, 0, 0],
+    v: { ...box, 'shape0:offset': '0,0,0', 'shape0:axis_x': '4,0,0', 'shape0:axis_z': '0,0,4' },
+  }
+  const at = (offsetX, offsetY) => handle(item, { offsetX, offsetY })
+  assert.equal(at(0, -60).cursor, 'ns-resize')
+  assert.equal(at(60, 0).cursor, 'ew-resize')
+  assert.equal(at(60, -60).cursor, 'nesw-resize')
+  assert.equal(at(60, 60).cursor, 'nwse-resize')
+  assert.deepEqual(at(60, 60).ratios(30, -30), { all: 1, x: 1.5, z: 0.5 })
+})

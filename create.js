@@ -286,6 +286,7 @@ function modelSelector(host, input) {
     browse = document.createElement('button')
   group.setAttribute('aria-label', 'Папка модели')
   browse.type = 'button'
+  browse.setAttribute('aria-label', 'Выбрать модель')
   browse.textContent = 'Выбрать модель…'
   const area = document.createElement('div')
   area.className = 'modelPick'
@@ -301,7 +302,13 @@ function modelSelector(host, input) {
     )
     group.value = prev
   }
+  function caption() {
+    browse.title = input.value
+    browse.textContent = input.value ? 'Модель · ' + input.value.split(/[\\/]/).pop() : 'Выбрать модель…'
+  }
+  caption()
   input.addEventListener('change', () => {
+    caption()
     group.value = prefix(input.value)
   })
   refresh()
@@ -311,10 +318,68 @@ function modelSelector(host, input) {
   browse.onclick = async () => {
     await ready
     if (!area.isConnected || current !== projectOptions()) return
-    modelGallery([...current.models].filter((n) => !group.value || prefix(n) === group.value).sort(), input)
+    selectionGallery(
+      [...current.models].filter((n) => !group.value || prefix(n) === group.value).sort(),
+      input,
+    )
   }
 }
-function modelGallery(names, input) {
+function profileSelector(ids) {
+  const file = $('profileSource'),
+    input = $('newProfile'),
+    browse = $('browseProfile')
+  const records = new Map()
+  for (const id of ids) {
+    const key = id.toLowerCase(),
+      link = catalog.profiles.get(key)
+    const candidates = catalog.byClass.get(link?.group || key)
+    const p =
+      catalog.portraits.get(link?.ref || key) || (candidates?.length === 1 ? candidates[0] : link) || {}
+    const name = /^generate_name/i.test(p.name)
+      ? 'Случайное имя'
+      : catalog.strings.get(p.name) || p.name || id
+    const group = communityLabels.get(p.community) || p.community || 'Без группировки'
+    const source = (link?.source || p.source)?.replace(/^config\/gameplay\//, '') || 'all.spawn'
+    records.set(id, { ...p, name, group, source })
+  }
+  file.replaceChildren(
+    new Option('Все профили', ''),
+    ...[...new Set([...records.values()].map((p) => p.source))].sort().map((s) => new Option(s, s)),
+  )
+  input.onchange = () => {
+    browse.textContent = input.value ? 'Профиль · ' + input.value : 'Выбрать профиль…'
+    browse.title = input.value
+  }
+  browse.onclick = () =>
+    selectionGallery(
+      [...records.keys()].filter((id) => !file.value || records.get(id).source === file.value).sort(),
+      input,
+      records,
+    )
+}
+function profileCard(tile, id, p) {
+  tile.className = 'npcContact'
+  tile.innerHTML =
+    '<span class="npcPortrait">Нет портрета</span><span><strong></strong><p></p><small></small></span>'
+  tile.querySelector('strong').textContent = p.name
+  tile.querySelector('p').textContent =
+    p.group + ' · Ранг ' + (p.rank || '—') + ' · Репутация ' + (p.reputation || '—')
+  tile.querySelector('small').textContent = id
+  const icon = p.icon || ''
+  const sprite = portraitSprite(catalog, icon)
+  if (sprite)
+    spriteImage(sprite).then((img) => {
+      if (!img || !tile.isConnected) return
+      const [x, y, w, h] = sprite.rect
+      if (x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > img.width || y + h > img.height) return
+      const c = document.createElement('canvas')
+      c.width = w
+      c.height = h
+      c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h)
+      tile.firstChild.replaceChildren(c)
+    })
+}
+function selectionGallery(names, input, records = null) {
   const dialog = document.createElement('dialog')
   dialog.id = 'modelGallery'
   dialog.innerHTML = `<h3>Выбор модели</h3>
@@ -322,6 +387,12 @@ function modelGallery(names, input) {
     <div class="meshGrid"></div>
     <footer><button class="primary" disabled>Выбрать</button><button>Отменить</button></footer>`
   const [search, grid, confirm, cancel] = dialog.querySelectorAll('input,.meshGrid,footer button')
+  if (records) {
+    dialog.querySelector('h3').textContent = 'Выбор профиля'
+    grid.classList.add('profileGrid')
+    search.placeholder = 'Имя, ID или группировка'
+    search.setAttribute('aria-label', 'Поиск профиля')
+  }
   const cat = catalog,
     queue = new Set()
   let selected = input.value,
@@ -362,14 +433,17 @@ function modelGallery(names, input) {
     grid.replaceChildren()
     const query = search.value.trim().toLowerCase()
     for (const name of names) {
-      if (!name.toLowerCase().includes(query)) continue
+      const person = records?.get(name)
+      if (![name, person?.name, person?.group, person?.community].join(' ').toLowerCase().includes(query))
+        continue
       const tile = document.createElement('button'),
         preview = document.createElement('span'),
         caption = document.createElement('span')
       tile.value = tile.title = name
       preview.textContent = '…'
       caption.textContent = name.split(/[\\/]/).pop()
-      tile.append(preview, caption)
+      if (person) profileCard(tile, name, person)
+      else tile.append(preview, caption)
       tile.setAttribute('aria-pressed', name === selected)
       tile.onclick = () => {
         grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', false)
@@ -378,9 +452,9 @@ function modelGallery(names, input) {
         confirm.disabled = false
       }
       grid.append(tile)
-      observer.observe(tile)
+      if (!person) observer.observe(tile)
     }
-    if (!grid.childElementCount) grid.textContent = 'Модели не найдены'
+    if (!grid.childElementCount) grid.textContent = records ? 'Профили не найдены' : 'Модели не найдены'
     confirm.disabled = !grid.querySelector('[aria-pressed=true]')
     grid.scrollTop = 0
   }
@@ -404,7 +478,7 @@ function modelGallery(names, input) {
 function openNew() {
   const { sections, profiles } = projectOptions()
   $('newKind').replaceChildren(...Object.entries(schemas).map(([id, [name]]) => new Option(name, id)))
-  $('profiles').replaceChildren(...[...profiles].sort().map((s) => new Option(s, s)))
+  profileSelector(profiles)
   $('newModelArea').replaceChildren()
   $('newName').value = ''
   $('newError').textContent = ''
@@ -415,7 +489,7 @@ function openNew() {
     $('newClass').replaceChildren(...choices.map(({ cls }) => new Option(cls, cls)))
     if (choices.some((s) => s.cls === fallback)) $('newClass').value = fallback
     $('newShape').parentElement.hidden = !['anomaly', 'restrictor', 'transition'].includes(kind)
-    $('newVisual').parentElement.hidden = $('newModelArea').hidden = !$('newShape').parentElement.hidden
+    $('newModelArea').hidden = !$('newShape').parentElement.hidden
     $('newProfile').parentElement.hidden = kind !== 'human'
     apply()
   }
@@ -424,6 +498,8 @@ function openNew() {
     $('newVisual').value = spec?.visual || ''
     $('newVisual').dispatchEvent(new Event('change'))
     $('newProfile').value = spec?.profile || ''
+    $('newProfile').onchange()
+    $('profileSource').value = ''
     $('newName').placeholder = $('newClass').value + '_added_' + (project.objects + project.added.length)
   }
   $('newKind').onchange = sync

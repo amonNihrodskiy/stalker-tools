@@ -681,3 +681,26 @@ body dialog#modelGallery {
   outline-offset: -2px;
   color: var(--accent);
 }
+.modelPick button {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#modelGallery .profileGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+}
+#modelGallery .profileGrid button {
+  display: flex;
+  flex-wrap: nowrap;
+  text-align: left;
+  margin: 0;
+  gap: 10px;
+  font-family: inherit;
+}
+#modelGallery .profileGrid .npcPortrait {
+  flex: 0 0 90px;
+}
+#modelGallery .profileGrid span:last-child {
+  min-width: 0;
+}

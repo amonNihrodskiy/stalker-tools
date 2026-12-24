@@ -196,6 +196,9 @@ function readXml(cat, path, text) {
       const get = (k) => node.querySelector(k)?.textContent.trim()
       const id = node.getAttribute('id').trim().toLowerCase()
       const person = {
+        source: path,
+        rank: get('rank'),
+        reputation: get('reputation'),
         icon: get('icon')?.toLowerCase(),
         name: get('name'),
         ref: get('specific_character')?.toLowerCase(),
@@ -712,4 +715,14 @@ function levelLabel(cat, key) {
 }
 function serviceLevel(key) {
   return ['stohe_selo', 'ai_test', 'plecha_selo', 'andy_test', 'unknown'].includes(key)
+}
+
+function portraitSprite(cat, id) {
+  const i = totalPortraits.indexOf(id.replace(/^ui_npc_u_/, ''))
+  return (
+    cat.sprites.get(id) ||
+    (i >= 0
+      ? { name: 'ui/ui_iconstotal', rect: [(4 + Math.floor(i / 21)) * 83, (i % 21) * 47, 83, 47] }
+      : null)
+  )
 }

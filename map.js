@@ -591,6 +591,49 @@ function zoom(f, x = canvas.clientWidth / 2, y = canvas.clientHeight / 2) {
   scale = next
   draw()
 }
+// Project each local half-axis to the map and invert the basis for pointer deltas.
+function boxHandle(it, e) {
+  if (!it?.v.shapes || zoneAxis(it.v) !== 'auto') return
+  const v = it.v,
+    angle = nums(v.direction || '0,0,0')[1],
+    c = Math.cos(angle),
+    s = Math.sin(angle)
+  const project = ([x, , z]) => [scale * (x * c + z * s), scale * (x * s - z * c)]
+  for (const key of v.shapes.split(',')) {
+    if (v[key + ':type'] !== 'box') continue
+    const [ox, oy] = project(nums(v[key + ':offset']))
+    const [a, b] = project(nums(v[key + ':axis_x'])),
+      [d, f] = project(nums(v[key + ':axis_z']))
+    const det = a * f - b * d
+    if (Math.abs(det) < 1) continue
+    const local = (x, y) => [(2 * (x * f - y * d)) / det, (2 * (y * a - x * b)) / det]
+    const [u, w] = local(e.offsetX - px(it.xyz[0]) - ox, e.offsetY - py(it.xyz[2]) - oy)
+    const tx = Math.min(0.4, (20 * Math.hypot(d, f)) / Math.abs(det)),
+      tz = Math.min(0.4, (20 * Math.hypot(a, b)) / Math.abs(det))
+    if (Math.abs(u) > 1 + tx || Math.abs(w) > 1 + tz) continue
+    const x = Math.abs(u) >= 1 - tx ? Math.sign(u) : 0,
+      z = Math.abs(w) >= 1 - tz ? Math.sign(w) : 0
+    if (!x && !z) continue
+    const direction = Math.atan2(
+      (x * b) / Math.hypot(a, b) + (z * f) / Math.hypot(d, f),
+      (x * a) / Math.hypot(a, b) + (z * d) / Math.hypot(d, f),
+    )
+    const cursor = ['ew', 'nwse', 'ns', 'nesw'][(Math.round((direction * 4) / Math.PI) + 4) % 4] + '-resize'
+    return {
+      it,
+      cursor,
+      ratios(dx, dy) {
+        const [du, dw] = local(dx, dy)
+        const clamp = (n) => Math.min(20, Math.max(0.05, n))
+        return { all: 1, x: clamp(1 + x * du), z: clamp(1 + z * dw) }
+      },
+    }
+  }
+}
+function resizeHandle(e, it) {
+  if (modeTool !== 'scale' || placing) return
+  return (selected && visible.includes(selected) && boxHandle(selected, e)) || boxHandle(it, e)
+}
 function hit(e) {
   let best,
     dist = 10
@@ -633,7 +676,9 @@ canvas.onpointerdown = (e) => {
     )
     return
   }
-  const it = hit(e)
+  const target = hit(e),
+    handle = resizeHandle(e, target)
+  const it = handle?.it || target
   selected = it
   markSelected()
   const tool = it ? modeTool : 'pan'
@@ -651,6 +696,7 @@ canvas.onpointerdown = (e) => {
     y: e.offsetY,
     cx,
     cz,
+    handle,
     axis: tool === 'scale' ? zoneAxis(it.v) : null,
     v: { ...it?.v },
     xyz: it?.xyz,
@@ -662,6 +708,8 @@ canvas.onpointermove = (e) => {
   if (routeMode()) return routeMove(e)
   if (!drag) {
     const it = hit(e)
+    if (modeTool === 'scale' && !placing)
+      canvas.style.cursor = resizeHandle(e, it)?.cursor || ($('zoneAxis').value === 'z' ? 'ns-resize' : '')
     $('hover').textContent = it
       ? '#' + it.r.id + ' · ' + it.caption + ' · ' + it.name + ' · ' + it.r.cls
       : 'X ' +
@@ -698,8 +746,15 @@ canvas.onpointermove = (e) => {
     changes.position = pos
     if (v['upd:position']) changes['upd:position'] = pos
     if (v['upd:ph_position']) changes['upd:ph_position'] = pos
+  } else if (drag.handle) {
+    const ratios = drag.handle.ratios(dx, dy)
+    canvas.style.cursor = drag.handle.cursor
+    scaleZone(changes, v, ratios)
+    it.v = { ...v }
+    $('hover').textContent = 'X ' + Math.round(ratios.x * 100) + ' % · Z ' + Math.round(ratios.z * 100) + ' %'
   } else {
     const { axis, delta } = zoneGesture(drag, dx, dy)
+    canvas.style.cursor = drag.vertical ? 'ns-resize' : 'ew-resize'
     const ratio = Math.max(0.05, Math.min(20, Math.exp(delta / 100)))
     $('hover').textContent =
       (axis === 'all' ? 'Размер' : axis === 'x' ? 'Ширина' : 'Длина') + ' · ' + Math.round(ratio * 100) + ' %'
@@ -766,6 +821,7 @@ $('ltxMode').onclick = () => {
 }
 for (const button of document.querySelectorAll('[data-tool]'))
   button.onclick = () => {
+    if (!placing) canvas.style.cursor = ''
     modeTool = button.dataset.tool
     $('zoneAxis').hidden = modeTool !== 'scale'
     for (const b of document.querySelectorAll('[data-tool]')) b.classList.toggle('on', b === button)

@@ -300,13 +300,7 @@
     })
   }
   function portrait(parent, a) {
-    const id = a.icon.toLowerCase(),
-      i = totalPortraits.indexOf(id.replace(/^ui_npc_u_/, ''))
-    const sprite =
-      src.cat.sprites.get(id) ||
-      (i >= 0
-        ? { name: 'ui/ui_iconstotal', rect: [(4 + Math.floor(i / 21)) * 83, (i % 21) * 47, 83, 47] }
-        : null)
+    const sprite = portraitSprite(src.cat, a.icon.toLowerCase())
     drawSprite(el(parent, 'div', 'Нет портрета', 'npcPortrait'), sprite)
   }
   function main() {

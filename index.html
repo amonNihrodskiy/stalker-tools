@@ -219,10 +219,13 @@
                       <option value="box">Параллелепипед</option>
                     </select></label
                   >
-                  <label
-                    >Профиль<input id="newProfile" list="profiles" /><datalist id="profiles"></datalist
-                  ></label>
-                  <label>Модель<input id="newVisual" /></label>
+                </div>
+                <input type="hidden" id="newVisual" />
+                <datalist id="profiles"></datalist>
+                <div id="profileArea" class="modelPick" hidden>
+                  <input type="hidden" id="newProfile" />
+                  <select id="profileSource" aria-label="Источник профилей"></select>
+                  <button type="button" id="browseProfile" aria-label="Выбрать профиль">Выбрать профиль…</button>
                 </div>
                 <div id="newModelArea"></div>
                 <p>
