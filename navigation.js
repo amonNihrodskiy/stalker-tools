@@ -142,18 +142,13 @@ function chooseDestination(existing, origin) {
     ((e.offsetX * W) / surface.clientWidth - W / 2) / s,
     ((e.offsetY * H) / surface.clientHeight - H / 2) / s,
   ]
-  surface.onpointerdown = (e) => {
-    panOrPick(
-      surface,
-      e,
-      (dx, dy) => {
-        x -= (dx * W) / surface.clientWidth / s
-        z += (dy * H) / surface.clientHeight / s
-        paint()
-      },
-      pick,
-    )
+  function pan(dx, dy) {
+    x -= (dx * W) / surface.clientWidth / s
+    z += (dy * H) / surface.clientHeight / s
+    paint()
   }
+  wheelPan(surface, pan)
+  surface.onpointerdown = (e) => panOrPick(surface, e, pan, pick)
   function pick(e) {
     const [a, b] = pointer(e),
       u = x + a,
@@ -192,7 +187,7 @@ function chooseDestination(existing, origin) {
   load()
   return new Promise((resolve) => {
     dialog.onclose = () => {
-      surface.onpointerdown = null
+      surface.onwheel = surface.onpointerdown = null
       token++
       resolve(result)
     }

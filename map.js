@@ -398,6 +398,18 @@ function constrainMap() {
     ;[cx, cz, scale] = mapView(terrainRect || bounds, w, h, cx, cz)
   }
 }
+function wheelPan(surface, pan) {
+  surface.onwheel = (e) => {
+    if (e.ctrlKey || e.metaKey) return
+    e.preventDefault()
+    // Some browsers already translate Shift + wheel into deltaX.
+    const dx = e.shiftKey ? e.deltaY || e.deltaX : e.deltaX
+    const dy = e.shiftKey ? 0 : e.deltaY
+    const unit = (size) => (e.deltaMode === 2 ? size : e.deltaMode === 1 ? 16 : 1)
+    pan(-dx * unit(surface.clientWidth), -dy * unit(surface.clientHeight))
+  }
+}
+wheelPan(canvas, panMap)
 function panMap(dx, dy) {
   cx -= dx / scale
   cz += dy / scale
