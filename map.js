@@ -116,7 +116,14 @@ function syncMap() {
     graphical = true
     tab = 'alife'
   }
-  $('routeBar').hidden = !routeMode()
+  for (const [b, a, w] of [
+    [$('addObject'), 'Добавить объект', 'Создать маршрут по образцу'],
+    [$('removeMap'), 'Удалить объект', 'Удалить маршрут'],
+    [document.querySelector('[data-tool=scale]'), 'Размер зоны', 'Масштаб маршрута'],
+  ]) {
+    b.title = routeMode() ? w : a
+    b.setAttribute('aria-label', b.title)
+  }
   $('mapPanel').classList.toggle('routes', routeMode())
   $('find').placeholder = 'Название, имя или ID'
   if (routeMode() && modeTool === 'scale') document.querySelector('[data-tool=pick]').click()
@@ -356,7 +363,8 @@ function filterItems() {
   draw()
 }
 function markSelected() {
-  $('inspect').disabled = $('removeMap').disabled = !selected
+  $('inspect').disabled = $('removeMap').disabled = routeMode() ? !routeSelection : !selected
+  document.querySelector('[data-tool=scale]').disabled = routeMode() && !(routeSelection?.points.length > 1)
 }
 function focusMapItem(item) {
   selected = visible.includes(item) ? item : null
@@ -369,6 +377,7 @@ function focusMapItem(item) {
   draw()
 }
 $('inspect').onclick = () => {
+  if (routeMode()) return routeDialog('edit')
   if (selected) properties(selected)
 }
 function fitMap() {
@@ -822,6 +831,7 @@ $('ltxMode').onclick = () => {
 for (const button of document.querySelectorAll('[data-tool]'))
   button.onclick = () => {
     if (!placing) canvas.style.cursor = ''
+    if (routeMode() && button.dataset.tool === 'scale') return routeDialog('scale')
     modeTool = button.dataset.tool
     $('zoneAxis').hidden = modeTool !== 'scale'
     for (const b of document.querySelectorAll('[data-tool]')) b.classList.toggle('on', b === button)
@@ -1062,9 +1072,7 @@ function properties(it, restored = {}) {
   $('removeProp').onclick = () => removeObject(r)
   $('dismiss').onclick = () => $('properties').close()
   $('undoObject').onclick = () => {
-    const before = content(r)
     resetRow(r)
-    recordEdit(r, before, 'Сброс')
     refreshItem(it)
     count()
     categories()
@@ -1116,8 +1124,20 @@ function properties(it, restored = {}) {
         changes['upd:condition'] = String(Math.round(value * 255))
       }
       const before = content(r)
+      const edit = prepareSpot(r, changes)
       updateRow(r, changes)
-      recordEdit(r, before, 'Свойства')
+      if (edit) {
+        pushChange({
+          file: r.file,
+          id: r.id,
+          before,
+          label: 'Метка КПК',
+          spot: true,
+          previous: project.spotEdits.get(r.id),
+        })
+        project.spotEdits.set(r.id, edit)
+        count()
+      } else recordEdit(r, before, 'Свойства')
       refreshItem(it)
       categories()
       $('properties').close()

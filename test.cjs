@@ -1,7 +1,7 @@
 const fs = require('node:fs'),
   assert = require('node:assert/strict')
-const { parse, assemble, renderSection } = Function(
-  fs.readFileSync('spawn.js', 'utf8') + ';return {parse,assemble,renderSection}',
+const { parse, assemble, renderSection, copyRoute } = Function(
+  fs.readFileSync('spawn.js', 'utf8') + ';return {parse,assemble,renderSection,copyRoute}',
 )()
 const src = new Uint8Array(fs.readFileSync(process.argv[2]))
 const data = parse(src),
@@ -188,4 +188,16 @@ if (process.argv[3]) {
   assert.equal(result.objects, sample.objects - objects.length)
   assert.equal(result.groups.has('way_' + level + '.ltx'), false)
   assert.equal(result.groups.has('alife_' + level + '.ltx'), false)
+}
+
+// A new patrol keeps the source links but has its own point positions and name.
+{
+  const sample = parse(src)
+  const copy = copyRoute(sample, { file: point.file, source: point.id, name: 'esc_compass_test_copy' })
+  const text = renderSection(copy).replace(/p0:position = .*/, 'p0:position = 4,5,6')
+  sample.deletedRoutes.add(point.id)
+  const out = parse(assemble(sample, new Map([[copy, text]])))
+  assert.equal(out.paths, sample.paths)
+  assert.equal(renderSection(out.groups.get(copy.file).find((r) => r.name === copy.name)), text)
+  assert(!out.groups.get(copy.file).some((r) => r.name === point.name))
 }

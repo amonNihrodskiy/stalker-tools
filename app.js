@@ -41,11 +41,19 @@ function settings(open) {
   $('settings').classList.toggle('on', open)
   $('status').textContent = ''
 }
-function mayReplace() {
-  return (
-    (!drafts.size && !project?.deleted.size && !project?.removedLevels.size) ||
-    confirm('Несобранные правки будут потеряны. Продолжить?')
+function spawnDirty() {
+  return !!(
+    drafts.size ||
+    project?.deleted.size ||
+    project?.removedLevels.size ||
+    project?.spotEdits?.size ||
+    project?.deletedRoutes?.size ||
+    project?.copies?.length ||
+    project?.added.length
   )
+}
+function mayReplace() {
+  return !spawnDirty() || compassPrompt('Несобранные правки будут потеряны. Продолжить?')
 }
 function syncSourceUI() {
   $('sourceUrl').value = sourceUrl
@@ -53,6 +61,21 @@ function syncSourceUI() {
   $('local').checked = local
   $('folderButton').disabled = !local
   summary()
+}
+function hasSpotChanges() {
+  return (
+    project &&
+    [...project.spotEdits].some(
+      ([id, edit]) => !project.deleted.has(id) && (edit.type || catalog.spots?.marks.has(edit.sid)),
+    )
+  )
+}
+function updateBuildLabel() {
+  $('build').textContent = hasSpotChanges()
+    ? 'Собрать с метками · ZIP ↓'
+    : local && directory
+      ? 'Собрать и записать в gamedata'
+      : 'Собрать all.spawn ↓'
 }
 function summary() {
   const source = local
@@ -66,13 +89,13 @@ function summary() {
       ? '   ·   Объекты ' +
         (project.objects + project.added.length - project.deleted.size) +
         '   ·   Маршруты ' +
-        (project.paths - removedRoutes(project).size)
+        (project.paths + project.copies.length - removedRoutes(project).size)
       : '')
   $('info').hidden = !project
   $('load').classList.toggle('primary', !project)
   $('load').textContent = project ? 'Открыть заново' : 'Распаковать all.spawn'
   $('panel').hidden = $('build').hidden = !project
-  $('build').textContent = local && directory ? 'Собрать и записать в gamedata' : 'Собрать all.spawn ↓'
+  updateBuildLabel()
   $('folderNote').textContent = directory
     ? 'Подключена папка ' + directory.name
     : files.size
@@ -83,8 +106,8 @@ function summary() {
   $('intro').hidden = !!project
   $('reconnect').hidden = true
 }
-function applySource(isLocal, url = sourceUrl, selection) {
-  const changed = gamedata.replace(isLocal, url, selection)
+async function applySource(isLocal, url = sourceUrl, selection) {
+  const changed = await gamedata.replace(isLocal, url, selection)
   syncSourceUI()
   return changed
 }
@@ -104,7 +127,7 @@ async function chooseFolder() {
       }
     }
     check(valid, 'В gamedata не найдены config/gameplay или spawns/all.spawn.')
-    if (!applySource(true, sourceUrl, { directory: dir })) return
+    if (!(await applySource(true, sourceUrl, { directory: dir }))) return
     const saved = remember({ dir, revision: gamedata.revision }, gamedata.folderKey).catch(() => null)
     if (!$('workspace').hidden) await openSpawn()
     if (!(await saved) && dir === directory)
@@ -113,7 +136,7 @@ async function chooseFolder() {
     if (err.name !== 'AbortError') $('status').textContent = err.message
   }
 }
-$('folder').onchange = (e) => {
+$('folder').onchange = async (e) => {
   const next = new Map(
     Array.from(e.target.files, (f) => [f.webkitRelativePath.split('/').slice(1).join('/').toLowerCase(), f]),
   )
@@ -123,11 +146,11 @@ $('folder').onchange = (e) => {
     $('status').textContent = 'В gamedata не найдены config/gameplay или spawns/all.spawn.'
     return
   }
-  if (applySource(true, sourceUrl, { files: next }) && !$('workspace').hidden) openSpawn()
+  if ((await applySource(true, sourceUrl, { files: next })) && !$('workspace').hidden) openSpawn()
 }
 async function openSpawn() {
   if (local && !gamedata.root) return chooseFolder()
-  if (!mayReplace()) return
+  if (!(await mayReplace())) return
   resetSpawn()
   const token = ++request
   $('panel').inert = true
@@ -174,6 +197,8 @@ function fileName(type) {
 function activeRows(file) {
   if (project.removedLevels.has(file.replace(/^(alife|way)_/, '').slice(0, -4))) return []
   const rows = project.groups.get(file) || []
+  if (file.startsWith('way_') && project.deletedRoutes?.size)
+    return rows.filter((r) => !project.deletedRoutes.has(r.id))
   return project.deleted.size && file.startsWith('alife_')
     ? rows.filter((r) => !project.deleted.has(r.id))
     : rows
@@ -247,7 +272,9 @@ function count() {
   $('drafts').textContent = 'Изменено секций в проекте — ' + drafts.size
   $('removeLtx').hidden = tab !== 'alife' || !current
   if (project.deleted.size) $('drafts').textContent += ' · Удалено объектов — ' + project.deleted.size
-  $('reset').disabled = !drafts.has(current)
+  if (project.spotEdits.size) $('drafts').textContent += ' · Меток КПК — ' + project.spotEdits.size
+  $('reset').disabled = !drafts.has(current) && !(current?.packet && project.spotEdits.has(current.id))
+  updateBuildLabel()
 }
 $('text').oninput = (e) => {
   const before = content(current)
@@ -257,9 +284,7 @@ $('text').oninput = (e) => {
   count()
 }
 $('reset').onclick = () => {
-  const before = content(current)
   resetRow(current)
-  recordEdit(current, before, 'Сброс')
   $('text').value = content(current)
   count()
 }
@@ -267,7 +292,8 @@ $('build').onclick = async () => {
   document.querySelector('.shell').inert = true
   $('source').disabled = true
   try {
-    const direct = local && directory
+    const patch = buildSpots(project, catalog)
+    const direct = !patch && local && directory
     if (direct) await allow(directory, 'readwrite')
     const bytes = assemble(project, drafts)
     if (direct) {
@@ -285,11 +311,17 @@ $('build').onclick = async () => {
         'Записан spawns/all.spawn. Предыдущая версия сохранена в spawns/all.spawn.bak.'
     } else {
       const a = document.createElement('a')
-      a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))
-      a.download = 'all.spawn'
+      a.href = URL.createObjectURL(
+        patch ? spotZip(bytes, patch) : new Blob([bytes], { type: 'application/octet-stream' }),
+      )
+      a.download = patch ? 'gamedata.zip' : 'all.spawn'
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 30000)
-      $('status').textContent = 'Собран all.spawn · ' + bytes.length + ' байт'
+      $('status').textContent = patch
+        ? patch.manual
+          ? 'В ZIP — all.spawn и фрагмент для ручной вставки в scripts/level_tasks.script.'
+          : 'Распакуйте ZIP в gamedata с заменой обоих файлов. Сохраните резервную копию.'
+        : 'Собран all.spawn · ' + bytes.length + ' байт'
     }
   } catch (err) {
     $('status').textContent = 'Сборка остановлена. ' + err.message
@@ -323,11 +355,19 @@ $('local').onchange = () => applySource(true)
 $('folderButton').onclick = chooseFolder
 $('load').onclick = openSpawn
 $('location').onchange = () => showTab(tab)
-$('alife').onclick = () => showTab('alife')
-$('way').onclick = () => showTab('way')
+function switchLayer(type) {
+  if (type === tab) return
+  const view = graphical && [cx, cz, scale]
+  showTab(type)
+  if (view && graphical) {
+    ;[cx, cz, scale] = view
+    draw()
+  }
+}
+for (const type of ['alife', 'way']) $(type).onclick = () => switchLayer(type)
 $('search').oninput = list
 window.onbeforeunload = (e) => {
-  if ((drafts.size || project?.deleted.size || project?.removedLevels.size) && !saveView()) {
+  if (spawnDirty() && !saveView()) {
     e.preventDefault()
     e.returnValue = true
   }
@@ -360,7 +400,7 @@ $('serviceLevels').onchange = () => {
   if ([...$('location').options].some((o) => o.value === before)) $('location').value = before
   else showTab(tab)
 }
-$('dropLevel').onclick = () => {
+$('dropLevel').onclick = async () => {
   const level = $('location').value,
     ids = entries('alife').map((r) => r.id),
     paths = entries('way').length
@@ -374,9 +414,9 @@ $('dropLevel').onclick = () => {
     return
   }
   if (project.table.hasEdges && ids.length)
-    return alert('Удаление недоступно при наличии связей графа ALife.')
+    return compassPrompt('Удаление недоступно при наличии связей графа ALife.', null)
   if (
-    !confirm(
+    !(await compassPrompt(
       'Удалить «' +
         $('location').selectedOptions[0].text +
         '» из all.spawn?\nОбъектов — ' +
@@ -384,7 +424,8 @@ $('dropLevel').onclick = () => {
         ', маршрутов — ' +
         paths +
         '.\n\nСвязи в скриптах, входящие переходы и game.graph останутся. Возможны поломка квестов, вылеты и невозможность начать игру. Сделайте резервную копию. Продолжаете на свой страх и риск?',
-    )
+      'Удалить локацию',
+    ))
   )
     return
   project.removedLevels.add(level)
@@ -394,4 +435,27 @@ $('dropLevel').onclick = () => {
   populateLocations()
   showTab('alife')
   $('resume').textContent = 'Удалена локация ' + level + ' · Ctrl+Z для отмены до сборки'
+}
+
+function compassPrompt(message, action = 'Продолжить') {
+  return new Promise((resolve) => {
+    const dialog = document.createElement('dialog')
+    dialog.className = 'compassPrompt'
+    dialog.setAttribute('aria-labelledby', 'promptTitle')
+    dialog.innerHTML =
+      '<strong id="promptTitle"></strong><p></p><footer><button autofocus>Отмена</button><button class="primary"></button></footer>'
+    dialog.querySelector('strong').textContent = action ? 'Подтверждение действия' : 'Уведомление'
+    dialog.querySelector('p').textContent = message
+    const [cancel, accept] = dialog.querySelectorAll('button')
+    cancel.hidden = !action
+    cancel.onclick = () => dialog.close()
+    accept.textContent = action || 'Понятно'
+    accept.onclick = () => dialog.close('ok')
+    dialog.onclose = () => {
+      dialog.remove()
+      resolve(dialog.returnValue === 'ok')
+    }
+    ;(document.fullscreenElement || document.body).append(dialog)
+    dialog.showModal()
+  })
 }

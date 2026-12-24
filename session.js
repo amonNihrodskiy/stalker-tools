@@ -100,6 +100,9 @@ function saveView() {
     prefs: !$('prefs').hidden,
     dialog: dialog ? Object.fromEntries(new FormData($('propForm'))) : null,
     dialogTop: $('propBody').scrollTop,
+    spotEdits: [...project.spotEdits],
+    deletedRoutes: [...project.deletedRoutes],
+    copies: project.copies,
     removedLevels: [...project.removedLevels],
     deleted: [...project.deleted],
     historyStack,
@@ -169,6 +172,9 @@ async function restore() {
       !view.drafts?.length &&
       !view.added?.length &&
       !view.deleted?.length &&
+      !view.spotEdits?.length &&
+      !view.deletedRoutes?.length &&
+      !view.copies?.length &&
       !view.removedLevels?.length &&
       !view.dialog
     const refresh =
@@ -181,6 +187,7 @@ async function restore() {
       snap.metadata = await loadCatalog(snap.bytes, request)
     }
     catalog = Object.assign(makeCatalog(), snap.metadata)
+    if (!catalog.spots) await loadSpots(catalog)
     if (!local && !catalog.npcLoaded) {
       await onlineCharacters(catalog, request)
       snap.metadata = {
@@ -202,6 +209,9 @@ async function restore() {
       const template = spec ? freshPacket(spec) : project.groups.get(source).find((r) => r.id === id)
       cloneRow(template, target, initial)
     }
+    project.spotEdits = new Map(view.spotEdits || [])
+    project.deletedRoutes = new Set(view.deletedRoutes || [])
+    for (const copy of view.copies || []) copyRoute(project, copy)
     project.removedLevels = new Set(view.removedLevels || [])
     project.deleted = new Set(view.deleted || [])
     historyStack = view.historyStack || []
@@ -311,11 +321,11 @@ syncSourceUI()
 restore()
 gamedata.register({
   name: 'all.spawn',
-  dirty: () => drafts.size || project?.deleted.size || project?.removedLevels.size || project?.added.length,
+  dirty: spawnDirty,
   reset: resetSpawn,
 })
-$('closeProject').onclick = () => {
-  if (!mayReplace()) return
+$('closeProject').onclick = async () => {
+  if (!(await mayReplace())) return
   resetSpawn()
 }
 function resetSpawn() {

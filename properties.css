@@ -333,3 +333,49 @@ body dialog#properties {
 .logicSection textarea {
   scroll-margin-top: 90px;
 }
+.spotGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+  gap: 7px;
+  grid-column: 1/-1;
+}
+.spotGrid button {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  min-height: 80px;
+  font-size: 13px;
+}
+.spotGrid button[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+  background: #cf92272b;
+}
+.spotGrid span {
+  font-size: 24px;
+}
+.spotGrid canvas {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+.spotGrid canvas + span {
+  display: none;
+}
+.routeDialog section {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+.routeDialog :is(select, input) {
+  width: 100%;
+  min-width: 0;
+}
+.routeDialog :is(section, label, strong) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

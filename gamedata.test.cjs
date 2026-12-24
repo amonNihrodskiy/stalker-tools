@@ -6,7 +6,7 @@ function fixture() {
   const store = new Map()
   const result = Function(
     'localStorage',
-    'confirm',
+    'compassPrompt',
     '$',
     `
  let directory,folder,files=new Map(),sourceUrl='online',local=false
@@ -39,11 +39,11 @@ test('source changes invalidate every editor even for repeated identical folder 
   assert.equal(store.get('compass:soc:mode'), 'online')
   assert.equal(store.has('compass:cs:mode'), false)
 })
-test('declining the reset leaves all editor data and running requests intact', () => {
+test('declining the reset leaves all editor data and running requests intact', async () => {
   const { result } = fixture()
   result.register({ name: 'npc', dirty: () => true, reset: () => assert.fail() })
   const before = result.revision
-  assert.equal(result.replace(true, 'new', { directory: {} }), false)
+  assert.equal(await result.replace(true, 'new', { directory: {} }), false)
   assert.equal(result.root, 'online')
   assert.equal(result.revision, before)
   assert.equal(result.controller.signal.aborted, false)

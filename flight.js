@@ -277,7 +277,8 @@
     sun.position.set(-5, 10, 4)
     scene.add(sun)
     function pathOf(it) {
-      if (paths.has(it)) return paths.get(it)
+      const cached = paths.get(it)
+      if (cached?.values === it.v) return cached.name
       const profile = it.v.character_profile
       const name = modelKey(
         it.model ||
@@ -287,7 +288,7 @@
           settingsFor(catalog, it.r.cls).visual ||
           '',
       ).replace(/^meshes\//, '')
-      paths.set(it, name)
+      paths.set(it, { values: it.v, name })
       return name
     }
     function discard(group) {
@@ -370,8 +371,13 @@
         const group = templates.get(name)
         if (!group) continue
         wanted.add(it)
+        if (models.has(it) && models.get(it).userData.path !== name) {
+          scene.remove(models.get(it))
+          models.delete(it)
+        }
         if (!models.has(it)) {
           const obj = group.clone()
+          obj.userData.path = name
           obj.scale.z = -1
           for (const m of obj.children) m.userData.it = it
           models.set(it, obj)
@@ -862,6 +868,7 @@
       } else controls()
     })
     listen(window, 'keydown', (e) => {
+      if (document.querySelector('dialog[open]')) return
       if (e.defaultPrevented) return
       if (e.key === 'Escape' && dialog.contains(e.target)) hud.focus()
       else if (
@@ -1024,6 +1031,14 @@
         if (hit && hit.distance <= (ray.intersectObjects(meshes, false)[0]?.distance ?? Infinity) + 0.03) {
           const { t, p } = wayRefs[Math.floor(hit.instanceId / bars.length)]
           selectRoute(t, p)
+        } else if (modeTool === 'move' && pointSelection) {
+          const floor = ray.intersectObjects(meshes, false)[0]
+          if (floor)
+            try {
+              editPoints(routeSelection, [[pointSelection, xyz(floor.point)]])
+            } catch (err) {
+              status.textContent = err.message
+            }
         }
         return
       }

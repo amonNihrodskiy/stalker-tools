@@ -27,7 +27,7 @@
   }
   const dirty = () =>
     !!person && (copyId !== undefined || JSON.stringify(v) !== JSON.stringify(person.values))
-  const leave = () => !dirty() || confirm('Отменить несохранённые изменения НПС?')
+  const leave = () => !dirty() || compassPrompt('Отменить несохранённые изменения НПС?')
   const message = (e) => (status.textContent = e.message || String(e))
   const all = () => [...src.docs.values()].flatMap((d) => d.people)
   function name(values) {
@@ -106,7 +106,7 @@
   }
   gamedata.register(editor)
   async function load(root) {
-    if (busy || !leave()) return
+    if (busy || !(await leave())) return
     editor.reset()
     const ticket = ++loading
     panel.querySelector('.npcLayout').inert = true
@@ -159,8 +159,8 @@
     $('npcSearch').value = ''
     select(doc.people[0])
   }
-  file.onchange = () => {
-    if (leave()) switchFile()
+  file.onchange = async () => {
+    if (await leave()) switchFile()
     else file.value = [...src.docs].find(([, d]) => d === doc)[0]
   }
   function select(p) {
@@ -180,8 +180,8 @@
     for (const p of doc.people) {
       const title = name(p.values)
       if (![p.id, title, group(p.values), p.values.community].join(' ').toLowerCase().includes(q)) continue
-      const b = btn(box, title, () => {
-        if (p !== person && leave()) select(p)
+      const b = btn(box, title, async () => {
+        if (p !== person && (await leave())) select(p)
       })
       b.classList.toggle('on', p === person)
       el(b, 'small', p.id)

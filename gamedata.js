@@ -22,7 +22,7 @@ const gamedata = {
   get folderKey() {
     return gameKey('directory')
   },
-  replace(isLocal, url, selection) {
+  async replace(isLocal, url, selection) {
     if ([...this.editors].some((e) => e.busy?.())) {
       $('status').textContent = 'Дождитесь окончания записи файла.'
       return false
@@ -30,7 +30,9 @@ const gamedata = {
     const dirty = [...this.editors].filter((e) => e.dirty?.()).map((e) => e.name)
     if (
       dirty.length &&
-      !confirm('Смена gamedata удалит несохранённые правки (' + dirty.join(', ') + '). Продолжить?')
+      !(await compassPrompt(
+        'Смена gamedata удалит несохранённые правки (' + dirty.join(', ') + '). Продолжить?',
+      ))
     )
       return false
     this.controller.abort()

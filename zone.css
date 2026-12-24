@@ -797,3 +797,43 @@ body dialog#modelGallery.sectionGallery {
     grid-column: 1/-1;
   }
 }
+.light :is(#panel, #flightSolo) #flight header button {
+  background: #eee7d5;
+  color: #25251c;
+  border-color: #a69b80;
+  text-shadow: none;
+  opacity: 1;
+}
+.light :is(#panel, #flightSolo) #flight header button:is(.on, [aria-pressed='true']) {
+  background: #f3c46b;
+  color: #392000;
+  border-color: #a16a18;
+}
+.light :is(#panel, #flightSolo) #flight header button:disabled {
+  color: #544f44;
+  background: #d2cdbc;
+  border-style: dashed;
+}
+.light :is(#panel, #flightSolo) #flight header button:enabled:hover {
+  background: #fff3cd;
+  color: #1c1912;
+}
+body dialog.compassPrompt {
+  width: min(440px, 92vw);
+  padding: 20px;
+  border-top: 3px solid var(--gold);
+}
+.compassPrompt p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.compassPrompt footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.compassPrompt strong {
+  color: var(--accent);
+  font-size: 17px;
+}

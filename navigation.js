@@ -273,7 +273,8 @@ function filterRoutes() {
     counter.textContent = t.points.length
     b.append(label, counter)
     b.style.borderLeftColor = t.color
-    b.onclick = () => selectRoute(t, t.points[0], true)
+    b.onclick = () => selectRoute(t, t.points[0])
+    b.ondblclick = () => selectRoute(t, t.points[0], true)
     list.append(b)
   }
   routeInfo()
@@ -281,6 +282,7 @@ function filterRoutes() {
   draw()
 }
 function routeInfo() {
+  markSelected()
   const t = routeSelection,
     p = pointSelection
   $('categories').querySelector('.on')?.classList.remove('on')
@@ -288,15 +290,6 @@ function routeInfo() {
     $('categories')
       .querySelector('[data-id="' + t.r.id + '"]')
       ?.classList.add('on')
-  $('routeInfo').textContent = t
-    ? t.r.name + ' · ' + t.points.length + ' т.'
-    : 'Маршруты · ' + shownRoutes.length
-  $('routeLtx').disabled = !t
-  $('routePoint').replaceChildren(
-    ...(t?.points || []).map((pt) => new Option(pt.key + ' · ' + pt.name, pt.key)),
-  )
-  $('routePoint').hidden = !t
-  if (p) $('routePoint').value = p.key
   if (!p) {
     $('hover').textContent = 'Выберите точку или маршрут слева'
     return
@@ -416,31 +409,161 @@ function routeUp() {
   const { hit, origin } = routeGesture
   routeGesture = null
   if (!hit || hit.p.xyz === origin) return
-  const { t, p } = hit,
-    before = content(t.r)
+  const { t, p } = hit
   try {
-    updateRow(t.r, { [p.key + ':position']: p.xyz.join(','), ...movedVertices(p.xyz, p.key + ':') })
-    recordEdit(t.r, before, 'Перемещение точки')
-    routeInfo()
+    editPoints(t, [[p, p.xyz]])
   } catch (err) {
     p.xyz = origin
     $('hover').textContent = err.message
     draw()
   }
 }
-$('routePoint').onchange = (e) => {
-  const p = routeSelection.byKey.get(e.target.value)
-  cx = p.xyz[0]
-  cz = p.xyz[2]
-  selectRoute(routeSelection, p)
+function refreshCrosses() {
+  shownRoutes = shownRoutes.slice()
+  $('flight').dispatchEvent(new Event('sceneFilter'))
 }
-$('routeAll').onclick = () => {
-  selectRoute(null, null)
-  fitMap()
+function refreshRoutes(id) {
+  const view = [cx, cz, scale]
+  summary()
+  showTab(tab)
+  if (!graphical) return
+  ;[cx, cz, scale] = view
+  if (routeMode()) {
+    const t = routes.find((t) => t.r.id === id)
+    if (t) selectRoute(t, t.points[0])
+  }
+  draw()
 }
-$('routeLtx').onclick = () => {
-  const r = routeSelection.r
-  graphical = false
-  showTab('way')
-  focusRow(r)
+function editPoints(t, positions) {
+  const changes = {},
+    before = content(t.r)
+  for (const [p, xyz] of positions) {
+    check(xyz.every(Number.isFinite), 'Проверьте координаты')
+    const prefix = p.key + ':'
+    changes[prefix + 'position'] = xyz.map(fmt).join(',')
+    Object.assign(changes, movedVertices(xyz, prefix))
+  }
+  updateRow(t.r, changes)
+  recordEdit(t.r, before, 'Точки маршрута')
+  for (const [p, xyz] of positions) p.xyz = xyz.map((x) => +fmt(x))
+  refreshCrosses()
+  routeInfo()
+  draw()
+}
+async function deleteRoute() {
+  const r = routeSelection?.r
+  if (
+    !r ||
+    !(await compassPrompt(
+      'Удалить маршрут «' + r.name + '» со всеми точками? Ссылки из игровой логики могут перестать работать.',
+      'Удалить',
+    ))
+  )
+    return
+  project.deletedRoutes.add(r.id)
+  pushChange({ route: 'delete', file: r.file, id: r.id, label: 'Удаление маршрута' })
+  refreshRoutes()
+}
+function routeDialog(kind) {
+  let t = routeSelection || shownRoutes[0] || routes[0]
+  if (!t) return
+  const dialog = document.createElement('dialog')
+  dialog.className = 'compassPrompt routeDialog'
+  dialog.innerHTML =
+    '<form><strong></strong><section></section><p role="status"></p><footer><button type="button">Отмена</button><button class="primary">Применить</button></footer></form>'
+  const form = dialog.firstChild,
+    body = form.querySelector('section')
+  form.firstChild.textContent = kind === 'add' ? 'Создать маршрут по образцу' : t.r.name
+  form.querySelector('button').onclick = () => dialog.close()
+  dialog.onclose = () => dialog.remove()
+  let apply
+  if (kind === 'add') {
+    body.innerHTML =
+      '<label>Образец<select></select></label><label>Новое имя<input required maxlength="120" pattern="[a-zA-Z0-9_]+"></label>Точки и связи скопируются на те же координаты.'
+    const select = body.querySelector('select'),
+      input = body.querySelector('input')
+    for (const [i, row] of routes.entries()) select.add(new Option(row.r.name, i, false, row === t))
+    select.onchange = () => {
+      t = routes[+select.value]
+      input.value = t.r.name + '_copy'
+    }
+    select.onchange()
+    apply = () => {
+      const name = input.value
+      for (const [file, rows] of project.groups)
+        if (file.startsWith('way_'))
+          check(!rows.some((r) => r.name.toLowerCase() === name.toLowerCase()), 'Имя уже занято')
+      const r = copyRoute(project, { file: t.r.file, source: t.r.id, name })
+      if (drafts.has(t.r)) drafts.set(r, '[' + name + ']' + content(t.r).slice(content(t.r).indexOf('\n')))
+      pushChange({ route: 'add', file: r.file, id: r.id, label: 'Создание маршрута' })
+      refreshRoutes(r.id)
+    }
+  } else if (kind === 'scale') {
+    body.innerHTML =
+      '<label>Масштаб по X и Z, %<input type="number" required value="100" min="1" max="1000"></label>Выбранная точка остаётся на месте.'
+    apply = () => {
+      const f = body.querySelector('input').valueAsNumber / 100,
+        a = pointSelection.xyz
+      if (f !== 1)
+        editPoints(
+          t,
+          t.points
+            .filter((p) => p !== pointSelection)
+            .map((p) => [p, p.xyz.map((v, i) => (i === 1 ? v : a[i] + (v - a[i]) * f))]),
+        )
+    }
+  } else {
+    body.innerHTML =
+      '<label>Точка<select></select></label><div class="xyz"></div><small></small><button type="button">Открыть в LTX</button>'
+    const select = body.querySelector('select')
+    const inputs = [...'XYZ'].map((axis) => {
+      const label = document.createElement('label'),
+        input = document.createElement('input')
+      input.type = 'number'
+      input.step = 'any'
+      input.required = true
+      label.append(axis, input)
+      body.querySelector('.xyz').append(label)
+      return input
+    })
+    const pending = new Map()
+    for (const p of t.points)
+      select.add(new Option(p.key + ' · ' + p.name, p.key, false, p === pointSelection))
+    select.onchange = () => {
+      const p = t.byKey.get(select.value)
+      if (!p) return
+      selectRoute(t, p)
+      inputs.forEach((input, i) => {
+        input.value = (pending.get(p) || p.xyz)[i]
+        input.oninput = () =>
+          pending.set(
+            p,
+            inputs.map((n) => n.valueAsNumber),
+          )
+      })
+      body.querySelector('small').textContent =
+        p.targets.map((v) => '→ ' + v.key + ' (' + v.weight + ')').join(' ') || 'Нет исходящих связей'
+    }
+    select.onchange()
+    apply = () => {
+      if (pending.size) editPoints(t, pending)
+    }
+    body.querySelector('button').onclick = () => {
+      if (form.reportValidity()) {
+        form.requestSubmit()
+        if (!dialog.open) $('ltxMode').click()
+      }
+    }
+  }
+  form.onsubmit = (e) => {
+    e.preventDefault()
+    try {
+      apply()
+      dialog.close()
+    } catch (err) {
+      form.querySelector('p').textContent = err.message
+    }
+  }
+  ;(document.fullscreenElement || document.body).append(dialog)
+  dialog.showModal()
 }

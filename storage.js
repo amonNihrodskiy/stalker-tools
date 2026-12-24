@@ -46,7 +46,8 @@ async function asset(path) {
   path = path.replaceAll('\\', '/').toLowerCase()
   const parts = path.split('/')
   check(
-    (['textures', 'meshes', 'config'].includes(parts[0]) ||
+    (path === 'scripts/level_tasks.script' ||
+      ['textures', 'meshes', 'config'].includes(parts[0]) ||
       /^levels\/[\w.-]+\/level(?:\.(ai|gct|cform|geomx|ltx))?$/.test(path)) &&
       parts.every((s) => s && s !== '.' && s !== '..'),
     'Некорректный путь',

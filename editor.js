@@ -95,8 +95,14 @@ function recordEdit(r, before, label) {
   pushChange({ file: r.file, id: r.id, before, label, time: Date.now() })
 }
 function resetRow(r) {
+  const before = content(r),
+    previous = r.packet && project.spotEdits.get(r.id)
   if (r.template) drafts.set(r, r.initial)
   else drafts.delete(r)
+  if (previous) {
+    project.spotEdits.delete(r.id)
+    pushChange({ file: r.file, id: r.id, before, previous, spot: true, label: 'Сброс' })
+  } else recordEdit(r, before, 'Сброс')
 }
 function refreshAfterEdit(r) {
   summary()
@@ -106,6 +112,7 @@ function refreshAfterEdit(r) {
     if (r?.file === fileName('way')) {
       const t = routes.find((t) => t.r === r)
       if (t) for (const p of t.points) p.xyz = nums(values(r)[p.key + ':position'])
+      refreshCrosses()
       routeInfo()
       draw()
     }
@@ -139,6 +146,20 @@ function undoChange() {
   }
   const rows = project.groups.get(action.file),
     r = rows.find((r) => r.id === action.id)
+  if (action.route) {
+    if (action.route === 'add') {
+      rows.splice(rows.indexOf(r), 1)
+      project.copies.pop()
+      drafts.delete(r)
+    } else project.deletedRoutes.delete(r.id)
+    historyUI()
+    refreshRoutes()
+    return
+  }
+  if (action.spot) {
+    if (action.previous) project.spotEdits.set(r.id, action.previous)
+    else project.spotEdits.delete(r.id)
+  }
   if (action.remove) {
     project.deleted.delete(r.id)
     if (graphical && !routeMode() && r.file === fileName('alife')) {
@@ -214,6 +235,7 @@ function templates() {
   return [...unique.values()]
 }
 $('addObject').onclick = () => {
+  if (routeMode()) return routeDialog('add')
   const library = templates()
   const groups = $('addCategory'),
     query = $('addQuery')
@@ -328,19 +350,26 @@ async function placeObject(e, hit) {
   $('find').value = ''
   if (it.meta.sprite) spriteImage(it.meta.sprite).then(scheduleDraw)
   refreshAfterEdit(r)
-  if (source.generated) properties(it)
+  if (r.cls === 'level_changer')
+    properties(it, {
+      _spotType: catalog.spotTypes?.size && !catalog.spotTypes.has('level_changer') ? '' : 'level_changer',
+      _panel: 'dest',
+    })
+  else if (source.generated) properties(it)
   $('resume').textContent = 'Добавлен #' + r.id + ' · Проверьте высоту, вершины и логику шаблона'
 }
-function removeObject(r) {
+async function removeObject(r) {
   if (!r?.packet || project.deleted.has(r.id)) return
   if (project.table.hasEdges) {
-    alert('В этом спавне есть связи ALife. Удаление для такого формата пока не поддерживается.')
-    return
+    return compassPrompt(
+      'В этом спавне есть связи ALife. Удаление для такого формата пока не поддерживается.',
+      null,
+    )
   }
   const name = values(r).name || r.name
   const warning = r.cls === 'actor' ? ' Это главный герой, без него игра может не запуститься.' : ''
   if (
-    !confirm(
+    !(await compassPrompt(
       'Удалить #' +
         r.id +
         ' «' +
@@ -348,7 +377,8 @@ function removeObject(r) {
         '»?' +
         warning +
         ' До записи в gamedata удаление можно отменить через Ctrl+Z.',
-    )
+      'Удалить',
+    ))
   )
     return
   if ($('properties').open) $('properties').close()
@@ -358,7 +388,7 @@ function removeObject(r) {
   refreshAfterEdit(r)
   $('resume').textContent = 'Удалён #' + r.id + ' · ' + name
 }
-$('removeMap').onclick = () => removeObject(selected?.r)
+$('removeMap').onclick = () => (routeMode() ? deleteRoute() : removeObject(selected?.r))
 $('removeLtx').onclick = () => removeObject(current)
 document.addEventListener('keydown', (e) => {
   if (

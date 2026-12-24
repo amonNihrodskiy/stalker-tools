@@ -399,6 +399,7 @@ function parse(bytes, vertices = null) {
     const guess =
       ref || (vertices ? undefined : levels[prefixes.findLastIndex((v) => name.toLowerCase().startsWith(v))])
     const r = row('way', level || guess, id, name, 'way')
+    r.range = [c[0] - 8, ...rec.get(0), c[1]]
     r.guessed = !level && guess ? (ref ? 'по логике' : 'по имени') : ''
     label(r, 'points', points.map(({ n }) => 'p' + n).join(','))
     for (const { n, p, end } of points) {
@@ -442,6 +443,9 @@ function parse(bytes, vertices = null) {
     table,
     added: [],
     deleted: new Set(),
+    spotEdits: new Map(),
+    deletedRoutes: new Set(),
+    copies: [],
     removedLevels: new Set(),
   }
 }
@@ -594,13 +598,13 @@ function isDoor(visual) {
   return /(?:^|[\\/_-])(?:doors?|dver|doorway)(?:[_.\\/0-9-]|$)/i.test(visual || '')
 }
 function removedRoutes(project) {
-  const ids = new Set()
+  const ids = new Set(project.deletedRoutes)
   for (const level of project.removedLevels || [])
     for (const r of project.groups.get('way_' + level + '.ltx') || []) ids.add(r.id)
   return ids
 }
 // Patrol records have their own chunk IDs, independent of object IDs.
-function stripRoutes(bytes, ids, project) {
+function routeTable(bytes) {
   const src = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
   const read = (p) => src.getUint32(p, true)
   function find(start, end, key) {
@@ -612,6 +616,55 @@ function stripRoutes(bytes, ids, project) {
   const count = find(root + 8, end, 0) + 8,
     list = find(root + 8, end, 1),
     limit = list + 8 + read(list + 4)
+  return { root, count, list, limit, read }
+}
+function copyRoute(proj, spec) {
+  const rows = proj.groups.get(spec.file)
+  const source = rows.find((r) => r.id === spec.source)
+  const r = { ...source, id: proj.paths + proj.copies.length, name: spec.name }
+  rows.push(r)
+  proj.copies.push(spec)
+  return r
+}
+function expandRoutes(proj, drafts) {
+  const { bytes } = proj,
+    { root, count, list, limit, read } = routeTable(bytes)
+  const parts = proj.copies.map(({ file }, i) => {
+    const id = proj.paths + i,
+      r = proj.groups.get(file).find((r) => r.id === id)
+    const [a, b, c, d] = r.range,
+      name = new TextEncoder().encode(r.name + '\0')
+    const raw = new Uint8Array(d - a + name.length - (c - b))
+    raw.set(bytes.subarray(a, b))
+    raw.set(name, b - a)
+    raw.set(bytes.subarray(c, d), b - a + name.length)
+    const view = new DataView(raw.buffer)
+    view.setUint32(0, id, true)
+    view.setUint32(4, raw.length - 8, true)
+    view.setUint32(b - a - 4, name.length, true)
+    return raw
+  })
+  const delta = parts.reduce((n, p) => n + p.length, 0)
+  check(bytes.length + delta <= 32000000, 'Превышен размер спавна')
+  const out = new Uint8Array(bytes.length + delta),
+    view = new DataView(out.buffer)
+  out.set(bytes.subarray(0, limit))
+  let at = limit
+  for (const part of parts) {
+    out.set(part, at)
+    at += part.length
+  }
+  out.set(bytes.subarray(limit), at)
+  for (const p of [root + 4, list + 4]) view.setUint32(p, read(p) + delta, true)
+  view.setUint32(count, proj.paths + parts.length, true)
+  const expanded = parse(out, proj.vertices),
+    lookup = new Map()
+  for (const rows of expanded.groups.values()) for (const r of rows) if (r.cls === 'way') lookup.set(r.id, r)
+  const remap = new Map([...drafts].map(([r, text]) => [r.cls === 'way' ? lookup.get(r.id) : r, text]))
+  return assemble({ ...proj, bytes: out, paths: expanded.paths, copies: [] }, remap)
+}
+function stripRoutes(bytes, ids, project) {
+  const { root, count, list, limit, read } = routeTable(bytes)
   const output = bytes.slice(),
     dest = new DataView(output.buffer)
   let at = list + 8,
@@ -634,10 +687,15 @@ function stripRoutes(bytes, ids, project) {
   return result
 }
 function assemble(project, drafts) {
+  if (project.copies?.length) return expandRoutes(project, drafts)
   const removed = removedRoutes(project)
   if (removed.size) {
     const keep = new Map([...drafts].filter(([r]) => r.packet || !removed.has(r.id)))
-    return stripRoutes(assemble({ ...project, removedLevels: new Set() }, keep), removed, project)
+    return stripRoutes(
+      assemble({ ...project, deletedRoutes: new Set(), removedLevels: new Set() }, keep),
+      removed,
+      project,
+    )
   }
   if (project.added.length || project.deleted.size) return extendSpawn(project, drafts)
   const changes = [],

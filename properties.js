@@ -122,6 +122,7 @@ function propertyLayout(it, controls, restored) {
     dest: 'Переход',
     coords: 'Координаты',
     logic: 'Логика и спавн',
+    spot: 'Метка КПК',
     extra: 'Технические',
   }
   for (const [key, name] of Object.entries(names)) {
@@ -190,6 +191,7 @@ function propertyLayout(it, controls, restored) {
     cell.textContent = 'XYZ'[i] + ' ' + value.toFixed(2)
     coordinates.append(cell)
   }
+  if (r.fields.has('story_id')) spotPanel(it, panels.get('spot'), restored, controls, panels.get('dest'))
   const health = controls.get('health')?.input
   const sync =
     health && !health.readOnly && [0, 13].includes(it.kind) && v['upd:health'] !== undefined

@@ -206,6 +206,7 @@ function readXml(cat, path, text) {
     '<root>' + xml.replace(/&(?!#\d+;|#x[\da-f]+;|amp;|lt;|gt;|quot;|apos;)/gi, '&amp;') + '</root>',
     'application/xml',
   )
+  if (/\/map_spots.*\.xml$/.test(path)) readSpotTypes(cat, doc)
   if (path.includes('/text/')) {
     for (const node of doc.querySelectorAll('string[id]')) {
       const val = node.querySelector('text')?.textContent.trim()
@@ -367,6 +368,7 @@ async function loadCatalog(bytes, token) {
   } else if (token === request) await onlineCharacters(cat, token)
   fillOutfitIcons(cat)
   finishMaps(cat)
+  await loadSpots(cat)
   return cat
 }
 function metadata(r, fields) {

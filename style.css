@@ -683,15 +683,7 @@ textarea {
 #destCoords {
   font: 14px monospace;
 }
-#routeBar {
-  margin: 10px 0;
-}
-#routeInfo {
-  font: 14px monospace;
-  color: var(--accent);
-  overflow-wrap: anywhere;
-}
-.routes :is(#addObject, #inspect, [data-tool='scale'], .filters .row) {
+.routes .filters .row {
   display: none;
 }
 .routeRow {
@@ -708,9 +700,6 @@ textarea {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-#routePoint {
-  max-width: 300px;
 }
 .xyz strong,
 .modelPick,
@@ -778,9 +767,7 @@ canvas.panning {
   background: #92281226;
   border-color: currentColor;
 }
-.routes #removeMap {
-  display: none;
-}
+
 #entrance {
   font: 14px monospace;
 }
