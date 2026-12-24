@@ -166,3 +166,14 @@ test('failed final write restores updated files and removes only new resources',
   assert.equal(data.has('texture'), false)
   assert.equal([...data.keys()].filter((k) => k.endsWith('.bak')).length, 2)
 })
+test('PDA level names are escaped, idempotent and preserve custom translations', () => {
+  const xml =
+    '<string_table><!-- <string id="l18_swamp"><text>old</text></string> --><string id="l01_escape"><text>Кордон</text></string></string_table>'
+  const next = api.mapTranslation(xml, 'l18_swamp', 'Болота & лес')
+  assert.match(next, /<string id="l18_swamp"><text>Болота &amp; лес<\/text><\/string>/)
+  assert.equal(api.mapTranslation(next, 'l18_swamp', 'Новое'), next)
+  assert.equal(
+    api.mapTranslation(next.replace('Болота &amp; лес', 'l18_swamp'), 'l18_swamp', 'Болота & лес'),
+    next,
+  )
+})

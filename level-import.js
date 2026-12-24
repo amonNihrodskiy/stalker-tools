@@ -369,6 +369,82 @@ const LevelImport = (() => {
       encoding,
     )
   }
+  // OGSR translates MapName() through a loaded string table. Reuse the table
+  // containing the stock level names so localization.ltx needs no new entries.
+  function mapStrings(text) {
+    const entries = new Map()
+    for (const m of text.matchAll(
+      /<!--[\s\S]*?-->|<string\s+id\s*=\s*["']([^"']+)["'][^>]*>[\s\S]*?<\/string\s*>/gi,
+    )) {
+      if (!m[1]) continue
+      const value = /<text\s*>([\s\S]*?)<\/text\s*>/i.exec(m[0])
+      if (value) entries.set(m[1], { value: value[1], at: m.index + value.index + value[0].indexOf('>') + 1 })
+    }
+    return entries
+  }
+  function mapTranslation(text, key, label) {
+    check(/^[\w.-]+$/.test(key) && label.trim(), 'Проверьте название локации')
+    const entry = mapStrings(text).get(key)
+    const safe = label.trim().replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    if (entry) {
+      if (entry.value.trim() !== key) return text
+      return text.slice(0, entry.at) + safe + text.slice(entry.at + entry.value.length)
+    }
+    const end = text.toLowerCase().lastIndexOf('</string_table>')
+    check(end >= 0, 'Не найден конец таблицы строк')
+    return (
+      text.slice(0, end) +
+      '\t<string id="' +
+      key +
+      '"><text>' +
+      safe +
+      '</text></string>\r\n' +
+      text.slice(end)
+    )
+  }
+  async function stageNames(dir, labels, plan) {
+    const prefix = 'config/text/rus/',
+      paths = new Set(),
+      tables = []
+    try {
+      const rus = await child(await child(await child(dir, 'config', true), 'text', true), 'rus', true)
+      for await (const name of rus.keys()) if (/\.xml$/i.test(name)) paths.add(prefix + name.toLowerCase())
+    } catch (e) {
+      if (e.name !== 'NotFoundError') throw e
+    }
+    for (const p of plan.writes.keys()) if (/^config\/text\/rus\/[^/]+\.xml$/.test(p)) paths.add(p)
+    for (const path of paths) {
+      const file = plan.writes.get(path) || (await existing(dir, path))
+      const raw = file instanceof Uint8Array ? file : await bytes(file)
+      const text = decodeConfig(raw),
+        entries = mapStrings(text)
+      const score = ['l01_escape', 'l02_garbage', 'l05_bar', 'l08_yantar'].filter((k) =>
+        entries.has(k),
+      ).length
+      if (score || [...labels.keys()].some((k) => entries.has(k)))
+        tables.push({ path, raw, text, entries, score })
+    }
+    tables.sort((a, b) => b.score - a.score)
+    for (const [key, label] of labels) {
+      if (key === label) continue
+      const target = tables.find((t) => t.entries.has(key)) || tables.find((t) => t.score)
+      if (!target) {
+        plan.warnings.push(
+          'Для ' + key + ' не найдена таблица названий в config/text/rus. Добавьте перевод вручную.',
+        )
+        continue
+      }
+      const { path, raw, text } = target
+      const next = mapTranslation(text, key, label)
+      if (next === text) {
+        plan.warnings.push('В ' + path + ' уже есть перевод ' + key + '. Существующее название сохранено.')
+        continue
+      }
+      if (!plan.writes.has(path)) plan.before.set(path, raw)
+      plan.writes.set(path, encodeLike(raw, next))
+      target.text = next
+    }
+  }
   function mapDDS(ai) {
     const { image } = walkablePlan(ai.buffer)
     const c = document.createElement('canvas')
@@ -637,6 +713,8 @@ const LevelImport = (() => {
         }
       } else kept.push(path)
     }
+    const labels = new Map([...included].map((key) => [key, choices.get(key).label.trim()]))
+    await stageNames(dir, labels, { writes, before, warnings })
     writes.set(lp, encodeLike(before.get(lp), levelsText))
     writes.set(mp, encodeLike(before.get(mp), mapsText))
     writes.set(gp, graph.bytes)
@@ -710,7 +788,18 @@ const LevelImport = (() => {
     }
     return stamp
   }
-  return { graphData, mergeGraphs, mergeSpawn, matchTable, combine, prepare, commit, bytes }
+  return {
+    graphData,
+    mergeGraphs,
+    mergeSpawn,
+    matchTable,
+    combine,
+    prepare,
+    commit,
+    bytes,
+    mapTranslation,
+    stageNames,
+  }
 })()
 
 ;(() => {
@@ -740,6 +829,36 @@ const LevelImport = (() => {
       !compiling && !worldEditor.writing() && ![...gamedata.editors].some((e) => e.dirty?.() || e.busy?.()),
       'Сначала сохраните изменения в редакторах.',
     )
+  }
+  $('syncMapName').onclick = async () => {
+    const key = worldEditor.selectedLevel()
+    if (!key || busy) return
+    try {
+      clean()
+      const label = levelLabel(catalog, key)
+      check(label && label !== key, 'У локации нет русского названия в редакторе.')
+      busy = true
+      const patch = { writes: new Map(), before: new Map(), warnings: [] }
+      const dir = directory
+      await LevelImport.stageNames(dir, new Map([[key, label]]), patch)
+      if (!patch.writes.size) return await compassPrompt(patch.warnings.join('\n'), null)
+      const path = [...patch.writes.keys()][0]
+      if (
+        !(await compassPrompt(
+          'Добавить в ' + path + ' перевод «' + key + '» → «' + label + '»? Будет создана резервная копия.',
+          'Записать название',
+        ))
+      )
+        return
+      await allow(dir, 'readwrite')
+      await LevelImport.commit(dir, patch, () => {})
+      catalog.strings.set(key, label)
+      await compassPrompt('Перевод сохранён. Полностью перезапустите игру.', null)
+    } catch (e) {
+      await compassPrompt(e.message, null)
+    } finally {
+      busy = false
+    }
   }
   $('importLevel').onclick = () => {
     picker.value = ''
@@ -807,7 +926,7 @@ const LevelImport = (() => {
           ),
         )
         if (match) texture.value = match
-        row.append(legend, 'Название в редакторе', label, 'Карта локации', texture)
+        row.append(legend, 'Название в редакторе и КПК', label, 'Карта локации', texture)
         fields.append(row)
         options.set(key, { label, texture })
       }
