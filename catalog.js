@@ -424,10 +424,10 @@ function spriteImage(sprite) {
     return img
   })
 }
-async function displayInfo(r) {
+async function displayInfo(r, fields = values(r)) {
   const box = $('metadata')
   box.replaceChildren()
-  const { title, description, sprite, approximate, sign } = metadata(r, values(r))
+  const { title, description, sprite, approximate, sign } = metadata(r, fields)
   if (sign) {
     const icon = document.createElement('canvas')
     icon.width = icon.height = 48

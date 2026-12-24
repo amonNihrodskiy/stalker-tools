@@ -376,11 +376,13 @@ function profileCategories(cat, spawn) {
     return 'Прочее'
   }
 }
-function profileSelector(ids) {
+function profileSelector(
+  ids,
+  input = $('newProfile'),
+  file = $('profileSource'),
+  browse = $('browseProfile'),
+) {
   const category = profileCategories(catalog, project)
-  const file = $('profileSource'),
-    input = $('newProfile'),
-    browse = $('browseProfile')
   const records = new Map()
   for (const id of ids) {
     const key = id.toLowerCase(),

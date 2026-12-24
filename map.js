@@ -878,19 +878,13 @@ function properties(it, restored = {}) {
     form = $('fields')
   form.replaceChildren()
   $('objTitle').textContent = '#' + r.id + ' · ' + it.name
-  if (it.kind === 0) {
-    const note = document.createElement('div')
-    note.style.gridColumn = '1 / -1'
-    note.textContent =
-      'Группировка · ' + it.subgroup + ' — ' + (it.meta.factionSource || 'оценка по названию')
-    form.append(note)
-  }
   $('propError').textContent = ''
   const controls = new Map()
   function field(key, label, val, multi = false, locked = false) {
     const box = document.createElement('label'),
       input = document.createElement(multi ? 'textarea' : 'input')
-    input.value = val
+    box.dataset.field = key
+    input.value = (!locked || key.startsWith('dest_')) && Object.hasOwn(restored, key) ? restored[key] : val
     input.name = key
     input.readOnly = locked
     input.spellcheck = false
@@ -907,17 +901,23 @@ function properties(it, restored = {}) {
         ? '1 · Вход — ' + $('location').selectedOptions[0].text
         : 'Положение объекта · м',
     direction: 'Поворот объекта · рад',
-    level_vertex_id: 'level_vertex_id',
-    game_vertex_id: 'game_vertex_id',
-    story_id: 'story_id',
+    level_vertex_id: 'Узел AI-сетки',
+    game_vertex_id: 'Вершина игрового графа',
+    story_id: 'Сюжетный ID',
     visual_name: 'Модель · visual_name',
     character_profile: 'Профиль',
     health: 'Здоровье',
     distance: 'Дистанция',
     object_flags: 'Флаги объекта',
     restrictor_type: 'Тип зоны',
-    mass: 'Масса',
-    condition: 'Состояние',
+    mass: 'Масса · кг',
+    fixed_bones: 'Закреплённые кости',
+    condition: 'Состояние · от 0 до 1',
+    silent_mode: 'Подтверждение перехода',
+    ammo_elapsed: 'Патронов в магазине',
+    lamp_fixed_bones: 'Закреплённые кости',
+    ambient_radius: 'Радиус фонового света · м',
+    ambient_power: 'Мощность фонового света',
     dest_level_name: 'Переход на уровень',
     dest_position: '2 · Выход — точка прибытия',
     dest_direction: 'Поворот при выходе из перехода · рад',
@@ -926,7 +926,7 @@ function properties(it, restored = {}) {
     dest_graph_point: 'Точка графа · dest_graph_point',
     ammo_left: 'Патроны в пачке',
     main_brightness: 'Яркость',
-    main_range: 'Радиус света',
+    main_range: 'Радиус света · м',
     max_power: 'Мощность',
   }
   const vectors = new Map()
@@ -935,6 +935,7 @@ function properties(it, restored = {}) {
     if (meta?.count !== 3) return field(key, label, v[key], false, locked || !meta?.type)
     const wrap = document.createElement('div')
     wrap.className = 'xyz'
+    wrap.dataset.field = key
     wrap.setAttribute('role', 'group')
     wrap.setAttribute('aria-label', label)
     const caption = document.createElement('strong')
@@ -982,12 +983,6 @@ function properties(it, restored = {}) {
         'Фигура ' + (+shape[1] + 1) + ' · ' + (shapeLabels[shape[2]] || shape[2]),
         shape[2] === 'type',
       )
-  }
-  if (controls.has('visual_name')) modelSelector(form, controls.get('visual_name').input)
-  if (controls.has('character_profile')) {
-    const field = controls.get('character_profile').input
-    field.setAttribute('list', 'profiles')
-    $('profiles').replaceChildren(...[...projectOptions().profiles].map((n) => new Option(n, n)))
   }
   if (r.cls === 'level_changer' && v.dest_position !== undefined) {
     const change = document.createElement('button')
@@ -1053,13 +1048,7 @@ function properties(it, restored = {}) {
     picker.append(button)
   }
   if (r.fields.has('custom_data') && picker.childElementCount > 1) form.append(picker)
-  displayInfo(r)
-  $('preview').hidden = true
-  $('mesh').hidden = true
-  $('modelNote').textContent = ''
-  if (v.visual_name && !/brkbl#\d+/i.test(v.visual_name)) showModel(v.visual_name)
-  if (controls.has('visual_name'))
-    controls.get('visual_name').input.onchange = (e) => showModel(e.target.value)
+  const healthState = propertyLayout(it, controls, restored)
   $('removeProp').onclick = () => removeObject(r)
   $('dismiss').onclick = () => $('properties').close()
   $('undoObject').onclick = () => {
@@ -1107,7 +1096,15 @@ function properties(it, restored = {}) {
         }
         changes.custom_data = data
       }
-      if (changes.ammo_left && v['upd:ammo_left']) changes['upd:ammo_left'] = changes.ammo_left
+      if (healthState) healthState(changes)
+      for (const key of ['ammo_left', 'ammo_elapsed']) {
+        if (changes[key] !== undefined && v['upd:' + key] !== undefined) changes['upd:' + key] = changes[key]
+      }
+      if (changes.condition !== undefined && v['upd:condition'] !== undefined) {
+        const value = Number(changes.condition)
+        check(changes.condition.trim() && value >= 0 && value <= 1, 'Укажите состояние от 0 до 1')
+        changes['upd:condition'] = String(Math.round(value * 255))
+      }
       const before = content(r)
       updateRow(r, changes)
       recordEdit(r, before, 'Свойства')
@@ -1129,4 +1126,5 @@ function properties(it, restored = {}) {
   }
   $('toText').onclick = () => commit(true)
   $('properties').showModal()
+  $('properties').scrollTop = 0
 }
