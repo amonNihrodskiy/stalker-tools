@@ -109,6 +109,19 @@ test('level.geom resolves static visuals without a fast path, packed UVs and sha
   assert.deepEqual([...scene.mapping.slice(0, 3)], [1, -0.5, 1])
   assert.equal(scene.positions[9], 5)
   assert.deepEqual(scene.vegetationTiles, [false, true])
+  // Coplanar wallmarks need their own transparent pass, not a second solid floor.
+  const stain = chunk(1, chunk(1, words(4 + 65536)), ref)
+  const marked = Uint8Array.from(
+    Buffer.concat([
+      version,
+      chunk(2, words(2), Buffer.from('default/grnd\\base\0effects\\wallmarkblend/wm\\wm_dirt_01\0')),
+      chunk(3, mesh, stain),
+    ]),
+  ).buffer
+  const ground = decode({ level: marked, geom })
+  assert.deepEqual(ground.decalTiles, [false, true])
+  assert.deepEqual(ground.cutoutTiles, [false, false])
+  assert.deepEqual(ground.cutouts, [2])
   // An ordinary fence and a transformed prop may both use the same bark as a tree.
   const posts = Uint8Array.from(
     Buffer.concat([

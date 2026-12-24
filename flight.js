@@ -236,7 +236,9 @@
     #ifdef LEVEL_UV
     if(ready && abs(coord.z)>.5){
       vec4 texel=texture(diffuse,vec3(coord.xy,abs(coord.z)-1.));
-      if(coord.z<0. && texel.a<.38)discard;
+      #ifdef CUTOUT
+      if(texel.a<.38)discard;
+      #endif
       gl_FragColor=vec4(mix(texel.rgb*light,vec3(.71,.77,.78),fog),1.);
       return;
     }
@@ -267,6 +269,36 @@
     gl_FragColor=vec4(mix(col*light,vec3(.71,.77,.78),fog),1.);
    }`,
     })
+    // Keep discard out of the opaque shader so depth testing can reject hidden fragments early.
+    const cutout = new T.ShaderMaterial({
+      uniforms,
+      side: T.DoubleSide,
+      defines: { ...mat.defines, CUTOUT: 1 },
+      vertexShader: mat.vertexShader,
+      fragmentShader: mat.fragmentShader,
+    })
+    const decal = new T.ShaderMaterial({
+      uniforms,
+      side: T.DoubleSide,
+      defines: mat.defines,
+      transparent: true,
+      forceSinglePass: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -2,
+      vertexShader: mat.vertexShader,
+      fragmentShader: `
+        varying vec3 coord;
+        varying vec3 p;
+        uniform highp sampler2DArray diffuse;
+        uniform float mist;
+        void main(){
+          vec4 stain=texture(diffuse,vec3(coord.xy,abs(coord.z)-1.));
+          float fade=1.-smoothstep(mist*.56,mist,distance(cameraPosition,p));
+          gl_FragColor=vec4(stain.rgb,abs(coord.z)>.5?stain.a*fade:0.);
+        }`,
+    })
     const meshes = []
     for (const indices of data.tiles) {
       const g = new T.BufferGeometry()
@@ -279,14 +311,16 @@
       for (const i of indices) box.expandByPoint(v.fromBufferAttribute(positions, i))
       g.boundingBox = box
       g.boundingSphere = box.getBoundingSphere(new T.Sphere())
-      const mesh = new T.Mesh(g, mat)
+      const isDecal = data.decalTiles[meshes.length]
+      const mesh = new T.Mesh(g, isDecal ? decal : data.cutoutTiles[meshes.length] ? cutout : mat)
+      mesh.userData.decal = isDecal
       mesh.userData.foliage = data.vegetationTiles[meshes.length]
       mesh.frustumCulled = false
       mesh.matrixAutoUpdate = false
       meshes.push(mesh)
       scene.add(mesh)
     }
-    return { meshes, mat, uniforms, mapping }
+    return { meshes, mat, cutout, decal, uniforms, mapping }
   }
   function start(T, data, level, id) {
     const gl = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
@@ -294,7 +328,12 @@
     const scene = new T.Scene(),
       cam = new T.PerspectiveCamera(63, 1, 0.12, 2500)
     scene.background = new T.Color(0xb5c4c7)
-    const { meshes, mat, uniforms, mapping } = landscape(T, scene, data, gl.capabilities.isWebGL2)
+    const { meshes, mat, cutout, decal, uniforms, mapping } = landscape(
+      T,
+      scene,
+      data,
+      gl.capabilities.isWebGL2,
+    )
     const ctx = hud.getContext('2d'),
       keys = new Set(),
       ray = new T.Raycaster(),
@@ -456,11 +495,12 @@
     function request() {
       if (!frame && id === serial) frame = requestAnimationFrame(drawFrame)
     }
-    const bare = meshes.filter((mesh) => !mesh.userData.foliage)
+    const solid = meshes.filter((mesh) => !mesh.userData.decal)
+    const bare = solid.filter((mesh) => !mesh.userData.foliage)
     const trees = $('flightTrees')
     let surfaces, walker
     function updateTrees() {
-      trees.disabled = bare.length === meshes.length
+      trees.disabled = bare.length === solid.length
       trees.classList.toggle('on', showTrees && !trees.disabled)
       trees.setAttribute('aria-pressed', String(showTrees && !trees.disabled))
       trees.title = trees.disabled
@@ -468,7 +508,7 @@
         : showTrees
           ? 'Скрыть деревья и кусты'
           : 'Показать деревья и кусты'
-      surfaces = showTrees ? meshes : bare
+      surfaces = showTrees ? solid : bare
       // Rebuild the local collision cache so hidden branches no longer block movement.
       walker = surfaces.length ? groundWalker(T, surfaces) : null
       $('walkMode').disabled = !walker
@@ -832,6 +872,24 @@
     }
     const frustum = new T.Frustum(),
       clip = new T.Matrix4()
+    // Only scale the 3D buffer during sustained slow motion. HUD and picking stay at CSS resolution.
+    const previousCamera = new T.Matrix4()
+    let slowFrames = 0,
+      reduced = false,
+      settle
+    function renderSize() {
+      const w = hud.width,
+        h = hud.height
+      const ratio = Math.min(1, Math.sqrt(1800000 / (w * h))) * (reduced ? 0.75 : 1)
+      gl.setSize(Math.max(1, Math.round(w * ratio)), Math.max(1, Math.round(h * ratio)), false)
+    }
+    function restoreSize() {
+      slowFrames = 0
+      if (!reduced) return
+      reduced = false
+      renderSize()
+      request()
+    }
     function drawFrame(now) {
       frame = 0
       const dt = Math.min(0.05, (now - last) / 1000)
@@ -879,10 +937,23 @@
       syncWaypoints()
       // AABB culling is much tighter than a bounding sphere for flat terrain.
       cam.updateMatrixWorld()
+      if (!cam.matrixWorld.equals(previousCamera)) {
+        previousCamera.copy(cam.matrixWorld)
+        if (!reduced) {
+          slowFrames = dt > 0.022 ? slowFrames + 1 : Math.max(0, slowFrames - 1)
+          if (slowFrames >= 5) {
+            reduced = true
+            renderSize()
+          }
+        }
+        clearTimeout(settle)
+        settle = setTimeout(restoreSize, 250)
+      }
       frustum.setFromProjectionMatrix(clip.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
       for (const mesh of meshes) {
         const box = mesh.geometry.boundingBox
         mesh.visible =
+          (!mesh.userData.decal || uniforms.ready.value) &&
           frustum.intersectsBox(box) &&
           (!mesh.userData.foliage || (showTrees && box.distanceToPoint(cam.position) < 180))
       }
@@ -1226,8 +1297,7 @@
     const observer = new ResizeObserver(() => {
       const w = (hud.width = Math.max(1, view.clientWidth)),
         h = (hud.height = Math.max(1, view.clientHeight))
-      const ratio = Math.min(1, Math.sqrt(1800000 / (w * h)))
-      gl.setSize(Math.round(w * ratio), Math.round(h * ratio), false)
+      renderSize()
       cam.aspect = w / h
       cam.updateProjectionMatrix()
       request()
@@ -1238,6 +1308,7 @@
       followMouse(false)
       precision.replaceChildren()
       events.abort()
+      clearTimeout(settle)
       observer.disconnect()
       cancelAnimationFrame(frame)
       wayMesh?.dispose()
@@ -1245,6 +1316,8 @@
       destroyModels()
       for (const mesh of meshes) mesh.geometry.dispose()
       for (const u of [uniforms.turf, uniforms.stone, uniforms.atlas, uniforms.diffuse]) u.value?.dispose()
+      cutout.dispose()
+      decal.dispose()
       mat.dispose()
       gl.dispose()
       gl.forceContextLoss()

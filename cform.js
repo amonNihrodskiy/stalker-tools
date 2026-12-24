@@ -125,11 +125,14 @@ function levelGeometry({ level, geomx, geom }) {
       (/^flora[\\/]/i.test(shader) && /^(trees|flora|plants|vegetation)\//.test(path)) ||
       /^(bushes|shrubs)\//.test(path) ||
       /^trees\/(trees_)?(bush|shrub|kust|forestwall|vetka|leaves)/.test(path)
+    const decal = /wallmark|decal/i.test(shader.split('/')[0]) || /^(wm|decals|wallmarks)\//.test(path)
+    // A wallmark has no solid surface of its own.
+    if (decal && !geom) continue
     let layer = 0
     if (geom && path && v.uv && [1, 2, 3, 6, 7].includes(v.uv.type) && !path.startsWith('$')) {
       if (!layers.has(path) && layers.size < 1024) layers.set(path, layers.size + 1)
       layer = layers.get(path) || 0
-      if (/aref|leaves/.test(shader.split('/')[0]) || (foliage && !/trunk|bark/.test(shader))) {
+      if (decal || /aref|leaves/.test(shader.split('/')[0]) || (foliage && !/trunk|bark/.test(shader))) {
         cutouts.add(layer)
         layer = -layer
       }
@@ -150,7 +153,7 @@ function levelGeometry({ level, geomx, geom }) {
       start,
       type,
       layer,
-      foliage,
+      tileType: decal ? 4 : Number(foliage) + (layer < 0 ? 2 : 0),
       transform: node.get(12),
     })
     total += n
@@ -201,10 +204,10 @@ function levelGeometry({ level, geomx, geom }) {
     }
   }
   const faces = new Uint32Array(buffer, 36 + total * 12)
-  const vegetation = new Uint8Array(count)
+  const tileTypes = new Uint8Array(count)
   p = 0
-  for (const { idx, base, n, offset, size, foliage } of parts) {
-    if (foliage) vegetation.fill(1, p / 4, p / 4 + size / 3)
+  for (const { idx, base, n, offset, size, tileType } of parts) {
+    if (tileType) tileTypes.fill(tileType, p / 4, p / 4 + size / 3)
     for (let i = 0; i < size; i++) {
       const j = idx[offset + i]
       if (j >= n) fail()
@@ -214,7 +217,7 @@ function levelGeometry({ level, geomx, geom }) {
   }
   return {
     buffer,
-    vegetation,
+    tileTypes,
     materials,
     textures,
     mapping,
@@ -223,10 +226,10 @@ function levelGeometry({ level, geomx, geom }) {
   }
 }
 // X-Ray CFORM v4. Keep a single vertex buffer and spatially partition the index buffer.
-function decodeCform(buffer, vegetation) {
+function decodeCform(buffer, types) {
   if (buffer.geomx || buffer.geom) {
-    const { buffer: raw, vegetation: trees, ...info } = levelGeometry(buffer)
-    return { ...decodeCform(raw, trees), ...info, fast: !!buffer.geomx }
+    const { buffer: raw, tileTypes, ...info } = levelGeometry(buffer)
+    return { ...decodeCform(raw, tileTypes), ...info, fast: !!buffer.geomx }
   }
   const bad = () => {
     throw Error('Повреждённый или неподдерживаемый level.cform · требуется версия 4')
@@ -267,7 +270,7 @@ function decodeCform(buffer, vegetation) {
     const x = (positions[a * 3] + positions[b * 3] + positions[c * 3]) / 3
     const z = (positions[a * 3 + 2] + positions[b * 3 + 2] + positions[c * 3 + 2]) / 3
     const key =
-      (vegetation?.[i] ? 4096 : 0) + Math.floor((x - min[0]) / span) * 64 + Math.floor((z + max[2]) / span)
+      (types?.[i] || 0) * 4096 + Math.floor((x - min[0]) / span) * 64 + Math.floor((z + max[2]) / span)
     keys[i] = key
     tiles.set(key, (tiles.get(key) || 0) + 3)
   }
@@ -287,7 +290,9 @@ function decodeCform(buffer, vegetation) {
     offset.set(key, p + 3)
   }
   return {
-    vegetationTiles: Array.from(indices.keys(), (k) => k >= 4096),
+    vegetationTiles: Array.from(indices.keys(), (k) => !!(k & 4096)),
+    cutoutTiles: Array.from(indices.keys(), (k) => !!(k & 8192)),
+    decalTiles: Array.from(indices.keys(), (k) => !!(k & 16384)),
     positions: positions.slice(),
     tiles: [...indices.values()],
     min,
