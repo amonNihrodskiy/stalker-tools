@@ -6,7 +6,7 @@
     status = $('flightStatus')
   const guide = dialog.querySelector('footer'),
     flightGuide = guide.textContent
-  let showTrees = true
+  let showTrees = false
   let library,
     worker,
     dispose,

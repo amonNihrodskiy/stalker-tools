@@ -119,11 +119,17 @@ function levelGeometry({ level, geomx, geom }) {
               ? 5
               : 6
     const path = textures[sid]
+    // Props also use chunk 12, and fence posts reuse tree bark textures.
+    // Trust the flora shader or explicit foliage names, never the transform alone.
+    const foliage =
+      /^flora[\\/]/i.test(shader) ||
+      /^(bushes|shrubs)\//.test(path) ||
+      /^trees\/(trees_)?(bush|shrub|kust|forestwall|vetka|leaves)/.test(path)
     let layer = 0
     if (geom && path && v.uv && [1, 2, 3, 6, 7].includes(v.uv.type) && !path.startsWith('$')) {
       if (!layers.has(path) && layers.size < 1024) layers.set(path, layers.size + 1)
       layer = layers.get(path) || 0
-      if (/aref|flora|leaves/.test(shader) || (node.get(12) && !/trunk|bark/.test(shader))) {
+      if (/aref|flora|leaves/.test(shader) || (foliage && !/trunk|bark/.test(shader))) {
         cutouts.add(layer)
         layer = -layer
       }
@@ -144,7 +150,7 @@ function levelGeometry({ level, geomx, geom }) {
       start,
       type,
       layer,
-      foliage: node.has(12) || /^(trees|bushes|shrubs)\//.test(path),
+      foliage,
       transform: node.get(12),
     })
     total += n

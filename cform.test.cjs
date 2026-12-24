@@ -87,7 +87,7 @@ test('level.geom resolves static visuals without a fast path, packed UVs and sha
   const transform = Buffer.from(new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 10, 0, 0, 1]).buffer)
   const tree = chunk(
     1,
-    chunk(1, words(4 + 11 * 256)),
+    chunk(1, words(4 + 11 * 256 + 65536)),
     chunk(21, words(0, 0, 3, 0, 0, 6)),
     chunk(12, transform),
     chunk(20, words(0)),
@@ -95,16 +95,33 @@ test('level.geom resolves static visuals without a fast path, packed UVs and sha
   const level = Uint8Array.from(
     Buffer.concat([
       version,
-      chunk(2, words(1), Buffer.from('default/veh\\bus,lmap#1_1\0')),
+      chunk(
+        2,
+        words(2),
+        Buffer.from('default/veh\\bus,lmap#1_1\0flora\\trunk_wave/trees\\trees_bark_a_02\0'),
+      ),
       chunk(3, mesh, tree),
     ]),
   ).buffer
   const scene = decode({ level, geom })
   assert.equal(scene.count, 2)
-  assert.deepEqual(scene.layers, ['veh/bus'])
+  assert.deepEqual(scene.layers, ['veh/bus', 'trees/trees_bark_a_02'])
   assert.deepEqual([...scene.mapping.slice(0, 3)], [1, -0.5, 1])
   assert.equal(scene.positions[9], 5)
   assert.deepEqual(scene.vegetationTiles, [false, true])
+  // An ordinary fence and a transformed prop may both use the same bark as a tree.
+  const posts = Uint8Array.from(
+    Buffer.concat([
+      version,
+      chunk(
+        2,
+        words(2),
+        Buffer.from('default/trees\\trees_bark_sux2\0def_shaders\\def_objects_lod/trees\\trees_bark_a_02\0'),
+      ),
+      chunk(3, mesh, tree),
+    ]),
+  ).buffer
+  assert.deepEqual(decode({ level: posts, geom }).vegetationTiles, [false])
   // Bushes baked into static level geometry can have no tree transform.
   const bushLevel = Uint8Array.from(
     Buffer.concat([version, chunk(2, words(1), Buffer.from('default/trees\\bush_01\0')), chunk(3, mesh)]),
