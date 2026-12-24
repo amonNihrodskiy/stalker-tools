@@ -134,6 +134,14 @@ function undoChange() {
   if (!project || drag || $('properties').open) return
   const action = historyStack.pop()
   if (!action) return
+  if (action.teleport) {
+    undoTeleport(action)
+    historyUI()
+    summary()
+    showTab(tab)
+    $('resume').textContent = 'Отменено · настройка телепорта'
+    return
+  }
   if (action.level) {
     project.removedLevels.delete(action.level)
     for (const id of action.ids) project.deleted.delete(id)

@@ -618,10 +618,47 @@ function routeTable(bytes) {
     limit = list + 8 + read(list + 4)
   return { root, count, list, limit, read }
 }
+// One independent patrol path with a single vertex and no links (SoC v8).
+// Parse our record through the regular reader to get editable field offsets.
+function singleWaypoint(name, point) {
+  check(/^[a-zA-Z0-9_]{1,120}$/.test(name), 'Недопустимое имя пути')
+  const { xyz, level_vertex_id: node, game_vertex_id: vertex } = point
+  check(
+    xyz.length === 3 &&
+      xyz.every((n) => Number.isFinite(Math.fround(n))) &&
+      Number.isInteger(node) &&
+      node >= 0 &&
+      node < 4294967295 &&
+      Number.isInteger(vertex) &&
+      vertex >= 0 &&
+      vertex < 65535,
+    'Проверьте точку пути',
+  )
+  const word = (n) => [n & 255, (n >>> 8) & 255],
+    int = (n) => [...word(n), ...word(n >>> 16)]
+  const chunk = (id, data) => [...int(id), ...int(data.length), ...data]
+  const string = (s) => [...new TextEncoder().encode(s), 0]
+  const table = (record) => [...chunk(0, int(record.length ? 1 : 0)), ...chunk(1, record), ...chunk(2, [])]
+  const pos = new Uint8Array(12)
+  xyz.forEach((n, i) => new DataView(pos.buffer).setFloat32(i * 4, n, true))
+  const fields = [...string('name00'), ...pos, ...int(0), ...int(node), ...word(vertex)]
+  const row = chunk(0, [...chunk(0, int(0)), ...chunk(1, fields)])
+  const path = chunk(0, [...chunk(0, string(name)), ...chunk(1, table(row))])
+  const rawRoute = Uint8Array.from([
+    ...chunk(0, [...int(8), ...Array(40).fill(0)]),
+    ...chunk(1, table([])),
+    ...chunk(3, table(path)),
+  ])
+  const route = parse(rawRoute).groups.values().next().value[0]
+  return { ...route, rawRoute }
+}
 function copyRoute(proj, spec) {
+  const source = spec.point
+    ? singleWaypoint(spec.name, spec.point)
+    : proj.groups.get(spec.file).find((r) => r.id === spec.source)
+  if (!proj.groups.has(spec.file)) proj.groups.set(spec.file, [])
   const rows = proj.groups.get(spec.file)
-  const source = rows.find((r) => r.id === spec.source)
-  const r = { ...source, id: proj.paths + proj.copies.length, name: spec.name }
+  const r = { ...source, file: spec.file, id: proj.paths + proj.copies.length, name: spec.name }
   rows.push(r)
   proj.copies.push(spec)
   return r
@@ -635,9 +672,10 @@ function expandRoutes(proj, drafts) {
     const [a, b, c, d] = r.range,
       name = new TextEncoder().encode(r.name + '\0')
     const raw = new Uint8Array(d - a + name.length - (c - b))
-    raw.set(bytes.subarray(a, b))
+    const origin = r.rawRoute || bytes
+    raw.set(origin.subarray(a, b))
     raw.set(name, b - a)
-    raw.set(bytes.subarray(c, d), b - a + name.length)
+    raw.set(origin.subarray(c, d), b - a + name.length)
     const view = new DataView(raw.buffer)
     view.setUint32(0, id, true)
     view.setUint32(4, raw.length - 8, true)

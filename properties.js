@@ -146,6 +146,14 @@ function propertyLayout(it, controls, restored) {
               : 'main'
     panels.get(panel).append(node)
   }
+  if (it.anomaly === 'teleport' && !/^zone_teleport_out/.test(r.cls)) {
+    const choose = document.createElement('button')
+    choose.type = 'button'
+    choose.id = 'chooseTeleport'
+    choose.textContent = 'Выбрать точку телепортации'
+    choose.onclick = () => openTeleport(it)
+    panels.get('main').prepend(choose)
+  }
   const silent = controls.get('silent_mode')?.input
   if (silent && !silent.readOnly && ['0', '1'].includes(silent.value)) {
     const select = document.createElement('select')

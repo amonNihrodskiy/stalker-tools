@@ -331,6 +331,26 @@
               </div>
             </div>
           </div>
+          <dialog id="teleport" aria-labelledby="tpTitle">
+            <div class="row spread">
+              <h2 id="tpTitle">Точка телепортации</h2>
+              <button id="tpCancel">Отмена ×</button>
+            </div>
+            <div class="row">
+              <strong id="tpLevel"></strong>
+              <button id="tpCenter">К аномалии</button>
+              <small>Зелёные кресты — точки путей. Shift + клик ставит новую без привязки к кресту.</small>
+            </div>
+            <canvas id="tpMap" width="960" height="510"></canvas>
+            <div id="tpChoices">
+              <button id="tpExit"></button>
+              <button id="tpLook"></button>
+            </div>
+            <div class="row spread">
+              <small id="tpNote" role="status"></small>
+              <button id="tpApply" class="primary" disabled>Применить</button>
+            </div>
+          </dialog>
           <dialog id="destination">
             <div class="row spread">
               <h2>2 · Выберите место прибытия</h2>
@@ -445,6 +465,7 @@
   <script src="create.js"></script>
   <script src="vertices.js"></script>
   <script src="navigation.js"></script>
+  <script src="teleport.js"></script>
   <script src="world.js"></script>
   <script src="session.js"></script>
   <script src="npc-xml.js"></script>

@@ -430,3 +430,54 @@ body dialog#properties {
   text-shadow: none;
   filter: grayscale(1);
 }
+
+#chooseTeleport {
+  grid-column: 1/-1;
+  color: var(--accent);
+  border-color: var(--gold);
+}
+#teleport {
+  width: min(970px, 96vw);
+  max-height: 94dvh;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--gold);
+  padding: 18px;
+}
+#teleport::backdrop {
+  background: #050907ce;
+}
+#tpMap {
+  display: block;
+  width: 100%;
+  height: clamp(200px, 52dvh, 520px);
+  margin: 12px 0;
+  touch-action: none;
+  cursor: crosshair;
+  border-radius: 6px;
+}
+#tpChoices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+#tpChoices button {
+  white-space: pre-line;
+  line-height: 1.6;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#tpChoices button.on {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--active);
+}
+#tpNote {
+  flex: 1;
+  min-width: 180px;
+}
+#tpLevel {
+  color: var(--accent);
+}

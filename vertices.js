@@ -57,6 +57,7 @@ function levelIndex(ai, table, spawn, level, vertices) {
     }
     return best
   }
+  lookup.height = (i) => ymin + (a.getUint16(75 + 21 * i, true) * height) / 65535
   lookup.spacing = size
   return lookup
 }
