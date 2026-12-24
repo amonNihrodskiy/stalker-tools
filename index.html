@@ -120,9 +120,18 @@
             ><button id="dropLevel" class="danger">Удалить локацию</button> <button id="alife"></button
             ><button id="way"></button><button id="ltxMode" class="on">LTX</button
             ><button id="mapMode">2D</button
-            ><button id="flightOpen" title="Свободный полёт над локацией">3D</button
-            ><button id="undo" disabled>↶ Отменить</button>
-            <button popovertarget="mapDetails">Сведения ⓘ</button>
+            ><button id="flightOpen" title="Свободный полёт над локацией">3D</button>
+            <div id="mapActions">
+              <button id="undo" title="Отменить" aria-label="Отменить" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 6 6v3" />
+                </svg></button
+              ><button id="mapInfo" title="Сведения" aria-label="Сведения" popovertarget="mapDetails">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6M12 7v.5" />
+                </svg>
+              </button>
+            </div>
           </div>
           <div id="mapDetails" popover>
             <div id="filename"></div>
@@ -138,59 +147,6 @@
             <span id="mapWarning"></span>
           </div>
           <div id="mapPanel" hidden>
-            <div class="row" id="mapTools" role="group" aria-label="Инструменты карты">
-              <button id="addObject" class="primary" title="Добавить объект" aria-label="Добавить объект">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M3 6L11 2L19 6L11 10ZM3 6V16L11 20V10M19 6V10M14 17H22M18 13V21" />
-                </svg>
-              </button>
-              <button data-tool="pick" class="on" title="Выбор" aria-label="Выбор">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 2L20 13L13 14L17 21L13 23L9 16L4 21Z" />
-                </svg>
-              </button>
-              <button data-tool="move" title="Перемещение" aria-label="Перемещение">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 2V22M2 12H22M8 6L12 2L16 6M8 18L12 22L16 18M6 8L2 12L6 16M18 8L22 12L18 16" />
-                </svg>
-              </button>
-              <button data-tool="scale" title="Размер зоны" aria-label="Размер зоны">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M3 8V3H8M16 3H21V8M21 16V21H16M8 21H3V16M4 20L20 4M6 13V18H11M13 6H18V11" />
-                </svg>
-              </button>
-              <select id="zoneAxis" hidden aria-label="Размер зоны" title="Вправо — шире, вверх — длиннее. Сферы меняются равномерно">
-                <option value="auto">↔ X · ↕ Z</option>
-                <option value="all">Все оси</option>
-                <option value="x">Ширина X</option>
-                <option value="z">Длина Z</option>
-              </select>
-              <button id="inspect" disabled title="Свойства" aria-label="Свойства">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M3 6H8M12 6H21M3 12H14M18 12H21M3 18H6M10 18H21M8 4H12V8H8ZM14 10H18V14H14ZM6 16H10V20H6Z"
-                  />
-                </svg>
-              </button>
-              <button
-                class="danger"
-                id="removeMap"
-                disabled
-                title="Удалить объект"
-                aria-label="Удалить объект"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M3 6H21M9 6V3H15V6M5 6L6 21H18L19 6M10 10V17M14 10V17" />
-                </svg>
-              </button>
-              <button id="fit" title="По центру" aria-label="По центру">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15M7 12A5 5 0 1 0 17 12A5 5 0 1 0 7 12M12 10V14M10 12H14"
-                  />
-                </svg>
-              </button>
-            </div>
             <div class="row" id="placement" hidden>
               <strong id="placementText"></strong><button id="cancelPlacement">Отмена · Esc</button>
             </div>
@@ -250,6 +206,90 @@
               </div>
               <div class="pda">
                 <div class="rail" aria-hidden="true"><i></i>КПК &nbsp; / &nbsp; НАВИГАЦИЯ <b></b></div>
+                <div class="row" id="mapTools" role="group" aria-label="Инструменты карты">
+                  <strong id="flightName"></strong>
+                  <button id="addObject" class="primary" title="Добавить объект" aria-label="Добавить объект">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M3 6L11 2L19 6L11 10ZM3 6V16L11 20V10M19 6V10M14 17H22M18 13V21" />
+                    </svg>
+                  </button>
+                  <button data-tool="pick" class="on" title="Выбор" aria-label="Выбор">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 2L20 13L13 14L17 21L13 23L9 16L4 21Z" />
+                    </svg>
+                  </button>
+                  <button data-tool="move" title="Перемещение" aria-label="Перемещение">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 2V22M2 12H22M8 6L12 2L16 6M8 18L12 22L16 18M6 8L2 12L6 16M18 8L22 12L18 16" />
+                    </svg>
+                  </button>
+                  <button data-tool="scale" title="Размер зоны" aria-label="Размер зоны">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M3 8V3H8M16 3H21V8M21 16V21H16M8 21H3V16M4 20L20 4M6 13V18H11M13 6H18V11" />
+                    </svg>
+                  </button>
+                  <select
+                    id="zoneAxis"
+                    hidden
+                    aria-label="Размер зоны"
+                    title="Вправо — шире, вверх — длиннее. Сферы меняются равномерно"
+                  >
+                    <option value="auto">↔ X · ↕ Z</option>
+                    <option value="all">Все оси</option>
+                    <option value="x">Ширина X</option>
+                    <option value="z">Длина Z</option>
+                  </select>
+                  <button id="inspect" disabled title="Свойства" aria-label="Свойства">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M3 6H8M12 6H21M3 12H14M18 12H21M3 18H6M10 18H21M8 4H12V8H8ZM14 10H18V14H14ZM6 16H10V20H6Z"
+                      />
+                    </svg>
+                  </button>
+                  <button class="danger" id="removeMap" disabled title="Удалить объект" aria-label="Удалить объект">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M3 6H21M9 6V3H15V6M5 6L6 21H18L19 6M10 10V17M14 10V17" />
+                    </svg>
+                  </button>
+                  <button id="fit" title="По центру" aria-label="По центру">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15M7 12A5 5 0 1 0 17 12A5 5 0 1 0 7 12M12 10V14M10 12H14"
+                      />
+                    </svg>
+                  </button>
+                  <div id="flightTools">
+                    <button
+                      id="flyMode"
+                      title="Свободный полёт"
+                      aria-label="Свободный полёт"
+                      aria-pressed="true"
+                      class="on"
+                    >
+                      <svg viewBox="0 0 24 24"><path d="M12 2 22 21 12 16 2 21Z M12 16V8" /></svg>
+                    </button>
+                    <button id="walkMode" title="Пешком" aria-label="Пешком" aria-pressed="false">
+                      <svg viewBox="0 0 24 24">
+                        <circle cx="14" cy="4" r="2" />
+                        <path d="m5 12 2-4 5-1 4 5h4 M12 7l-2 7 5 3 1 5 M10 14l-2 5-4 3" />
+                      </svg>
+                    </button>
+                    <button id="flightHome" title="Обзор" aria-label="Обзор">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M2 12Q12-3 22 12Q12 27 2 12ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0" />
+                      </svg></button
+                    ><button id="flightFocus" title="К объекту" aria-label="К объекту">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 1v6M12 17v6M1 12h6M17 12h6" />
+                      </svg>
+                    </button>
+                  </div>
+                  <button id="widePda" title="На весь экран" aria-label="На весь экран" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15" />
+                    </svg>
+                  </button>
+                </div>
                 <div class="surface">
                   <span class="axes" title="Координаты в метрах">Z / X</span>
                   <canvas id="axisX" aria-label="Координата X в метрах"></canvas>
@@ -329,34 +369,6 @@
     </main>
   </div>
   <section hidden id="flight" aria-labelledby="flightName">
-    <header>
-      <strong id="flightName"></strong>
-      <button
-        id="flyMode"
-        title="Свободный полёт"
-        aria-label="Свободный полёт"
-        aria-pressed="true"
-        class="on"
-      >
-        <svg viewBox="0 0 24 24"><path d="M12 2 22 21 12 16 2 21Z M12 16V8" /></svg>
-      </button>
-      <button id="walkMode" title="Пешком" aria-label="Пешком" aria-pressed="false">
-        <svg viewBox="0 0 24 24">
-          <circle cx="14" cy="4" r="2" />
-          <path d="m5 12 2-4 5-1 4 5h4 M12 7l-2 7 5 3 1 5 M10 14l-2 5-4 3" />
-        </svg>
-      </button>
-      <button id="widePda" title="На весь экран" aria-label="На весь экран" aria-pressed="false">⛶</button
-      ><button id="flightHome">Обзор</button>
-      <button id="flightFocus">К объекту</button>
-      <button id="flightPins" class="on" title="Значки объектов без модели и зоны">Метки</button>
-      <button id="flightTexture" class="on">Текстуры</button>
-      <button id="flightGround" title="Выбрать текстуру земли DDS">Земля · DDS</button>
-      <button id="flightWalls" title="Выбрать текстуру стен DDS">Стены · DDS</button>
-      <input type="file" id="flightDDS" hidden accept=".dds" />
-      <button id="flightWire">Сетка</button>
-      <button id="flightClose">Закрыть ×</button>
-    </header>
     <div id="flightView">
       <canvas id="flightHud" tabindex="0"></canvas>
       <output id="flightCoords"></output>

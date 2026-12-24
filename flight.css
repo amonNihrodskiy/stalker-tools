@@ -1,5 +1,5 @@
 #flight:not([hidden]) {
-  grid-area: 2/1;
+  grid-area: 3/1;
   position: relative;
   z-index: 2;
   min-width: 0;
@@ -7,7 +7,7 @@
   border-radius: 8px;
   border: 2px solid #12170f;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   overflow: hidden;
   background: #252721;
   color: #ede7cd;
@@ -18,21 +18,17 @@
   min-height: 380px;
 }
 .pda:has(#flight:not([hidden])) .surface {
-  grid-area: 2/1;
+  grid-area: 3/1;
   visibility: hidden;
 }
 #mapPanel:has(#flight:not([hidden])) #mapTools #fit {
   display: none;
 }
-#flight header,
 #flight footer {
   flex-wrap: nowrap;
   overflow-x: auto;
   white-space: nowrap;
   scrollbar-width: thin;
-}
-#flight header > * {
-  flex-shrink: 0;
 }
 #flight #flightPick {
   left: 8px;
@@ -61,7 +57,6 @@
 #flight button {
   font-size: 12px;
 }
-#flight header,
 #flight footer,
 #flightPick:not([hidden]) {
   display: flex;
@@ -167,20 +162,6 @@
   font-size: 11px;
   justify-content: safe center;
 }
-#flight :is(#walkMode, #flyMode) svg {
-  width: 19px;
-  height: 19px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.9;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-#flight :is(#walkMode, #flyMode).on {
-  color: #ffcf70;
-  background: #493b23;
-  border-color: #d4a548;
-}
 #panel.widePda {
   position: fixed;
   inset: 0;
@@ -189,10 +170,6 @@
   padding: 8px;
   width: 100vw;
   height: 100dvh;
-}
-#flight #widePda {
-  font-size: 19px;
-  padding: 2px 8px;
 }
 #panel.widePda #widePda {
   color: var(--accent);

@@ -595,9 +595,6 @@ button.primary {
 #mapTools #inspect {
   margin-left: 9px;
 }
-#mapTools #fit {
-  margin-left: auto;
-}
 body,
 button:enabled,
 select:enabled,
@@ -836,4 +833,53 @@ body dialog.compassPrompt {
 .compassPrompt strong {
   color: var(--accent);
   font-size: 17px;
+}
+
+.atlas .pda {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+.pda #mapTools {
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  background: var(--card);
+  padding: 6px 8px;
+  margin: 0;
+  border-radius: 8px 8px 0 0;
+}
+#flightName {
+  color: var(--accent);
+  font: 16px Russo, sans-serif;
+  white-space: nowrap;
+  margin-right: auto;
+  padding-right: 12px;
+}
+#mapActions,
+#flightTools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#mapTools :is(#mapActions, #flightTools) {
+  border-left: 1px solid var(--line);
+  padding-left: 7px;
+  margin-left: 2px;
+}
+.pda:not(:has(#flight:not([hidden]))) #flightTools {
+  display: none;
+}
+.tools #mapActions svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+#widePda[aria-pressed=true] path {
+  d: path('M3 9H9V3M15 3V9H21M21 15H15V21M9 21V15H3');
+}
+@media (max-width: 1150px) {
+  #mapTools #flightName { display: none; }
 }

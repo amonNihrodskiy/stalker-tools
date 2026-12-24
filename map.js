@@ -131,6 +131,11 @@ function syncMap() {
   $('ltxMode').disabled = empty
   $('mapMode').classList.toggle('on', graphical && $('flight').hidden)
   $('ltxMode').classList.toggle('on', !graphical)
+  const actions = $('mapActions')
+  const host = graphical ? $('mapTools') : document.querySelector('#panel > .tools')
+  if (actions.parentElement !== host) host.append(actions)
+  $('flightName').textContent =
+    ($('location').selectedOptions[0]?.text || '') + ($('flight').hidden ? ' · 2D' : ' · 3D')
   $('mapPanel').hidden = !graphical
   $('ltxPanel').hidden = graphical
   const token = ++loadId

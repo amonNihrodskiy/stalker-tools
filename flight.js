@@ -30,16 +30,35 @@
     panel.classList.toggle('widePda', on)
     $('widePda').setAttribute('aria-pressed', String(on))
     $('widePda').title = on ? 'Свернуть' : 'На весь экран'
+    $('widePda').setAttribute('aria-label', $('widePda').title)
     if (!on && document.fullscreenElement === panel) document.exitFullscreen().catch(() => {})
   }
   document.addEventListener('fullscreenchange', () => wide(document.fullscreenElement === panel))
+  $('widePda').onclick = () => {
+    const enter = !panel.classList.contains('widePda')
+    wide(enter)
+    if (enter) panel.requestFullscreen?.().catch(() => {})
+    if (!dialog.hidden) hud.focus()
+  }
+  document.addEventListener('keydown', (e) => {
+    if (
+      e.key === 'Escape' &&
+      dialog.hidden &&
+      panel.classList.contains('widePda') &&
+      !document.querySelector('dialog[open], :popover-open')
+    )
+      wide(false)
+  })
   dialog.addEventListener('leaveScene', close)
   new MutationObserver(() => {
-    if ($('workspace').hidden || panel.hidden) close()
+    if ($('workspace').hidden || panel.hidden || $('mapPanel').hidden) {
+      if (panel.classList.contains('widePda')) wide(false)
+      close()
+    }
   }).observe($('workspace'), { attributes: true, subtree: true, attributeFilter: ['hidden'] })
   function close() {
     if (dialog.hidden) return
-    wide(false)
+    $('flightName').textContent = ($('location').selectedOptions[0]?.text || '') + ' · 2D'
     cancelPlacement()
     serial++
     worker?.terminate()
@@ -59,7 +78,6 @@
     },
     true,
   )
-  $('flightClose').onclick = close
   $('flightOpen').onclick = () => {
     if (!dialog.hidden) return
     cancelPlacement()
@@ -88,12 +106,11 @@
     $('flightName').textContent = $('location').selectedOptions[0].text + ' · 3D'
     $('flightPick').hidden = true
     $('flightCoords').textContent = ''
-    for (const b of dialog.querySelectorAll('header button')) b.disabled = b.id !== 'flightClose'
+    for (const b of $('flightTools').querySelectorAll('button')) b.disabled = true
     status.textContent = 'Чтение геометрии…'
     pda.insertBefore(dialog, pda.querySelector('.grille'))
     $('flightOpen').classList.add('on')
     $('mapMode').classList.remove('on')
-    $('flightClose').hidden = true
     dialog.hidden = false
     hud.focus()
     try {
@@ -640,31 +657,9 @@
         controls()
       }
     }
-    for (const b of dialog.querySelectorAll('header button')) b.disabled = false
-    $('widePda').onclick = () => {
-      if (panel.classList.contains('widePda')) wide(false)
-      else {
-        wide(true)
-        panel.requestFullscreen?.().catch(() => {})
-      }
-      hud.focus()
-    }
+    for (const b of $('flightTools').querySelectorAll('button')) b.disabled = false
     $('flightHome').onclick = home
     $('flightFocus').onclick = focus
-    $('flightPins').disabled = !pins.length
-    for (const [key, on, fn] of [
-      ['flightPins', true, () => {}],
-      ['flightWire', false, (v) => (mat.wireframe = v)],
-      ['flightTexture', true, (v) => (uniforms.detail.value = v)],
-    ]) {
-      const b = $(key)
-      b.classList.toggle('on', on)
-      b.onclick = () => {
-        fn(b.classList.toggle('on'))
-        request()
-      }
-    }
-    const fileInput = $('flightDDS')
     if (level && data.fast) {
       for (const [slot, path] of [
         ['stone', 'ston/ston_beton_stena_iov_hi'],
@@ -682,33 +677,6 @@
             request()
           })
           .catch(() => {})
-      }
-    }
-    for (const [button, slot] of [
-      ['flightGround', 'turf'],
-      ['flightWalls', 'stone'],
-    ]) {
-      $(button).onclick = () => {
-        fileInput.value = ''
-        fileInput.onchange = async () => {
-          const file = fileInput.files[0]
-          if (!file) return
-          try {
-            const data = await file.arrayBuffer()
-            if (id !== serial) return
-            const tex = new T.CanvasTexture(dds(data, true))
-            tex.wrapS = tex.wrapT = T.RepeatWrapping
-            uniforms[slot].value.dispose()
-            uniforms[slot].value = tex
-            uniforms.detail.value = true
-            $('flightTexture').classList.add('on')
-            status.textContent = ''
-            request()
-          } catch (e) {
-            if (id === serial) status.textContent = e.message
-          }
-        }
-        fileInput.click()
       }
     }
     $('flightMove').onclick = () => {
@@ -793,7 +761,6 @@
         h = hud.height
       ctx.clearRect(0, 0, w, h)
       spots = []
-      const show = $('flightPins').classList.contains('on')
       for (const it of pins) {
         if (
           it !== item &&
@@ -801,7 +768,7 @@
           vector.copy(world(it.xyz)).distanceToSquared(cam.position) > 120 ** 2
         )
           continue
-        if (models.has(it) || zones.has(it) || !show) continue
+        if (models.has(it) || zones.has(it)) continue
         vector.copy(world(it === item && point ? point : it.xyz)).project(cam)
         if (Math.max(Math.abs(vector.x), Math.abs(vector.y), Math.abs(vector.z)) > 1) continue
         const x = ((1 + vector.x) * w) / 2,
@@ -861,7 +828,6 @@
     listen(dialog, 'sceneFilter', () => {
       if (!level) return
       pins = routeMode() ? [] : visible.slice()
-      $('flightPins').disabled = !pins.length
       if (item !== selected || !pins.includes(item)) {
         item = pins.includes(selected) ? selected : null
         reset()
@@ -1076,8 +1042,6 @@
     dispose = () => {
       cameraMode(false)
       precision.replaceChildren()
-      fileInput.onchange = null
-      fileInput.value = ''
       events.abort()
       observer.disconnect()
       cancelAnimationFrame(frame)
@@ -1091,7 +1055,7 @@
       gl.forceContextLoss()
       gl.domElement.remove()
       ctx.clearRect(0, 0, hud.width, hud.height)
-      for (const b of dialog.querySelectorAll('button:not(#flightClose)')) b.onclick = null
+      for (const b of pda.querySelectorAll('#flight button, #flightTools button')) b.onclick = null
     }
     reset()
     if (item) {
