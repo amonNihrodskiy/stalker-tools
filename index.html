@@ -118,7 +118,7 @@
         <div id="panel" hidden>
           <div class="row tools">
             <select id="location" aria-label="Локация"></select
-            ><button id="dropLevel" class="danger">Удалить локацию</button> <button id="alife"></button
+            ><button id="alife"></button
             ><button id="way"></button>
             <div id="buildNotice" role="status">
               <span id="buildMessage"></span>
@@ -313,6 +313,12 @@
                   <div id="worldTools">
                     <strong>Глобальная карта</strong>
                     <small id="worldZoom"></small>
+                    <button id="importLevel" title="Подключить локацию" aria-label="Подключить локацию">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 9 6 2 3v15l7 3 4-3M9 6v15M18 7v10M13 12h10"/></svg>
+                    </button>
+                    <button id="dropLevel" class="danger" title="Удалить локацию из all.spawn" aria-label="Удалить локацию">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
+                    </button>
                     <button id="worldFit" title="Вся карта" aria-label="Вся карта">◎</button>
                     <button id="worldUndo" title="Отменить · Ctrl+Z" aria-label="Отменить" disabled>↶</button>
                   </div>
@@ -336,6 +342,20 @@
               </div>
             </div>
           </div>
+          <dialog id="importDialog" aria-labelledby="importTitle">
+            <div class="row spread"><h2 id="importTitle">Подключить локацию</h2><button id="importClose">Закрыть ×</button></div>
+            <label>Папка gamedata дополнения<input type="file" id="importFolder" webkitdirectory multiple></label>
+            <div id="importFields"></div>
+            <p id="importNote" role="status"></p>
+            <details id="importDetails" hidden><summary>Файлы для записи</summary><pre id="importPaths"></pre></details>
+            <button id="importApply" class="primary" disabled>Проверить пакет</button>
+          </dialog>
+          <dialog id="removeDialog">
+            <form method="dialog"><h2>Удалить локацию из all.spawn</h2>
+              <select id="removeKey" aria-label="Удаляемая локация"></select>
+              <div class="row"><button value="cancel">Отмена</button><button class="danger" value="remove">Продолжить</button></div>
+            </form>
+          </dialog>
           <dialog id="teleport" aria-labelledby="tpTitle">
             <div class="row spread">
               <h2 id="tpTitle">Точка телепортации</h2>
@@ -476,6 +496,7 @@
   <script src="npc-xml.js"></script>
   <script src="npc-source.js"></script>
   <script src="npc.js"></script>
+  <script src="level-import.js"></script>
   <script id="levelDecoder" src="cform.js?v=4"></script>
   <script src="walking.js"></script>
   <script src="flight.js?v=4"></script>

@@ -439,9 +439,20 @@ $('serviceLevels').onchange = () => {
   else showTab(tab)
 }
 $('dropLevel').onclick = async () => {
-  const level = $('location').value,
-    ids = entries('alife').map((r) => r.id),
-    paths = entries('way').length
+  if (worldEditor.dirty() || worldEditor.writing())
+    return compassPrompt('Сначала сохраните расположение карт.', null)
+  const dialog = $('removeDialog'),
+    select = $('removeKey')
+  select.replaceChildren(...Array.from($('location').options, (o) => new Option(o.text, o.value)))
+  select.value = worldEditor.selectedLevel() || $('location').value
+  if (!select.value) select.value = $('location').value
+  dialog.returnValue = ''
+  dialog.showModal()
+  await new Promise((resolve) => (dialog.onclose = resolve))
+  if (dialog.returnValue !== 'remove') return
+  const level = select.value,
+    ids = activeRows('alife_' + level + '.ltx').map((r) => r.id),
+    paths = activeRows('way_' + level + '.ltx').length
   if (!level) return
   if (!ids.length && !paths) {
     project.removedLevels.add(level)
@@ -456,7 +467,7 @@ $('dropLevel').onclick = async () => {
   if (
     !(await compassPrompt(
       'Удалить «' +
-        $('location').selectedOptions[0].text +
+        select.selectedOptions[0].text +
         '» из all.spawn?\nОбъектов — ' +
         ids.length +
         ', маршрутов — ' +

@@ -423,5 +423,5 @@ const worldEditor = (() => {
     $('worldSave').disabled = $('worldUndo').disabled = $('worldReset').disabled = true
     canvas.width = 0
   }
-  return { leave, reset, dirty }
+  return { leave, reset, dirty, selectedLevel: () => current?.key, writing: () => writing }
 })()

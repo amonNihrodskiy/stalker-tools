@@ -1,0 +1,890 @@
+// X-Ray SoC v8. Keep base vertex IDs and graph GUID so existing level.gct files stay valid.
+const LevelImport = (() => {
+  const view = (b) => new DataView(b.buffer, b.byteOffset, b.length)
+  function join(parts) {
+    const out = new Uint8Array(parts.reduce((n, b) => n + b.length, 0))
+    let at = 0
+    for (const b of parts) {
+      out.set(b, at)
+      at += b.length
+    }
+    return out
+  }
+  function graphData(bytes, spawn) {
+    const data = view(bytes),
+      names = graphLevels(bytes.slice().buffer, spawn)
+    check(bytes[0] === 8, 'Нужен game.graph версии 8')
+    let at = 28
+    const string = () => {
+      const end = bytes.indexOf(0, at)
+      check(end >= at, 'Ошибка заголовка game.graph')
+      const s = decodeConfig(bytes.subarray(at, end)).toLowerCase()
+      at = end + 1
+      return s
+    }
+    const levels = []
+    for (let i = 0; i < bytes[27]; i++) {
+      const start = at,
+        key = string()
+      check(
+        /^[a-z0-9_][a-z0-9_.-]*$/.test(key) && !levels.some((l) => l.key === key),
+        'Недопустимое имя локации ' + key,
+      )
+      const offset = [0, 4, 8].map((n) => data.getFloat32(at + n, true))
+      at += 12
+      const id = bytes[at++],
+        headerEnd = at,
+        section = string(),
+        guid = bytes.slice(at, at + 16)
+      at += 16
+      levels.push({
+        key,
+        id,
+        offset,
+        section,
+        guid,
+        original: bytes.slice(start, at),
+        head: bytes.slice(start, headerEnd),
+      })
+    }
+    const n = names.length,
+      e = data.getUint32(3, true),
+      d = data.getUint32(7, true)
+    const edge = at + n * 42,
+      death = edge + 6 * e,
+      end = death + d * 20
+    check(end <= bytes.length, 'Повреждены связи game.graph')
+    const tail = bytes.slice(end)
+    check(
+      !tail.length ||
+        (tail.length === 4 * levels.length &&
+          levels.every((_, i) => view(tail).getUint32(i * 4, true) === 4)),
+      'Встроенные таблицы game.graph не поддерживаются',
+    )
+    return {
+      bytes,
+      n,
+      e,
+      d,
+      names,
+      levels,
+      vertices: bytes.slice(at, edge),
+      edges: bytes.slice(edge, death),
+      points: bytes.slice(death, end),
+      tail,
+    }
+  }
+  function mergeGraphs(a, b, config) {
+    check(a.n + b.n < 65535 && a.levels.length + b.levels.length <= 255, 'Превышен лимит графа')
+    const ids = new Set(a.levels.map((l) => l.id)),
+      sections = new Set([...config.sections.keys(), ...a.levels.map((l) => l.section)])
+    for (const s of config.sections.values()) if (s.props.id !== undefined) ids.add(+s.props.id)
+    const assigned = new Map(),
+      headers = a.levels.map((l) => l.original)
+    for (const l of b.levels) {
+      let id = 1,
+        section
+      check(!a.levels.some((x) => x.key === l.key), 'Локация уже подключена: ' + l.key)
+      while (ids.has(id)) id++
+      check(id < 255, 'Нет свободного ID локации')
+      ids.add(id)
+      let num = id
+      do {
+        section = 'level' + String(num++).padStart(2, '0')
+      } while (sections.has(section))
+      sections.add(section)
+      assigned.set(l.id, { ...l, id, section })
+      const head = l.head.slice()
+      head[head.length - 1] = id
+      headers.push(head, NpcXml.encode(section + '\0', 'windows-1251'), l.guid)
+    }
+    const header = a.bytes.slice(0, 28),
+      h = view(header)
+    h.setUint16(1, a.n + b.n, true)
+    h.setUint32(3, a.e + b.e, true)
+    h.setUint32(7, a.d + b.d, true)
+    header[27] += b.levels.length
+    const vertices = [],
+      edges = [],
+      points = [],
+      tails = []
+    for (const source of [a, b]) {
+      const incoming = source === b,
+        v = source.vertices.slice(),
+        links = source.edges.slice(),
+        vv = view(v),
+        ev = view(links)
+      for (let i = 0; i < v.length; i += 42) {
+        if (incoming) v[i + 24] = assigned.get(v[i + 24]).id
+        for (const [pos, count, width, oldStart, newStart, limit] of [
+          [32, v[i + 40], 6, source.n * 42, (a.n + b.n) * 42 + (incoming ? a.e * 6 : 0), source.e],
+          [
+            36,
+            v[i + 41],
+            20,
+            source.n * 42 + source.e * 6,
+            (a.n + b.n) * 42 + (a.e + b.e) * 6 + (incoming ? a.d * 20 : 0),
+            source.d,
+          ],
+        ]) {
+          const relative = vv.getUint32(i + pos, true) - oldStart
+          check(
+            !count || (relative >= 0 && relative % width === 0 && relative + count * width <= limit * width),
+            'Нестандартные смещения game.graph',
+          )
+          vv.setUint32(i + pos, newStart + (relative >= 0 && relative <= limit * width ? relative : 0), true)
+        }
+      }
+      for (let i = 0; i < links.length; i += 6) {
+        const to = ev.getUint16(i, true)
+        check(to < source.n, 'Некорректная связь game.graph')
+        if (incoming) ev.setUint16(i, to + a.n, true)
+      }
+      vertices.push(v)
+      edges.push(links)
+      points.push(source.points)
+      if (a.tail.length) tails.push(...source.levels.map(() => Uint8Array.of(4, 0, 0, 0)))
+    }
+    return { bytes: join([header, ...headers, ...vertices, ...edges, ...points, ...tails]), assigned }
+  }
+  function chunks(bytes) {
+    const result = new Map(),
+      v = view(bytes)
+    for (let i = 0; i < bytes.length; ) {
+      const key = v.getUint32(i, true),
+        end = i + 8 + v.getUint32(i + 4, true)
+      check(end <= bytes.length && !result.has(key))
+      result.set(key, bytes.slice(i + 8, end))
+      i = end
+    }
+    return result
+  }
+  function pack(ch) {
+    const parts = []
+    for (const [id, b] of ch) {
+      const h = new Uint8Array(8)
+      view(h).setUint32(0, id, true)
+      view(h).setUint32(4, b.length, true)
+      parts.push(h, b)
+    }
+    return join(parts)
+  }
+  function mergeSpawn(base, donor, a, b, merged) {
+    const main = parse(base, a.names),
+      extra = parse(donor, b.names),
+      root = chunks(base),
+      src = chunks(donor)
+    check(
+      !extra.table.hasEdges && !extra.groups.has('alife_unknown.ltx') && !extra.groups.has('way_unknown.ltx'),
+      'Есть неизвестные привязки или связи ALife в дополнении',
+    )
+    const stories = new Set(),
+      routes = new Set(),
+      names = new Set(),
+      rename = new Map()
+    const records = (p) => [...p.groups.values()].flat().sort((x, y) => x.id - y.id)
+    const story = (r) => Number(r.fields.get('story_id')?.value)
+    for (const r of records(main)) {
+      if (r.packet) {
+        names.add(r.name)
+        stories.add(story(r))
+      } else routes.add(r.name)
+    }
+    for (const group of [root, src]) if (!group.has(2)) group.set(2, new Uint8Array(4))
+    const points = view(root.get(2)).getUint32(0, true),
+      more = view(src.get(2)).getUint32(0, true)
+    check(
+      root.get(2).length === 4 + points * 20 && src.get(2).length === 4 + more * 20,
+      'Ошибка таблицы точек аномалий',
+    )
+    const combined = join([root.get(2), src.get(2).subarray(4)])
+    view(combined).setUint32(0, points + more, true)
+    root.set(2, combined)
+    const rows = records(extra)
+    let skipped = 0
+    for (const kind of [1, 3]) {
+      const table = chunks(root.get(kind)),
+        list = [table.get(1)]
+      let id = kind === 1 ? main.objects : main.paths
+      for (const r of rows) {
+        if (Boolean(r.packet) !== (kind === 1)) continue
+        if (r.cls === 'actor') {
+          skipped++
+          continue
+        }
+        const [start, end] = r.packet ? [r.packet.start, r.packet.end] : [r.range[0], r.range[3]]
+        const block = donor.slice(start, end),
+          v = view(block)
+        v.setUint32(0, id, true)
+        if (r.packet) {
+          check(id < 65535, 'Превышен лимит объектов')
+          const sid = story(r)
+          if (sid !== 4294967295 && sid !== 65535) {
+            check(!stories.has(sid), 'Конфликт story_id ' + sid + ' у ' + r.name)
+            stories.add(sid)
+          }
+          for (const p of [r.packet.spawn, r.packet.vertex]) {
+            check(v.getUint16(p - start, true) === r.id, 'Ошибка ID ' + r.name)
+            v.setUint16(p - start, id, true)
+          }
+          if (names.has(r.name)) {
+            let key = b.names[+r.fields.get('game_vertex_id').value] + '_' + r.name
+            if (names.has(key)) key += '_' + id
+            check(!names.has(key), 'Повтор имени ' + key)
+            rename.set(id, key)
+            names.add(key)
+          } else names.add(r.name)
+        } else {
+          check(!routes.has(r.name), 'Повтор маршрута ' + r.name)
+          routes.add(r.name)
+        }
+        for (const [key, f] of r.fields) {
+          if (/(^|:)game_vertex_id$|^dest_game_vertex_id$/.test(key)) {
+            const old = Number(f.value)
+            if (old === 65535) continue
+            check(old < b.n, 'Неизвестная вершина у ' + r.name)
+            v.setUint16(f.pos - start, old + a.n, true)
+          }
+          if (key === 'artefact_position_offset' && Number(r.fields.get('artefact_spawn_count').value)) {
+            check(
+              Number(f.value) + Number(r.fields.get('artefact_spawn_count').value) <= more,
+              'Ошибка точек аномалии',
+            )
+            v.setUint32(f.pos - start, points + Number(f.value), true)
+          }
+        }
+        list.push(block)
+        id++
+      }
+      table.set(1, join(list))
+      view(table.get(0)).setUint32(0, id, true)
+      root.set(kind, pack(table))
+      if (kind === 1) view(root.get(0)).setUint32(36, id, true)
+    }
+    view(root.get(0)).setUint32(40, view(root.get(0)).getUint32(40, true) + b.levels.length, true)
+    const bytes = pack(root),
+      vertices = graphLevels(merged.buffer, bytes),
+      out = parse(bytes, vertices),
+      edits = new Map()
+    for (const r of records(out))
+      if (r.packet && rename.has(r.id))
+        edits.set(
+          r,
+          renderSection(r).replace(/^name = .*$/m, () => 'name = ' + rename.get(r.id)),
+        )
+    const result = edits.size ? assemble(out, edits) : bytes
+    check(result.length <= 32000000, 'Общий all.spawn превышает 32 МБ')
+    const checked = parse(result, vertices)
+    check(
+      checked.objects === main.objects + extra.objects - skipped &&
+        checked.paths === main.paths + extra.paths,
+      'Ошибка проверки спавна',
+    )
+    return {
+      bytes: result,
+      objects: extra.objects - skipped,
+      paths: extra.paths,
+      skipped,
+      renamed: rename.size,
+    }
+  }
+  function matchTable(ai, gct, l, source, base, spawn) {
+    levelIndex(ai.buffer, gct.buffer, spawn, l.key, source.names)
+    check(
+      l.guid.every((x, i) => x === ai[40 + i]),
+      l.key + ' · level.ai из другой версии локации',
+    )
+    const out = gct.slice(),
+      v = view(out)
+    out.set(base.bytes.subarray(11, 27), 36)
+    v.setUint32(16, base.n + source.n, true)
+    for (let p = 60; p < out.length; p += 6) {
+      const old = v.getUint16(p, true)
+      if (old === 65535) continue
+      check(source.names[old] === l.key, l.key + ' · чужая вершина в level.gct')
+      v.setUint16(p, base.n + old, true)
+    }
+    return out
+  }
+  function ini(text) {
+    const cat = { sections: new Map() }
+    readLtx(cat, text.replace(/^\uFEFF/, ''))
+    return cat
+  }
+  function blocks(text) {
+    return text.split(/(?=^[ \t]*\[[^\]\r\n]+\])/m)
+  }
+  function section(block) {
+    return block
+      .match(/^[ \t]*\[([^\]]+)\]/)?.[1]
+      .trim()
+      .toLowerCase()
+  }
+  // Preserve existing values and comments. Only append missing keys and complete new sections.
+  function combine(text, additional) {
+    const cat = ini(text),
+      pending = new Map()
+    let extra = ''
+    for (const block of blocks(additional)) {
+      const key = section(block)
+      if (!key) continue
+      const dest = cat.sections.get(key)
+      if (!dest) {
+        extra += '\r\n' + block.trim() + '\r\n'
+        cat.sections.set(key, ini(block).sections.get(key))
+        continue
+      }
+      for (const line of block.split(/\r?\n/).slice(1)) {
+        const name = line.split(/[;=]/)[0].trim().toLowerCase()
+        if (
+          !name ||
+          ['__proto__', 'constructor', 'prototype'].includes(name) ||
+          name.startsWith('#') ||
+          Object.hasOwn(dest.props, name)
+        )
+          continue
+        pending.set(key, (pending.get(key) || '') + line + '\r\n')
+        dest.props[name] = ''
+      }
+    }
+    return (
+      blocks(text)
+        .map((b) => {
+          const k = section(b),
+            lines = pending.get(k)
+          pending.delete(k)
+          return lines ? b.trimEnd() + '\r\n' + lines : b
+        })
+        .join('') + extra
+    )
+  }
+  function encodeLike(data, text) {
+    let encoding = 'windows-1251'
+    try {
+      new TextDecoder('utf-8', { fatal: true }).decode(data)
+      if (data.some((x) => x >= 128)) encoding = 'utf-8'
+    } catch {}
+    return NpcXml.encode(
+      (data[0] === 239 && data[1] === 187 && data[2] === 191 ? '\uFEFF' : '') + text,
+      encoding,
+    )
+  }
+  function mapDDS(ai) {
+    const { image } = walkablePlan(ai.buffer)
+    const c = document.createElement('canvas')
+    c.width = c.height = 512
+    const ctx = c.getContext('2d')
+    ctx.fillStyle = '#242d27'
+    ctx.fillRect(0, 0, 512, 512)
+    ctx.drawImage(image, 0, 0, 512, 512)
+    const out = new Uint8Array(128 + 512 * 512 * 4),
+      v = view(out)
+    for (const [p, n] of [
+      [0, 0x20534444],
+      [4, 124],
+      [8, 0x100f],
+      [12, 512],
+      [16, 512],
+      [20, 2048],
+      [76, 32],
+      [80, 65],
+      [88, 32],
+      [92, 0xff0000],
+      [96, 65280],
+      [100, 255],
+      [104, 0xff000000],
+      [108, 4096],
+    ])
+      v.setUint32(p, n, true)
+    const pixels = ctx.getImageData(0, 0, 512, 512).data
+    for (let p = 0; p < pixels.length; p += 4)
+      out.set([pixels[p + 2], pixels[p + 1], pixels[p], 255], 128 + p)
+    return out
+  }
+  const bytes = async (f) => new Uint8Array(await f.arrayBuffer())
+  async function existing(dir, path) {
+    try {
+      return await localFile(dir, path)
+    } catch (e) {
+      if (e.name !== 'NotFoundError') throw e
+    }
+  }
+  async function prepare(dir, files, original, choices, progress) {
+    const writes = new Map(),
+      warnings = [],
+      before = new Map()
+    async function required(path, base = false) {
+      const file = base ? await existing(dir, path) : files.get(path)
+      check(file, (base ? 'В основном проекте' : 'В дополнении') + ' отсутствует ' + path)
+      const data = await bytes(file)
+      if (base) before.set(path, data)
+      return data
+    }
+    const sp = 'spawns/all.spawn',
+      gp = 'game.graph',
+      lp = 'config/game_levels.ltx',
+      mp = 'config/game_maps_single.ltx'
+    const base = await required(sp, true),
+      donor = await required(sp)
+    check(
+      base.length === original.length && base.every((v, i) => v === original[i]),
+      'Основной all.spawn изменён. Откройте его заново.',
+    )
+    check(donor.length <= 32000000, 'Слишком большой all.spawn в дополнении')
+    const a = graphData(await required(gp, true), base),
+      b = graphData(await required(gp), donor)
+    const lt = decodeConfig(await required(lp, true)),
+      mt = decodeConfig(await required(mp, true)),
+      sourceMap = decodeConfig(await required(mp))
+    const incoming = ini(decodeConfig(await required(lp))),
+      maps = ini(sourceMap)
+    const lc = ini(lt),
+      mc = ini(mt)
+    check(
+      lc.sections.has('levels') && mc.sections.has('level_maps_single'),
+      'Нет списков уровней в основной gamedata',
+    )
+    const global = worldLayout(mt).bounds,
+      width = global[2] - global[0],
+      height = global[3] - global[1]
+    const graph = mergeGraphs(a, b, lc)
+    const merged = mergeSpawn(base, donor, a, b, graph.bytes)
+    const reloaded = graphData(graph.bytes, merged.bytes)
+    check(
+      reloaded.names.every((key, i) => key === (i < a.n ? a.names[i] : b.names[i - a.n])),
+      'Не совпадают уровни после сборки графа',
+    )
+    let levelsText = lt,
+      mapsText = mt,
+      index = 0
+    const included = new Set()
+    const resources = new Set([
+      'config',
+      'textures',
+      'meshes',
+      'scripts',
+      'shaders',
+      'sounds',
+      'anims',
+      'particles',
+      'ai',
+      'anims_cam',
+      'environment',
+      'levels',
+    ])
+    for (const l of graph.assigned.values()) {
+      const key = l.key,
+        folder = 'levels/' + key + '/',
+        opt = choices.get(key)
+      included.add(key)
+      progress('Проверка ' + key)
+      check(b.names.includes(key), 'Нет вершин game.graph для ' + key)
+      const src = [...incoming.sections.values()].find((s) => s.props.name?.toLowerCase() === key)
+      const map = maps.sections.get(key)?.props
+      check(src && map && opt, 'Нет конфигурации или папки levels/' + key)
+      check(
+        src.props.id !== undefined && Number(src.props.id) === b.levels.find((x) => x.key === key).id,
+        'ID в game_levels.ltx не совпадает с game.graph для ' + key,
+      )
+      check(!lc.sections.has(l.section), 'Секция уже занята: ' + l.section)
+      check(
+        !mc.sections.has(key) && ![...lc.sections.values()].some((s) => s.props.name?.toLowerCase() === key),
+        'Локация уже есть в конфигах: ' + key,
+      )
+      try {
+        await child(await child(dir, 'levels', true), key, true)
+        throw Error('Папка уже существует: ' + folder)
+      } catch (e) {
+        if (e.name !== 'NotFoundError') throw e
+      }
+      for (const file of ['level', 'level.geom', 'level.cform', 'level.ai', 'level.gct'])
+        check(files.get(folder + file)?.size, 'Отсутствует ' + folder + file)
+      const ai = await required(folder + 'level.ai'),
+        gct = await required(folder + 'level.gct')
+      const table = matchTable(ai, gct, l, b, a, donor)
+      for (let i = 0; i < b.n; i++)
+        if (b.names[i] === key) {
+          const node = view(b.vertices).getUint32(i * 42 + 24, true) >>> 8
+          check(node < view(ai).getUint32(4, true), 'Вершина game.graph за пределами level.ai · ' + key)
+        }
+      levelIndex(ai.buffer, table.buffer, merged.bytes, key, a.names.concat(b.names))
+      writes.set(folder + 'level.gct', table)
+      const label = opt.label.trim()
+      check(label && !/[;"\[\]\r\n]/.test(label), 'Проверьте название ' + key)
+      const block = (name, props) =>
+        '[' +
+        name +
+        ']\r\n' +
+        Object.entries(props)
+          .map(([k, v]) => k + ' = ' + v)
+          .join('\r\n') +
+        '\r\n'
+      levelsText = combine(
+        levelsText,
+        '[levels]\r\n' +
+          l.section +
+          '\r\n' +
+          block(l.section, {
+            ...src.props,
+            name: key,
+            caption: '"' + label + '"',
+            offset: l.offset.join(', '),
+            id: l.id,
+          }),
+      )
+      const coords = (s) =>
+        s
+          ?.trim()
+          .split(/[,\s]+/)
+          .map(Number)
+      let rect = coords(map.bound_rect),
+        region = coords(map.global_rect)
+      if (!validTerrain(rect)) {
+        rect = [16, 24, 28, 36].map((p) => view(ai).getFloat32(p, true))
+        check(validTerrain(rect), 'Не удалось определить границы ' + key)
+        warnings.push(key + ' · границы взяты из level.ai')
+      }
+      if (
+        !validTerrain(region) ||
+        region[0] < global[0] ||
+        region[1] < global[1] ||
+        region[2] > global[2] ||
+        region[3] > global[3]
+      ) {
+        const w = width * 0.18,
+          h = Math.min(height * 0.22, (w * (rect[3] - rect[1])) / (rect[2] - rect[0]))
+        const x = global[0] + width * (0.03 + 0.2 * (index % 4)),
+          y = global[1] + height * (0.03 + 0.24 * (Math.floor(index / 4) % 4))
+        region = [x, y, x + w, y + h].map(Math.round)
+        warnings.push(key + ' · уточните положение на глобальной карте')
+      }
+      index++
+      const texture = 'map/map_' + key,
+        target = 'textures/' + texture + '.dds'
+      check(!(await existing(dir, target)), 'Занят путь ' + target)
+      if (opt.texture) {
+        const file = files.get(opt.texture)
+        check(
+          file && view(await bytes(file.slice(0, 128))).getUint32(0, true) === 0x20534444,
+          'Проверьте DDS ' + key,
+        )
+        writes.set(target, file)
+      } else {
+        writes.set(target, mapDDS(ai))
+        warnings.push(key + ' · создана схематическая карта по AI-сетке')
+      }
+      mapsText = combine(
+        mapsText,
+        '[level_maps_single]\r\n' +
+          key +
+          '\r\n' +
+          block(key, {
+            ...map,
+            texture: texture.replace('/', '\\'),
+            bound_rect: rect.join(', '),
+            global_rect: region.join(', '),
+            compass_label: label,
+          }),
+      )
+    }
+    const support = blocks(sourceMap).filter((block) => {
+      const k = section(block)
+      return (
+        k &&
+        !included.has(k) &&
+        !['level_maps_single', 'global_map'].includes(k) &&
+        !maps.sections.get(k)?.props.global_rect
+      )
+    })
+    if (support.length) mapsText = combine(mapsText, support.join('\r\n'))
+    worldLayout(mapsText)
+    const kept = []
+    // Only distinct string IDs may be added to an existing localization table.
+    function mergeStrings(text, addon) {
+      const ids = new Set([...text.matchAll(/<string\s+id=["']([^"']+)["']/gi)].map((m) => m[1]))
+      const additions = []
+      for (const match of addon.matchAll(/<string\s+id=["']([^"']+)["'][^>]*>[\s\S]*?<\/string>/gi)) {
+        if (ids.has(match[1])) continue
+        ids.add(match[1])
+        additions.push(match[0])
+      }
+      return additions.length
+        ? text.replace(/<\/string_table\s*>/i, (end) => additions.join('\r\n') + '\r\n' + end)
+        : text
+    }
+    for (const [path, file] of files) {
+      if (writes.has(path) || [gp, lp, mp, sp].includes(path) || /\.bak$/.test(path)) continue
+      const [top, name] = path.split('/')
+      if (top === 'levels') check(included.has(name), 'Нет соответствия в game.graph для ' + name)
+      else if (
+        !resources.has(top) &&
+        !['gamemtl.xr', 'particles.xr', 'shaders.xr', 'shaders_xrlc.xr', 'lanims.xr'].includes(path)
+      )
+        continue
+      if (top === 'levels') {
+        writes.set(path, file)
+        continue
+      }
+      const old = await existing(dir, path)
+      if (!old) writes.set(path, file)
+      else if (top === 'config' && (path.endsWith('.ltx') || /^config\/text\/.*\.xml$/.test(path))) {
+        const raw = await bytes(old),
+          text = decodeConfig(raw),
+          next = (path.endsWith('.ltx') ? combine : mergeStrings)(text, decodeConfig(await bytes(file)))
+        if (next !== text) {
+          before.set(path, raw)
+          writes.set(path, encodeLike(raw, next))
+        }
+      } else kept.push(path)
+    }
+    writes.set(lp, encodeLike(before.get(lp), levelsText))
+    writes.set(mp, encodeLike(before.get(mp), mapsText))
+    writes.set(gp, graph.bytes)
+    writes.set(sp, merged.bytes)
+    return { writes, before, warnings, kept, merged, keys: [...included] }
+  }
+  async function commit(dir, plan, progress) {
+    const undo = [],
+      created = [],
+      stamp = '.compass-' + Date.now() + '.bak'
+    async function destination(path) {
+      const parts = path.split('/'),
+        name = parts.pop()
+      let parent = dir
+      for (const part of parts) {
+        try {
+          parent = await child(parent, part, true)
+        } catch (e) {
+          if (e.name !== 'NotFoundError') throw e
+          const holder = parent
+          parent = await parent.getDirectoryHandle(part, { create: true })
+          created.push(() => holder.removeEntry(part))
+        }
+      }
+      return { parent, name }
+    }
+    const conflict = 'Файлы изменились после проверки. Повторите импорт.'
+    let i = 0
+    try {
+      for (const [path, raw] of plan.before) {
+        const { parent, name } = await destination(path)
+        await verify(await child(parent, name), raw, conflict)
+        await writeChecked(await parent.getFileHandle(name + stamp, { create: true }), raw)
+      }
+      for (const [path, data] of plan.writes) {
+        progress(++i + ' / ' + plan.writes.size + ' · ' + path)
+        const { parent, name } = await destination(path),
+          old = plan.before.get(path)
+        let handle
+        if (old) {
+          handle = await child(parent, name)
+          await verify(handle, old, conflict)
+          undo.push(() => writeChecked(handle, old))
+        } else {
+          check(!(await existing(parent, name)), conflict + ' ' + path)
+          handle = await parent.getFileHandle(name, { create: true })
+          undo.push(() => parent.removeEntry(name))
+        }
+        if (data instanceof Uint8Array) await writeChecked(handle, data)
+        else {
+          const writer = await handle.createWritable()
+          try {
+            await data.stream().pipeTo(writer)
+          } catch (e) {
+            await writer.abort().catch(() => {})
+            throw e
+          }
+          check((await handle.getFile()).size === data.size, 'Ошибка записи ' + path)
+        }
+      }
+    } catch (e) {
+      progress('Откат изменений…')
+      let failed = false
+      for (const restore of [...undo.reverse(), ...created.reverse()])
+        try {
+          await restore()
+        } catch {
+          failed = true
+        }
+      throw Error(e.message + (failed ? ' Откат неполный. Проверьте копии ' + stamp : ' Изменения отменены.'))
+    }
+    return stamp
+  }
+  return { graphData, mergeGraphs, mergeSpawn, matchTable, combine, prepare, commit, bytes }
+})()
+
+;(() => {
+  const dialog = $('importDialog'),
+    picker = $('importFolder'),
+    note = $('importNote'),
+    fields = $('importFields'),
+    apply = $('importApply')
+  let files,
+    options,
+    plan,
+    busy = false
+  const progress = (s) => (note.textContent = s)
+  function clear() {
+    plan = null
+    $('importDetails').hidden = true
+    $('importPaths').textContent = ''
+    apply.textContent = 'Проверить пакет'
+    apply.disabled = !options?.size
+  }
+  function clean() {
+    check(
+      local && directory,
+      'Для записи подключите основную папку gamedata через выбор каталога в Chrome или Edge.',
+    )
+    check(
+      !compiling && !worldEditor.writing() && ![...gamedata.editors].some((e) => e.dirty?.() || e.busy?.()),
+      'Сначала сохраните изменения в редакторах.',
+    )
+  }
+  $('importLevel').onclick = () => {
+    picker.value = ''
+    fields.replaceChildren()
+    options = new Map()
+    clear()
+    progress(
+      'Выберите gamedata дополнения с config, levels, spawns/all.spawn и game.graph. Все локации пакета будут подключены вместе.',
+    )
+    dialog.showModal()
+  }
+  window.addEventListener('beforeunload', (event) => {
+    if (busy && plan) {
+      event.preventDefault()
+      event.returnValue = true
+    }
+  })
+  dialog.oncancel = (e) => {
+    if (busy) e.preventDefault()
+  }
+  dialog.onclose = () => {
+    files = options = plan = null
+    picker.value = ''
+    fields.replaceChildren()
+  }
+  $('importClose').onclick = () => dialog.close()
+  picker.onchange = () => {
+    options = new Map()
+    files = new Map()
+    fields.replaceChildren()
+    clear()
+    try {
+      for (const file of picker.files) {
+        const path = file.webkitRelativePath.split('/').slice(1).join('/').toLowerCase()
+        check(
+          path.split('/').every((k) => k && k !== '.' && k !== '..' && !k.includes('\\')) && !files.has(path),
+          'Недопустимый или повторный путь ' + path,
+        )
+        files.set(path, file)
+      }
+      for (const path of [
+        'game.graph',
+        'spawns/all.spawn',
+        'config/game_levels.ltx',
+        'config/game_maps_single.ltx',
+      ])
+        check(files.has(path), 'В выбранной папке нет ' + path)
+      const textures = [...files.keys()].filter((p) => /^textures\/map\/.*\.dds$/.test(p))
+      for (const path of files.keys()) {
+        const key = path.match(/^levels\/([^/]+)\//)?.[1]
+        if (!key || options.has(key)) continue
+        const row = document.createElement('fieldset'),
+          legend = document.createElement('legend'),
+          label = document.createElement('input'),
+          texture = document.createElement('select')
+        legend.textContent = key
+        label.value = key === 'l18_swamp' ? 'Болота' : key
+        label.setAttribute('aria-label', 'Название ' + key)
+        texture.setAttribute('aria-label', 'Карта ' + key)
+        texture.add(new Option('Схема по AI-сетке', ''))
+        for (const t of textures) texture.add(new Option(t.slice(13), t))
+        const match = textures.find((t) =>
+          [key, key.replace(/^l\d+u?_/, '')].some(
+            (k) => t === 'textures/map/map_' + k + '.dds' || t === 'textures/map/' + k + '.dds',
+          ),
+        )
+        if (match) texture.value = match
+        row.append(legend, 'Название в редакторе', label, 'Карта локации', texture)
+        fields.append(row)
+        options.set(key, { label, texture })
+      }
+      check(options.size, 'Нет папок levels/<локация>/')
+      progress('Локаций — ' + options.size + '. Проверьте названия и карты. Основные файлы пока не изменены.')
+      clear()
+    } catch (e) {
+      progress(e.message)
+    }
+  }
+  fields.oninput = () => {
+    clear()
+    progress('Повторите проверку после изменения параметров.')
+  }
+  apply.onclick = async () => {
+    if (busy || !options?.size) return
+    busy = true
+    const target = directory
+    for (const el of dialog.querySelectorAll('button,input,select')) el.disabled = true
+    try {
+      clean()
+      if (!plan) {
+        progress('Проверка графа и спавна…')
+        const choices = new Map(
+          [...options].map(([k, o]) => [k, { label: o.label.value, texture: o.texture.value }]),
+        )
+        plan = await LevelImport.prepare(target, files, project.bytes, choices, progress)
+        const m = plan.merged
+        progress(
+          [
+            'Объектов +' +
+              m.objects +
+              ' · маршрутов +' +
+              m.paths +
+              ' · пропущено игроков ' +
+              m.skipped +
+              ' · переименовано ' +
+              m.renamed,
+            'Будет записано файлов — ' +
+              plan.writes.size +
+              ', из них с резервными копиями — ' +
+              plan.before.size +
+              '. Совпадающие ресурсы сохранены из основной игры — ' +
+              plan.kept.length +
+              '.',
+            'Существующие значения LTX сохраняются. Новые секции и ключи добавляются. Переходы между картами нужно настроить отдельно.',
+            ...plan.warnings,
+          ].join('\n'),
+        )
+        $('importDetails').hidden = false
+        $('importPaths').textContent = [
+          ...[...plan.writes.keys()].map(
+            (path) => (plan.before.has(path) ? 'Обновить · ' : 'Добавить · ') + path,
+          ),
+          ...plan.kept.map((path) => 'Оставить основной · ' + path),
+        ].join('\n')
+        apply.textContent = 'Подключить и записать в gamedata'
+        return
+      }
+      await allow(target, 'readwrite')
+      const key = plan.keys[0]
+      const stamp = await LevelImport.commit(target, plan, progress)
+      dialog.close()
+      await openSpawn()
+      if (project) {
+        $('location').value = key
+        if (!$('location').value) $('location').selectedIndex = 0
+        showTab('alife')
+        $('worldMode').click()
+        $('resume').textContent = 'Подключено · ' + key + ' · резервные копии ' + stamp
+      }
+    } catch (e) {
+      clear()
+      progress(e.message)
+    } finally {
+      busy = false
+      for (const el of dialog.querySelectorAll('button,input,select')) el.disabled = false
+    }
+  }
+})()

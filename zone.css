@@ -889,7 +889,7 @@ body dialog.compassPrompt {
 }
 
 #panel:not(.world) :is(#worldSide, #worldTools, #worldView),
-#panel.world :is(.filters, .surface, #location, #dropLevel, #alife, #way),
+#panel.world :is(.filters, .surface, #location, #alife, #way),
 #panel.world #mapTools > :not(#worldTools, #widePda) {
   display: none;
 }
@@ -1064,3 +1064,28 @@ body dialog.compassPrompt {
   overflow: auto;
   overflow-wrap: anywhere;
 }
+
+#importDialog, #removeDialog {
+  width: min(560px, 95vw);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 20px;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--gold);
+}
+#importDialog::backdrop, #removeDialog::backdrop { background: #050907ca }
+#importFields fieldset, #removeDialog form, #importDialog label {
+  display: grid;
+  gap: 9px;
+  margin: 14px 0;
+  min-width: 0;
+  border-color: var(--line);
+}
+#importFields legend { color: var(--accent) }
+#importNote { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.5 }
+#importDialog :is(input,select) { width: 100%; min-width: 0 }
+
+#importDetails { margin-bottom: 12px }
+#importPaths { max-height: 24vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere }

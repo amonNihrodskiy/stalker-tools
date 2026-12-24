@@ -267,7 +267,7 @@ function finishMaps(cat) {
         ?.trim()
         .split(/[,\s]+/)
         .map(Number),
-      label: cat.strings.get(s.caption || k) || names[levels.indexOf(k)] || k,
+      label: s.compass_label || cat.strings.get(s.caption || k) || names[levels.indexOf(k)] || k,
     })
   }
   for (const k of levels)
