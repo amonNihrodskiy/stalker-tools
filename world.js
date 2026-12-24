@@ -341,7 +341,6 @@ const worldEditor = (() => {
     writing = true
     const dir = local && directory
     document.querySelector('.shell').inert = true
-    $('source').disabled = true
     try {
       const text = worldText(doc.text, doc.layers)
       const { layers } = worldLayout(text)
@@ -372,7 +371,6 @@ const worldEditor = (() => {
       note(e.message)
     } finally {
       document.querySelector('.shell').inert = false
-      $('source').disabled = false
       writing = false
       if (doc) update()
     }

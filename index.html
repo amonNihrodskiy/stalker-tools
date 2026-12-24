@@ -15,7 +15,7 @@
       <img src="compass.svg?v=2" width="46" height="46" alt="" />COMPASS
       <small>S.T.A.L.K.E.R. &nbsp; / &nbsp; MOD TOOLS</small>
     </div>
-    <button id="source"></button>
+    <button id="bugReport" disabled title="В разработке">Составить баг-репорт</button>
   </header>
   <nav>
     <button class="on">Тень Чернобыля</button><button disabled>Чистое небо <small>СКОРО</small></button
@@ -26,13 +26,14 @@
       <small>ИНСТРУМЕНТЫ</small>
       <button id="work" class="on"><b>⬡</b> Работа с all.spawn</button>
       <button id="npcTool"><b>♙</b> Редактор НПС</button>
+      <button disabled title="В разработке"><b>☣</b> Редактор мутантов</button>
       <button disabled title="В разработке"><b>⚑</b> Редактор группировок</button>
       <button disabled><b>☷</b> Редактор квестов</button>
+      <button disabled title="В разработке"><b>◫</b> Редактор диалогов</button>
       <button disabled title="В разработке"><b>▤</b> Редактор gamedata</button>
       <button disabled title="В разработке"><b>▷</b> Редактор анимаций</button>
       <button disabled title="В разработке"><b>✧</b> Редактор партиклов</button>
-      <button disabled title="В разработке"><b>▦</b> Редактор предметов</button>
-      <button disabled title="В разработке"><b>◇</b> Редактор артефактов</button>
+      <button disabled title="Предметы, квестовые предметы, артефакты, оружие и боеприпасы"><b>▦</b> Снаряжение и предметы</button>
       <button id="settings"><b>⚙</b> Настройки</button>
     </aside>
     <main>
@@ -118,7 +119,12 @@
           <div class="row tools">
             <select id="location" aria-label="Локация"></select
             ><button id="dropLevel" class="danger">Удалить локацию</button> <button id="alife"></button
-            ><button id="way"></button><button id="ltxMode" class="on">LTX</button
+            ><button id="way"></button>
+            <div id="buildNotice" role="status">
+              <span id="buildMessage"></span>
+              <progress id="buildProgress" max="4" hidden aria-label="Сборка all.spawn"></progress>
+            </div>
+            <button id="ltxMode" class="on">LTX</button
             ><button id="mapMode">2D</button
             ><button id="flightOpen" title="Свободный полёт над локацией">3D</button>
             <button id="worldMode">Глобальная карта</button>

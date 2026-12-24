@@ -57,7 +57,7 @@
     if (!dirty() && !panel.querySelector('.npcLayout').inert) configured()
   }
   $('npcTool').onclick = open
-  for (const id of ['settings', 'source', 'work'])
+  for (const id of ['settings', 'work'])
     $(id).addEventListener(
       'click',
       () => {

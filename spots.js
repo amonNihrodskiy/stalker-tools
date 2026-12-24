@@ -323,7 +323,11 @@ function zoneSpotLogic(data, sid, enabled) {
   return lines.join('\n')
 }
 
+function canSetSpot(r) {
+  return r.fields.has('story_id') && (r.cls === 'level_changer' || isEntryZone(r))
+}
 function prepareSpot(r, changes) {
+  if (!canSetSpot(r)) return
   const edit = $('spotPanel')?.readSpot?.()
   if (!edit) return
   const { used, owners } = storyIndex(project, catalog)
@@ -343,19 +347,31 @@ function spotArgs(type, hint) {
   check(/^[\w.-]+$/.test(type) && !/[\x00-\x1f]/.test(hint), 'Недопустимая метка КПК')
   return ' "' + type + '", "' + hint.replace(/["\\]/g, '\\$&') + '")'
 }
-function locationBlock(marks, nl) {
+function locationBlock(marks, nl, legacy = false) {
   return [
     '-- COMPASS spots begin',
     'function compass_apply_spots()',
     '    local sim = alife()',
     '    if not sim then return end',
-    '    local function compass_spot(sid, kind, hint)',
+    ...(legacy
+      ? []
+      : [
+          '    local function territory_news()',
+          '        if db and db.actor and db.actor.give_game_news and Frect then',
+          '            db.actor:give_game_news("Отмечена новая территория", "ui\\\\ui_iconsTotal", Frect():set(0,0,100,100), 0, 5000)',
+          '        end',
+          '    end',
+        ]),
+    legacy
+      ? '    local function compass_spot(sid, kind, hint)'
+      : '    local function compass_spot(sid, kind, hint, notify)',
     '        local obj = sim:story_object(sid)',
     '        if not obj then return end',
     '        local count = level.map_has_object_spot(obj.id, kind)',
     '        if count and count ~= 0 then return true end',
     '        local add = level.map_add_object_spot_ser or level.map_add_object_spot',
     '        add(obj.id, kind, hint)',
+    ...(legacy ? [] : ['        if notify then pcall(territory_news) end']),
     '        return true',
     '    end',
     '    local function compass_entry(sid, kind, hint)',
@@ -368,7 +384,9 @@ function locationBlock(marks, nl) {
     '        end',
     '        new_location[name] = function()',
     '            if given then return end',
-    '            given = compass_spot(sid, kind, hint)',
+    legacy
+      ? '            given = compass_spot(sid, kind, hint)'
+      : '            given = compass_spot(sid, kind, hint, true)',
     '            if given and fallback then xr_logic.pstor_store(db.actor, key, true) end',
     '        end',
     '        xr_effects["new_location." .. name] = new_location[name]',
@@ -397,10 +415,13 @@ function buildSpots(proj, cat) {
     patches = [],
     registrations = [],
     custom = new Map(src.custom)
-  let updateLocations = false
+  const previousBlock = src.block?.trimEnd()
+  const legacyBlock = previousBlock && previousBlock === locationBlock(src.custom, locations.nl, true)
+  let updateLocations = !!legacyBlock
   for (const [id, { sid, type, hint }] of edits) {
     const owner = owners.get(sid)
     check(owner?.id === id, 'Проверьте story_id объекта #' + id)
+    check(canSetSpot(owner), 'Метки доступны только для переходов и рестрикторов')
     const old = src.marks.get(sid)
     check(!old?.multiple, 'Несколько меток для story_id ' + sid)
     const transition = owner.cls === 'level_changer'
@@ -460,7 +481,7 @@ function buildSpots(proj, cat) {
     const block = locationBlock(custom, locations.nl)
     if (src.block) {
       check(
-        src.block.trimEnd() === locationBlock(src.custom, locations.nl),
+        legacyBlock || previousBlock === locationBlock(src.custom, locations.nl),
         'Блок COMPASS в new_location.script изменён вручную. Проверьте его перед записью.',
       )
       change(

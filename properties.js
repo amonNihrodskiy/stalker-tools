@@ -191,7 +191,7 @@ function propertyLayout(it, controls, restored) {
     cell.textContent = 'XYZ'[i] + ' ' + value.toFixed(2)
     coordinates.append(cell)
   }
-  if (r.fields.has('story_id')) spotPanel(it, panels.get('spot'), restored, controls, panels.get('dest'))
+  if (canSetSpot(r)) spotPanel(it, panels.get('spot'), restored, controls, panels.get('dest'))
   const health = controls.get('health')?.input
   const sync =
     health && !health.readOnly && [0, 13].includes(it.kind) && v['upd:health'] !== undefined
@@ -205,8 +205,7 @@ function propertyLayout(it, controls, restored) {
     current.value = key
     for (const b of tabs.children) b.setAttribute('aria-pressed', b.value === key)
     for (const [id, panel] of panels) panel.hidden = id !== key
-    const body = $('propBody')
-    body.scrollTop = Math.min(body.scrollTop, tabs.parentElement.offsetTop - body.offsetTop)
+    form.scrollTop = 0
   }
   for (const [key, panel] of panels) {
     if (!panel.childElementCount) continue

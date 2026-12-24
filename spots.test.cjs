@@ -1,15 +1,16 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
-const { indexSpots, spotSource, buildSpots, storyIndex, zoneSpotLogic, saveSpotProject } = Function(
-  'const window={};' +
-    fs.readFileSync('storage.js', 'utf8') +
-    '\n' +
-    fs.readFileSync('spawn.js', 'utf8') +
-    '\n' +
-    fs.readFileSync('spots.js', 'utf8') +
-    '; const drafts=new Map();return {indexSpots,spotSource,buildSpots,storyIndex,zoneSpotLogic, saveSpotProject}',
-)()
+const { indexSpots, spotSource, buildSpots, storyIndex, zoneSpotLogic, locationBlock, saveSpotProject } =
+  Function(
+    'const window={};' +
+      fs.readFileSync('storage.js', 'utf8') +
+      '\n' +
+      fs.readFileSync('spawn.js', 'utf8') +
+      '\n' +
+      fs.readFileSync('spots.js', 'utf8') +
+      '; const drafts=new Map();return {indexSpots,spotSource,buildSpots,storyIndex,zoneSpotLogic, locationBlock, saveSpotProject}',
+  )()
 const script = [
   'function add_lchanger_location()',
   ' -- obj = sim:story_object(100)',
@@ -159,4 +160,28 @@ test('first entry adds one effect and removing it restores the original restrict
   assert.equal(zoneSpotLogic(edit, 12345, true), edit)
   assert.equal(zoneSpotLogic(edit, 12345, false), data)
   assert.throws(() => zoneSpotLogic('[logic]\ncfg = scripts\\other.ltx', 12345, true), /Внешняя/)
+})
+
+test('only transitions and restrictors can get a new spot, even with a restored edit', () => {
+  const [proj, cat] = fixture([91, 10002])
+  proj.groups.get('alife_test.ltx')[1].cls = 'stalker'
+  proj.spotEdits.set(1, { sid: 10002, type: 'green_location', hint: 'Test' })
+  assert.throws(() => buildSpots(proj, cat), /только для переходов/)
+})
+test('legacy entry blocks upgrade without notifying on save restoration', () => {
+  const old = locationBlock(
+    new Map([[10002, { type: 'blue_location', hint: 'Farm', entry: true }]]),
+    '\n',
+    true,
+  )
+  const [proj, cat] = fixture([91, 10002], old)
+  proj.spotEdits.set(1, { sid: 10002, type: 'green_location', hint: 'Farm' })
+  apply(cat, buildSpots(proj, cat))
+  const text = cat.spots.sources.locations.text
+  assert.match(text, /give_game_news\("Отмечена новая территория"/)
+  assert.match(text, /given = compass_spot\(sid, kind, hint\)\s+end/)
+  assert.match(text, /if given then return end\s+given = compass_spot\(sid, kind, hint, true\)/)
+  assert.equal(cat.spots.marks.get(10002).type, 'green_location')
+  const [, custom] = fixture([91, 10002], old.replace('local sim', '-- edited\n    local sim'))
+  assert.throws(() => buildSpots(proj, custom), /изменён вручную/)
 })

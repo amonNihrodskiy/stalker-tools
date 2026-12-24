@@ -53,7 +53,9 @@ function spawnDirty() {
   )
 }
 function mayReplace() {
-  return (!spawnDirty() && !worldEditor.dirty()) || compassPrompt('Несобранные правки будут потеряны. Продолжить?')
+  return (
+    (!spawnDirty() && !worldEditor.dirty()) || compassPrompt('Несобранные правки будут потеряны. Продолжить?')
+  )
 }
 function syncSourceUI() {
   $('sourceUrl').value = sourceUrl
@@ -70,7 +72,44 @@ function hasSpotChanges() {
     )
   )
 }
+let compiling = false
+// Downloads leave the editable drafts in memory. Compare them to the last exported version.
+function spawnVersion() {
+  return JSON.stringify([
+    [...drafts].map(([r, text]) => [r.file, r.id, text]),
+    project.added.map((r) => [r.file, r.template.file, r.template.id, r.initial, r.generated]),
+    [...project.deleted],
+    [...project.deletedRoutes],
+    [...project.removedLevels],
+    project.copies,
+    [...project.spotEdits],
+  ])
+}
+function buildNotice(message, state, step) {
+  const box = $('buildNotice')
+  box.dataset.state = state
+  box.title = message
+  $('buildMessage').textContent = message
+  $('buildProgress').hidden = step === undefined
+  if (step !== undefined) $('buildProgress').value = step
+}
+async function buildStep(message, step) {
+  buildNotice(message, 'busy', step)
+  // Let the browser paint the stage before synchronous binary processing.
+  await new Promise((resolve) => setTimeout(resolve, 30))
+}
 function updateBuildLabel() {
+  if (!compiling) {
+    const saved = project?.compiledVersion !== undefined && project.compiledVersion === spawnVersion()
+    $('build').disabled = !!saved
+    if (saved) buildNotice(project.compiledMessage, 'saved')
+    else if (
+      !project ||
+      $('buildNotice').dataset.state !== 'error' ||
+      project.failedVersion !== spawnVersion()
+    )
+      buildNotice('Не забудьте сохранить перед закрытием', 'reminder')
+  }
   $('build').textContent = hasSpotChanges()
     ? 'Записать спавн и метки в gamedata'
     : local && directory
@@ -81,7 +120,6 @@ function summary() {
   const source = local
     ? directory?.name || files.values().next().value?.webkitRelativePath.split('/')[0] || 'Выберите папку'
     : sourceUrl.replace(/^https?:\/\/(github.com\/)?/, '')
-  $('source').textContent = (local ? 'Локально · ' : 'Онлайн · ') + source + ' ⚙'
   $('info').textContent =
     source +
     ' / spawns / all.spawn' +
@@ -289,9 +327,11 @@ $('reset').onclick = () => {
   count()
 }
 $('build').onclick = async () => {
+  compiling = true
+  $('build').disabled = true
   document.querySelector('.shell').inert = true
-  $('source').disabled = true
   try {
+    await buildStep('Проверка меток и сюжетных ID', 1)
     const patch = buildSpots(project, catalog)
     const direct = local && directory
     check(
@@ -299,7 +339,9 @@ $('build').onclick = async () => {
       'Для записи меток откройте локальную папку gamedata с доступом на запись в Chrome или Edge.',
     )
     if (direct) await allow(directory, 'readwrite')
+    await buildStep('Сборка all.spawn', 2)
     const bytes = assemble(project, drafts)
+    await buildStep(direct ? 'Резервное копирование и запись' : 'Подготовка загрузки', 3)
     if (direct) {
       if (patch) {
         await saveSpotProject(directory, project.bytes, bytes, patch, catalog.spots.sources)
@@ -310,6 +352,7 @@ $('build').onclick = async () => {
         }
         catalog.spots = indexSpots(sources)
       } else await saveLocal(directory, project.bytes, bytes)
+      await buildStep('Проверка и обновление проекта', 4)
       const level = $('location').value
       project = parse(bytes, catalog.vertices)
       drafts.clear()
@@ -319,25 +362,29 @@ $('build').onclick = async () => {
       if ([...$('location').options].some((o) => o.value === level)) $('location').value = level
       await cacheProject()
       showTab(tab)
-      $('status').textContent = patch
-        ? 'Записаны spawns/all.spawn и метки КПК. Предыдущие версии сохранены рядом с файлами в .bak.'
-        : 'Записан spawns/all.spawn. Предыдущая версия сохранена в spawns/all.spawn.bak.'
+      project.compiledMessage = patch
+        ? 'Спавн и метки записаны · копии .bak'
+        : 'all.spawn записан · копия .bak'
     } else {
       const a = document.createElement('a')
       a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))
       a.download = 'all.spawn'
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 30000)
-      $('status').textContent = 'Собран all.spawn · ' + bytes.length + ' байт'
+      project.compiledMessage = 'all.spawn собран · ' + bytes.length.toLocaleString('ru') + ' байт'
     }
+    project.compiledVersion = spawnVersion()
+    delete project.failedVersion
   } catch (err) {
-    $('status').textContent = 'Сборка остановлена. ' + err.message
+    project.failedVersion = spawnVersion()
+    buildNotice('Сборка остановлена. ' + err.message, 'error')
+  } finally {
+    compiling = false
+    document.querySelector('.shell').inert = false
+    updateBuildLabel()
   }
-  document.querySelector('.shell').inert = false
-  $('source').disabled = false
-  $('status').scrollIntoView({ block: 'nearest' })
 }
-$('settings').onclick = $('source').onclick = () => settings(true)
+$('settings').onclick = () => settings(true)
 $('work').onclick = () => settings(false)
 $('dark').onclick = () => theme(false)
 $('light').onclick = () => theme(true)

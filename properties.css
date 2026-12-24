@@ -16,9 +16,7 @@ body dialog#properties {
 #propForm .propBody {
   flex: 1;
   min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
+  overflow: hidden;
 }
 #properties #propForm > .row {
   background: var(--card) var(--grain);
@@ -50,10 +48,13 @@ body dialog#properties {
 .propBody {
   display: grid;
   grid-template-columns: minmax(240px, 33%) minmax(0, 1fr);
-  grid-template-rows: minmax(min-content, 1fr);
+  grid-template-rows: minmax(0, 1fr);
 }
 #objectCard {
-  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px;
   background: var(--bg);
   border-right: 1px solid var(--line);
   overflow-wrap: anywhere;
@@ -96,6 +97,8 @@ body dialog#properties {
   font-weight: bold;
 }
 #objectCard #preview:not([hidden]) {
+  min-height: 0;
+  flex: 1;
   display: flex;
   flex-direction: column-reverse;
   gap: 6px;
@@ -103,7 +106,9 @@ body dialog#properties {
 }
 #objectCard #mesh {
   width: 100%;
-  height: clamp(150px, 28vh, 280px);
+  min-height: 0;
+  flex: 1;
+  max-height: 280px;
   border: 1px solid var(--line);
 }
 #objectCard #modelNote,
@@ -113,18 +118,20 @@ body dialog#properties {
   line-height: 1.5;
 }
 .propEditor {
-  padding: 0 20px 18px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 16px 0 20px;
   min-width: 0;
 }
 #propTabs {
-  position: sticky;
-  top: 0;
+  flex: none;
   z-index: 2;
   background: var(--card) var(--grain);
   display: flex;
   flex-wrap: wrap;
   border-bottom: 1px solid var(--line);
-  margin-bottom: 20px;
+  margin-bottom: 0;
 }
 #propTabs button {
   border: none;
@@ -142,6 +149,12 @@ body dialog#properties {
 }
 #properties #fields {
   display: block;
+  flex: 1;
+  min-height: 0;
+  padding: 16px 6px 22px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   margin: 0;
 }
 .propPanel {
@@ -215,7 +228,36 @@ body dialog#properties {
 }
 @media (max-width: 800px) {
   .propBody {
-    display: block;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 26%) minmax(0, 1fr);
+  }
+  #propTabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  #propTabs button {
+    flex: none;
+    white-space: nowrap;
+  }
+  #objectCard {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    padding: 6px;
+    overflow: hidden;
+  }
+  #objectCard #preview:not([hidden]) {
+    grid-column: 2;
+    grid-row: 1/3;
+    margin: 0;
+  }
+  #objectCard #modelNote,
+  #objectCard #propSummary,
+  #objectCard #objectFaction {
+    display: none;
+  }
+  #objectCard #metadata {
+    overflow: auto;
   }
   #objectCard {
     border: 0;

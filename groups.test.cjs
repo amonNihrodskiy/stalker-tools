@@ -31,7 +31,13 @@ test('equipment groups include inherited sections', () => {
   assert.equal(group(14, 'bread'), 'Еда')
 })
 test('map group labels and flat filters', () => {
-  for (const kind of [1, 3, 4, 11]) assert.ok(flatCategories.has(kind))
+  assert.ok(!flatCategories.has(1))
+  const zone = { kind: 1, r: { cls: 'space_restrictor', id: 5 }, v: { story_id: 55 } }
+  const cat = { spots: { marks: new Map([[55, { type: 'green_location' }]]) } }
+  assert.equal(subgroup(zone, cat), 'С метками')
+  assert.equal(subgroup(zone, cat, new Map([[5, { type: '' }]])), 'Без меток')
+  assert.equal(subgroup(zone, {}, new Map([[5, { type: 'red_location' }]])), 'С метками')
+  for (const kind of [3, 4, 11]) assert.ok(flatCategories.has(kind))
   assert.equal(group(2, 'inventory_box', 'equipment_rucksack_01_case'), 'Рюкзаки')
   assert.equal(group(9, 'm_car', 'vehicles/btr'), 'БТР')
   assert.equal(group(12, 'physic_object', 'bochka_close_1'), 'Бочки')

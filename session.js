@@ -98,7 +98,11 @@ function saveView() {
     records: $('records').scrollTop,
     prefs: !$('prefs').hidden,
     dialog: dialog ? Object.fromEntries(new FormData($('propForm'))) : null,
-    dialogTop: $('propBody').scrollTop,
+    dialogTop: $('fields').scrollTop,
+    compiledMessage:
+      project.compiledVersion !== undefined && project.compiledVersion === spawnVersion()
+        ? project.compiledMessage
+        : null,
     spotEdits: [...project.spotEdits],
     deletedRoutes: [...project.deletedRoutes],
     copies: project.copies,
@@ -150,7 +154,6 @@ async function restore() {
   }
   restoring = true
   document.querySelector('.shell').inert = true
-  $('source').disabled = true
   $('status').textContent = 'Восстановление проекта…'
   try {
     const snap = await remember(null, view.cacheId)
@@ -182,7 +185,13 @@ async function restore() {
       const currentFile = local
         ? await localFile(directory, 'spawns/all.spawn')
         : await onlineFile('spawns/all.spawn')
-      snap.bytes = new Uint8Array(await currentFile.arrayBuffer())
+      const bytes = new Uint8Array(await currentFile.arrayBuffer())
+      if (
+        view.compiledMessage &&
+        (snap.bytes.length !== bytes.length || !bytes.every((b, i) => b === snap.bytes[i]))
+      )
+        view.compiledMessage = null
+      snap.bytes = bytes
       snap.metadata = await loadCatalog(snap.bytes, request)
     }
     catalog = Object.assign(makeCatalog(), snap.metadata)
@@ -219,6 +228,10 @@ async function restore() {
       const r = project.groups.get(file)?.find((r) => r.id === id)
       check(r, 'Секция не найдена')
       drafts.set(r, text)
+    }
+    if (view.compiledMessage) {
+      project.compiledMessage = view.compiledMessage
+      project.compiledVersion = spawnVersion()
     }
     cacheId = view.cacheId
     if (refresh) await cacheProject()
@@ -274,7 +287,7 @@ async function restore() {
           const control = $('propForm').elements.namedItem(name)
           if (control && (!control.readOnly || name.startsWith('dest_'))) control.value = val
         }
-        $('propBody').scrollTop = view.dialogTop
+        $('fields').scrollTop = view.dialogTop
       }
     } else {
       $('search').value = view.search
@@ -294,7 +307,6 @@ async function restore() {
   } finally {
     restoring = false
     document.querySelector('.shell').inert = false
-    $('source').disabled = false
   }
 }
 $('reconnect').onclick = async () => {

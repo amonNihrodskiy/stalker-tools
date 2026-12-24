@@ -1,5 +1,5 @@
 // Subgroups describe gameplay roles. Section names and model paths stay unchanged.
-const flatCategories = new Set([1, 3, 4, 6, 7, 8, 11])
+const flatCategories = new Set([3, 4, 6, 7, 8, 11])
 const communityLabels = new Map(
   Object.entries({
     stalker: 'Сталкеры',
@@ -138,11 +138,15 @@ const supplies = [
   [/detector|device_|radio|torch/, 'Приборы'],
   [/^mutant_/, 'Части мутантов'],
 ]
-function subgroup(it, cat) {
+function subgroup(it, cat, edits) {
   const { kind, r, model, meta } = it
   const cls = r.cls.toLowerCase(),
     match = (rules, key, fallback = 'Прочее') => rules.find(([re]) => re.test(key))?.[1] || fallback
   if (kind === 0) return factionLabel(it, cat)
+  if (kind === 1) {
+    const mark = edits?.get(r.id) ?? cat.spots?.marks.get(+it.v.story_id)
+    return mark?.type ? 'С метками' : 'Без меток'
+  }
   if (kind === 2) return match(cacheTypes, model || cls, 'Другие тайники')
   if (kind === 9) return match(vehicleTypes, cls + ' ' + model, 'Другой транспорт')
   if (kind === 12) {

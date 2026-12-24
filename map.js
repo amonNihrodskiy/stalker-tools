@@ -90,7 +90,7 @@ function refreshItem(it) {
     !['ladder', 'breakable'].includes(it.meta.sign) && [2, 9, 12, 13].includes(it.kind)
       ? modelKey(v.visual_name || settingsFor(catalog, it.r.cls).visual)
       : null
-  it.subgroup = subgroup(it, catalog)
+  it.subgroup = subgroup(it, catalog, project.spotEdits)
   it.stash = it.kind === 2 ? stashIcon(it.subgroup) : null
   it.anomaly = it.kind === 5 ? anomalyType(it.r.cls) : null
   it.caption = it.meta.title || (it.anomaly ? anomalySigns[it.anomaly][0] : it.name)
@@ -1167,13 +1167,13 @@ function properties(it, restored = {}) {
         focusRow(r)
       } else {
         // Rebuild from the committed row so subsequent edits use fresh section offsets and IDs.
-        const top = $('propBody').scrollTop
+        const top = $('fields').scrollTop
         const folded = [...form.querySelectorAll('.logicSection:not([open]) textarea')].map((el) => el.name)
         properties(it, { _panel: form.querySelector('[name="_panel"]').value })
         for (const el of form.querySelectorAll('.logicSection textarea')) {
           if (folded.includes(el.name)) el.closest('details').open = false
         }
-        $('propBody').scrollTop = top
+        $('fields').scrollTop = top
       }
     } catch (err) {
       $('propError').textContent = err.message
@@ -1185,5 +1185,5 @@ function properties(it, restored = {}) {
   }
   $('toText').onclick = () => commit(true)
   if (!$('properties').open) $('properties').showModal()
-  $('propBody').scrollTop = 0
+  $('fields').scrollTop = 0
 }

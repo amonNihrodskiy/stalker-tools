@@ -784,7 +784,7 @@ canvas.panning {
   flex: 1 1 250px;
   min-width: 0;
 }
-#source,
+#bugReport,
 #info {
   overflow-wrap: anywhere;
   max-width: 100%;
@@ -998,7 +998,7 @@ body {
 header {
   padding: 8px 1.4%;
 }
-#source {
+#bugReport {
   max-width: 55%;
   overflow: hidden;
   white-space: nowrap;
