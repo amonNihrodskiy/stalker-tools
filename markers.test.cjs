@@ -1,7 +1,8 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { anomalyType, anomalySigns, objectSign } = Function(
-  require('node:fs').readFileSync('markers.js', 'utf8') + ';return {anomalyType,anomalySigns,objectSign}',
+const { anomalyType, anomalySigns, anomalyLabel, objectSign } = Function(
+  require('node:fs').readFileSync('markers.js', 'utf8') +
+    ';return {anomalyType,anomalySigns,anomalyLabel,objectSign}',
 )()
 test('anomalies share icons by family but never guess new families', () => {
   assert.equal(anomalyType('zone_zharka_static_average'), 'heat')
@@ -29,3 +30,12 @@ test('campfires, climbable surfaces, breakable objects and fuel barrels', () => 
 
 test('physical fuelcan uses cylinder icon from spawn name', () =>
   assert.equal(objectSign('physic_object', 'physics/balon_01', 'MON_EXPLOSIVE_FUELCAN'), 'cylinder'))
+test('anomaly picker identifies variants without guessing modded names', () => {
+  assert.equal(
+    anomalyLabel('zone_mosquito_bald_weak_noart').label,
+    'Трамплин · Сила — слабая · Без артефактов',
+  )
+  assert.equal(anomalyLabel('zone_teleport_out').label, 'Выход из телепорта')
+  assert.equal(anomalyLabel('zone_custom_strong', 'Туман').label, 'Туман · Сила — сильная')
+  assert.equal(anomalyLabel('zone_custom').label, 'Неизвестная аномалия')
+})

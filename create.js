@@ -530,6 +530,29 @@ function selectionGallery(names, input, records = null) {
   dialog.showModal()
   grid.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
 }
+function anomalyOptions(choices) {
+  const groups = new Map()
+  const items = choices.map(({ cls }) => {
+    const cfg = settingsFor(catalog, cls)
+    const key = cfg.inv_name || cfg.name
+    return { cls, ...anomalyLabel(cls, catalog.strings.get(key) || key) }
+  })
+  items.sort(
+    (a, b) => a.family.localeCompare(b.family, 'ru') || a.order - b.order || a.cls.localeCompare(b.cls),
+  )
+  for (const item of items) {
+    if (!groups.has(item.family)) {
+      const group = document.createElement('optgroup')
+      group.label = item.family
+      groups.set(item.family, group)
+    }
+    const option = new Option(item.label + '  ·  ' + item.cls, item.cls)
+    option.dataset.label = item.label
+    option.dataset.sign = item.type
+    groups.get(item.family).append(option)
+  }
+  return [...groups.values()]
+}
 function openNew() {
   const { sections, profiles } = projectOptions()
   $('newKind').replaceChildren(...Object.entries(schemas).map(([id, [name]]) => new Option(name, id)))
@@ -541,7 +564,9 @@ function openNew() {
     const kind = $('newKind').value
     const choices = [...sections.values()].filter((s) => s.kind === kind)
     const fallback = schemas[kind][1]
-    $('newClass').replaceChildren(...choices.map(({ cls }) => new Option(cls, cls)))
+    $('newClass').replaceChildren(
+      ...(kind === 'anomaly' ? anomalyOptions(choices) : choices.map(({ cls }) => new Option(cls, cls))),
+    )
     if (choices.some((s) => s.cls === fallback)) $('newClass').value = fallback
     $('newShape').parentElement.hidden = !['anomaly', 'restrictor', 'transition'].includes(kind)
     $('newModelArea').hidden = !$('newShape').parentElement.hidden
@@ -550,6 +575,17 @@ function openNew() {
   }
   function apply() {
     const spec = sections.get($('newClass').value)
+    const option = $('newClass').selectedOptions[0],
+      preview = $('anomalyPreview')
+    preview.hidden = !option?.dataset.sign
+    if (!preview.hidden) {
+      const icon = preview.querySelector('canvas')
+      const ctx = icon.getContext('2d')
+      ctx.clearRect(0, 0, 48, 48)
+      ctx.drawImage(anomalyIcon(option.dataset.sign), 0, 0, 48, 48)
+      preview.querySelector('strong').textContent = option.dataset.label
+      preview.querySelector('code').textContent = option.value
+    }
     $('newVisual').value = spec?.visual || ''
     $('newVisual').dispatchEvent(new Event('change'))
     $('newProfile').value = spec?.profile || ''
@@ -594,7 +630,7 @@ function openNew() {
       placing.newName = name
       $('library').close()
       $('placement').hidden = false
-      $('placementText').textContent = placementHint(name)
+      $('placementText').textContent = placementHint($('newClass').selectedOptions[0].dataset.label || name)
       canvas.style.cursor = 'copy'
     } catch (err) {
       $('newError').textContent = err.message

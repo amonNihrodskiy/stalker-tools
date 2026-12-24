@@ -65,11 +65,35 @@ function anomalyType(cls) {
     mine_field: 'mine',
     radioactive: 'radiation',
     teleport: 'teleport',
+    teleport_out: 'teleport',
+    teleport_monolith: 'teleport',
     no_gravity: 'zero',
     emi: 'emi',
     monolith: 'monolith',
   }[id]
   return typeof type === 'string' ? type : 'unknown'
+}
+function anomalyLabel(cls, localized) {
+  const key = cls.toLowerCase()
+  const type = anomalyType(key)
+  const family = type === 'unknown' ? 'Прочие аномалии' : anomalySigns[type][0]
+  const variant = {
+    zone_teleport_out: 'Выход из телепорта',
+    zone_teleport_monolith: 'Телепорт Монолита',
+    zone_sarcofag: 'Зона Саркофага',
+    zone_flame_small: 'Малый костёр',
+    zone_campfire_grill: 'Костёр с решёткой',
+    zone_campfire_mp_nolight: 'Костёр без освещения',
+  }[key]
+  const name =
+    variant || (type === 'unknown' && /[а-яё]/i.test(localized) ? localized : anomalySigns[type][0])
+  const strength = key.match(/_(weak|average|strong|killing)(?:_noart)?$/)?.[1]
+  const power = { weak: 'Слабая', average: 'Средняя', strong: 'Сильная', killing: 'Смертельная' }[strength]
+  const details = [power && 'Сила — ' + power.toLowerCase(), /_noart$/.test(key) && 'Без артефактов'].filter(
+    Boolean,
+  )
+  const label = [name, ...details].join(' · ')
+  return { type, family, label, order: ['', 'weak', 'average', 'strong', 'killing'].indexOf(strength || '') }
 }
 const objectSigns = {
   cylinder: [

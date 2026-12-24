@@ -704,3 +704,25 @@ body dialog#modelGallery {
 #modelGallery .profileGrid span:last-child {
   min-width: 0;
 }
+#anomalyPreview:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  background: var(--well);
+  overflow-wrap: anywhere;
+}
+#anomalyPreview strong {
+  color: var(--accent);
+}
+#anomalyPreview code {
+  display: block;
+  margin-top: 5px;
+  color: var(--dim);
+}
+#anomalyPreview canvas {
+  background: #161a16;
+  border-radius: 4px;
+}
