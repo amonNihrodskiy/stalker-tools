@@ -1111,14 +1111,28 @@ function openImport(key) {
   }
   controls.oninput = fields.oninput
   apply.onclick = async () => {
-    if (busy || !options?.size) return
+   if (busy || (repairKey ? !files?.size : !options?.size)) return
     busy = true
     const target = directory
     for (const el of dialog.querySelectorAll('button,input,select')) el.disabled = true
     try {
       clean()
-      if (!plan) {
-        progress('Поиск файлов выбранных уровней…')
+if (!plan) {
+  if (repairKey) {
+    plan = await LevelResources.repair(target, files, repairKey, progress)
+    if (!plan.writes.size) {
+      progress(['Нет изменений для записи.', ...plan.warnings].join('\n'))
+      plan = null
+      return
+    }
+    progress(
+      [
+        'Будет записано файлов — ' + plan.writes.size + '. Объекты и переходы сохранятся.',
+        ...plan.warnings,
+      ].join('\n'),
+    )
+  } else {
+    progress('Поиск файлов выбранных уровней…')
         const choices = new Map(
           [...options]
             .filter(([, o]) => o.box.checked && !o.reason)
@@ -1149,22 +1163,32 @@ function openImport(key) {
             ...plan.warnings,
           ].join('\n'),
         )
-        $('importDetails').hidden = false
+       }
+$('importDetails').hidden = false
         $('importPaths').textContent = [
           ...[...plan.writes.keys()].map(
             (path) => (plan.before.has(path) ? 'Обновить · ' : 'Добавить · ') + path,
           ),
-          ...plan.kept.map((path) => 'Оставить основной · ' + path),
+         ...(plan.kept || []).map((path) => 'Оставить основной · ' + path),
         ].join('\n')
-        apply.textContent = 'Подключить и записать в gamedata'
+        apply.textContent = repairKey
+  ? 'Записать материалы'
+  : 'Подключить и записать в gamedata'
         return
       }
       await allow(target, 'readwrite')
-      const key = plan.keys[0],
-        names = plan.keys.join(', ')
+const key = plan.keys?.[0],
+  names = plan.keys?.join(', ')
       const stamp = await LevelImport.commit(target, plan, progress)
-      dialog.close()
-      await openSpawn()
+dialog.close()
+if (repairKey) {
+  await compassPrompt(
+    'Материалы записаны. Перезапустите игру и обновите вкладку редактора.',
+    null,
+  )
+  return
+}
+await openSpawn()
       if (project) {
         $('location').value = key
         if (!$('location').value) $('location').selectedIndex = 0
