@@ -865,6 +865,7 @@ const LevelImport = (() => {
     preview = $('importPreview'),
     controls = $('importControls')
   let previewId = 0
+  let repairKey
   function resetCards() {
     previewId++
     fields.replaceChildren()
@@ -915,7 +916,7 @@ const LevelImport = (() => {
     $('importWorkspace').classList.toggle('single', options.size - unavailable === 1)
     $('importAll').disabled = count === options.size - unavailable
     $('importNone').disabled = !count
-    apply.disabled = !count
+    apply.disabled = repairKey ? !files?.size : !count
     $('importCount').textContent = 'Выбрано ' + count + ' из ' + (options.size - unavailable)
   }
   for (const id of ['importAll', 'importNone'])
@@ -941,7 +942,17 @@ const LevelImport = (() => {
       'Сначала сохраните изменения в редакторах.',
     )
   }
-  $('importLevel').onclick = () => {
+$('repairTerrain').onclick = () => {
+  const key = worldEditor.selectedLevel()
+  if (key) openImport(key)
+}
+$('importLevel').onclick = () => openImport()
+
+function openImport(key) {
+  repairKey = key
+  $('importTitle').textContent = key
+    ? 'Текстуры · ' + key
+    : 'Подключить локацию'
     files = null
     picker.value = ''
     $('addonName').textContent = ''
@@ -951,7 +962,9 @@ const LevelImport = (() => {
     options = new Map()
     clear()
     progress(
-      'Выберите gamedata дополнения с config, levels, spawns/all.spawn и game.graph. Отметьте нужные локации.',
+     key
+  ? 'Выберите исходную gamedata этой локации. Сначала редактор покажет список изменений. Объекты и переходы сохранятся.'
+  : 'Выберите gamedata дополнения с config, levels, spawns/all.spawn и game.graph. Отметьте нужные локации.',
     )
     dialog.showModal()
   }
@@ -991,7 +1004,7 @@ const LevelImport = (() => {
     resetCards()
     clear()
     try {
-      if (root) files = await LevelResources.openFolder(root)
+     if (root) files = await LevelResources.openFolder(root, repairKey)
       else
         for (const file of picker.files) {
           const path = file.webkitRelativePath.split('/').slice(1).join('/').toLowerCase()
@@ -1002,6 +1015,11 @@ const LevelImport = (() => {
           )
           files.set(path, file)
         }
+      if (repairKey) {
+  sync()
+  progress('Нажмите «Проверить пакет», чтобы сравнить материалы.')
+  return
+}
       const rows = await LevelResources.inspect(directory, files, project)
       const textures = files.maps || [...files.keys()].filter((p) => /^textures\/map\/.*\.dds$/.test(p))
       const single = rows.filter((r) => !r.reason).length === 1
