@@ -79,6 +79,8 @@ function spawnVersion() {
 }
 function buildNotice(message, state, step) {
   const box = $('buildNotice')
+  if ((state === 'saved' || state === 'error') && (box.dataset.state !== state || box.title !== message))
+    operation(message)
   box.dataset.state = state
   box.title = message
   $('buildMessage').textContent = message

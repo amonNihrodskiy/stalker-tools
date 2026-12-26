@@ -2,7 +2,20 @@ const fs = require('node:fs'),
   test = require('node:test'),
   assert = require('node:assert/strict')
 const load = (p) => fs.readFileSync(p, 'utf8')
-const { aiNodes, aiReferences, api, removal, resources, parse, freshPacket, copyRoute, assemble } = Function(
+const {
+  bakeNavigation,
+  trimGrid,
+  nearestGrid,
+  aiNodes,
+  aiReferences,
+  api,
+  removal,
+  resources,
+  parse,
+  freshPacket,
+  copyRoute,
+  assemble,
+} = Function(
   'window',
   [
     'const local=false',
@@ -11,12 +24,13 @@ const { aiNodes, aiReferences, api, removal, resources, parse, freshPacket, copy
     load('storage.js'),
     load('npc-xml.js'),
     load('vertices.js'),
+    load('ai-bake.js'),
     load('ai-grid.js'),
     load('create.js').split('const schemas')[0],
     load('level-import.js').split(/;\s*\(\(\)\s*=>/)[0],
     load('level-remove.js'),
     load('level-resources.js'),
-    'return {aiNodes,aiReferences,api:LevelImport,removal:LevelRemoval,resources:LevelResources,parse,freshPacket,copyRoute,assemble}',
+    'return {bakeNavigation,trimGrid,nearestGrid,aiNodes,aiReferences,api:LevelImport,removal:LevelRemoval,resources:LevelResources,parse,freshPacket,copyRoute,assemble}',
   ].join(';\n'),
 )({})
 function graph(key, guid) {
@@ -478,4 +492,57 @@ test('AI draft inserts connected cells and remaps graph, cross table and spawn',
   assert.equal(g.vertices[25], 2)
   assert.equal(g.points[12], 2)
   assert.equal(+[...parse(spawnBytes, g.names).groups.values()][0][0].fields.get('level_vertex_id').value, 2)
+})
+test('outdoor bake excludes a wall, roof, vehicle and cells unreachable across a wall', () => {
+  const xyz = [
+    [0, 0, 0],
+    [10, 0, 0],
+    [10, 0, 10],
+    [0, 0, 10],
+    [7, 0, 0],
+    [7, 3, 0],
+    [7, 3, 10],
+    [7, 0, 10],
+    [1, 4, 1],
+    [4, 4, 1],
+    [1, 4, 4],
+  ]
+  const tris = [
+    [0, 1, 2],
+    [0, 2, 3],
+    [4, 5, 6],
+    [4, 6, 7],
+    [8, 9, 10],
+  ]
+  const buffer = new ArrayBuffer(36 + 12 * xyz.length + 16 * tris.length)
+  new Uint32Array(buffer, 0, 3).set([4, xyz.length, tris.length])
+  new Float32Array(buffer, 36, xyz.length * 3).set(xyz.flat())
+  new Uint32Array(buffer, 36 + xyz.length * 12).set(tris.flatMap((t) => [...t, 0]))
+  const opt = {
+    buffer,
+    seeds: [[0, 0, 0, 0]],
+    guid: new Uint8Array(16),
+    graphGuid: new Uint8Array(16),
+    vertices: 1,
+    boxes: [[5, 0, 5, 1]],
+    size: 1,
+  }
+  const { ai, gct } = bakeNavigation(opt)
+  const g = aiNodes(ai.buffer),
+    keys = new Set(Array.from({ length: g.n }, (_, i) => g.key(i)))
+  assert.ok(keys.has(0) && keys.has(6 * 11 + 9))
+  for (const k of [2 * 11 + 2, 5 * 11 + 5, 7 * 11 + 3, 9 * 11 + 3]) assert.ok(!keys.has(k))
+  assert.equal(gct.length, 60 + 6 * g.n)
+  const victim = g.first(1)
+  const result = trimGrid({ ai, gct, remap: Uint32Array.from({ length: g.n }, (_, i) => i) }, [victim])
+  const after = aiNodes(result.ai.buffer)
+  assert.equal(after.n, g.n - 1)
+  assert.equal(after.link(0, 1), 0x7fffff)
+  for (let i = 0; i < after.n; i++)
+    for (let j = 0; j < 4; j++) {
+      const other = after.link(i, j)
+      if (other !== 0x7fffff) assert.equal(after.link(other, (j + 2) % 4), i)
+    }
+  assert.notEqual(after.key(nearestGrid(after)(0, 0, 1)), 1)
+  assert.throws(() => bakeNavigation({ ...opt, seeds: [] }))
 })

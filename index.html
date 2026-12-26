@@ -218,6 +218,16 @@
               <div class="filters">
                 <input id="find" type="search" placeholder="Название, имя или ID" />
                 <div class="row"><button id="all">Все</button><button id="none">Снять все</button></div>
+                <div id="gridFilter" hidden>
+                  <label><input type="checkbox" id="aiToggle"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"/></svg>AI-сетка<small id="gridCount"></small></label>
+                  <div id="gridEditor" hidden>
+                    <select id="gridMode" aria-label="Инструмент AI-сетки"><option value="view">Выбор ячейки</option><option value="one">Добавить ячейку</option><option value="fill">Заполнить участок</option></select>
+                    <label hidden>Радиус, м <input id="gridRadius" type="number" min="1" max="15" value="5"></label>
+                    <button id="gridGenerate">Создать сетку с нуля</button>
+                    <progress id="gridProgress" max="100" hidden></progress>
+                    <small id="gridNote"></small>
+                  </div>
+                </div>
                 <div id="categories"></div>
               </div>
               <div class="pda">
@@ -290,7 +300,6 @@
                         <path d="m5 12 2-4 5-1 4 5h4 M12 7l-2 7 5 3 1 5 M10 14l-2 5-4 3" />
                       </svg>
                     </button>
-                    <button id="aiToggle" title="Показать AI-сетку" aria-label="AI-сетка" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"/></svg></button>
                     <button id="flightTrees" title="Показать деревья и кусты" aria-label="Деревья и кусты" aria-pressed="false">
                       <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M12 2 6 10h3l-5 7h16l-5-7h3ZM12 17v5M9 22h6" />
@@ -519,6 +528,7 @@
   <script src="level-remove.js"></script>
   <script id="levelDecoder" src="cform.js?v=4"></script>
   <script src="walking.js"></script>
+  <script src="ai-bake.js"></script>
   <script src="ai-grid.js"></script>
   <script src="flight.js?v=6"></script>
 </html>

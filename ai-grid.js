@@ -210,11 +210,129 @@ function aiNodes(buffer) {
     }
     return { ai, gct, remap }
   }
-  return { n, size, x0, z0, stride, columns, first, key, y, edits, add, restore, undo, compile }
+  return {
+    link,
+    offsets,
+    n,
+    size,
+    x0,
+    z0,
+    stride,
+    columns,
+    first,
+    key,
+    y,
+    edits,
+    add,
+    restore,
+    undo,
+    compile,
+  }
+}
+
+function trimGrid(result, deleted) {
+  if (!deleted?.length) return result
+  const { ai, gct, remap } = result,
+    grid = aiNodes(ai.buffer)
+  const ids = new Int32Array(grid.n).fill(-1)
+  for (const id of deleted) {
+    check(id >= 0 && id < grid.n, 'Неизвестная ячейка')
+    ids[remap[id]] = -2
+  }
+  let n = 0
+  for (let i = 0; i < ids.length; i++) if (ids[i] !== -2) ids[i] = n++
+  check(n > 0, 'Нельзя удалить всю сетку')
+  const out = ai.slice(0, 56 + 21 * n),
+    table = gct.slice(0, 60 + 6 * n),
+    v = new DataView(out.buffer),
+    t = new DataView(table.buffer)
+  v.setUint32(4, n, true)
+  t.setUint32(12, n, true)
+  t.setUint32(56, 6 * n, true)
+  for (let i = 0; i < grid.n; i++)
+    if (ids[i] >= 0) {
+      const p = 56 + 21 * ids[i]
+      out.set(ai.subarray(56 + i * 21, 77 + i * 21), p)
+      table.set(gct.subarray(60 + i * 6, 66 + i * 6), 60 + 6 * ids[i])
+      for (let j = 0; j < 4; j++) {
+        const a = p + ((23 * j) >> 3),
+          shift = (23 * j) % 8,
+          to = ids[grid.link(i, j)]
+        v.setUint32(
+          a,
+          (v.getUint32(a, true) & ~(0x7fffff << shift)) | ((to >= 0 ? to : 0x7fffff) << shift),
+          true,
+        )
+      }
+    }
+  return { ai: out, gct: table, remap: remap.map((id) => ids[id]) }
+}
+function nearestGrid(grid) {
+  return (x, y, z) => {
+    const a = Math.round((x - grid.x0) / grid.size),
+      b = Math.round((z - grid.z0) / grid.size)
+    let best = Infinity,
+      id
+    for (let r = 0; r <= Math.max(grid.columns, grid.stride) + Math.abs(a) + Math.abs(b); r = r ? 2 * r : 2) {
+      if (!Number.isFinite(a + b + y) || r > 1e7) break
+      for (let col = Math.max(0, a - r); col <= Math.min(grid.columns - 1, a + r); col++) {
+        const end = col * grid.stride + Math.min(grid.stride - 1, b + r)
+        for (
+          let i = grid.first(col * grid.stride + Math.max(0, b - r));
+          i < grid.n && grid.key(i) <= end;
+          i++
+        ) {
+          const d =
+            (grid.y(i) - y) ** 2 +
+            (grid.x0 + col * grid.size - x) ** 2 +
+            (grid.z0 + (grid.key(i) % grid.stride) * grid.size - z) ** 2
+          if (d < best) {
+            best = d
+            id = i
+          }
+        }
+      }
+      if (best <= (r * grid.size) ** 2) break
+    }
+    check(id !== undefined, 'Не удалось привязать объект к AI-сетке')
+    return id
+  }
+}
+async function generateGrid(dir, level, graph, spawn, boxes, progress) {
+  const g = LevelImport.graphData(graph, spawn),
+    v = new DataView(g.vertices.buffer, g.vertices.byteOffset),
+    seeds = []
+  for (let i = 0; i < g.n; i++)
+    if (g.names[i] === level) seeds.push([i, ...[0, 4, 8].map((p) => v.getFloat32(42 * i + p, true))])
+  check(seeds.length, 'Нет вершин game.graph')
+  const buffer = await (await localFile(dir, 'levels/' + level + '/level.cform')).arrayBuffer()
+  const input = {
+    buffer,
+    seeds,
+    boxes,
+    guid: g.levels.find((l) => l.key === level).guid,
+    graphGuid: graph.slice(11, 27),
+    vertices: g.n,
+  }
+  if (typeof Worker === 'undefined' || location.protocol === 'file:') return bakeNavigation(input, progress)
+  const worker = new Worker('ai-bake.js')
+  try {
+    return await new Promise((resolve, reject) => {
+      worker.onerror = (e) => reject(Error(e.message || 'Ошибка генерации'))
+      worker.onmessage = ({ data }) => {
+        if (data.error) reject(Error(data.error))
+        else if (data.ai) resolve(data)
+        else progress(data.progress)
+      }
+      worker.postMessage(input, [buffer])
+    })
+  } finally {
+    worker.terminate()
+  }
 }
 
 // Remap references in copies only. Stage the copies before committing them alongside the spawn.
-function aiReferences(graph, spawn, level, remap) {
+function aiReferences(graph, spawn, level, remap, nearest) {
   const parsed = LevelImport.graphData(graph, spawn)
   const graphBytes = graph.slice(),
     spawnBytes = spawn.slice()
@@ -226,15 +344,19 @@ function aiReferences(graph, spawn, level, remap) {
     parsed.points.length -
     parsed.edges.length -
     parsed.vertices.length
-  function mapped(id) {
+  function mapped(id, view, pos) {
     if (id === 0xffffffff || id === 0xffffff) return id
+    if (nearest && (!remap || remap[id] === 0xffffffff)) {
+      check(Number.isInteger(pos), 'Нет координат привязки')
+      return nearest(...[0, 4, 8].map((i) => view.getFloat32(pos + i, true)))
+    }
     check(id < remap.length, 'Ссылка на неизвестный узел level.ai · ' + id)
     return remap[id]
   }
   for (let i = 0; i < parsed.n; i++)
     if (parsed.names[i] === level) {
       const p = base + 42 * i
-      v.setUint32(p + 24, (mapped(v.getUint32(p + 24, true) >>> 8) << 8) | v.getUint8(p + 24), true)
+      v.setUint32(p + 24, (mapped(v.getUint32(p + 24, true) >>> 8, v, p) << 8) | v.getUint8(p + 24), true)
       for (let j = 0; j < v.getUint8(p + 41); j++) {
         const q = base + v.getUint32(p + 36, true) + j * 20 + 12
         check(
@@ -242,7 +364,7 @@ function aiReferences(graph, spawn, level, remap) {
             q + 8 <= graphBytes.length - parsed.tail.length,
           'Неверный адрес точки графа',
         )
-        v.setUint32(q, mapped(v.getUint32(q, true)), true)
+        v.setUint32(q, mapped(v.getUint32(q, true), v, q - 12), true)
       }
     }
   let points
@@ -259,7 +381,11 @@ function aiReferences(graph, spawn, level, remap) {
           parsed.names[+vertex] === level ||
           (name === 'dest_level_vertex_id' && r.fields.get('dest_level_name')?.value.toLowerCase() === level)
         )
-          s.setUint32(f.pos, mapped(+f.value), true)
+          s.setUint32(
+            f.pos,
+            mapped(+f.value, s, r.fields.get(name.replace('level_vertex_id', 'position'))?.pos),
+            true,
+          )
       }
       if (!own) continue
       const count = +r.fields.get('artefact_spawn_count')?.value
@@ -267,7 +393,7 @@ function aiReferences(graph, spawn, level, remap) {
         const index = i + Number(r.fields.get('artefact_position_offset').value)
         check(points && index < s.getUint32(points, true), 'Ошибка точек аномалии')
         const p = points + 4 + 20 * index + 12
-        s.setUint32(p, mapped(s.getUint32(p, true)), true)
+        s.setUint32(p, mapped(s.getUint32(p, true), s, p - 12), true)
       }
     }
   parse(spawnBytes, LevelImport.graphData(graphBytes, spawnBytes).names)
@@ -285,15 +411,28 @@ async function stageNavigation(dir, proj, spawn, before, writes, progress) {
   }
   let graph = await read(gp)
   for (const [level, draft] of proj.aiEdits) {
-    if (proj.purgedLevels.has(level) || !draft.edits.length) continue
+    if (proj.purgedLevels.has(level) || (!draft.edits.length && !draft.deleted?.length && !draft.generated))
+      continue
     check(/^[a-z0-9_][\w.-]*$/.test(level), 'Неверный путь уровня')
     progress('Сборка AI-сетки · ' + level)
     await new Promise((r) => setTimeout(r, 20))
     const prefix = 'levels/' + level + '/level.',
       aiPath = prefix + 'ai',
       tablePath = prefix + 'gct'
-    const [raw, table] = await Promise.all([read(aiPath), read(tablePath)])
     const g = LevelImport.graphData(graph, spawn)
+    let raw, table
+    if (draft.generated) {
+      for (const path of [aiPath, tablePath])
+        if (writes.has(path) || (await LevelImport.existing(dir, path))) await read(path)
+      const baked = await generateGrid(dir, level, graph, spawn, draft.boxes, (n) =>
+        progress('Генерация AI · ' + level, n, 100),
+      )
+      raw = baked.ai
+      table = baked.gct
+    } else {
+      raw = await read(aiPath)
+      table = await read(tablePath)
+    }
     check(
       g.levels.find((l) => l.key === level)?.guid.every((x, i) => x === raw[40 + i]),
       'Несовместимая сетка · ' + level,
@@ -302,10 +441,24 @@ async function stageNavigation(dir, proj, spawn, before, writes, progress) {
     levelIndex(raw.buffer, table.buffer, spawn, level, g.names)
     const grid = aiNodes(raw.buffer)
     grid.restore(draft.edits)
-    const { ai, gct, remap } = grid.compile(table.buffer)
-    const { graphBytes, spawnBytes } = aiReferences(graph, spawn, level, remap)
+    const result = grid.edits.length
+      ? grid.compile(table.buffer)
+      : {
+          ai: raw,
+          gct: table,
+          remap: draft.deleted?.length ? Uint32Array.from({ length: grid.n }, (_, i) => i) : null,
+        }
+    const { ai, gct, remap } = trimGrid(result, draft.deleted)
+    const { graphBytes, spawnBytes } = aiReferences(
+      graph,
+      spawn,
+      level,
+      draft.generated ? null : remap,
+      nearestGrid(aiNodes(ai.buffer)),
+    )
     const lookup = levelIndex(ai.buffer, gct.buffer, spawnBytes, level, g.names)
-    for (const e of grid.edits) {
+    for (const [i, e] of grid.edits.entries()) {
+      if (remap[grid.n + i] === 0xffffffff) continue
       check(
         lookup([
           grid.x0 + Math.floor(e.key / grid.stride) * grid.size,
@@ -331,177 +484,341 @@ function gridSignature(raw) {
 function undoGrid(action) {
   const draft = project.aiEdits.get(action.grid)
   if (!draft) return
-  draft.edits.length = action.start
-  if (!action.start) project.aiEdits.delete(action.grid)
+  if (action.replace) {
+    if (action.previous) project.aiEdits.set(action.grid, action.previous)
+    else project.aiEdits.delete(action.grid)
+  } else {
+    if (action.erase) {
+      draft.deleted.pop()
+      if (!draft.deleted.length) delete draft.deleted
+    } else draft.edits.length = action.start
+    if (!draft.generated && !draft.edits.length && !draft.deleted?.length) project.aiEdits.delete(action.grid)
+  }
   $('flight').dispatchEvent(new CustomEvent('gridUndo', { detail: action }))
   historyUI()
   updateBuildState()
 }
 function createAiGrid({ T, scene, cam, level, request, view, followMouse, surface, clear, surfaces }) {
-  const toggle = $('aiToggle'),
-    panel = document.createElement('div')
-  let snapshot = project
-  let active = false,
+  const host = $('gridFilter'),
+    toggle = $('aiToggle'),
+    panel = $('gridEditor')
+  let snapshot = project,
+    active = false,
     disposed = false,
     model,
     overlay,
-    center
-  panel.id = 'gridEditor'
+    center,
+    chosen = null,
+    busy = false,
+    serial = 0
+  host.hidden = !level || !snapshot
+  toggle.checked = false
   panel.hidden = true
-  panel.innerHTML =
-    '<strong>AI-сетка · ТЧ</strong><select aria-label="Инструмент AI-сетки"><option value="view">Просмотр</option><option value="one">Добавить ячейку</option><option value="fill">Заполнить участок</option></select><label hidden>Радиус, м <input type="number" min="1" max="15" value="5"></label><small></small>'
-  view.append(panel)
-  const mode = panel.querySelector('select'),
-    radius = panel.querySelector('input'),
-    note = panel.querySelector('small')
-
-  toggle.disabled = !level || !snapshot
-  toggle.classList.remove('on')
-  toggle.setAttribute('aria-pressed', 'false')
+  const mode = $('gridMode'),
+    radius = $('gridRadius'),
+    note = $('gridNote'),
+    generate = $('gridGenerate'),
+    bar = $('gridProgress')
+  mode.value = 'view'
+  $('gridCount').textContent = ''
   function refresh() {
     radius.parentElement.hidden = mode.value !== 'fill'
-    mode.disabled = !model || !directory
-    if (!directory) mode.title = 'Для редактирования нужен доступ к папке игры'
-    note.textContent = model
-      ? 'Узлов ' +
-        model.grid.n +
-        ' · добавлено ' +
-        model.grid.edits.length +
-        (mode.value === 'view' ? '' : ' · Щёлкните по земле рядом с сеткой')
-      : 'Чтение level.ai…'
+    mode.disabled = !model || busy || !directory
+    generate.disabled = busy || !directory
+    toggle.disabled = busy
+    bar.hidden = !busy
+    const count = model ? model.grid.n + model.grid.edits.length - model.deleted.size : 0
+    $('gridCount').textContent = model ? count.toLocaleString('ru') : ''
+    note.textContent = busy
+      ? 'Проверка проходимости…'
+      : !directory
+        ? 'Для правок подключите папку игры'
+        : !model
+          ? 'Чтение level.ai…'
+          : chosen !== null
+            ? 'Ячейка №' + chosen + ' · Delete для удаления'
+            : mode.value === 'view'
+              ? 'Выберите ячейку на карте'
+              : 'Щёлкните по земле у края сетки'
+    $('removeMap').dataset.grid = chosen === null ? '' : '1'
+    markSelected()
+    if (chosen !== null && !directory) $('removeMap').disabled = true
+    if (chosen !== null) $('removeMap').title = 'Удалить ячейку AI-сетки'
+    else if (!routeMode()) $('removeMap').title = 'Удалить объект'
     center = null
     request()
   }
   function update() {
-    if (!active || !model || disposed) return
-    if (center && Math.hypot(cam.position.x - center.x, cam.position.z - center.z) < 6) return
+    if (!active || !model || disposed || routeMode()) {
+      if (overlay) disposeOverlay()
+      center = null
+      return
+    }
+    if (center && Math.hypot(cam.position.x - center.x, cam.position.z - center.z) < 5) return
     center = cam.position.clone()
-    const g = model.grid,
-      lines = [],
-      added = []
-    const cx = Math.round((center.x - g.x0) / g.size),
-      cz = Math.round((-center.z - g.z0) / g.size)
-    const span = Math.min(90, Math.ceil(48 / g.size))
-    function cell(i, arr) {
-      const k = g.key(i),
-        x = g.x0 + Math.floor(k / g.stride) * g.size,
-        z = -g.z0 - (k % g.stride) * g.size,
-        y = g.y(i) + 0.055,
-        d = g.size * 0.48
-      arr.push(
-        x - d,
-        y,
-        z - d,
-        x + d,
-        y,
-        z - d,
-        x + d,
-        y,
-        z - d,
-        x + d,
-        y,
-        z + d,
-        x + d,
-        y,
-        z + d,
-        x - d,
-        y,
-        z + d,
-        x - d,
-        y,
-        z + d,
-        x - d,
-        y,
-        z - d,
-      )
-    }
-    for (let x = Math.max(0, cx - span); x <= Math.min(g.columns - 1, cx + span); x++) {
-      const min = x * g.stride + Math.max(0, cz - span),
-        max = x * g.stride + Math.min(g.stride - 1, cz + span)
-      for (let i = g.first(min); i < g.n && g.key(i) <= max; i++) cell(i, lines)
-    }
-    g.edits.forEach((_, i) => cell(i + g.n, added))
     disposeOverlay()
     overlay = new T.Group()
-    for (const [coords, color] of [
-      [lines, 0x40eab4],
-      [added, 0xffb533],
-    ]) {
-      if (!coords.length) continue
-      const geometry = new T.BufferGeometry()
-      geometry.setAttribute('position', new T.Float32BufferAttribute(coords, 3))
-      overlay.add(
-        new T.LineSegments(
-          geometry,
-          new T.LineBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false }),
-        ),
-      )
+    const { grid: g, deleted } = model,
+      extra = new Map()
+    const cx = Math.round((center.x - g.x0) / g.size),
+      cz = Math.round((-center.z - g.z0) / g.size),
+      span = Math.min(80, Math.ceil(42 / g.size))
+    g.edits.forEach((e, i) =>
+      e.links.forEach((t, j) => {
+        if (t !== 0x7fffff && !deleted.has(g.n + i)) extra.set(t * 4 + ((j + 2) % 4), g.n + i)
+      }),
+    )
+    const groups = Array.from({ length: 16 }, () => [])
+    function cell(i) {
+      if (deleted.has(i)) return
+      const k = g.key(i),
+        col = Math.floor(k / g.stride),
+        row = k % g.stride
+      if (Math.abs(col - cx) > span || Math.abs(row - cz) > span) return
+      let mask = 0,
+        sx = 0,
+        sz = 0,
+        nx = 0,
+        nz = 0
+      for (let j = 0; j < 4; j++) {
+        const t = extra.get(i * 4 + j) ?? g.link(i, j)
+        if (t >= g.n + g.edits.length || deleted.has(t)) continue
+        const d = g.key(t) - k,
+          dy = (g.y(t) - g.y(i)) / g.size
+        if (Math.abs(d) === g.stride) {
+          mask |= d > 0 ? 1 : 4
+          sx += dy * Math.sign(d)
+          nx++
+        } else if (Math.abs(d) === 1) {
+          mask |= d > 0 ? 8 : 2
+          sz += dy * Math.sign(d)
+          nz++
+        }
+      }
+      groups[mask].push([
+        i,
+        g.x0 + col * g.size,
+        g.y(i) + 0.065,
+        -g.z0 - row * g.size,
+        sx / (nx || 1),
+        sz / (nz || 1),
+      ])
     }
+    for (let x = Math.max(0, cx - span); x <= Math.min(g.columns - 1, cx + span); x++) {
+      const end = x * g.stride + Math.min(g.stride - 1, cz + span)
+      for (let i = g.first(x * g.stride + Math.max(0, cz - span)); i < g.n && g.key(i) <= end; i++) cell(i)
+    }
+    g.edits.forEach((_, i) => cell(g.n + i))
+    groups.forEach((cells, mask) => {
+      if (!cells.length) return
+      const c = document.createElement('canvas')
+      c.width = c.height = 96
+      const ctx = c.getContext('2d')
+      ctx.fillStyle = '#fff'
+      ctx.fillRect(0, 0, 96, 96)
+      ctx.translate(48, 48)
+      ctx.fillStyle = '#151918'
+      for (let j = 0; j < 4; j++) {
+        if (mask & (1 << j)) {
+          ctx.fillRect(-5, -5, 31, 10)
+          ctx.beginPath()
+          ctx.moveTo(23, -15)
+          ctx.lineTo(44, 0)
+          ctx.lineTo(23, 15)
+          ctx.fill()
+        }
+        ctx.rotate(Math.PI / 2)
+      }
+      const tex = new T.CanvasTexture(c),
+        mesh = new T.InstancedMesh(
+          new T.PlaneGeometry(1, 1),
+          new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide, transparent: true, opacity: 0.88 }),
+          cells.length,
+        )
+      mesh.userData.ids = []
+      const a = g.size * 0.91
+      cells.forEach(([id, x, y, z, sx, sz], i) => {
+        mesh.setMatrixAt(i, new T.Matrix4().set(a, 0, 0, x, a * sx, a * sz, 1, y, 0, -a, 0, z, 0, 0, 0, 1))
+        mesh.setColorAt(i, new T.Color(id === chosen ? 0x38caff : id >= g.n ? 0xffbf48 : 0xc4c7bd))
+        mesh.userData.ids.push(id)
+      })
+      overlay.add(mesh)
+    })
     scene.add(overlay)
   }
   function disposeOverlay() {
     if (!overlay) return
     scene.remove(overlay)
     for (const obj of overlay.children) {
+      obj.dispose?.()
       obj.geometry.dispose()
+      obj.material.map.dispose()
       obj.material.dispose()
     }
     overlay = null
   }
-  toggle.onclick = async () => {
-    active = !active
+  async function load(generateNew = false) {
+    const token = ++serial,
+      owner = snapshot,
+      previous = owner.aiEdits.get(level)
+    const valid = () => !disposed && token === serial && owner === project
+    busy = true
+    chosen = null
+    bar.value = 0
+    refresh()
+    let message
+    try {
+      let draft = previous,
+        raw
+      if (generateNew || draft?.generated) {
+        const boxes = generateNew
+          ? entries('alife').flatMap((r) => {
+              const v = values(r)
+              const visual = v.visual_name || settingsFor(catalog, r.cls).visual || ''
+              if (categoryOf(r, visual) !== 9 && !/vehicle|btr|kamaz|avtobus|veh_/i.test(visual)) return []
+              const xyz = (v.position || '').split(',').map(Number)
+              if (xyz.length !== 3 || !xyz.every(Number.isFinite)) return []
+              return [[...xyz, /avtobus|bus|kamaz/i.test(visual) ? 4.8 : 2.6]]
+            })
+          : draft.boxes
+        const graph = await LevelImport.bytes(await localFile(directory, 'game.graph'))
+        const result = await generateGrid(directory, level, graph, owner.bytes, boxes, (n) => {
+          if (valid()) bar.value = n
+        })
+        raw = result.ai.buffer
+        if (generateNew) draft = { generated: true, boxes, edits: [], signature: gridSignature(result.ai) }
+      } else raw = await asset('levels/' + level + '/level.ai')
+      if (!valid()) return
+      const grid = aiNodes(raw),
+        signature = gridSignature(new Uint8Array(raw))
+      if (draft) {
+        check(draft.signature === signature, 'Исходная сетка изменилась')
+        grid.restore(draft.edits)
+      }
+      model = { grid, signature, deleted: new Set(draft?.deleted) }
+      if (generateNew) {
+        owner.aiEdits.set(level, draft)
+        pushChange({ grid: level, replace: true, previous, label: 'Генерация AI-сетки' })
+        updateBuildState()
+        operation('Создано ячеек · ' + grid.n.toLocaleString('ru'))
+      }
+    } catch (e) {
+      message = e.name === 'NotFoundError' ? 'Файл сетки или геометрии не найден' : e.message
+    } finally {
+      if (valid()) {
+        busy = false
+        refresh()
+        if (message) note.textContent = message
+      }
+    }
+  }
+  toggle.disabled = false
+  toggle.onchange = () => {
+    active = toggle.checked
     panel.hidden = !active
-    toggle.classList.toggle('on', active)
-    toggle.setAttribute('aria-pressed', String(active))
-    toggle.title = active ? 'Скрыть AI-сетку' : 'Показать AI-сетку'
+    chosen = null
     if (!active) {
       disposeOverlay()
-      request()
+      refresh()
       return
     }
     followMouse(false)
-    refresh()
-    try {
-      if (!model) {
-        const owner = snapshot
-        const raw = await asset('levels/' + level + '/level.ai')
-        if (disposed || owner !== project) return
-        const grid = aiNodes(raw),
-          signature = gridSignature(new Uint8Array(raw))
-        const draft = owner.aiEdits.get(level)
-        if (draft) {
-          check(draft.signature === signature, 'Исходная сетка изменилась')
-          grid.restore(draft.edits)
-        }
-        model = { grid, signature }
-      }
-      refresh()
-    } catch (e) {
-      note.textContent = e.message
-    }
+    if (!model) load()
+    else refresh()
+  }
+  generate.onclick = async () => {
+    if (busy || compiling || disposed) return
+    if (
+      !(await compassPrompt(
+        'Построить наружную AI-сетку заново по level.cform? Будет оставлен один нижний этаж. До компиляции замену можно отменить через Ctrl+Z.',
+        'Создать',
+      ))
+    )
+      return
+    if (!disposed && !compiling && snapshot === project) load(true)
   }
   mode.onchange = () => {
+    chosen = null
     followMouse(false)
     refresh()
   }
   function onUndo({ detail }) {
-    if (detail.grid !== level || !model) return
-    model.grid.undo(detail.start)
+    if (detail.grid !== level) return
+    chosen = null
+    if (detail.replace || busy) {
+      model = null
+      disposeOverlay()
+      load()
+      return
+    }
+    if (!model) return
+    if (detail.erase) model.deleted.delete(detail.id)
+    else model.grid.undo(detail.start)
     refresh()
   }
   function onCompiled() {
+    serial++
+    busy = false
+    chosen = null
     snapshot = project
     model = null
     disposeOverlay()
-    if (active) {
-      active = false
-      toggle.onclick()
-    }
+    if (active) load()
+    else refresh()
   }
+  async function erase(e) {
+    if (chosen === null || routeMode() || !active || disposed || $('flight').hidden || $('workspace').hidden)
+      return
+    if (
+      e.type === 'keydown' &&
+      (e.key !== 'Delete' ||
+        e.target.matches('input,textarea,select') ||
+        document.querySelector('dialog[open]'))
+    )
+      return
+    e.stopImmediatePropagation()
+    e.preventDefault()
+    if (!directory || busy || compiling) return
+    const id = chosen,
+      old = model
+    if (model.grid.n + model.grid.edits.length - model.deleted.size <= 1) {
+      operation('Нельзя удалить последнюю ячейку')
+      return
+    }
+    if (
+      !(await compassPrompt('Удалить ячейку AI-сетки №' + id + '? Связи соседей будут обновлены.', 'Удалить'))
+    )
+      return
+    if (model !== old || chosen !== id || disposed || compiling) return
+    model.deleted.add(id)
+    const draft = snapshot.aiEdits.get(level) || { signature: model.signature, edits: [] }
+    draft.deleted = [...model.deleted]
+    snapshot.aiEdits.set(level, draft)
+    pushChange({ grid: level, erase: true, id, label: 'Удаление ячейки' })
+    chosen = null
+    updateBuildState()
+    refresh()
+  }
+  function all(e) {
+    if (!routeMode() && !toggle.disabled && toggle.checked !== (e.currentTarget.id === 'all')) toggle.click()
+  }
+  for (const id of ['all', 'none']) $(id).addEventListener('click', all)
+  document.addEventListener('keydown', erase, true)
+  $('removeMap').addEventListener('click', erase, true)
   $('flight').addEventListener('gridUndo', onUndo)
   $('flight').addEventListener('compiled', onCompiled)
   function paint(ray) {
-    if (compiling || !model || snapshot !== project || !directory) return
+    if (busy || compiling || !model || snapshot !== project) return
+    if (mode.value === 'view') {
+      const hit = overlay && ray.intersectObjects(overlay.children, false)[0]
+      chosen =
+        hit && hit.distance <= (ray.intersectObjects(surfaces(), false)[0]?.distance ?? Infinity) + 0.12
+          ? hit.object.userData.ids[hit.instanceId]
+          : null
+      refresh()
+      return
+    }
+    if (!directory) return
     const hit = ray.intersectObjects(surfaces(), false)[0]
     if (!hit || Math.abs(hit.face.normal.y) < 0.55) {
       note.textContent = 'Укажите проходимую поверхность'
@@ -536,6 +853,7 @@ function createAiGrid({ T, scene, cam, level, request, view, followMouse, surfac
         changed = false
         for (const [k, floor] of cells) {
           const added = g.add(k, floor.point.y, floor.face.normal, (t) => {
+            if (model.deleted.has(t)) return false
             const to = g.key(t)
             const vector = new T.Vector3(
               g.x0 + Math.floor(to / g.stride) * g.size,
@@ -552,7 +870,11 @@ function createAiGrid({ T, scene, cam, level, request, view, followMouse, surfac
         }
       } while (changed)
       if (g.edits.length > start) {
-        snapshot.aiEdits.set(level, { signature: model.signature, edits: g.edits.slice() })
+        snapshot.aiEdits.set(level, {
+          ...snapshot.aiEdits.get(level),
+          signature: model.signature,
+          edits: g.edits.slice(),
+        })
         pushChange({ grid: level, start, label: 'AI-сетка · ' + level })
         updateBuildState()
       }
@@ -564,12 +886,18 @@ function createAiGrid({ T, scene, cam, level, request, view, followMouse, surfac
     }
   }
   return {
-    editing: () => active && !!model && mode.value !== 'view',
+    editing: () => active && !!model && !routeMode(),
     update,
     paint,
     dispose() {
       disposed = true
-      panel.remove()
+      host.hidden = true
+      toggle.onchange = mode.onchange = generate.onclick = null
+      for (const id of ['all', 'none']) $(id).removeEventListener('click', all)
+      document.removeEventListener('keydown', erase, true)
+      $('removeMap').removeEventListener('click', erase, true)
+      $('removeMap').dataset.grid = ''
+      markSelected()
       disposeOverlay()
       $('flight').removeEventListener('gridUndo', onUndo)
       $('flight').removeEventListener('compiled', onCompiled)

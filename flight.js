@@ -1310,7 +1310,14 @@
         yaw: cam.rotation.y,
         moved: false,
         target,
-        resize: level && modeTool === 'scale' && item?.v.shapes && !placing && !mode && e.button === 0,
+        resize:
+          !ai.editing() &&
+          level &&
+          modeTool === 'scale' &&
+          item?.v.shapes &&
+          !placing &&
+          !mode &&
+          e.button === 0,
         ratio: zoneScale?.ratios || { all: 1, x: 1, z: 1 },
         axis: item?.v.shapes ? zoneAxis(item.v) : null,
         turn: e.button === 2,

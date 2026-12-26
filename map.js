@@ -369,7 +369,8 @@ function filterItems() {
   draw()
 }
 function markSelected() {
-  $('inspect').disabled = $('removeMap').disabled = routeMode() ? !routeSelection : !selected
+  $('inspect').disabled = routeMode() ? !routeSelection : !selected
+  $('removeMap').disabled = !$('removeMap').dataset?.grid && $('inspect').disabled
   document.querySelector('[data-tool=scale]').disabled = routeMode() && !(routeSelection?.points.length > 1)
 }
 function focusMapItem(item) {

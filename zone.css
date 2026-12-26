@@ -1585,3 +1585,4 @@ body dialog.compassPrompt {
     grid-template-columns: 1fr;
   }
 }
+#buildNotice:is([data-state='saved'],[data-state='error']) {visibility:hidden}
