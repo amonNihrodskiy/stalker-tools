@@ -217,7 +217,6 @@
                   <label>Справа<input type="number" step="any"></label>
                   <label>Снизу<input type="number" step="any"></label>
                 </div>
-                <button id="repairTerrain" disabled title="Сравнить материалы уровня с исходной gamedata">Проверить текстуры</button>
                 <button id="worldReset" disabled>Сбросить расположение</button>
                 <button id="worldSave" disabled class="primary">Сохранить LTX</button>
                 <small id="worldNote" role="status"></small>
@@ -352,18 +351,22 @@
             </div>
             <div id="importWorkspace" hidden>
               <div class="importChoices">
-                <div id="importActions" class="row"><strong id="importCount"></strong><button id="importAll">Все доступные</button><button id="importNone">Снять все</button></div>
+                <div id="importActions" class="row"><strong id="importCount"></strong><span>Все доступные</span><input id="importAll" type="checkbox" aria-label="Все доступные локации"></div>
                 <div id="importFields"></div>
-                <details id="importBlocked"><summary></summary><div></div></details>
               </div>
-              <div id="importSettings"><div id="importPreview"></div><div id="importControls"></div></div>
+              <div id="importSettings"><div id="importPreview"></div><button id="chooseMap">Выбрать карту</button><div id="importControls"></div></div>
             </div>
             </div>
             <div class="importBottom"><div>
             <p id="importNote" role="status"></p>
-            <progress id="importProgress" hidden aria-label="Запись файлов"></progress>
+            <progress id="importProgress" hidden aria-label="Поиск и запись файлов"></progress>
             <details id="importDetails" hidden><summary>Файлы для записи</summary><pre id="importPaths"></pre></details>
             </div><button id="importApply" class="primary" disabled>Проверить пакет</button></div>
+          </dialog>
+          <dialog id="mapGallery" aria-labelledby="galleryTitle">
+            <h2 id="galleryTitle">Выбор карты КПК</h2>
+            <div id="mapChoices"></div>
+            <div class="row"><button id="mapConfirm" class="primary">Выбрать</button><button id="mapDismiss">Отмена</button></div>
           </dialog>
           <dialog id="removeDialog">
             <form method="dialog"><h2>Удалить локацию</h2>

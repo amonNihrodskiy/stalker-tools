@@ -147,3 +147,32 @@ test('only the selected manifest and its includes supply NPCs, regardless of dis
   files.delete('config/gameplay/parts/p.xml')
   await assert.rejects(new Source(files).index())
 })
+test('mod maps resolve game_levels captions and preserve custom PDA labels', () => {
+  const cat = { sections: new Map(), strings: new Map([['st_hide', 'Тайная дорога']]), maps: new Map() }
+  readLtx(
+    cat,
+    `[levels]
+level40
+level41
+level42
+[level40]
+name=hiding_road
+caption=st_hide
+[level41]
+name=lake
+caption="Озеро"
+[level42]
+name=forest
+caption="Лес"
+[level_maps_single]
+hiding_road
+lake
+forest
+[forest]
+compass_label=Заповедник`,
+  )
+  finishMaps(cat)
+  assert.equal(levelLabel(cat, 'hiding_road'), 'Тайная дорога')
+  assert.equal(levelLabel(cat, 'lake'), 'Озеро')
+  assert.equal(levelLabel(cat, 'forest'), 'Заповедник')
+})

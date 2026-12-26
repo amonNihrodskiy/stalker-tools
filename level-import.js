@@ -285,7 +285,7 @@ const LevelImport = (() => {
         )
     const result = edits.size ? assemble(out, edits) : bytes
     check(result.length <= 32000000, 'Общий all.spawn превышает 32 МБ')
-    const checked = parse(result, vertices)
+    const checked = edits.size ? parse(result, vertices) : out
     check(
       checked.objects === main.objects + extra.objects - skipped &&
         checked.paths === main.paths + extra.paths,
@@ -425,18 +425,23 @@ const LevelImport = (() => {
       if (e.name !== 'NotFoundError') throw e
     }
     for (const p of plan.writes.keys()) if (/^config\/text\/rus\/[^/]+\.xml$/.test(p)) paths.add(p)
-    for (const path of paths) {
-      const file = plan.writes.get(path) || (await existing(dir, path))
-      const raw = file instanceof Uint8Array ? file : await bytes(file)
-      const text = decodeConfig(raw),
-        entries = mapStrings(text)
-      const score = ['l01_escape', 'l02_garbage', 'l05_bar', 'l08_yantar'].filter((k) =>
-        entries.has(k),
-      ).length
-      if (score || [...labels.keys()].some((k) => entries.has(k)))
-        tables.push({ path, raw, text, entries, score })
+    const allPaths = [...paths]
+    for (let start = 0; start < allPaths.length; start += 6) {
+      await Promise.all(
+        allPaths.slice(start, start + 6).map(async (path) => {
+          const file = plan.writes.get(path) || (await existing(dir, path))
+          const raw = file instanceof Uint8Array ? file : await bytes(file)
+          const text = decodeConfig(raw),
+            entries = mapStrings(text)
+          const score = ['l01_escape', 'l02_garbage', 'l05_bar', 'l08_yantar'].filter((k) =>
+            entries.has(k),
+          ).length
+          if (score || [...labels.keys()].some((k) => entries.has(k)))
+            tables.push({ path, raw, text, entries, score })
+        }),
+      )
     }
-    tables.sort((a, b) => b.score - a.score)
+    tables.sort((a, b) => b.score - a.score || a.path.localeCompare(b.path))
     for (const [key, label] of labels) {
       if (key === label) continue
       const target = tables.find((t) => t.entries.has(key)) || tables.find((t) => t.score)
@@ -524,20 +529,26 @@ const LevelImport = (() => {
     const { result } = LevelRemoval.remapSpawn(assemble(p, new Map()), source, next, removed)
     return { spawn: result, graph: graphData(next.graph, result), next }
   }
-  function combinePackage({ source, donor, choices, base, a, lc }) {
+  function combinePackage({ source, donor, choices, base, a, lc }, progress = () => {}) {
     const warnings = []
     const subset = selectLevels(source, donor, choices, warnings)
+    progress('Объединение вершин графа', 27, 100)
     const graph = mergeGraphs(a, subset.graph, lc)
+    progress('Проверка объектов и маршрутов', 31, 100)
     const merged = mergeSpawn(base, subset.spawn, a, subset.graph, graph.bytes)
     return { warnings, subset, graph, merged }
   }
-  async function combineAsync(input) {
-    if (typeof Worker === 'undefined' || location.protocol === 'file:') return combinePackage(input)
+  async function combineAsync(input, progress) {
+    if (typeof Worker === 'undefined' || location.protocol === 'file:') return combinePackage(input, progress)
     const worker = new Worker('level-worker.js')
     try {
       return await new Promise((resolve, reject) => {
         worker.onerror = (e) => reject(Error(e.message || 'Не удалось запустить проверку спавна'))
-        worker.onmessage = ({ data }) => (data.error ? reject(Error(data.error)) : resolve(data.result))
+        worker.onmessage = ({ data }) => {
+          if (data.progress) progress(...data.progress)
+          else if (data.error) reject(Error(data.error))
+          else resolve(data.result)
+        }
         worker.postMessage(input)
       })
     } finally {
@@ -559,15 +570,20 @@ const LevelImport = (() => {
       gp = 'game.graph',
       lp = 'config/game_levels.ltx',
       mp = 'config/game_maps_single.ltx'
-    const base = await required(sp, true)
-    let donor = await required(sp)
+    const [base, extra, baseGraph, addonGraph] = await Promise.all([
+      required(sp, true),
+      required(sp),
+      required(gp, true),
+      required(gp),
+    ])
+    let donor = extra
     check(
       base.length === original.length && base.every((v, i) => v === original[i]),
       'Основной all.spawn изменён. Откройте его заново.',
     )
     check(donor.length <= 32000000, 'Слишком большой all.spawn в дополнении')
-    const a = graphData(await required(gp, true), base),
-      source = graphData(await required(gp), donor)
+    const a = graphData(baseGraph, base),
+      source = graphData(addonGraph, donor)
     const lt = decodeConfig(await required(lp, true)),
       mt = decodeConfig(await required(mp, true)),
       sourceMap = decodeConfig(await required(mp))
@@ -582,12 +598,13 @@ const LevelImport = (() => {
     const global = worldLayout(mt).bounds,
       width = global[2] - global[0],
       height = global[3] - global[1]
+    progress('Объединение графа и объектов', 20, 100)
     const {
       subset,
       graph,
       merged,
       warnings: skipped,
-    } = await combineAsync({ source, donor, choices, base, a, lc })
+    } = await combineAsync({ source, donor, choices, base, a, lc }, progress)
     warnings.push(...skipped)
     donor = subset.spawn
     const b = subset.graph
@@ -605,7 +622,7 @@ const LevelImport = (() => {
         folder = 'levels/' + key + '/',
         opt = choices.get(key)
       included.add(key)
-      progress('Проверка ' + key)
+      progress('Проверка навигации · ' + key, 40 + (13 * index) / choices.size, 100)
       check(b.names.includes(key), 'Нет вершин game.graph для ' + key)
       const src = [...incoming.sections.values()].find((s) => s.props.name?.toLowerCase() === key)
       const map = maps.sections.get(key)?.props
@@ -738,6 +755,7 @@ const LevelImport = (() => {
       support,
     })
     const labels = new Map([...included].map((key) => [key, choices.get(key).label.trim()]))
+    progress('Подготовка названий для КПК', 95, 100)
     await stageNames(dir, labels, { writes, before, warnings })
     writes.set(lp, encodeLike(before.get(lp), levelsText))
     writes.set(mp, encodeLike(before.get(mp), mapsText))
@@ -836,6 +854,7 @@ const LevelImport = (() => {
     prepare,
     commit,
     bytes,
+    mapStrings,
     mapTranslation,
     stageNames,
   }
@@ -861,35 +880,122 @@ const LevelImport = (() => {
       bar.value = n
     }
   }
-  const blocked = $('importBlocked'),
-    preview = $('importPreview'),
+  const preview = $('importPreview'),
     controls = $('importControls')
   let previewId = 0
-  let repairKey
   function resetCards() {
     previewId++
     fields.replaceChildren()
-    blocked.open = false
-    blocked.lastElementChild.replaceChildren()
+    focused = null
+    mapPaths = []
     controls.replaceChildren()
     preview.replaceChildren()
   }
+  const gallery = $('mapGallery'),
+    grid = $('mapChoices')
+  let focused,
+    mapPaths = [],
+    galleryVersion = 0
+  async function mapImage(source, key, path, size) {
+    if (path) await source.load?.([path])
+    const raw = await source.get(path || 'levels/' + key + '/level.ai').arrayBuffer()
+    return path ? dds(raw, true, size) : walkablePlan(raw).image
+  }
+  $('chooseMap').onclick = () => {
+    if (!focused || busy) return
+    const target = focused,
+      version = ++galleryVersion,
+      source = files
+    let chosen
+    const pending = []
+    let rendering = false
+    async function render() {
+      if (rendering) return
+      rendering = true
+      while (pending.length && version === galleryVersion) {
+        const button = pending.shift()
+        if (!button.visible || button.loaded) continue
+        button.loaded = true
+        observer.unobserve(button)
+        const picture = button.firstChild
+        try {
+          const img = await mapImage(source, target.key, button.value, 192)
+          if (version !== galleryVersion) return
+          const thumb = document.createElement('canvas')
+          thumb.width = thumb.height = 180
+          const scale = 180 / Math.max(img.width, img.height)
+          const w = img.width * scale,
+            h = img.height * scale
+          thumb.getContext('2d').drawImage(img, (180 - w) / 2, (180 - h) / 2, w, h)
+          picture.replaceChildren(thumb)
+        } catch {
+          picture.textContent = 'Нет превью'
+        }
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      }
+      rendering = false
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { target: button, isIntersecting } of entries) {
+          button.visible = isIntersecting
+          if (isIntersecting) pending.push(button)
+        }
+        render()
+      },
+      { root: grid },
+    )
+    function select(button) {
+      chosen?.setAttribute('aria-pressed', 'false')
+      chosen = button
+      chosen.setAttribute('aria-pressed', 'true')
+    }
+    for (const path of ['', ...mapPaths]) {
+      const button = document.createElement('button'),
+        picture = document.createElement('span'),
+        name = document.createElement('strong')
+      button.value = path
+      picture.textContent = '…'
+      name.textContent = path ? path.slice(13) : 'Схема по AI-сетке'
+      button.append(picture, name)
+      button.setAttribute('aria-pressed', 'false')
+      button.onclick = () => select(button)
+      if (path === target.texture) select(button)
+      grid.append(button)
+      observer.observe(button)
+    }
+    $('mapConfirm').onclick = () => {
+      if (chosen.value !== target.texture) {
+        target.texture = chosen.value
+        fields.oninput()
+        showCard(target)
+      }
+      gallery.close()
+    }
+    $('mapDismiss').onclick = () => gallery.close()
+    gallery.onclose = () => {
+      galleryVersion++
+      observer.disconnect()
+      grid.replaceChildren()
+      $('mapConfirm').onclick = null
+    }
+    gallery.showModal()
+    chosen.focus({ preventScroll: true })
+    chosen.scrollIntoView({ block: 'nearest' })
+  }
   async function showCard(o) {
+    focused = o
     const id = ++previewId
     for (const item of options.values()) item.row.classList.toggle('current', item === o)
     if (!controls.contains(o.details)) controls.replaceChildren(o.details)
-    const path = o.texture.value
+    const path = o.texture
     preview.textContent = 'Загрузка карты…'
     try {
-      const source = files
-      if (path) await source.load?.([path])
+      const image = await mapImage(files, o.key, path, 512)
       if (id !== previewId) return
-      const buffer = await source.get(path || 'levels/' + o.key + '/level.ai').arrayBuffer()
-      if (id !== previewId) return
-      const image = path ? dds(buffer, true, 512) : walkablePlan(buffer).image
       preview.replaceChildren(image)
       const caption = document.createElement('span')
-      caption.textContent = path ? 'Карта КПК' : 'Схема по AI-сетке'
+      caption.textContent = path ? path.slice(13) : 'Схема по AI-сетке'
       preview.append(caption)
     } catch {
       if (id === previewId) preview.textContent = 'Предпросмотр недоступен'
@@ -899,31 +1005,22 @@ const LevelImport = (() => {
     let count = 0
     for (const o of options.values()) {
       o.row.classList.toggle('chosen', o.box.checked)
-      o.box.disabled = !!o.reason
-      if (!o.reason) {
-        o.label.disabled = o.texture.disabled = !o.box.checked
-        o.title.textContent = o.label.value.trim() || o.key
-        o.title.nextElementSibling.textContent =
-          o.title.textContent === o.key ? (o.box.checked ? 'К подключению' : 'Выбрать локацию') : o.key
-      }
-      if (o.box.checked && !o.reason) count++
+      o.title.textContent = o.label.value.trim() || o.key
+      o.title.nextElementSibling.textContent =
+        o.title.textContent === o.key ? (o.box.checked ? 'К подключению' : 'Просмотр') : o.key
+      if (o.box.checked) count++
     }
     $('importWorkspace').hidden = !options.size
-    const unavailable = blocked.lastElementChild.childElementCount
-    blocked.hidden = !unavailable
-    blocked.firstElementChild.textContent = 'Недоступные локации · ' + unavailable
-    $('importSettings').hidden = options.size === unavailable
-    $('importWorkspace').classList.toggle('single', options.size - unavailable === 1)
-    $('importAll').disabled = count === options.size - unavailable
-    $('importNone').disabled = !count
-    apply.disabled = repairKey ? !files?.size : !count
-    $('importCount').textContent = 'Выбрано ' + count + ' из ' + (options.size - unavailable)
+    $('importWorkspace').classList.toggle('single', options.size === 1)
+    $('importAll').checked = !!count && count === options.size
+    $('importAll').indeterminate = count > 0 && count < options.size
+    apply.disabled = busy || !count
+    $('importCount').textContent = 'Выбрано ' + count + ' из ' + options.size
   }
-  for (const id of ['importAll', 'importNone'])
-    $(id).onclick = () => {
-      for (const o of options.values()) o.box.checked = !o.reason && id === 'importAll'
-      fields.oninput()
-    }
+  $('importAll').onchange = () => {
+    for (const o of options.values()) o.box.checked = $('importAll').checked
+    fields.oninput()
+  }
   function clear() {
     plan = null
     $('importDetails').open = false
@@ -942,17 +1039,7 @@ const LevelImport = (() => {
       'Сначала сохраните изменения в редакторах.',
     )
   }
-$('repairTerrain').onclick = () => {
-  const key = worldEditor.selectedLevel()
-  if (key) openImport(key)
-}
-$('importLevel').onclick = () => openImport()
-
-function openImport(key) {
-  repairKey = key
-  $('importTitle').textContent = key
-    ? 'Текстуры · ' + key
-    : 'Подключить локацию'
+  $('importLevel').onclick = () => {
     files = null
     picker.value = ''
     $('addonName').textContent = ''
@@ -962,9 +1049,7 @@ function openImport(key) {
     options = new Map()
     clear()
     progress(
-     key
-  ? 'Выберите исходную gamedata этой локации. Сначала редактор покажет список изменений. Объекты и переходы сохранятся.'
-  : 'Выберите gamedata дополнения с config, levels, spawns/all.spawn и game.graph. Отметьте нужные локации.',
+      'Выберите gamedata дополнения с config, levels, spawns/all.spawn и game.graph. Отметьте нужные локации.',
     )
     dialog.showModal()
   }
@@ -998,13 +1083,13 @@ function openImport(key) {
     busy = true
     picker.disabled = true
     $('importClose').disabled = true
-    progress('Поиск локаций…')
+    progress('Поиск локаций…', 0, 100)
     options = new Map()
     files = new Map()
     resetCards()
     clear()
     try {
-     if (root) files = await LevelResources.openFolder(root, repairKey)
+      if (root) files = await LevelResources.openFolder(root)
       else
         for (const file of picker.files) {
           const path = file.webkitRelativePath.split('/').slice(1).join('/').toLowerCase()
@@ -1015,83 +1100,55 @@ function openImport(key) {
           )
           files.set(path, file)
         }
-      if (repairKey) {
-  sync()
-  progress('Нажмите «Проверить пакет», чтобы сравнить материалы.')
-  return
-}
-      const rows = await LevelResources.inspect(directory, files, project)
+      progress('Проверка локаций и названий', 25, 100)
+      const rows = await LevelResources.inspect(directory, files, project, progress)
       const textures = files.maps || [...files.keys()].filter((p) => /^textures\/map\/.*\.dds$/.test(p))
-      const single = rows.filter((r) => !r.reason).length === 1
-      for (const { key, reason, caption, map } of rows) {
+      mapPaths = textures.sort()
+      const available = rows.filter((r) => !r.reason)
+      const single = available.length === 1
+      for (const { key, caption, map } of available) {
         const row = document.createElement('fieldset'),
           title = document.createElement('strong'),
           box = document.createElement('input'),
           details = document.createElement('div'),
-          label = document.createElement('input'),
-          texture = document.createElement('select')
+          label = document.createElement('input')
         box.type = 'checkbox'
-        box.checked = single && !reason
         box.setAttribute('aria-label', 'Подключить ' + key)
-        const o = { key, row, label, texture, box, details, reason, title }
+        const o = { key, row, label, texture: '', box, details, title }
         options.set(key, o)
-        if (reason) {
-          title.textContent = key
-          row.append(box, title, reason)
-          blocked.lastElementChild.append(row)
-          continue
-        }
         const card = document.createElement('button'),
           code = document.createElement('small')
         code.textContent = key
         card.append(title, code)
-        card.onclick = () => {
-          if (!box.checked) {
-            box.checked = true
-            fields.oninput()
-          }
-          showCard(o)
-        }
+        card.onclick = () => showCard(o)
         box.onchange = () => showCard(o)
         row.append(card, box)
         fields.append(row)
-        label.value = caption || (key === 'l18_swamp' ? 'Болота' : key)
+        label.value = caption || (key === 'l18_swamp' ? 'Болота' : levelLabel(catalog, key))
         label.setAttribute('aria-label', 'Название ' + key)
-        texture.setAttribute('aria-label', 'Карта ' + key)
-        texture.add(new Option('Схема по AI-сетке', ''))
-        for (const t of textures) texture.add(new Option(t.slice(13), t))
         const match = textures.find((t) =>
           [key, key.replace(/^l\d+u?_/, '')].some(
             (k) => t === 'textures/map/map_' + k + '.dds' || t === 'textures/map/' + k + '.dds',
           ),
         )
-        if (match || textures.includes(map)) texture.value = match || map
-        for (const [name, input] of [
-          ['Название в редакторе и КПК', label],
-          ['Карта локации', texture],
-        ]) {
-          const field = document.createElement('label')
-          field.append(name, input)
-          details.append(field)
-        }
-        texture.onchange = () => showCard(o)
+        o.texture = match || (textures.includes(map) ? map : '')
+        const field = document.createElement('label')
+        field.append('Название в редакторе и КПК', label)
+        details.append(field)
       }
-      check(options.size, 'Нет папок levels/<локация>/')
-      if (single) {
-        $('importSettings').append(preview)
-        fields.after(controls)
-      } else $('importSettings').append(preview, controls)
-      const first = [...options.values()].find((o) => !o.reason)
-      if (first) showCard(first)
-      else blocked.open = true
-      progress(
-        !first
-          ? 'Нет доступных локаций. Разверните раздел с причинами.'
-          : single
-            ? 'Проверьте название и карту перед записью.'
-            : 'Нажмите на карточку, чтобы выбрать и настроить локацию.',
-      )
+      if (single) fields.after(controls)
+      else $('importSettings').append(controls)
       clear()
+      if (!options.size) {
+        const reasons = new Set(rows.map((r) => r.reason))
+        progress(
+          'Нет доступных локаций. ' +
+            (reasons.size === 1 ? rows[0].reason : 'Проверьте папку дополнения и совместимость файлов.'),
+        )
+        return
+      }
+      showCard(options.values().next().value)
+      progress('Нажмите на карточку для просмотра. Отметьте галочкой локации для подключения.')
     } catch (e) {
       progress(e.message)
     } finally {
@@ -1111,36 +1168,23 @@ function openImport(key) {
   }
   controls.oninput = fields.oninput
   apply.onclick = async () => {
-   if (busy || (repairKey ? !files?.size : !options?.size)) return
+    if (busy || apply.disabled || !options?.size) return
     busy = true
     const target = directory
     for (const el of dialog.querySelectorAll('button,input,select')) el.disabled = true
     try {
       clean()
-if (!plan) {
-  if (repairKey) {
-    plan = await LevelResources.repair(target, files, repairKey, progress)
-    if (!plan.writes.size) {
-      progress(['Нет изменений для записи.', ...plan.warnings].join('\n'))
-      plan = null
-      return
-    }
-    progress(
-      [
-        'Будет записано файлов — ' + plan.writes.size + '. Объекты и переходы сохранятся.',
-        ...plan.warnings,
-      ].join('\n'),
-    )
-  } else {
-    progress('Поиск файлов выбранных уровней…')
+      if (!plan) {
+        progress('Поиск файлов выбранных уровней…', 1, 100)
         const choices = new Map(
           [...options]
-            .filter(([, o]) => o.box.checked && !o.reason)
-            .map(([k, o]) => [k, { label: o.label.value, texture: o.texture.value }]),
+            .filter(([, o]) => o.box.checked)
+            .map(([k, o]) => [k, { label: o.label.value, texture: o.texture }]),
         )
         const selected = files.selected ? await files.selected(choices, progress) : files
-        progress('Проверка графа и спавна…')
+        progress('Проверка графа и спавна…', 10, 100)
         plan = await LevelImport.prepare(target, selected, project.bytes, choices, progress)
+        progress('Проверка завершена', 100, 100)
         const m = plan.merged
         progress(
           [
@@ -1163,32 +1207,22 @@ if (!plan) {
             ...plan.warnings,
           ].join('\n'),
         )
-       }
-$('importDetails').hidden = false
+        $('importDetails').hidden = false
         $('importPaths').textContent = [
           ...[...plan.writes.keys()].map(
             (path) => (plan.before.has(path) ? 'Обновить · ' : 'Добавить · ') + path,
           ),
-         ...(plan.kept || []).map((path) => 'Оставить основной · ' + path),
+          ...plan.kept.map((path) => 'Оставить основной · ' + path),
         ].join('\n')
-        apply.textContent = repairKey
-  ? 'Записать материалы'
-  : 'Подключить и записать в gamedata'
+        apply.textContent = 'Подключить и записать в gamedata'
         return
       }
       await allow(target, 'readwrite')
-const key = plan.keys?.[0],
-  names = plan.keys?.join(', ')
+      const key = plan.keys[0],
+        names = plan.keys.join(', ')
       const stamp = await LevelImport.commit(target, plan, progress)
-dialog.close()
-if (repairKey) {
-  await compassPrompt(
-    'Материалы записаны. Перезапустите игру и обновите вкладку редактора.',
-    null,
-  )
-  return
-}
-await openSpawn()
+      dialog.close()
+      await openSpawn()
       if (project) {
         $('location').value = key
         if (!$('location').value) $('location').selectedIndex = 0

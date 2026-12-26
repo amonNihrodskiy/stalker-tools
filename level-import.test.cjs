@@ -346,3 +346,77 @@ test('direct mod access skips unrelated subtrees, unused DDS files and unselecte
   assert.deepEqual(read.sort(), ['all.spawn', 'game.graph', 'level.geom', 'nested', 'soil.dds', 'swamp.dds'])
   assert.equal(src.has('textures/terrain/soil.dds'), false)
 })
+
+test('level-local terrain fills only missing shared files and indexes the target once', async () => {
+  let scans = 0
+  const terrain = {
+    async *values() {
+      scans++
+      yield {
+        name: 'OLD.DDS',
+        kind: 'file',
+        async getFile() {
+          throw Error('must not read or overwrite existing terrain')
+        },
+      }
+    },
+  }
+  const dir = {
+    async *values() {},
+    async getDirectoryHandle(name) {
+      assert.equal(name, 'textures')
+      return {
+        async getDirectoryHandle(key) {
+          assert.equal(key, 'terrain')
+          return terrain
+        },
+      }
+    },
+  }
+  const files = new Map([
+    ['levels/hiding_road/level', new Blob(['test'])],
+    ['levels/hiding_road/terrain/old.dds', new Blob(['replace'])],
+    ['levels/hiding_road/terrain/new.dds', new Blob(['add'])],
+    ['levels/unselected/terrain/unused.dds', new Blob(['ignore'])],
+  ])
+  const writes = new Map(),
+    kept = []
+  await resources.collect({
+    dir,
+    files,
+    included: new Set(['hiding_road']),
+    writes,
+    kept,
+    before: new Map(),
+    warnings: [],
+    progress() {},
+    support: [],
+  })
+  assert.equal(scans, 1)
+  assert.deepEqual(kept, ['textures/terrain/old.dds'])
+  assert.equal(writes.has('textures/terrain/old.dds'), false)
+  assert.equal(writes.has('textures/terrain/unused.dds'), false)
+  assert.equal(await writes.get('textures/terrain/new.dds').text(), 'add')
+  assert.equal(writes.get('textures/terrain/new.dds'), writes.get('levels/hiding_road/terrain/new.dds'))
+})
+test('donor captions resolve literal Russian labels, XML keys and technical level IDs', async () => {
+  const files = new Map([
+    [
+      'config/text/rus/mod_locations.xml',
+      new Blob([
+        '<string_table><string id="st_road"><text>Тайная дорога</text></string><string id="new_city"><text>Новый город</text></string></string_table>',
+      ]),
+    ],
+  ])
+  const rows = [
+    { key: 'hiding_road', candidates: ['st_road', 'hiding_road'] },
+    { key: 'new_city', candidates: ['new_city'] },
+    { key: 'lakes', candidates: ['Озёра', 'lakes'] },
+    { key: 'untranslated', candidates: ['untranslated'] },
+  ]
+  await resources.resolveNames(files, rows)
+  assert.deepEqual(
+    rows.map((r) => r.caption),
+    ['Тайная дорога', 'Новый город', 'Озёра', ''],
+  )
+})

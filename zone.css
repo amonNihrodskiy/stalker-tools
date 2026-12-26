@@ -1020,10 +1020,13 @@ body dialog.compassPrompt {
   accent-color: var(--gold);
 }
 @keyframes saveReminder {
-  0%, 25%, 100% {
+  0%,
+  25%,
+  100% {
     opacity: 1;
   }
-  60%, 65% {
+  60%,
+  65% {
     opacity: 0.08;
   }
 }
@@ -1065,7 +1068,8 @@ body dialog.compassPrompt {
   overflow-wrap: anywhere;
 }
 
-#importDialog, #removeDialog {
+#importDialog,
+#removeDialog {
   width: min(560px, 95vw);
   max-height: 90dvh;
   overflow: auto;
@@ -1075,7 +1079,10 @@ body dialog.compassPrompt {
   border: 1px solid var(--line);
   border-top: 3px solid var(--gold);
 }
-#importDialog::backdrop, #removeDialog::backdrop { background: #050907ca }
+#importDialog::backdrop,
+#removeDialog::backdrop {
+  background: #050907ca;
+}
 #removeDialog form {
   display: grid;
   gap: 9px;
@@ -1148,9 +1155,12 @@ body dialog.compassPrompt {
   gap: 6px;
   flex-wrap: wrap;
 }
-#importActions button {
-  font-size: 12px;
-  padding: 7px 9px;
+#importActions span {
+  font-size: 13px;
+  color: var(--dim);
+}
+#importActions input {
+  cursor: pointer;
 }
 #importCount {
   margin-right: auto;
@@ -1167,8 +1177,7 @@ body dialog.compassPrompt {
 #importFields:empty {
   display: none;
 }
-#importFields fieldset,
-#importBlocked fieldset {
+#importFields fieldset {
   position: relative;
   min-width: 0;
   padding: 0;
@@ -1230,28 +1239,10 @@ body dialog.compassPrompt {
   top: 11px;
   cursor: pointer;
 }
-#importBlocked {
-  overflow: auto;
-  min-height: 32px;
-  font-size: 13px;
-  color: var(--dim);
-  border-top: 1px solid var(--line);
-}
 #importDialog summary {
   cursor: pointer;
   font-weight: bold;
   padding: 9px 0;
-}
-#importBlocked fieldset {
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  padding: 7px 0;
-  flex-wrap: wrap;
-  overflow-wrap: anywhere;
-}
-#importBlocked strong {
-  margin-right: auto;
 }
 #importSettings {
   padding: 12px;
@@ -1376,16 +1367,13 @@ body dialog.compassPrompt {
   margin: 0 0 12px;
 }
 .single #importPreview {
-  height: 100%;
+  flex: 1;
   min-height: 240px;
 }
 .single .importChoices {
   overflow: auto;
   max-height: none;
   gap: 8px;
-}
-.single #importBlocked {
-  max-height: 140px;
 }
 #importWorkspace:has(#importSettings[hidden]) {
   grid-template-columns: 1fr;
@@ -1394,4 +1382,85 @@ body dialog.compassPrompt {
   #importWorkspace.single {
     grid-template-columns: 1fr;
   }
+}
+#importSettings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#chooseMap {
+  width: 100%;
+  justify-content: center;
+}
+#importPreview span {
+  max-width: 95%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#importApply:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+#mapGallery {
+  width: min(820px, 95vw);
+  max-height: 90dvh;
+  padding: 18px;
+  color: var(--ink);
+  background: var(--grain), var(--card);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--gold);
+  border-radius: 8px;
+}
+#mapGallery::backdrop {
+  background: #050907cc;
+}
+#mapGallery h2 {
+  margin: 0 0 15px;
+  font-size: 20px;
+}
+#mapGallery .row {
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+#mapChoices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(158px, 100%), 1fr));
+  gap: 10px;
+  padding: 3px 8px 3px 3px;
+  max-height: 62dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#mapChoices button {
+  flex-direction: column;
+  padding: 7px;
+  gap: 8px;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  color: var(--ink);
+}
+#mapChoices button[aria-pressed='true'] {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 2px var(--gold);
+  background: var(--active);
+  color: var(--accent);
+}
+#mapChoices span {
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: var(--well);
+  color: var(--dim);
+}
+#mapChoices canvas {
+  width: 100%;
+  height: auto;
+}
+#mapChoices strong {
+  font: 12px monospace;
+  max-width: 100%;
 }

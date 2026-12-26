@@ -172,7 +172,6 @@ const worldEditor = (() => {
     $('worldId').title = current?.texture || ''
     current?.rect.forEach((v, i) => (inputs[i].value = v))
     $('worldUndo').disabled = !history.length && !historyStack.at(-1)?.level
-    $('repairTerrain').disabled = !current
     $('worldReset').disabled = !changes.includes(current)
     $('worldSave').disabled = !changes.length || writing
     $('worldSave').textContent =

@@ -256,18 +256,31 @@ function readXml(cat, path, text) {
 }
 function finishMaps(cat) {
   const active = cat.sections.get('level_maps_single')?.props
+  const levelCaptions = new Map()
+  const registered = cat.sections.get('levels')?.props || {}
+  for (const [section, { props }] of cat.sections) {
+    if (props.name && props.caption && (Object.hasOwn(registered, section) || /^level_?\d+$/i.test(section)))
+      levelCaptions.set(props.name.toLowerCase(), props.caption)
+  }
   const keys = new Set([...Object.keys(active || {}), ...(cat.vertices || [])])
   for (const [k, s] of cat.sections)
     if (k !== 'global_map' && s.props.bound_rect && s.props.texture) keys.add(k)
   for (const k of keys) {
     const s = settingsFor(cat, k)
+    const labels = [s.caption, levelCaptions.get(k), s.level_name, k].filter(Boolean)
+    const translated = labels.map((value) => cat.strings.get(value) || value)
+    const title =
+      s.compass_label && s.compass_label !== k
+        ? s.compass_label
+        : translated.find((value) => /[а-яё]/i.test(value)) ||
+          translated.find((value) => value !== k && !/^(st_|level_|location_)/i.test(value))
     cat.maps.set(k, {
       texture: s.texture,
       rect: s.bound_rect
         ?.trim()
         .split(/[,\s]+/)
         .map(Number),
-      label: s.compass_label || cat.strings.get(s.caption || k) || names[levels.indexOf(k)] || k,
+      label: title || names[levels.indexOf(k)] || k,
     })
   }
   for (const k of levels)
@@ -339,6 +352,7 @@ async function loadCatalog(bytes, token) {
     await Promise.all(
       [
         'game_maps_single',
+        'game_levels',
         'creatures/game_relations',
         'misc/artefacts',
         'misc/items',
