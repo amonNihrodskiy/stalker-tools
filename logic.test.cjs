@@ -82,3 +82,9 @@ test('conditional solo switches and death actions use existing info IDs', () => 
   assert.match(p.logic, /on_death = death/)
   assert.match(p.logic, /\[death\]\non_info = %\+guard_dead%/)
 })
+test('door logic replacement preserves collision settings', () => {
+  const old = '[logic]\ncfg = scripts\\dar\\dar_door1.ltx\n\n[collide]\nignore_static'
+  const next = logicReplace(old, 'logic', '[logic]\nactive = ph_door')
+  assert.ok(next.includes('[collide]\nignore_static'))
+  assert.ok(!next.includes('cfg ='))
+})

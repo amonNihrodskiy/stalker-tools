@@ -238,9 +238,208 @@ function openLogicStudio(it) {
     }
     sync()
   }
-  let mode = it.kind === 1 ? 'on_actor_inside' : 'door',
-    flag = '',
-    delay = 5000
+  const opts = camp || human || monster ? {} : localOptions(it)
+  let mode = Object.keys(opts)[0]
+  const doors = Object.keys(opts).length
+    ? entries('alife')
+        .filter((r) => r !== it.r && /^physic_/.test(r.cls))
+        .map((r) => ({ r, v: values(r) }))
+        .filter(
+          ({ v }) =>
+            !/(codedoor_key|button|panel)/i.test(v.visual_name) &&
+            (isDoor(v.visual_name) || isDoor(v.name) || /\[ph_door/i.test(v.custom_data)),
+        )
+        .map((o) => ({ ...o, xyz: nums(o.v.position) }))
+        .sort((a, b) => dist(a) - dist(b))
+    : []
+  const data = {
+    radius: 2,
+    event: 'on_actor_inside',
+    action: mode === 'ph_code' ? 'open' : 'give',
+    flag: '',
+    delay: 5000,
+    code: '',
+    target: '',
+    anim: 'button_false',
+    tip: '',
+    resource: '',
+    enabled: 'true',
+    icon: 'crcl_big',
+    force: 5,
+    period: 1000,
+    visual: 'physics\\equipment_cache\\equipment_rucksack_01_case',
+    loot: it.r.cls === 'inventory_box' ? blocks(stock).spawn?.value || '' : '',
+  }
+  function localForm(side) {
+    if (!mode) {
+      el(
+        side,
+        'p',
+        'Для ' +
+          it.r.cls +
+          ' нет подтверждённых шаблонов. Можно задать собственную схему, если её поддерживает скрипт объекта.',
+      )
+      return
+    }
+    const card = el(side, 'div', '', 'lsLocal')
+    function field(title) {
+      const label = el(card, 'label')
+      el(label, 'small', title)
+      return label
+    }
+    function input(title, key, placeholder = '', type = 'text') {
+      const control = el(field(title), 'input')
+      control.type = type
+      control.value = data[key]
+      control.placeholder = placeholder
+      control.oninput = () => (data[key] = control.value.trim())
+      return control
+    }
+    function choice(title, key, options, refresh = false) {
+      return select(field(title), options, data[key], (v) => {
+        data[key] = v
+        if (refresh) roles()
+      })
+    }
+    select(field('Сценарий'), opts, mode, (v) => {
+      mode = v
+      data.action = v === 'ph_code' ? 'open' : 'give'
+      data.resource = ''
+      roles()
+    })
+    if (mode === 'stash') {
+      if (it.r.cls !== 'inventory_box') {
+        el(
+          side,
+          'p',
+          'В позиции рестриктора появится отдельный видимый тайник. Наведите прицел на него и нажмите клавишу действия (обычно F). Текст подсказки задаёт игра. Логика зоны сохранится.',
+        )
+        const models = new Set([data.visual])
+        for (const [file, rows] of project.groups)
+          if (file.startsWith('alife_'))
+            for (const r of rows)
+              if (r.cls === 'inventory_box' && r.fields.get('visual_name')?.value)
+                models.add(r.fields.get('visual_name').value)
+        choice(
+          'Модель тайника',
+          'visual',
+          Object.fromEntries([...models].map((v) => [v, v.split('\\').pop()])),
+        )
+      }
+      const loot = el(field('Содержимое · секция = количество'), 'textarea')
+      loot.value = data.loot
+      loot.placeholder = 'medkit = 2\nconserva = 1'
+      loot.oninput = () => (data.loot = loot.value)
+      const picker = el(side, 'input')
+      picker.type = 'hidden'
+      picker.onchange = () => {
+        const lines = data.loot.split(/\r?\n/).filter((line) => line.trim())
+        const i = lines.findIndex((line) => line.split('=')[0].trim() === picker.value)
+        if (i < 0) lines.push(picker.value + ' = 1')
+        else {
+          const n = Number(lines[i].split('=')[1] || 1)
+          if (!(n >= 1 && n < 999)) return
+          lines[i] = picker.value + ' = ' + (n + 1)
+        }
+        loot.value = data.loot = lines.join('\n')
+      }
+      btn(side, 'Добавить предмет из каталога', () => {
+        const cards = new Map()
+        for (const spec of projectOptions().sections.values()) {
+          if (['item', 'weapon', 'shotgun', 'ammo', 'outfit'].includes(spec.kind))
+            cards.set(spec.cls, sectionInfo(spec))
+        }
+        check(cards.size, 'В папке игры не найдено секций предметов')
+        selectionGallery([...cards.keys()], picker, null, cards)
+      })
+      return
+    }
+    if (mode === 'ph_code') input('Код панели', 'code', 'Например, 1243').inputMode = 'numeric'
+    if (mode === 'button') {
+      input('Анимация модели', 'anim')
+      input('ID подсказки · необязательно', 'tip', 'tips_labx16switcher_press')
+    }
+    if (mode === 'on_timer') input('Задержка, мс', 'delay', '', 'number')
+    if (mode === 'proximity') {
+      input('Радиус, м', 'radius', '', 'number').step = '0.1'
+      choice('Условие', 'event', { on_actor_inside: 'Игрок вошёл', on_actor_outside: 'Игрок вышел' })
+      el(
+        side,
+        'p',
+        'В текущей позиции появится отдельная сферическая зона. Она останется на месте, даже если предмет подберут или передвинут. Исходная логика сохранится.',
+      )
+    }
+    if (
+      [
+        'proximity',
+        'on_timer',
+        'on_actor_inside',
+        'on_actor_outside',
+        'ph_code',
+        'button',
+        'ph_on_death',
+      ].includes(mode)
+    ) {
+      choice(
+        'Действие',
+        'action',
+        {
+          give: 'Выдать инфопорцию',
+          remove: 'Снять инфопорцию',
+          open: 'Открыть дверь',
+          unlock: 'Отпереть дверь',
+        },
+        true,
+      )
+      if (['open', 'unlock'].includes(data.action)) {
+        const door = choice('Дверь на этой локации', 'target', { '': 'Выберите дверь' })
+        for (const o of doors)
+          door.add(new Option(o.v.name + ' · #' + o.r.id + ' · ' + dist(o).toFixed(1) + ' м', String(o.r.id)))
+        door.value = data.target
+        el(
+          side,
+          'p',
+          doors.length
+            ? 'Редактор заменит логику выбранной двери и зарегистрирует связь в config/gameplay. Нужна локальная папка игры.'
+            : 'На локации нет подходящих дверей. Добавьте физический объект с моделью двери.',
+        )
+      } else input('Существующая инфопорция', 'flag')
+    }
+    if (mode === 'door') input('Открыть при получении инфопорции', 'flag')
+    if (mode === 'ph_car') input('Инфопорция ключа · необязательно', 'flag')
+    if (['ph_car', 'ph_sound', 'sr_light'].includes(mode) && !(mode === 'ph_car' && data.flag))
+      choice(
+        { ph_car: 'Разрешить управление без ключа', ph_sound: 'Повторять', sr_light: 'Включить фонари' }[
+          mode
+        ],
+        'enabled',
+        { true: 'Да', false: 'Нет' },
+      )
+    if (mode === 'sr_mapspot') input('Тип метки', 'icon')
+    const resource = {
+      sr_tip: 'ID новости',
+      sr_sound: 'Путь к звуку без расширения',
+      sr_mapspot: 'ID подписи',
+      ph_sound: 'Тема из ph_snd_themes',
+      ph_oscillate: 'Имя кости',
+      heli_move: 'Маршрут полёта',
+    }
+    if (mode === 'heli_move') {
+      const route = choice(resource[mode], 'resource', { '': 'Выберите маршрут' })
+      for (const r of entries('way')) route.add(new Option(r.name, r.name))
+      route.value = data.resource
+    } else if (resource[mode]) input(resource[mode], 'resource')
+    if (mode === 'ph_oscillate') {
+      input('Сила, Н', 'force', '', 'number')
+      input('Период, мс', 'period', '', 'number')
+    }
+    if (mode === 'ph_code' || mode === 'button')
+      el(
+        side,
+        'small',
+        'Нужна интерактивная модель соответствующего типа. Для кодового замка подходит physics\\door\\codedoor_key.',
+      )
+  }
   function roles() {
     const side = page(
       camp ? '02   Распорядок лагеря' : 'Поведение объекта',
@@ -248,7 +447,7 @@ function openLogicStudio(it) {
         ? 'Укажите существующую инфопорцию и поведение до и после её получения.'
         : selectedNpc.size
           ? 'День с 06 до 21 часа. Для круглосуточной роли оставьте «Как днём».'
-          : 'Выберите событие. Инфопорция должна существовать в игре.',
+          : it.name + ' · ' + it.r.cls,
     )
     if (selectedNpc.size) {
       const opts = { ...logicKinds }
@@ -289,34 +488,7 @@ function openLogicStudio(it) {
         info(more, 'При попадании', hit, (v) => (hit = v))
         info(more, 'При гибели', death, (v) => (death = v))
       }
-    } else {
-      const opts =
-        it.kind === 1
-          ? {
-              on_actor_inside: 'Вход в зону',
-              on_actor_outside: 'Выход из зоны',
-              on_timer: 'Таймер',
-              teleport: 'Телепортация',
-            }
-          : { door: 'Открыть дверь по инфопорции', button: 'Выдать инфопорцию при нажатии' }
-      select(side, opts, mode, (v) => {
-        mode = v
-        roles()
-      })
-      if (mode !== 'teleport') {
-        const input = el(side, 'input')
-        input.placeholder = 'ID инфопорции'
-        input.value = flag
-        input.oninput = () => (flag = input.value.trim())
-        if (mode === 'on_timer') {
-          el(side, 'p', 'Задержка, мс')
-          const time = el(side, 'input')
-          time.type = 'number'
-          time.value = delay
-          time.oninput = () => (delay = +time.value)
-        }
-      }
-    }
+    } else localForm(side)
     if (camp) btn(foot, 'К участникам', members)
     else
       btn(foot, 'Своя схема LTX', () => {
@@ -349,6 +521,7 @@ function openLogicStudio(it) {
           true,
         )
       })
+    if (!selectedNpc.size && !mode) return
     btn(
       foot,
       selectedNpc.size || mode === 'teleport' ? 'Расставить точки' : 'Проверить',
@@ -361,13 +534,30 @@ function openLogicStudio(it) {
             condition && roles[0].night !== 'same',
             'Выберите действие после события и укажите инфопорцию',
           )
+        if (!roles.length && mode !== 'teleport') {
+          data.link =
+            'cp_link_' +
+            Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) =>
+              x.toString(16).padStart(2, '0'),
+            ).join('')
+          const next = localScenario(it, mode, data)
+          if (next.door) {
+            check(
+              doors.some((o) => String(o.r.id) === data.target),
+              'Выберите дверь',
+            )
+            check(local && directory, 'Для автоматической связи нужна локальная папка игры')
+          }
+          plan = next
+          index = 0
+          preview()
+          return
+        }
         const next = logicPlan({
           name: it.name,
           camp,
           roles,
           mode,
-          flag,
-          delay,
           condition: byInfo ? condition : '',
           hit,
           death,
@@ -551,7 +741,9 @@ function openLogicStudio(it) {
   function preview() {
     const side = page(
       'Проверка',
-      'Изменения попадут в игру после компиляции all.spawn. Существующая логика и привязка выбранных сталкеров будут заменены. Инвентарь сохранится.',
+      !selectedNpc.size
+        ? 'Проверьте изменения перед применением. Для записи в игру скомпилируйте all.spawn.'
+        : 'Изменения попадут в игру после компиляции all.spawn. Существующая логика и привязка выбранных сталкеров будут заменены. Инвентарь сохранится.',
     )
     const empty = plan.paths.filter((p) => !p.points.length)
     const omit = (text) =>
@@ -569,7 +761,15 @@ function openLogicStudio(it) {
     function set(o, key, value) {
       updates.set(o.r, logicReplace(updates.get(o.r) ?? values(o.r).custom_data, key, value))
     }
-    if (camp) {
+    if (plan.extra) {
+      el(
+        side,
+        'strong',
+        plan.radius ? 'Новая зона · радиус ' + plan.radius + ' м' : 'Новый тайник · ' + plan.extra.visual,
+      )
+      el(side, 'pre', plan.logic || plan.stash || 'Пустой тайник')
+    } else if (plan.stash !== undefined) set(it, 'spawn', plan.stash)
+    else if (camp) {
       updates.set(it.r, [values(it.r).custom_data.trim(), logic].filter(Boolean).join('\n\n'))
       for (const { o } of selectedNpc.values()) {
         set(o, 'logic', '')
@@ -577,8 +777,14 @@ function openLogicStudio(it) {
       }
     } else {
       set(it, 'logic', logic)
-      if (!manual && (human || monster)) set(it, 'smart_terrains', '[smart_terrains]\nnone = true')
     }
+    if (plan.door) {
+      const door = doors.find((o) => String(o.r.id) === plan.target)
+      check(!door.v.custom_data.includes('new_location.metka'), 'Выберите дверь без сценарной метки')
+      set(door, 'logic', plan.door)
+      el(side, 'p', 'Будет заменена логика двери · ' + door.v.name + ' (#' + door.r.id + ')')
+    }
+    if (!manual && (human || monster)) set(it, 'smart_terrains', '[smart_terrains]\nnone = true')
     for (const [r, value] of updates) {
       const details = el(side, 'details')
       details.open = r === it.r
@@ -603,7 +809,7 @@ function openLogicStudio(it) {
       () => {
         check(level === $('location').value, 'Изменилась локация')
         check(
-          manual || !stock.includes('new_location.metka'),
+          manual || plan.extra || plan.stash !== undefined || !stock.includes('new_location.metka'),
           'В объекте есть логика метки КПК. Используйте свою схему LTX для её сохранения.',
         )
         const action = {
@@ -613,7 +819,25 @@ function openLogicStudio(it) {
           paths: 0,
           camp: camp ? it.name : null,
         }
+        let created
         try {
+          if (plan.extra) {
+            const r = cloneRow(freshPacket(plan.extra), fileName('alife'))
+            action.added = true
+            const v = values(it.r)
+            updateRow(r, {
+              name: (plan.radius ? 'compass_zone_' : 'compass_stash_') + r.id,
+              position: v.position,
+              direction: v.direction,
+              game_vertex_id: v.game_vertex_id,
+              level_vertex_id: v.level_vertex_id,
+              distance: v.distance,
+              custom_data: plan.logic || plan.stash,
+              ...(plan.radius ? { 'shape0:radius': plan.radius } : {}),
+            })
+            r.initial = content(r)
+            created = refreshItem({ r })
+          }
           for (const [r, custom_data] of updates) {
             check(entries('alife').includes(r), 'Объект недоступен')
             action.changed.push({ file: r.file, id: r.id, text: drafts.get(r) })
@@ -639,13 +863,15 @@ function openLogicStudio(it) {
           undoTeleport(action)
           throw e
         }
+        if (created) items.push(created)
         pushChange(action)
         dlg.close()
         $('properties').close()
         for (const o of items) if (updates.has(o.r)) refreshItem(o)
         $('way').disabled = !entries('way').length
         $('way').textContent = 'Маршруты · ' + entries('way').length
-        refreshAfterEdit(it.r)
+        if (created) revealItem(created)
+        refreshAfterEdit(created?.r || it.r)
         updateBuildState()
         $('resume').textContent = 'Логика применена · ' + it.name
       },

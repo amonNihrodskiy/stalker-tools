@@ -363,6 +363,8 @@ $('build').onclick = async () => {
     if (direct) await allow(directory, 'readwrite')
     await buildStep('Сборка all.spawn', 2)
     const full = project.purgedLevels.size > 0
+    const links = localLinks(project, drafts)
+    check(!links.size || direct, 'Для связи с дверью нужна локальная папка игры')
     const withCamp = project.camps.size > 0
     check(!withCamp || direct, 'Для лагеря нужен доступ к папке игры')
     const withGrid = project.aiEdits.size > 0
@@ -381,6 +383,7 @@ $('build').onclick = async () => {
           catalog.spots?.sources,
           mapPatch,
           (msg, n, total) => buildNotice(msg, 'busy', total ? 2 + (2 * n) / total : 2),
+          links,
         )
         bytes = saved.bytes
         mapPatch = saved.mapPatch
@@ -390,10 +393,11 @@ $('build').onclick = async () => {
           catalog.strings.delete(key)
           catalog.sections.delete(key)
         }
-      } else if (withGrid || withCamp) {
+      } else if (withGrid || withCamp || links.size) {
         const before = new Map(),
           writes = new Map()
         const progress = (msg, n, total) => buildNotice(msg, 'busy', total ? 2 + (2 * n) / total : 2)
+        if (links.size) await stageLocalLinks(directory, links, before, writes)
         if (withCamp) await stageCamps(directory, project, before, writes, progress)
         if (withGrid) bytes = await stageNavigation(directory, project, bytes, before, writes, progress)
         if (mapPatch) {

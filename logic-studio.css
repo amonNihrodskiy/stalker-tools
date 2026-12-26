@@ -131,3 +131,22 @@ dialog.logicStudio {
   font: 14px/1.6 monospace;
   resize: vertical;
 }
+.logicStudio .lsLocal {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(285px, 100%), 1fr));
+  gap: 16px;
+  padding: 18px;
+  background: var(--well, #161813);
+  border: 1px solid var(--line, #575441);
+}
+.logicStudio .lsLocal label {
+  min-width: 0;
+}
+.logicStudio .lsLocal :is(select, input, textarea) {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 5px 0 0;
+}
+.logicStudio .lsLocal textarea {
+  height: 150px;
+}

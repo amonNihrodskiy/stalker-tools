@@ -263,7 +263,7 @@ const LevelRemoval = (() => {
       }
     }
   }
-  async function save(dir, project, spawn, patch, sources, mapPatch, progress) {
+  async function save(dir, project, spawn, patch, sources, mapPatch, progress, links) {
     const removed = new Set(project.purgedLevels.keys()),
       before = new Map(),
       writes = new Map()
@@ -353,6 +353,7 @@ const LevelRemoval = (() => {
     }
     writes.set(gp, next.graph)
     before.set('spawns/all.spawn', project.bytes)
+    if (links?.size) await stageLocalLinks(dir, links, before, writes)
     if (project.camps?.size) await stageCamps(dir, project, before, writes, progress)
     const compiled = project.aiEdits?.size
       ? await stageNavigation(dir, project, result, before, writes, progress)

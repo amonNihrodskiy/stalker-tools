@@ -930,6 +930,9 @@ function blocks(text) {
             'respawn',
             'logic',
             'dont_spawn_character_supplies',
+            'collide',
+            'ph_heavy',
+            'dont_spawn_loot',
           ].includes(h[1].toLowerCase()),
       )
     const start = m.index + m[0].length
