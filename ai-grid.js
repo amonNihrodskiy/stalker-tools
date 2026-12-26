@@ -561,7 +561,7 @@ function undoGrid(action) {
     else project.aiEdits.delete(action.grid)
   } else {
     if (action.erase) {
-      draft.deleted.pop()
+      draft.deleted.splice(-(action.ids?.length || 1))
       if (!draft.deleted.length) delete draft.deleted
     } else draft.edits.length = action.start
     if (!draft.generated && !draft.edits.length && !draft.deleted?.length) project.aiEdits.delete(action.grid)
@@ -588,7 +588,7 @@ function createAiGrid({ T, scene, cam, level, request, view, followMouse, surfac
     model,
     overlay,
     center,
-    chosen = null,
+    chosen = new Set(),
     busy = false,
     serial = 0
   host.hidden = !level || !snapshot
@@ -614,15 +614,19 @@ function createAiGrid({ T, scene, cam, level, request, view, followMouse, surfac
         ? 'Для правок подключите папку игры'
         : !model
           ? 'Чтение level.ai…'
-          : chosen !== null
-            ? 'Ячейка №' + chosen + ' · Delete для удаления'
+          : chosen.size
+            ? (chosen.size === 1
+                ? 'Ячейка №' + chosen.values().next().value
+                : 'Выбрано ячеек · ' + chosen.size) + ' · Shift + клик для выбора · Delete для удаления'
             : mode.value === 'view'
-              ? 'Выберите ячейку на карте'
+              ? 'Клик — выбрать ячейку, Shift + клик — добавить или снять выделение'
               : 'Щёлкните по земле у края сетки'
-    $('removeMap').dataset.grid = chosen === null ? '' : '1'
+    $('removeMap').dataset.grid = !chosen.size ? '' : '1'
     markSelected()
-    if (chosen !== null && !directory) $('removeMap').disabled = true
-    if (chosen !== null) $('removeMap').title = 'Удалить ячейку AI-сетки'
+    if (chosen.size && !directory) $('removeMap').disabled = true
+    if (chosen.size)
+      $('removeMap').title =
+        chosen.size === 1 ? 'Удалить ячейку AI-сетки' : 'Удалить ячейки AI-сетки · ' + chosen.size
     else if (!routeMode()) $('removeMap').title = 'Удалить объект'
     center = null
     request()
@@ -723,7 +727,7 @@ function createAiGrid({ T, scene, cam, level, request, view, followMouse, surfac
       const a = g.size * 0.91
       cells.forEach(([id, x, y, z, sx, sz], i) => {
         mesh.setMatrixAt(i, new T.Matrix4().set(a, 0, 0, x, a * sx, a * sz, 1, y, 0, -a, 0, z, 0, 0, 0, 1))
-        mesh.setColorAt(i, new T.Color(id === chosen ? 0x38caff : id >= g.n ? 0xffbf48 : 0xc4c7bd))
+        mesh.setColorAt(i, new T.Color(chosen.has(id) ? 0x38caff : id >= g.n ? 0xffbf48 : 0xc4c7bd))
         mesh.userData.ids.push(id)
       })
       overlay.add(mesh)
@@ -747,7 +751,7 @@ function createAiGrid({ T, scene, cam, level, request, view, followMouse, surfac
       previous = owner.aiEdits.get(level)
     const valid = () => !disposed && token === serial && owner === project
     busy = true
-    chosen = null
+    chosen.clear()
     bar.value = 0
     refresh()
     let message
@@ -800,7 +804,7 @@ function createAiGrid({ T, scene, cam, level, request, view, followMouse, surfac
   toggle.onchange = () => {
     active = toggle.checked
     panel.hidden = !active
-    chosen = null
+    chosen.clear()
     if (!active) {
       disposeOverlay()
       refresh()
@@ -822,13 +826,13 @@ function createAiGrid({ T, scene, cam, level, request, view, followMouse, surfac
     if (!disposed && !compiling && snapshot === project) load(true)
   }
   mode.onchange = () => {
-    chosen = null
+    chosen.clear()
     followMouse(false)
     refresh()
   }
   function onUndo({ detail }) {
     if (detail.grid !== level) return
-    chosen = null
+    chosen.clear()
     if (detail.replace || busy) {
       model = null
       disposeOverlay()
@@ -836,14 +840,15 @@ function createAiGrid({ T, scene, cam, level, request, view, followMouse, surfac
       return
     }
     if (!model) return
-    if (detail.erase) model.deleted.delete(detail.id)
-    else model.grid.undo(detail.start)
+    if (detail.erase) {
+      for (const id of detail.ids || [detail.id]) model.deleted.delete(id)
+    } else model.grid.undo(detail.start)
     refresh()
   }
   function onCompiled() {
     serial++
     busy = false
-    chosen = null
+    chosen.clear()
     snapshot = project
     model = null
     disposeOverlay()
@@ -851,7 +856,7 @@ function createAiGrid({ T, scene, cam, level, request, view, followMouse, surfac
     else refresh()
   }
   async function erase(e) {
-    if (chosen === null || routeMode() || !active || disposed || $('flight').hidden || $('workspace').hidden)
+    if (!chosen.size || routeMode() || !active || disposed || $('flight').hidden || $('workspace').hidden)
       return
     if (
       e.type === 'keydown' &&
@@ -863,23 +868,31 @@ function createAiGrid({ T, scene, cam, level, request, view, followMouse, surfac
     e.stopImmediatePropagation()
     e.preventDefault()
     if (!directory || busy || compiling) return
-    const id = chosen,
+    const ids = [...chosen],
       old = model
-    if (model.grid.n + model.grid.edits.length - model.deleted.size <= 1) {
+    if (model.grid.n + model.grid.edits.length - model.deleted.size <= ids.length) {
       operation('Нельзя удалить последнюю ячейку')
       return
     }
+    const question =
+      ids.length === 1
+        ? 'Удалить ячейку AI-сетки №' + ids[0] + '?'
+        : 'Удалить выбранные ячейки AI-сетки (' + ids.length + ')?'
+    if (!(await compassPrompt(question + ' Связи соседей будут обновлены.', 'Удалить'))) return
     if (
-      !(await compassPrompt('Удалить ячейку AI-сетки №' + id + '? Связи соседей будут обновлены.', 'Удалить'))
+      model !== old ||
+      disposed ||
+      compiling ||
+      chosen.size !== ids.length ||
+      !ids.every((id) => chosen.has(id))
     )
       return
-    if (model !== old || chosen !== id || disposed || compiling) return
-    model.deleted.add(id)
+    for (const id of ids) model.deleted.add(id)
     const draft = snapshot.aiEdits.get(level) || { signature: model.signature, edits: [] }
     draft.deleted = [...model.deleted]
     snapshot.aiEdits.set(level, draft)
-    pushChange({ grid: level, erase: true, id, label: 'Удаление ячейки' })
-    chosen = null
+    pushChange({ grid: level, erase: true, ids, label: 'Удаление ячеек AI · ' + ids.length })
+    chosen.clear()
     updateBuildState()
     refresh()
   }
@@ -892,14 +905,19 @@ function createAiGrid({ T, scene, cam, level, request, view, followMouse, surfac
   $('removeMap').addEventListener('click', erase, true)
   $('flight').addEventListener('gridUndo', onUndo)
   $('flight').addEventListener('compiled', onCompiled)
-  function paint(ray) {
+  function paint(ray, additive) {
     if (busy || compiling || !model || snapshot !== project) return
     if (mode.value === 'view') {
       const hit = overlay && ray.intersectObjects(overlay.children, false)[0]
-      chosen =
+      const id =
         hit && hit.distance <= (ray.intersectObjects(surfaces(), false)[0]?.distance ?? Infinity) + 0.12
           ? hit.object.userData.ids[hit.instanceId]
           : null
+      if (!additive) chosen.clear()
+      if (id !== null) {
+        if (chosen.has(id)) chosen.delete(id)
+        else chosen.add(id)
+      }
       refresh()
       return
     }
@@ -971,6 +989,12 @@ function createAiGrid({ T, scene, cam, level, request, view, followMouse, surfac
     }
   }
   return {
+    painting: () => mode.value !== 'view',
+    clearSelection() {
+      if (!chosen.size) return
+      chosen.clear()
+      refresh()
+    },
     editing: () => active && !!model && !routeMode(),
     update,
     paint,

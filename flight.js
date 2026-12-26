@@ -64,12 +64,16 @@
     operation()
     serial++
     worker?.terminate()
-    dispose?.()
+    const release = dispose
     dispose = null
-    dialog.hidden = true
-    $('flightOpen').classList.remove('on')
-    $('mapMode').classList.toggle('on', graphical)
-    if (project && graphical) scheduleDraw()
+    try {
+      release?.()
+    } finally {
+      dialog.hidden = true
+      $('flightOpen').classList.remove('on')
+      $('mapMode').classList.toggle('on', graphical)
+      if (project && graphical) scheduleDraw()
+    }
   }
   $('mapMode').addEventListener(
     'click',
@@ -419,7 +423,6 @@
       templates.clear()
       models.clear()
       outline.dispose()
-      for (const name of ['Left', 'Right', 'Up', 'Down']) $('flight' + name).onclick = null
     }
     async function loadTemplate(name) {
       loading++
@@ -1243,6 +1246,7 @@
     })
     listen(dialog, 'sceneFilter', () => {
       if (!level) return
+      if (selected || routeMode()) ai.clearSelection()
       pins = routeMode() ? [] : visible.slice()
       if (item !== selected || !pins.includes(item)) {
         item = pins.includes(selected) ? selected : null
@@ -1392,7 +1396,9 @@
       hud.focus()
       if (following) return
       hud.setPointerCapture(e.pointerId)
-      const target = mode || placing || ai.editing() || e.button === 1 ? null : pick(e)
+      const gridOnly = ai.editing() && (ai.painting() || (e.shiftKey && e.button === 0))
+      const target = mode || placing || gridOnly || e.button === 1 ? null : pick(e)
+      if (target || mode || placing) ai.clearSelection()
       if (target && target !== item) {
         if (point || angles || zoneScale) {
           status.textContent = 'Примените правки или отмените их'
@@ -1410,7 +1416,7 @@
         moved: false,
         target,
         resize:
-          !ai.editing() &&
+          (!ai.editing() || target) &&
           level &&
           modeTool === 'scale' &&
           item?.v.shapes &&
@@ -1494,9 +1500,18 @@
       const click = e.button !== 1 && dragging && !dragging.moved && !dragging.target
       dragging = null
       if (!click) return
-      if (ai.editing()) {
+      if (ai.editing() && !mode && !placing && e.button === 0) {
+        if (point || angles || zoneScale) {
+          status.textContent = 'Примените правки объекта или отмените их'
+          return
+        }
         aim(e)
-        ai.paint(ray)
+        if (item) {
+          item = null
+          focusMapItem(null)
+          reset()
+        }
+        ai.paint(ray, e.shiftKey)
         return
       }
       if (wayMesh && !mode && !placing) {
@@ -1551,6 +1566,8 @@
     dispose = () => {
       cameraMode(false, false)
       followMouse(false)
+      $('flightPick').hidden = true
+      for (const button of ['flightMove', 'flightCancel', 'flightApply']) $(button).onclick = null
       precision.replaceChildren()
       events.abort()
       clearTimeout(settle)

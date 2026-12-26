@@ -627,3 +627,23 @@ test('manual room can bind to a game.graph vertex when doorway GCT is invalid', 
   assert.equal(cross.getFloat32(62 + out.remap[1] * 6, true), 1)
   assert.equal(cross.getFloat32(62 + out.remap[7] * 6, true), 4)
 })
+test('undo restores only the last group of AI cells, including legacy single-cell drafts', () => {
+  const draft = { edits: [], deleted: [4, 11, 17] }
+  const project = { aiEdits: new Map([['l01_escape', draft]]) }
+  const undo = Function(
+    'project',
+    '$',
+    'historyUI',
+    'updateBuildState',
+    load('ai-grid.js') + ';return undoGrid',
+  )(
+    project,
+    () => ({ dispatchEvent() {} }),
+    () => {},
+    () => {},
+  )
+  undo({ grid: 'l01_escape', erase: true, ids: [11, 17] })
+  assert.deepEqual(draft.deleted, [4])
+  undo({ grid: 'l01_escape', erase: true, id: 4 })
+  assert.equal(project.aiEdits.size, 0)
+})
