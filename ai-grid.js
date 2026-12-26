@@ -498,6 +498,14 @@ function undoGrid(action) {
   historyUI()
   updateBuildState()
 }
+function gridEdgeColor(mask) {
+  if (mask === 15) return null
+  if (!mask) return '#ef3052'
+  if (!(mask & (mask - 1))) return '#c040ff'
+  if (mask === 5 || mask === 10) return '#00dc77'
+  return [3, 6, 9, 12].includes(mask) ? '#005aff' : '#ff6000'
+}
+
 function createAiGrid({ T, scene, cam, level, request, view, followMouse, surface, clear, surfaces }) {
   const host = $('gridFilter'),
     toggle = $('aiToggle'),
@@ -512,7 +520,6 @@ function createAiGrid({ T, scene, cam, level, request, view, followMouse, surfac
     busy = false,
     serial = 0
   host.hidden = !level || !snapshot
-  toggle.checked = false
   panel.hidden = true
   const mode = $('gridMode'),
     radius = $('gridRadius'),
@@ -617,15 +624,20 @@ function createAiGrid({ T, scene, cam, level, request, view, followMouse, surfac
       ctx.fillStyle = '#fff'
       ctx.fillRect(0, 0, 96, 96)
       ctx.translate(48, 48)
-      ctx.fillStyle = '#151918'
+      // Bits follow the arrows clockwise from the right. Paint only missing links.
+      const edge = gridEdgeColor(mask)
       for (let j = 0; j < 4; j++) {
         if (mask & (1 << j)) {
+          ctx.fillStyle = '#151918'
           ctx.fillRect(-5, -5, 31, 10)
           ctx.beginPath()
           ctx.moveTo(23, -15)
           ctx.lineTo(44, 0)
           ctx.lineTo(23, 15)
           ctx.fill()
+        } else {
+          ctx.fillStyle = edge
+          ctx.fillRect(36, -48, 12, 96)
         }
         ctx.rotate(Math.PI / 2)
       }
@@ -799,10 +811,11 @@ function createAiGrid({ T, scene, cam, level, request, view, followMouse, surfac
     updateBuildState()
     refresh()
   }
-  function all(e) {
-    if (!routeMode() && !toggle.disabled && toggle.checked !== (e.currentTarget.id === 'all')) toggle.click()
+  if (toggle.checked && !host.hidden) {
+    active = true
+    panel.hidden = false
+    load()
   }
-  for (const id of ['all', 'none']) $(id).addEventListener('click', all)
   document.addEventListener('keydown', erase, true)
   $('removeMap').addEventListener('click', erase, true)
   $('flight').addEventListener('gridUndo', onUndo)
@@ -891,9 +904,11 @@ function createAiGrid({ T, scene, cam, level, request, view, followMouse, surfac
     paint,
     dispose() {
       disposed = true
-      host.hidden = true
+      host.hidden = false
+      panel.hidden = true
+      toggle.disabled = false
+      $('gridCount').textContent = ''
       toggle.onchange = mode.onchange = generate.onclick = null
-      for (const id of ['all', 'none']) $(id).removeEventListener('click', all)
       document.removeEventListener('keydown', erase, true)
       $('removeMap').removeEventListener('click', erase, true)
       $('removeMap').dataset.grid = ''

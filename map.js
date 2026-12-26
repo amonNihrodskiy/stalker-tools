@@ -863,12 +863,18 @@ canvas.ondblclick = (e) => {
   const it = hit(e)
   if (it && modeTool === 'pick') properties(it)
 }
+function toggleGridFilter(checked) {
+  const box = $('aiToggle')
+  if (box && !routeMode() && !box.disabled && box.checked !== checked) box.click()
+}
 $('all').onclick = () => {
+  toggleGridFilter(true)
   typeFilters.clear()
   hiddenKinds.clear()
   categories()
 }
 $('none').onclick = () => {
+  toggleGridFilter(false)
   typeFilters.clear()
   kinds.forEach((_, i) => hiddenKinds.add(i))
   categories()

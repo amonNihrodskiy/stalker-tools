@@ -174,11 +174,10 @@
 #panel.widePda #widePda {
   color: var(--accent);
 }
-#mapPanel:not(:has(#flight:not([hidden]))) #gridFilter,.routes #gridFilter {display:none}
-#gridFilter {border-bottom:1px solid var(--line);max-height:55%;overflow:auto;flex-shrink:0}
-#gridFilter>label {display:flex;gap:6px;align-items:center;padding:6px 8px 6px 17px;cursor:pointer;font-size:14px}
+#mapPanel:not(:has(#flight:not([hidden]))) #gridEditor, .routes #gridFilter {display:none}
+#gridFilter {max-height:55%;overflow:auto;flex-shrink:0;scrollbar-width:thin}
 #gridFilter svg {color:#60c6c7}
-#gridCount {margin-left:auto;color:var(--accent);font-size:11px}
+#aiToggle {accent-color:#60c6c7}
 #gridEditor {display:grid;gap:8px;padding:9px;background:var(--well);border-radius:4px}
 #gridEditor select {width:100%;min-width:0}
 #gridEditor small {white-space:normal;overflow-wrap:anywhere;line-height:1.4;font-size:12px}

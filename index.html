@@ -218,8 +218,9 @@
               <div class="filters">
                 <input id="find" type="search" placeholder="Название, имя или ID" />
                 <div class="row"><button id="all">Все</button><button id="none">Снять все</button></div>
-                <div id="gridFilter" hidden>
-                  <label><input type="checkbox" id="aiToggle"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"/></svg>AI-сетка<small id="gridCount"></small></label>
+                <div id="categories"></div>
+                <div id="gridFilter">
+                  <div class="filterHead singleKind"><label><input type="checkbox" id="aiToggle"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span>AI-сетка</span><small id="gridCount"></small></label></div>
                   <div id="gridEditor" hidden>
                     <select id="gridMode" aria-label="Инструмент AI-сетки"><option value="view">Выбор ячейки</option><option value="one">Добавить ячейку</option><option value="fill">Заполнить участок</option></select>
                     <label hidden>Радиус, м <input id="gridRadius" type="number" min="1" max="15" value="5"></label>
@@ -228,7 +229,6 @@
                     <small id="gridNote"></small>
                   </div>
                 </div>
-                <div id="categories"></div>
               </div>
               <div class="pda">
                 <div class="rail" aria-hidden="true"><i></i>КПК &nbsp; / &nbsp; НАВИГАЦИЯ <b></b></div>

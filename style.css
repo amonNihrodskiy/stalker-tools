@@ -388,7 +388,7 @@ textarea {
   font-size: 14px;
   padding: 10px;
 }
-#categories label {
+:is(#categories, #gridFilter) label {
   display: flex;
   align-items: center;
   padding: 8px 0;
@@ -396,10 +396,10 @@ textarea {
   font-weight: 400;
   font-size: 14px;
 }
-#categories label:hover {
+:is(#categories, #gridFilter) label:hover {
   background: var(--active);
 }
-#categories small {
+:is(#categories, #gridFilter) small {
   margin-left: auto;
 }
 .surface {
@@ -571,7 +571,7 @@ textarea {
 #metadata p {
   font-size: 14px;
 }
-#categories label {
+:is(#categories, #gridFilter) label {
   cursor: pointer;
 }
 #fields label:has(input[name='position']),
@@ -649,7 +649,7 @@ textarea {
   color: var(--accent);
   justify-content: space-between;
 }
-#categories label {
+:is(#categories, #gridFilter) label {
   gap: 4px;
   font-size: 13px;
 }
@@ -1140,17 +1140,17 @@ main:has(#panel:not([hidden])) {
 #categories .filterHead button:hover {
   color: var(--accent);
 }
-#categories label {
+:is(#categories, #gridFilter) label {
   font-size: 13px;
   padding: 6px 2px;
   gap: 5px;
   min-width: 0;
   flex: 1;
 }
-#categories label span {
+:is(#categories, #gridFilter) label span {
   overflow-wrap: anywhere;
 }
-#categories small {
+:is(#categories, #gridFilter) small {
   font-size: 11px;
   letter-spacing: 0;
 }
