@@ -108,6 +108,7 @@ function saveView() {
     copies: project.copies,
     removedLevels: [...project.removedLevels],
     purgedLevels: [...project.purgedLevels],
+    aiEdits: [...project.aiEdits],
     deleted: [...project.deleted],
     historyStack,
     added: project.added.map((r) => [r.template.file, r.template.id, r.file, r.initial, r.generated]),
@@ -179,6 +180,7 @@ async function restore() {
       !view.deletedRoutes?.length &&
       !view.copies?.length &&
       !view.removedLevels?.length &&
+      !view.aiEdits?.length &&
       !view.dialog
     const refresh =
       clean && (!local || (directory && (await directory.queryPermission({ mode: 'read' })) === 'granted'))
@@ -223,6 +225,7 @@ async function restore() {
     for (const copy of view.copies || []) copyRoute(project, copy)
     project.removedLevels = new Set(view.removedLevels || [])
     project.purgedLevels = new Map(view.purgedLevels || [])
+    project.aiEdits = new Map(view.aiEdits || [])
     project.deleted = new Set(view.deleted || [])
     historyStack = view.historyStack || []
     historyUI()
@@ -328,7 +331,7 @@ window.addEventListener('pagehide', saveView)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) saveView()
 })
-local = preference('mode') === 'local'
+local = true
 syncSourceUI()
 restore()
 gamedata.register({

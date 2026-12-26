@@ -2,7 +2,7 @@ const fs = require('node:fs'),
   test = require('node:test'),
   assert = require('node:assert/strict')
 const load = (p) => fs.readFileSync(p, 'utf8')
-const { api, removal, resources, parse, freshPacket, copyRoute, assemble } = Function(
+const { aiNodes, aiReferences, api, removal, resources, parse, freshPacket, copyRoute, assemble } = Function(
   'window',
   [
     'const local=false',
@@ -11,11 +11,12 @@ const { api, removal, resources, parse, freshPacket, copyRoute, assemble } = Fun
     load('storage.js'),
     load('npc-xml.js'),
     load('vertices.js'),
+    load('ai-grid.js'),
     load('create.js').split('const schemas')[0],
     load('level-import.js').split(/;\s*\(\(\)\s*=>/)[0],
     load('level-remove.js'),
     load('level-resources.js'),
-    'return {api:LevelImport,removal:LevelRemoval,resources:LevelResources,parse,freshPacket,copyRoute,assemble}',
+    'return {aiNodes,aiReferences,api:LevelImport,removal:LevelRemoval,resources:LevelResources,parse,freshPacket,copyRoute,assemble}',
   ].join(';\n'),
 )({})
 function graph(key, guid) {
@@ -63,6 +64,17 @@ test('merge v8 graph, duplicate level ID, object and route vertices, and cross t
     a = api.graphData(graph('base', 1), base),
     b = api.graphData(graph('swamp', 2), extra)
   const merged = api.mergeGraphs(a, b, { sections: new Map() })
+  const empty = api.combinePackage({
+    source: b,
+    donor: extra,
+    choices: new Map([['swamp', { empty: true }]]),
+    base,
+    a,
+    lc: { sections: new Map() },
+  })
+  assert.equal(empty.merged.objects, 0)
+  assert.equal(empty.graph.bytes.length, merged.bytes.length)
+  assert.equal(parse(empty.merged.bytes, a.names).groups.get('alife_base.ltx').length, 1)
   const p = parse(extra, b.names)
   copyRoute(p, {
     file: 'way_swamp.ltx',
@@ -419,4 +431,47 @@ test('donor captions resolve literal Russian labels, XML keys and technical leve
     rows.map((r) => r.caption),
     ['Тайная дорога', 'Новый город', 'Озёра', ''],
   )
+})
+function gridFixture() {
+  const spawn = freshPacket({ cls: 'space_restrictor', kind: 'restrictor' }).raw
+  spawn[28] = 1
+  const ai = new Uint8Array(77),
+    v = new DataView(ai.buffer)
+  v.setUint32(0, 8, true)
+  v.setUint32(4, 1, true)
+  ;[1, 10, -5, -2, -5, 5, 8, 5].forEach((x, i) => v.setFloat32(8 + i * 4, x, true))
+  ai.fill(255, 56, 68)
+  v.setUint16(70, 126, true)
+  v.setUint32(72, 60, true)
+  v.setUint16(75, 13107, true)
+  const table = new Uint8Array(66)
+  for (const [p, x] of [
+    [4, 44],
+    [8, 8],
+    [12, 1],
+    [16, 2],
+    [36, 1],
+    [52, 1],
+    [56, 6],
+  ])
+    new DataView(table.buffer).setUint32(p, x, true)
+  return { ai, table, spawn, world: graph('l01_escape', 1) }
+}
+test('AI draft inserts connected cells and remaps graph, cross table and spawn', () => {
+  const { ai, table, spawn, world } = gridFixture(),
+    grid = aiNodes(ai.buffer)
+  const add = (k) => grid.add(k, 0, { x: 0, y: 1, z: 0 }, () => true)
+  assert.equal(add(38), false)
+  assert.ok(add(49))
+  assert.ok(add(38))
+  grid.undo(1)
+  assert.ok(add(38))
+  const out = grid.compile(table.buffer)
+  assert.equal(out.remap[0], 2)
+  assert.equal(new DataView(out.gct.buffer).getFloat32(62, true), 2)
+  const { graphBytes, spawnBytes } = aiReferences(world, spawn, 'l01_escape', out.remap)
+  const g = api.graphData(graphBytes, spawnBytes)
+  assert.equal(g.vertices[25], 2)
+  assert.equal(g.points[12], 2)
+  assert.equal(+[...parse(spawnBytes, g.names).groups.values()][0][0].fields.get('level_vertex_id').value, 2)
 })

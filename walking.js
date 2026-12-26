@@ -75,6 +75,21 @@ function groundWalker(T, meshes) {
     return true
   }
   return {
+    clearSegment(p, dir, length) {
+      collect(p)
+      return !hit(p, dir, length)
+    },
+    surface(p, above = 1, below = 5) {
+      collect(p)
+      origin.copy(p)
+      origin.y += above
+      ray.set(origin, down)
+      ray.far = above + below
+      return ray
+        .intersectObject(floor, false)
+        .filter((h) => Math.abs(h.face.normal.y) > 0.55)
+        .sort((a, b) => Math.abs(a.point.y - p.y) - Math.abs(b.point.y - p.y))[0]
+    },
     clearance(p) {
       collect(p)
       return Math.max(0, (hit(p, up, 1.2)?.distance ?? 1.2) - 0.1)

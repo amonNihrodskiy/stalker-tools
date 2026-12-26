@@ -238,3 +238,26 @@ function walkablePlan(buffer) {
     ],
   }
 }
+
+function dragGround(start) {
+  const lookup = prepareLevel($('location').value).lookup
+  if (!lookup) return null
+  function ground(x, y, z) {
+    for (const [dx, dz] of [
+      [0, 0],
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const node = lookup([x + dx * lookup.spacing, y, z + dz * lookup.spacing])
+      if (node) return lookup.height(node.level_vertex_id)
+    }
+  }
+  let floor = ground(...start)
+  const offset = floor === undefined ? 0 : start[1] - floor
+  return (x, z) => {
+    floor = ground(x, floor ?? start[1], z) ?? floor
+    return floor === undefined ? start[1] : floor + offset
+  }
+}

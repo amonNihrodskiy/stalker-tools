@@ -9,6 +9,7 @@ const setup = Function(`
   let drag,selected,cx=0,cz=0,scale,modeTool='move',frame,time=0,edits=0
   const performance={now:()=>time},requestAnimationFrame=f=>{frame=f;return 1}
   const cancelAnimationFrame=()=>frame=null
+  const dragGround=()=>null
   const noop=()=>{},draw=noop,scheduleDraw=noop,hit=()=>it,resizeHandle=noop,routeMode=()=>false
   const $=()=>({}),content=noop,markSelected=noop,showXYZ=noop,objectVertices=noop
   const updateRow=noop,recordEdit=()=>edits++,refreshItem=noop

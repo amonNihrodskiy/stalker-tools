@@ -20,12 +20,11 @@ const names = [
   'Лаборатория X-10',
 ]
 let sourceUrl = preference('sourceUrl') || defaultSource
-$('sourceUrl').value = sourceUrl
 const drafts = new Map()
 let project,
   current,
   folder,
-  local = false,
+  local = true,
   tab = 'alife',
   request = 0
 function theme(light) {
@@ -46,6 +45,7 @@ function spawnDirty() {
     drafts.size ||
     project?.deleted.size ||
     project?.removedLevels.size ||
+    project?.aiEdits.size ||
     project?.spotEdits?.size ||
     project?.deletedRoutes?.size ||
     project?.copies?.length ||
@@ -58,10 +58,6 @@ function mayReplace() {
   )
 }
 function syncSourceUI() {
-  $('sourceUrl').value = sourceUrl
-  $('online').checked = !local
-  $('local').checked = local
-  $('folderButton').disabled = !local
   summary()
 }
 let compiling = false
@@ -74,6 +70,7 @@ function spawnVersion() {
     [...project.deletedRoutes],
     [...project.removedLevels],
     [...project.purgedLevels],
+    [...project.aiEdits],
     project.copies,
     [...project.spotEdits],
   ])
@@ -137,7 +134,13 @@ async function applySource(isLocal, url = sourceUrl, selection) {
 async function chooseFolder() {
   if (!supported) return $('folder').click()
   try {
-    const dir = await window.showDirectoryPicker({ id: gameId + '-gamedata', mode: 'read' })
+    const root = await window.showDirectoryPicker({ id: gameId + '-game', mode: 'read' })
+    let dir = root
+    try {
+      dir = await child(root, 'gamedata', true)
+    } catch (e) {
+      if (e.name !== 'NotFoundError') throw e
+    }
     let valid = false
     for (const path of ['config/gameplay', 'spawns']) {
       try {
@@ -149,7 +152,7 @@ async function chooseFolder() {
         if (e.name !== 'NotFoundError') throw e
       }
     }
-    check(valid, 'В gamedata не найдены config/gameplay или spawns/all.spawn.')
+    check(valid, 'Выберите папку игры с gamedata/config/gameplay или gamedata/spawns/all.spawn.')
     if (!(await applySource(true, sourceUrl, { directory: dir }))) return
     const saved = remember({ dir, revision: gamedata.revision }, gamedata.folderKey).catch(() => null)
     if (!$('workspace').hidden) await openSpawn()
@@ -160,13 +163,19 @@ async function chooseFolder() {
   }
 }
 $('folder').onchange = async (e) => {
+  const paths = Array.from(e.target.files, (f) => [
+    f.webkitRelativePath.split('/').slice(1).join('/').toLowerCase(),
+    f,
+  ])
   const next = new Map(
-    Array.from(e.target.files, (f) => [f.webkitRelativePath.split('/').slice(1).join('/').toLowerCase(), f]),
+    paths.some(([p]) => p.startsWith('gamedata/'))
+      ? paths.filter(([p]) => p.startsWith('gamedata/')).map(([p, f]) => [p.slice(9), f])
+      : paths,
   )
   e.target.value = ''
   if (!next.size) return
   if (!next.has('spawns/all.spawn') && ![...next.keys()].some((k) => k.startsWith('config/gameplay/'))) {
-    $('status').textContent = 'В gamedata не найдены config/gameplay или spawns/all.spawn.'
+    $('status').textContent = 'Выберите папку игры с gamedata/config/gameplay или gamedata/spawns/all.spawn.'
     return
   }
   if ((await applySource(true, sourceUrl, { files: next })) && !$('workspace').hidden) openSpawn()
@@ -178,7 +187,7 @@ async function openSpawn() {
   const token = ++request
   $('panel').inert = true
   $('load').disabled = true
-  $('status').textContent = 'Чтение all.spawn…'
+  operation('Чтение all.spawn', 5)
   try {
     const fromFolder = local
     if (fromFolder && directory) await allow(directory, 'read')
@@ -192,7 +201,11 @@ async function openSpawn() {
     const bytes = new Uint8Array(await file.arrayBuffer())
     if (token !== request) return
     check(bytes.length <= 32000000, 'Файл больше 32 МБ')
+    operation('Чтение конфигов и названий', 25)
     const next = await loadCatalog(bytes, token)
+    if (token !== request) return
+    operation('Декомпиляция all.spawn', 65)
+    await new Promise((resolve) => setTimeout(resolve, 25))
     if (token !== request) return
     const loaded = parse(bytes, next.vertices)
     catalog = next
@@ -204,6 +217,7 @@ async function openSpawn() {
     historyUI()
     summary()
     populateLocations()
+    operation('Сохранение проекта в кэше', 90)
     await cacheProject()
     if (token !== request) return
     $('status').textContent = ''
@@ -211,7 +225,10 @@ async function openSpawn() {
   } catch (err) {
     if (token === request) $('status').textContent = 'Не удалось открыть all.spawn. ' + err.message
   } finally {
-    if (token === request) $('panel').inert = $('load').disabled = false
+    if (token === request) {
+      operation()
+      $('panel').inert = $('load').disabled = false
+    }
   }
 }
 function fileName(type) {
@@ -326,6 +343,8 @@ $('build').onclick = async () => {
     if (direct) await allow(directory, 'readwrite')
     await buildStep('Сборка all.spawn', 2)
     const full = project.purgedLevels.size > 0
+    const withGrid = project.aiEdits.size > 0
+    check(!withGrid || direct, 'Для сборки сетки нужен доступ к папке игры')
     check(!full || direct, 'Полное удаление требует локальной папки с правом записи.')
     let mapPatch = await worldEditor.removalPatch()
     let bytes = assemble(project, drafts)
@@ -349,6 +368,25 @@ $('build').onclick = async () => {
           catalog.strings.delete(key)
           catalog.sections.delete(key)
         }
+      } else if (withGrid) {
+        const before = new Map(),
+          writes = new Map()
+        const progress = (msg, n, total) => buildNotice(msg, 'busy', total ? 2 + (2 * n) / total : 2)
+        bytes = await stageNavigation(directory, project, bytes, before, writes, progress)
+        if (mapPatch) {
+          const path = 'config/game_maps_single.ltx'
+          before.set(path, mapPatch.expected)
+          writes.set(path, mapPatch.bytes)
+        }
+        for (const change of patch || []) {
+          const key = Object.keys(spotPaths).find((k) => spotPaths[k] === change.path)
+          const raw = catalog.spots.sources[key].bytes
+          if (raw) before.set(change.path, raw)
+          writes.set(change.path, change.bytes)
+        }
+        before.set('spawns/all.spawn', project.bytes)
+        writes.set('spawns/all.spawn', bytes)
+        await LevelImport.commit(directory, { before, writes }, progress)
       } else if (patch || mapPatch)
         await saveSpotProject(
           directory,
@@ -371,6 +409,7 @@ $('build').onclick = async () => {
       await buildStep('Проверка и обновление проекта', 4)
       const level = $('location').value
       project = parse(bytes, catalog.vertices)
+      $('flight').dispatchEvent(new Event('compiled'))
       drafts.clear()
       historyStack = []
       historyUI()
@@ -379,13 +418,15 @@ $('build').onclick = async () => {
       await cacheProject()
       if ($('panel').classList.contains('world')) worldEditor.refresh()
       else showTab(tab)
-      project.compiledMessage = full
-        ? 'Удаление завершено · резервные копии .bak и compass-backups'
-        : mapPatch
-          ? 'Спавн и список локаций записаны · копии .bak'
-          : patch
-            ? 'Спавн и метки записаны · копии .bak'
-            : 'all.spawn записан · копия .bak'
+      project.compiledMessage = withGrid
+        ? 'AI-сетка, граф и all.spawn записаны · копии .bak'
+        : full
+          ? 'Удаление завершено · резервные копии .bak и compass-backups'
+          : mapPatch
+            ? 'Спавн и список локаций записаны · копии .bak'
+            : patch
+              ? 'Спавн и метки записаны · копии .bak'
+              : 'all.spawn записан · копия .bak'
     } else {
       const a = document.createElement('a')
       a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))
@@ -422,24 +463,6 @@ $('settings').onclick = () => settings(true)
 $('work').onclick = () => settings(false)
 $('dark').onclick = () => theme(false)
 $('light').onclick = () => theme(true)
-function connectOnline() {
-  const url = $('sourceUrl').value.trim()
-  try {
-    parseSource(url)
-  } catch (e) {
-    $('status').textContent = e.message
-    $('online').checked = !local
-    $('local').checked = local
-    return
-  }
-  applySource(false, url)
-}
-$('connectOnline').onsubmit = (e) => {
-  e.preventDefault()
-  connectOnline()
-}
-$('online').onchange = connectOnline
-$('local').onchange = () => applySource(true)
 $('folderButton').onclick = chooseFolder
 $('load').onclick = openSpawn
 $('location').onchange = () => showTab(tab)
@@ -465,14 +488,16 @@ theme(preference('theme') === 'light')
 function populateLocations() {
   const select = $('location')
   select.replaceChildren()
-  // Map textures outlive spawn records. Only the two spawn tables establish membership.
+  // A connected level may intentionally have no spawn records.
   const keys = new Set(
     [...project.groups.keys()].map((file) => file.replace(/^(alife|way)_/, '').slice(0, -4)),
   )
-  const options = [...new Set([...levels, ...keys])].filter(
+  const connected = new Set(project.vertices || [])
+  const options = [...new Set([...levels, ...keys, ...connected])].filter(
     (key) =>
       !project.removedLevels.has(key) &&
-      ['alife', 'way'].some((type) => project.groups.get(type + '_' + key + '.ltx')?.length),
+      (connected.has(key) ||
+        ['alife', 'way'].some((type) => project.groups.get(type + '_' + key + '.ltx')?.length)),
   )
   $('dropLevel').disabled = !options.length
   const regular = options.some((k) => !serviceLevel(k))
@@ -580,4 +605,55 @@ function compassPrompt(message, action = 'Продолжить') {
     ;(document.fullscreenElement || document.body).append(dialog)
     dialog.showModal()
   })
+}
+
+// A fixed activity surface is shared by the game editors, including fullscreen.
+let activityTimer
+function operation(text, percent) {
+  const el = $('operation'),
+    bar = el.querySelector('progress')
+  clearTimeout(activityTimer)
+  if (!text) {
+    el.hidden = true
+    return
+  }
+  const parent = document.fullscreenElement || document.body
+  if (el.parentElement !== parent) parent.append(el)
+  el.hidden = false
+  el.firstElementChild.textContent = text
+  bar.hidden = percent === undefined
+  if (percent === null) bar.removeAttribute('value')
+  else if (percent !== undefined) bar.value = percent
+  if (percent === undefined) activityTimer = setTimeout(() => (el.hidden = true), 4500)
+}
+const journal = $('projectLog').querySelector('ol')
+for (const id of [
+  'status',
+  'mapWarning',
+  'resume',
+  'worldNote',
+  'npcStatus',
+  'buildMessage',
+  'flightStatus',
+]) {
+  const el = $(id)
+  new MutationObserver(() => {
+    const message = el.textContent.trim()
+    if (
+      !message ||
+      message === journal.firstElementChild?.dataset.message ||
+      message.startsWith('Не забудьте сохранить')
+    )
+      return
+    const row = document.createElement('li')
+    row.dataset.message = message
+    row.textContent = new Date().toLocaleTimeString('ru-RU') + '  ' + message
+    journal.prepend(row)
+    if (journal.children.length > 80) journal.lastElementChild.remove()
+    if (
+      ['status', 'resume', 'worldNote', 'mapWarning', 'npcStatus'].includes(id) &&
+      ($('operation').hidden || $('operation').querySelector('progress').hidden)
+    )
+      operation(message)
+  }).observe(el, { childList: true, characterData: true, subtree: true })
 }

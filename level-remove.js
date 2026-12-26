@@ -353,11 +353,14 @@ const LevelRemoval = (() => {
     }
     writes.set(gp, next.graph)
     before.set('spawns/all.spawn', project.bytes)
-    writes.set('spawns/all.spawn', result)
+    const compiled = project.aiEdits?.size
+      ? await stageNavigation(dir, project, result, before, writes, progress)
+      : result
+    writes.set('spawns/all.spawn', compiled)
     const stamp = 'levels-' + Date.now()
     const finalize = await backup(dir, targets, stamp, progress)
     await LevelImport.commit(dir, { before, writes, finalize }, progress)
-    return { bytes: result, names, mapPatch: updated, stamp }
+    return { bytes: compiled, names, mapPatch: updated, stamp }
   }
   return { pruneGraph, remapTable, remapSpawn, stripConfig, incoming, save, backup }
 })()

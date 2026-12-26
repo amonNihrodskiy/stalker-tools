@@ -208,8 +208,14 @@ function readXml(cat, path, text) {
   )
   if (/\/map_spots.*\.xml$/.test(path)) readSpotTypes(cat, doc)
   if (path.includes('/text/')) {
+    if (doc.querySelector('parsererror') && typeof LevelImport !== 'undefined') {
+      for (const [id, { value }] of LevelImport.mapStrings(xml))
+        cat.strings.set(id.toLowerCase(), value.trim())
+    }
     for (const node of doc.querySelectorAll('string[id]')) {
       const val = node.querySelector('text')?.textContent.trim()
+      if (val && /string_table_general/i.test(path))
+        cat.strings.set(node.getAttribute('id').toLowerCase(), val)
       if (val) cat.strings.set(node.getAttribute('id'), val.replaceAll('\\n', '\n'))
     }
   } else if (path.includes('/gameplay/')) {
@@ -267,13 +273,14 @@ function finishMaps(cat) {
     if (k !== 'global_map' && s.props.bound_rect && s.props.texture) keys.add(k)
   for (const k of keys) {
     const s = settingsFor(cat, k)
-    const labels = [s.caption, levelCaptions.get(k), s.level_name, k].filter(Boolean)
-    const translated = labels.map((value) => cat.strings.get(value) || value)
+    const canonical = k.toLowerCase()
+    const labels = [s.caption, levelCaptions.get(canonical), s.level_name, canonical].filter(Boolean)
+    const translated = labels.map((v) => cat.strings.get(v) || cat.strings.get(v.toLowerCase()) || v)
     const title =
-      s.compass_label && s.compass_label !== k
-        ? s.compass_label
-        : translated.find((value) => /[а-яё]/i.test(value)) ||
-          translated.find((value) => value !== k && !/^(st_|level_|location_)/i.test(value))
+      (s.compass_label?.toLowerCase() !== canonical && s.compass_label) ||
+      translated.find((v) => /[а-яё]/i.test(v)) ||
+      names[levels.indexOf(canonical)] ||
+      translated.find((v) => v.toLowerCase() !== canonical && !/^(st_|level_|location_)/i.test(v))
     cat.maps.set(k, {
       texture: s.texture,
       rect: s.bound_rect
@@ -747,7 +754,13 @@ function levelLabel(cat, key) {
   if (key === 'l12u_control_monolith') return 'Управление Монолитом'
   if (key === 'l12_stancia') return 'ЧАЭС-1'
   if (key === 'l12_stancia_2') return 'ЧАЭС-2'
-  return cat.maps.get(key)?.label || names[levels.indexOf(key)] || (key === 'unknown' ? 'Без привязки' : key)
+  const label = cat.maps.get(key)?.label
+  return (
+    (label && label.toLowerCase() !== key.toLowerCase() ? label : null) ||
+    cat.strings?.get(key.toLowerCase()) ||
+    names[levels.indexOf(key.toLowerCase())] ||
+    (key === 'unknown' ? 'Без привязки' : key)
+  )
 }
 function serviceLevel(key) {
   return ['stohe_selo', 'ai_test', 'plecha_selo', 'andy_test', 'unknown'].includes(key)

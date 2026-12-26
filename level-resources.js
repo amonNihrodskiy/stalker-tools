@@ -79,6 +79,7 @@ const LevelResources = (() => {
         progress('Поиск файлов · ' + key, 2 + (6 * [...choices.keys()].indexOf(key)) / choices.size, 100)
         await tree('levels/' + key)
         if (opt.texture) paths.add(opt.texture)
+        if (opt.empty) continue
         for (const base of [
           'config',
           'config/misc',
@@ -133,7 +134,7 @@ const LevelResources = (() => {
       const resolved = r.candidates.map((c) => translations.get(c.toLowerCase()) || c)
       r.caption =
         resolved.find((c) => /[а-яё]/i.test(c)) ||
-        resolved.find((c) => c !== r.key && !/^(?:st_|level_|location_)/i.test(c)) ||
+        resolved.find((c) => c.toLowerCase() !== r.key && !/^(?:st_|level_|location_)/i.test(c)) ||
         ''
       delete r.candidates
     }

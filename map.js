@@ -714,6 +714,7 @@ canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId)
   drag = {
     before: it && content(it.r),
+    ground: tool === 'move' ? dragGround(it.xyz) : null,
     startX: cx,
     startZ: cz,
     it,
@@ -805,7 +806,9 @@ function updateDrag(x, y) {
   }
   const changes = {}
   if (tool === 'move') {
-    const pos = [fmt(xyz[0] + dx / scale), xyz[1], fmt(xyz[2] - dy / scale)].join(',')
+    const tx = xyz[0] + dx / scale,
+      tz = xyz[2] - dy / scale
+    const pos = [fmt(tx), drag.ground ? fmt(drag.ground(tx, tz)) : xyz[1], fmt(tz)].join(',')
     showXYZ($('hover'), 'Положение объекта', nums(pos))
     changes.position = pos
     if (v['upd:position']) changes['upd:position'] = pos

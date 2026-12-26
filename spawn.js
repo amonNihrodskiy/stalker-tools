@@ -448,6 +448,7 @@ function parse(bytes, vertices = null) {
     copies: [],
     removedLevels: new Set(),
     purgedLevels: new Map(),
+    aiEdits: new Map(),
   }
 }
 const methods = { u8: 'Uint8', u16: 'Uint16', u32: 'Uint32', f: 'Float32' }

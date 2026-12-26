@@ -134,6 +134,7 @@ function undoChange() {
   if (!project || drag || $('properties').open) return
   const action = historyStack.pop()
   if (!action) return
+  if (action.grid) return undoGrid(action)
   if (action.teleport) {
     undoTeleport(action)
     historyUI()

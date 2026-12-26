@@ -531,11 +531,24 @@ const LevelImport = (() => {
   }
   function combinePackage({ source, donor, choices, base, a, lc }, progress = () => {}) {
     const warnings = []
-    const subset = selectLevels(source, donor, choices, warnings)
+    const empty = [...choices.values()].every((o) => o.empty)
+    let subset
+    if (empty) {
+      const removed = new Set(source.levels.map((l) => l.key).filter((k) => !choices.has(k)))
+      check(choices.size && choices.size + removed.size === source.levels.length, 'Проверьте выбор локаций')
+      const next = removed.size ? LevelRemoval.pruneGraph(source, removed) : null
+      subset = { graph: next ? graphData(next.graph, donor) : source, spawn: donor, next }
+      warnings.push('Импорт без объектов и маршрутов мода. Настройте переходы для новых локаций.')
+    } else subset = selectLevels(source, donor, choices, warnings)
     progress('Объединение вершин графа', 27, 100)
     const graph = mergeGraphs(a, subset.graph, lc)
     progress('Проверка объектов и маршрутов', 31, 100)
-    const merged = mergeSpawn(base, subset.spawn, a, subset.graph, graph.bytes)
+    let merged
+    if (empty) {
+      const root = chunks(base)
+      view(root.get(0)).setUint32(40, a.levels.length + subset.graph.levels.length, true)
+      merged = { bytes: pack(root), objects: 0, paths: 0, skipped: 0, renamed: 0, resources: [] }
+    } else merged = mergeSpawn(base, subset.spawn, a, subset.graph, graph.bytes)
     return { warnings, subset, graph, merged }
   }
   async function combineAsync(input, progress) {
@@ -766,7 +779,7 @@ const LevelImport = (() => {
   async function commit(dir, plan, progress) {
     const undo = [],
       created = [],
-      stamp = '.compass-' + Date.now() + '.bak'
+      stamp = '.bak'
     async function destination(path) {
       const parts = path.split('/'),
         name = parts.pop()
@@ -984,7 +997,9 @@ const LevelImport = (() => {
     chosen.scrollIntoView({ block: 'nearest' })
   }
   async function showCard(o) {
+    if (focused === o && preview.dataset.source === o.texture) return
     focused = o
+    preview.dataset.source = o.texture
     const id = ++previewId
     for (const item of options.values()) item.row.classList.toggle('current', item === o)
     if (!controls.contains(o.details)) controls.replaceChildren(o.details)
@@ -1010,7 +1025,7 @@ const LevelImport = (() => {
         o.title.textContent === o.key ? (o.box.checked ? 'К подключению' : 'Просмотр') : o.key
       if (o.box.checked) count++
     }
-    $('importWorkspace').hidden = !options.size
+    $('spawnPolicy').hidden = $('importWorkspace').hidden = !options.size
     $('importWorkspace').classList.toggle('single', options.size === 1)
     $('importAll').checked = !!count && count === options.size
     $('importAll').indeterminate = count > 0 && count < options.size
@@ -1079,6 +1094,7 @@ const LevelImport = (() => {
   picker.onchange = () => readFolder()
   async function readFolder(root) {
     $('pickAddon').disabled = true
+    $('emptyImport').checked = false
     $('addonName').textContent = root?.name || ''
     busy = true
     picker.disabled = true
@@ -1166,6 +1182,7 @@ const LevelImport = (() => {
         : 'Проверьте выбранные локации перед записью.',
     )
   }
+  $('emptyImport').onchange = fields.oninput
   controls.oninput = fields.oninput
   apply.onclick = async () => {
     if (busy || apply.disabled || !options?.size) return
@@ -1179,7 +1196,10 @@ const LevelImport = (() => {
         const choices = new Map(
           [...options]
             .filter(([, o]) => o.box.checked)
-            .map(([k, o]) => [k, { label: o.label.value, texture: o.texture }]),
+            .map(([k, o]) => [
+              k,
+              { label: o.label.value, texture: o.texture, empty: $('emptyImport').checked },
+            ]),
         )
         const selected = files.selected ? await files.selected(choices, progress) : files
         progress('Проверка графа и спавна…', 10, 100)

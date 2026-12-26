@@ -61,6 +61,7 @@
     if (dialog.hidden) return
     $('flightName').textContent = ($('location').selectedOptions[0]?.text || '') + ' · 2D'
     cancelPlacement()
+    operation()
     serial++
     worker?.terminate()
     dispose?.()
@@ -105,6 +106,7 @@
     $('flightPick').hidden = true
     $('flightCoords').textContent = ''
     for (const b of $('flightTools').querySelectorAll('button')) b.disabled = true
+    operation('Чтение геометрии', 10)
     status.textContent = 'Чтение геометрии…'
     pda.insertBefore(dialog, pda.querySelector('.grille'))
     $('flightOpen').classList.add('on')
@@ -114,6 +116,7 @@
     try {
       const T = await engine()
       if (id !== serial) return
+      operation('Подготовка участков карты', 45)
       status.textContent = 'Подготовка участков карты…'
       function parseScene(input) {
         if (location.protocol === 'file:') return decodeCform(input)
@@ -146,8 +149,12 @@
       if (id !== serial) return
       status.textContent = ''
       start(T, result, level, id)
+      operation()
     } catch (e) {
-      if (id === serial) status.textContent = path + '\n' + e.message
+      if (id === serial) {
+        operation()
+        status.textContent = path + '\n' + e.message
+      }
     }
   }
   // Tiled fine detail remains available with a standalone collision file.
@@ -206,6 +213,15 @@
       diffuse: { value: null },
       terrainMap: { value: null },
       terrainLayer: { value: -1 },
+      terrainBounds: {
+        value: new T.Vector4(
+          data.min[0],
+          data.min[2],
+          Math.max(1, data.max[0] - data.min[0]),
+          Math.max(1, data.max[2] - data.min[2]),
+        ),
+      },
+      terrainReady: { value: false },
       ready: { value: false },
     }
     const mat = new T.ShaderMaterial({
@@ -225,11 +241,13 @@
    #ifdef LEVEL_UV
    varying vec3 coord;
    uniform highp sampler2DArray diffuse;
-   uniform sampler2D terrainMap;
+
    uniform float terrainLayer;
    uniform bool ready;
    #endif
-   uniform sampler2D turf,stone,atlas;
+   uniform sampler2D turf,stone,atlas,terrainMap;
+   uniform bool terrainReady;
+   uniform vec4 terrainBounds;
    uniform vec4 bounds;
    uniform bool hasMap,detail;
    uniform float mist;
@@ -241,6 +259,7 @@
     if(ready && abs(coord.z)>.5){
       vec4 texel=abs(abs(coord.z)-terrainLayer)<.5 ? texture2D(terrainMap,coord.xy)
         : texture(diffuse,vec3(coord.xy,abs(coord.z)-1.));
+      if(abs(abs(coord.z)-terrainLayer)<.5)texel.rgb*=.78+.48*texture2D(turf,p.xz*.32).g;
       #ifdef CUTOUT
       if(texel.a<.38)discard;
       #endif
@@ -255,14 +274,17 @@
     vec2 uv=(p.xz*vec2(1.,-1.)-bounds.xy)/max(bounds.zw,vec2(.01));
     grass=texture2D(turf,p.xz*.22).rgb*.58+texture2D(turf,p.zx*.047).rgb*.42;
     grass*=.8+.35*texture2D(turf,p.xz*.009).g;
-    if(hasMap && all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.)))){
+    if(terrainReady && (kind<1.5||kind<2.5&&n.y>.45)){
+      vec2 groundUV=(p.xz*vec2(1.,-1.)-terrainBounds.xy)/terrainBounds.zw;
+      grass=texture2D(terrainMap,vec2(groundUV.x,1.-groundUV.y)).rgb*(.74+.54*texture2D(turf,p.xz*.32).g);
+    }else if(hasMap && all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.)))){
       vec3 aerial=texture2D(atlas,uv).rgb;
       grass=mix(grass,aerial*1.55*(grass+.62),.74);
     }
     }
     vec2 face=abs(n.y)>.75?p.xz:vec2(abs(n.x)>abs(n.z)?p.z:p.x,p.y);
     vec3 wall=up>=1.?grass:texture2D(stone,face*.31).rgb;
-    if(kind>1.5&&kind<2.5)wall=vec3(.31,.30,.28)*(.6+grass.r);
+    if(terrainReady&&kind>1.5&&kind<2.5)wall=grass;else if(kind>1.5&&kind<2.5)wall=vec3(.31,.30,.28)*(.6+grass.r);
     if(kind>2.5&&kind<3.5)wall=vec3(.52,.38,.25)*(.45+texture2D(turf,face*vec2(.12,1.4)).r)*(.75+.25*smoothstep(.0,.06,fract(face.y*5.)));
     if(kind>3.5&&kind<4.5)wall=wall*vec3(.73,.62,.53);
     if(kind>4.5&&kind<5.5){
@@ -609,7 +631,16 @@
       ball = new T.SphereGeometry(1, 16, 10)
     const edges = new T.EdgesGeometry(cube),
       rings = new T.WireframeGeometry(ball)
-    zoneResources.push(cube, ball, edges, rings)
+    const heading = new T.BufferGeometry()
+    const lines = [
+      0, 0, 0, 0, 0, 1.5, 0, 0, 1.5, -0.26, 0, 1.05, 0, 0, 1.5, 0.26, 0, 1.05, 0, 0, 0, 0, 0.55, 0,
+    ]
+    for (let i = 0; i < 32; i++)
+      for (const j of [i, i + 1])
+        lines.push(0.8 * Math.cos((j * Math.PI) / 16), 0, 0.8 * Math.sin((j * Math.PI) / 16))
+    heading.setAttribute('position', new T.Float32BufferAttribute(lines, 3))
+    const arrowPaint = new T.LineBasicMaterial({ color: 0xffd363, depthWrite: false })
+    zoneResources.push(cube, ball, edges, rings, heading, arrowPaint)
     function zonePaint(color) {
       if (!paints.has(color)) {
         const fill = new T.MeshBasicMaterial({
@@ -691,6 +722,13 @@
             // Climbable OBB axes store half-extents. Keep the local offset unchanged.
             if (!round && it.meta.sign === 'ladder') shape.matrix.scale(new T.Vector3(2, 2, 2))
             shape.matrix.setPosition(...nums(v[key + ':offset']))
+            if (it.kind === 5 || it.anomaly) {
+              const direction = new T.LineSegments(heading, arrowPaint)
+              direction.position.set(...nums(v[key + ':offset']))
+              direction.scale.setScalar(Math.max(0.55, Math.min(12, +v[key + ':radius'] || 1)))
+              direction.raycast = () => {}
+              group.add(direction)
+            }
             shape.add(new T.LineSegments(round ? rings : edges, line))
             group.add(shape)
           }
@@ -763,6 +801,18 @@
     }
     for (const b of $('flightTools').querySelectorAll('button')) b.disabled = false
     updateTrees()
+    const ai = createAiGrid({
+      T,
+      scene,
+      cam,
+      level,
+      request,
+      view,
+      followMouse,
+      surface: (p, a, b) => walker?.surface(p, a, b),
+      clear: (p, d, l) => walker?.clearSegment(p, d, l),
+      surfaces: () => bare,
+    })
     trees.onclick = () => {
       showTrees = !showTrees
       updateTrees()
@@ -773,6 +823,54 @@
     $('flightFocus').onclick = focus
     // A shared texture array keeps one draw call per tile even on dense city blocks.
     let loaded = 0
+    async function readTexture(name) {
+      try {
+        return await asset('textures/' + name + '.dds')
+      } catch (e) {
+        if (!level || !name.startsWith('terrain/') || name.includes('..')) throw e
+        const path = 'levels/' + level + '/' + name + '.dds'
+        const f = directory ? await localFile(directory, path) : files.get(path)
+        if (!f) throw e
+        return f.arrayBuffer()
+      }
+    }
+    function attachGround(image, layer) {
+      const tex = new T.CanvasTexture(image)
+      tex.flipY = false
+      tex.wrapS = tex.wrapT = T.RepeatWrapping
+      tex.anisotropy = Math.min(4, gl.capabilities.getMaxAnisotropy())
+      uniforms.terrainMap.value = tex
+      uniforms.terrainLayer.value = layer
+      uniforms.terrainReady.value = true
+      request()
+    }
+    async function fallbackGround() {
+      if (!level || uniforms.terrainReady.value || id !== serial) return
+      const short = level.replace(/^l\d+u?_/, '')
+      const names = new Set(
+        (data.textures || []).filter((n) => n?.startsWith('terrain/') && !/mask|bump|_det/.test(n)),
+      )
+      for (const k of [short, level]) names.add('terrain/terrain_' + k)
+      const prefix = 'levels/' + level + '/terrain/'
+      try {
+        let folder = directory
+        if (folder)
+          for (const part of prefix.split('/').filter(Boolean)) folder = await child(folder, part, true)
+        const entries = folder
+          ? folder.keys()
+          : [...files.keys()].filter((p) => p.startsWith(prefix)).map((p) => p.slice(prefix.length))
+        for await (const n of entries)
+          if (/\.dds$/i.test(n) && !/mask|bump|_det/i.test(n))
+            names.add('terrain/' + n.slice(0, -4).toLowerCase())
+      } catch {}
+      for (const name of names)
+        try {
+          const buffer = await readTexture(name)
+          if (id !== serial) return
+          attachGround(dds(buffer, true, 2048), -1)
+          break
+        } catch {}
+    }
     async function loadLevelTextures() {
       const contextGL = gl.getContext()
       const count = Math.min(data.layers.length, contextGL.getParameter(contextGL.MAX_ARRAY_TEXTURE_LAYERS))
@@ -792,15 +890,11 @@
           const layer = next === count ? terrain : next
           next++
           try {
-            const bytes = await asset('textures/' + data.layers[layer] + '.dds')
+            const bytes = await readTexture(data.layers[layer])
             if (id !== serial) return
             const image = dds(bytes, !data.cutouts.includes(layer + 1), layer === terrain ? 2048 : size)
             if (layer === terrain) {
-              const tex = new T.CanvasTexture(image)
-              tex.flipY = false
-              tex.wrapS = tex.wrapT = T.RepeatWrapping
-              uniforms.terrainMap.value = tex
-              uniforms.terrainLayer.value = layer + 1
+              attachGround(image, layer + 1)
               available.add(layer + 1)
               if (layer >= count) continue
             }
@@ -833,7 +927,11 @@
       loaded = available.size
       request()
     }
-    if (mapping) loadLevelTextures().catch(() => {})
+    if (mapping)
+      loadLevelTextures()
+        .catch(() => {})
+        .then(fallbackGround)
+    else fallbackGround()
     if (level && data.fast) {
       for (const [slot, path] of [
         ['stone', 'ston/ston_beton_stena_iov_hi'],
@@ -974,6 +1072,7 @@
           frustum.intersectsBox(box) &&
           (!mesh.userData.foliage || (showTrees && box.distanceToPoint(cam.position) < 180))
       }
+      ai.update()
       gl.render(scene, cam)
       const w = hud.width,
         h = hud.height
@@ -1194,7 +1293,7 @@
       hud.focus()
       if (following) return
       hud.setPointerCapture(e.pointerId)
-      const target = mode || placing || e.button === 1 ? null : pick(e)
+      const target = mode || placing || ai.editing() || e.button === 1 ? null : pick(e)
       if (target && target !== item) {
         if (point || angles || zoneScale) {
           status.textContent = 'Примените правки или отмените их'
@@ -1219,8 +1318,14 @@
       if (target) {
         dragging.start = [...(point || target.xyz)]
         dragging.angles = angles || rotation(target)
-        dragging.plane = new T.Plane(new T.Vector3(0, 1, 0), -dragging.start[1])
-        dragging.anchor = ray.ray.intersectPlane(dragging.plane, new T.Vector3())
+        // Fixed screen scale avoids ray/plane intersections at the horizon.
+        const start = world(dragging.start)
+        const depth = Math.abs(start.clone().applyMatrix4(cam.matrixWorldInverse).z)
+        dragging.unit = (2 * Math.tan((cam.fov * Math.PI) / 360) * Math.max(0.3, depth)) / hud.clientHeight
+        dragging.floor = walker?.surface(start, 0.65, 12)?.point.y
+        dragging.offset = dragging.floor == null ? 0 : start.y - dragging.floor
+        dragging.lastX = e.clientX
+        dragging.lastY = e.clientY
       }
     })
     listen(hud, 'pointermove', (e) => {
@@ -1248,13 +1353,25 @@
           angles = [...dragging.angles]
           turn(dx * (e.shiftKey ? 0.1 : 0.6))
         } else if (modeTool === 'move') {
-          aim(e)
-          const hit = ray.ray.intersectPlane(dragging.plane, new T.Vector3())
-          if (hit && dragging.anchor) {
-            const delta = hit.sub(dragging.anchor).multiplyScalar(e.shiftKey ? 0.1 : 1)
-            point = xyz(world(dragging.start).add(delta))
-            controls()
+          const speed = dragging.unit * (e.shiftKey ? 0.1 : 1)
+          const side = (e.clientX - dragging.lastX) * speed
+          const forward =
+            ((dragging.lastY - e.clientY) * speed) / Math.max(0.4, Math.abs(Math.sin(dragging.pitch)))
+          dragging.lastX = e.clientX
+          dragging.lastY = e.clientY
+          const pos = world(point || dragging.start),
+            c = Math.cos(dragging.yaw),
+            s = Math.sin(dragging.yaw)
+          pos.x += side * c - forward * s
+          pos.z -= side * s + forward * c
+          const gap = Math.max(1, Math.hypot(side, forward))
+          const floor = walker?.surface(new T.Vector3(pos.x, dragging.floor ?? pos.y, pos.z), gap, gap + 5)
+          if (floor) {
+            dragging.floor = floor.point.y
+            pos.y = dragging.floor + dragging.offset
           }
+          point = xyz(pos)
+          controls()
         }
         return
       }
@@ -1271,6 +1388,11 @@
       const click = e.button !== 1 && dragging && !dragging.moved && !dragging.target
       dragging = null
       if (!click) return
+      if (ai.editing()) {
+        aim(e)
+        ai.paint(ray)
+        return
+      }
       if (wayMesh && !mode && !placing) {
         aim(e)
         const hit = ray.intersectObject(wayMesh, false)[0]
@@ -1328,6 +1450,7 @@
       clearTimeout(settle)
       observer.disconnect()
       cancelAnimationFrame(frame)
+      ai.dispose()
       wayMesh?.dispose()
       for (const resource of zoneResources) resource.dispose()
       destroyModels()

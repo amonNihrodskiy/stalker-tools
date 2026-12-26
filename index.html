@@ -72,39 +72,20 @@
           <div class="row"><button id="dark">☾ Тёмная</button><button id="light">☼ Светлая</button></div>
         </article>
         <article>
-          <h2>Источник gamedata · Тень Чернобыля</h2>
-          <p>Общий для всех редакторов этой игры. Повторное подключение очищает кэш проекта.</p>
-          <label><input type="radio" name="mode" id="local" /> Локально · папка на компьютере</label>
-          <p>
-            Выберите gamedata. Для НПС нужна папка config/gameplay, для спавна — spawns/all.spawn. В этом
-            режиме запросов к GitHub нет. В Chrome и Edge при сборке предыдущая версия заменяет all.spawn.bak.
-            Браузер может попросить повторно подтвердить доступ.
-          </p>
+          <h2>Папка игры · Тень Чернобыля</h2>
+          <p>Выберите папку установленной игры. COMPASS найдёт в ней gamedata. Подключение используется всеми редакторами.</p>
           <p id="folderNote"></p>
-          <button id="folderButton">Выбрать папку</button>
+          <button class="primary" id="folderButton">Выбрать папку игры</button>
           <input type="file" hidden id="folder" webkitdirectory />
-          <hr />
-          <label><input type="radio" name="mode" id="online" /> Онлайн · GitHub или облако</label>
-          <form id="connectOnline">
-            <input
-              type="url"
-              required
-              id="sourceUrl"
-              aria-label="Ссылка на gamedata"
-              placeholder="https://github.com/maxfu/gamedata"
-            />
-            <button class="primary">Подключить</button>
-          </form>
-          <p>
-            Укажите публичный репозиторий GitHub, папку в нём или HTTPS-папку с прямым доступом к файлам и
-            CORS. Страницы общего доступа и архивы не поддерживаются.
-          </p>
+          <p>Для прямой записи используйте Chrome или Edge. Предыдущая сборка хранится в all.spawn.bak.</p>
         </article>
       </section>
       <section id="workspace">
         <div class="row projectBar">
           <h1>Работа с all.spawn</h1>
           <span id="info"></span>
+          <button popovertarget="projectLog" title="Журнал операций" aria-label="Журнал операций">☷ Журнал</button>
+          <button id="reconnect" hidden>Разрешить чтение ресурсов</button>
           <button id="load" class="primary">Декомпилировать all.spawn</button>
           <button id="closeProject">Закрыть проект</button>
           <button id="build" class="primary" hidden disabled>Скомпилировать all.spawn</button>
@@ -150,8 +131,8 @@
               ><input type="checkbox" id="serviceLevels" /> Показать служебные разделы</label
             >
           </div>
-          <div class="row notifications">
-            <small id="resume"></small><button id="reconnect" hidden>Разрешить чтение ресурсов</button>
+          <div class="row notifications" hidden>
+            <small id="resume"></small>
             <span id="mapWarning"></span>
           </div>
           <div id="mapPanel" hidden>
@@ -296,6 +277,7 @@
                         <path d="m5 12 2-4 5-1 4 5h4 M12 7l-2 7 5 3 1 5 M10 14l-2 5-4 3" />
                       </svg>
                     </button>
+                    <button id="aiToggle" title="Показать AI-сетку" aria-label="AI-сетка" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"/></svg></button>
                     <button id="flightTrees" title="Показать деревья и кусты" aria-label="Деревья и кусты" aria-pressed="false">
                       <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M12 2 6 10h3l-5 7h16l-5-7h3ZM12 17v5M9 22h6" />
@@ -349,6 +331,7 @@
             <div class="row"><button id="pickAddon" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 19V5h8l2 3h9v3M2 19l3-8h18l-3 8Z"/></svg>Выбрать папку gamedata</button><span id="addonName"></span></div>
             <label id="addonFallback">Папка gamedata дополнения<input type="file" id="importFolder" webkitdirectory multiple></label>
             </div>
+            <label id="spawnPolicy" hidden><input type="checkbox" id="emptyImport"> Без объектов и маршрутов мода</label>
             <div id="importWorkspace" hidden>
               <div class="importChoices">
                 <div id="importActions" class="row"><strong id="importCount"></strong><span>Все доступные</span><input id="importAll" type="checkbox" aria-label="Все доступные локации"></div>
@@ -461,7 +444,9 @@
           </div>
         </div>
       </section>
-      <div role="status" id="status"></div>
+      <div role="status" id="status" hidden></div>
+      <div popover id="projectLog"><strong>Журнал операций</strong><ol></ol></div>
+      <div id="operation" hidden role="status"><span></span><progress max="100"></progress></div>
     </main>
   </div>
   <section hidden id="flight" aria-labelledby="flightName">
@@ -521,5 +506,6 @@
   <script src="level-remove.js"></script>
   <script id="levelDecoder" src="cform.js?v=4"></script>
   <script src="walking.js"></script>
-  <script src="flight.js?v=5"></script>
+  <script src="ai-grid.js"></script>
+  <script src="flight.js?v=6"></script>
 </html>
