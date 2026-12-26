@@ -355,6 +355,7 @@ const LevelRemoval = (() => {
     before.set('spawns/all.spawn', project.bytes)
     if (links?.size) await stageLocalLinks(dir, links, before, writes)
     if (project.camps?.size) await stageCamps(dir, project, before, writes, progress)
+    if (project.logicFiles?.size) await stageLogicFiles(dir, project, before, writes)
     const compiled = project.aiEdits?.size
       ? await stageNavigation(dir, project, result, before, writes, progress)
       : result

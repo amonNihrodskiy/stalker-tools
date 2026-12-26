@@ -121,7 +121,8 @@ function propertyLayout(it, controls, restored) {
     shape: 'Фигуры',
     dest: 'Переход',
     coords: 'Координаты',
-    logic: 'Логика и спавн',
+    logic: 'Логика',
+    spawn: 'Спавн',
     spot: 'Метка КПК',
     extra: 'Технические',
   }
@@ -142,17 +143,16 @@ function propertyLayout(it, controls, restored) {
           : ['game_vertex_id', 'level_vertex_id', 'story_id', 'distance', 'object_flags'].includes(key)
             ? 'extra'
             : !key || node.matches('label:has(textarea)')
-              ? 'logic'
+              ? 'spawn'
               : 'main'
     panels.get(panel).append(node)
   }
   if (r.fields.has('custom_data') && r.cls !== 'actor') {
-    const launch = document.createElement('button')
-    launch.type = 'button'
-    launch.className = 'logicLaunch'
-    launch.textContent = r.cls === 'smart_terrain' ? 'Настроить лагерь и роли  →' : 'Конструктор логики  →'
-    launch.onclick = () => openLogicStudio(it)
-    panels.get('logic').prepend(launch)
+    const host = lv(panels.get('logic'), 'div', 'Загрузка сценариев…', 'lvHost')
+    host.load = () => {
+      host.load = null
+      mountLogic(host, it).catch((e) => (host.textContent = e.message))
+    }
   }
   if (it.anomaly === 'teleport' && !/^zone_teleport_out/.test(r.cls)) {
     const choose = document.createElement('button')
@@ -219,6 +219,7 @@ function propertyLayout(it, controls, restored) {
   form.append(current)
   function activate(key) {
     current.value = key
+    if (key === 'logic') panels.get(key).firstChild?.load?.()
     for (const b of tabs.children) b.setAttribute('aria-pressed', b.value === key)
     for (const [id, panel] of panels) panel.hidden = id !== key
     form.scrollTop = 0

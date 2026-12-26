@@ -7,7 +7,7 @@ function logicReplace(text, key, body) {
   return [text.trim(), body].filter(Boolean).join('\n\n')
 }
 
-function openLogicStudio(it) {
+function openLogicStudio(it, dlg, seed) {
   const camp = it.r.cls === 'smart_terrain',
     human = it.kind === 0,
     monster = it.kind === 13
@@ -15,7 +15,7 @@ function openLogicStudio(it) {
   const fail = (msg) => ($('propError').textContent = msg)
   if (!$('propForm').querySelector('button.primary').disabled)
     return fail('Сначала примените изменения свойств')
-  if (camp && /^\s*\[smart_terrain\]/im.test(values(it.r).custom_data))
+  if (camp && logicField(logicDocument(values(it.r).custom_data), 'smart_terrain', 'type'))
     return fail(
       'Лагерь уже настроен. Для новой настройки отмените создание ролей или создайте другой смарт-террейн.',
     )
@@ -26,10 +26,10 @@ function openLogicStudio(it) {
     graphical && imageMap
       ? Promise.resolve({ image: imageMap, rect: terrainRect || bounds })
       : terrainFor(nav, config?.rect, config?.texture, level, nav.bounds)
-  const dlg = document.createElement('dialog')
   dlg.className = 'logicStudio'
-  document.body.append(dlg)
-  dlg.onclose = () => dlg.remove()
+  dlg.onkeydown = (e) => {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault()
+  }
   function el(parent, tag, text = '', cls = '') {
     const node = document.createElement(tag)
     node.className = cls
@@ -54,10 +54,11 @@ function openLogicStudio(it) {
   }
   function btn(parent, title, fn, primary = false) {
     const b = el(parent, 'button', title, primary ? 'primary' : '')
+    b.type = 'button'
     b.onclick = run(fn)
     return b
   }
-  btn(header, 'Закрыть ×', () => dlg.close())
+  header.hidden = true
   function select(parent, options, value, change) {
     const input = el(parent, 'select')
     for (const [key, label] of Object.entries(options)) input.add(new Option(label, key))
@@ -87,17 +88,7 @@ function openLogicStudio(it) {
   }
   const selectedNpc = new Map()
   const stock = values(it.r).custom_data
-  const existing = blocks(stock).logic
-  let custom = existing
-    ? '[logic]\n' + existing.value
-    : '[logic]\nactive = ' +
-      (human
-        ? 'remark\n\n[remark]\nanim = wait'
-        : it.kind === 1
-          ? 'sr_idle\n\n[sr_idle]'
-          : 'ph_idle\n\n[ph_idle]')
-  let manual = false,
-    byInfo = false,
+  let byInfo = false,
     condition = '',
     hit = '',
     death = ''
@@ -240,18 +231,7 @@ function openLogicStudio(it) {
   }
   const opts = camp || human || monster ? {} : localOptions(it)
   let mode = Object.keys(opts)[0]
-  const doors = Object.keys(opts).length
-    ? entries('alife')
-        .filter((r) => r !== it.r && /^physic_/.test(r.cls))
-        .map((r) => ({ r, v: values(r) }))
-        .filter(
-          ({ v }) =>
-            !/(codedoor_key|button|panel)/i.test(v.visual_name) &&
-            (isDoor(v.visual_name) || isDoor(v.name) || /\[ph_door/i.test(v.custom_data)),
-        )
-        .map((o) => ({ ...o, xyz: nums(o.v.position) }))
-        .sort((a, b) => dist(a) - dist(b))
-    : []
+  const doors = Object.keys(opts).length ? levelDoors(it) : []
   const data = {
     radius: 2,
     event: 'on_actor_inside',
@@ -270,7 +250,19 @@ function openLogicStudio(it) {
     visual: 'physics\\equipment_cache\\equipment_rucksack_01_case',
     loot: it.r.cls === 'inventory_box' ? blocks(stock).spawn?.value || '' : '',
   }
+  if (seed) {
+    mode = seed.mode
+    data.code = seed.code
+    data.target = seed.target || ''
+    data.action = 'open'
+  }
   function localForm(side) {
+    if (seed)
+      el(
+        side,
+        'p',
+        'Новый сценарий заменит текущую логику панели в спавне. Предыдущий внешний конфиг сохранится на диске.',
+      )
     if (!mode) {
       el(
         side,
@@ -293,6 +285,7 @@ function openLogicStudio(it) {
       control.value = data[key]
       control.placeholder = placeholder
       control.oninput = () => (data[key] = control.value.trim())
+      if (key === 'flag') infoControl(control)
       return control
     }
     function choice(title, key, options, refresh = false) {
@@ -392,10 +385,17 @@ function openLogicStudio(it) {
         true,
       )
       if (['open', 'unlock'].includes(data.action)) {
-        const door = choice('Дверь на этой локации', 'target', { '': 'Выберите дверь' })
-        for (const o of doors)
-          door.add(new Option(o.v.name + ' · #' + o.r.id + ' · ' + dist(o).toFixed(1) + ' м', String(o.r.id)))
-        door.value = data.target
+        const found = doors.find((o) => String(o.r.id) === data.target)
+        const choose = btn(
+          field('Дверь на этой локации'),
+          found ? found.v.name + ' · ' + found.distance.toFixed(1) + ' м' : 'Выбрать на карте',
+          () =>
+            pickDoor(it, doors, data.target, (o) => {
+              data.target = String(o.r.id)
+              roles()
+            }),
+        )
+        choose.disabled = !doors.length
         el(
           side,
           'p',
@@ -457,6 +457,7 @@ function openLogicStudio(it) {
         field.placeholder = title
         field.value = value
         field.oninput = () => set(field.value.trim())
+        infoControl(field)
       }
       if (human) {
         select(
@@ -490,43 +491,15 @@ function openLogicStudio(it) {
       }
     } else localForm(side)
     if (camp) btn(foot, 'К участникам', members)
-    else
-      btn(foot, 'Своя схема LTX', () => {
-        const edit = page(
-          'Своя схема',
-          'Задайте [logic] и связанные секции. Остальные блоки объекта сохранятся.',
-        )
-        const field = el(edit, 'textarea')
-        field.value = custom
-        field.spellcheck = false
-        btn(foot, 'К шаблонам', () => {
-          custom = field.value
-          roles()
-        })
-        btn(
-          foot,
-          'Проверить',
-          () => {
-            custom = field.value.trim()
-            check(
-              /^\[logic\]/i.test(custom) &&
-                !/^END$|^\[(spawn|smart_terrains|spawner|drop_box)\]/im.test(custom),
-              'Оставьте только [logic] и секции поведения',
-            )
-            plan = { paths: [], logic: custom, ltx: '' }
-            index = 0
-            manual = true
-            preview()
-          },
-          true,
-        )
-      })
     if (!selectedNpc.size && !mode) return
     btn(
       foot,
       selectedNpc.size || mode === 'teleport' ? 'Расставить точки' : 'Проверить',
       async () => {
-        manual = false
+        check(
+          $('propForm').querySelector(':scope > .row button.primary').disabled,
+          'Примените изменения свойств перед созданием сценария',
+        )
         const roles = [...selectedNpc.values()]
         if (camp) check(local && directory, 'Для записи лагеря нужна локальная папка игры')
         if (byInfo)
@@ -566,7 +539,7 @@ function openLogicStudio(it) {
           foot.inert = true
           try {
             const source = await campFiles(directory, level)
-            if (!dlg.open) return
+            if (!dlg.isConnected) return
             next.module = source.module
             campScript(source.texts[0], next)
             check(!source.texts[1].includes('[logic@' + next.type + '_'), 'Конфликт секций ' + next.type)
@@ -767,7 +740,13 @@ function openLogicStudio(it) {
         'strong',
         plan.radius ? 'Новая зона · радиус ' + plan.radius + ' м' : 'Новый тайник · ' + plan.extra.visual,
       )
-      el(side, 'pre', plan.logic || plan.stash || 'Пустой тайник')
+      el(
+        side,
+        'p',
+        plan.radius
+          ? 'Условие зоны · ' + lvTitle(data.event)
+          : 'Позиций в тайнике · ' + data.loot.split('\n').filter(Boolean).length,
+      )
     } else if (plan.stash !== undefined) set(it, 'spawn', plan.stash)
     else if (camp) {
       updates.set(it.r, [values(it.r).custom_data.trim(), logic].filter(Boolean).join('\n\n'))
@@ -784,22 +763,26 @@ function openLogicStudio(it) {
       set(door, 'logic', plan.door)
       el(side, 'p', 'Будет заменена логика двери · ' + door.v.name + ' (#' + door.r.id + ')')
     }
-    if (!manual && (human || monster)) set(it, 'smart_terrains', '[smart_terrains]\nnone = true')
+    if (human || monster) set(it, 'smart_terrains', '[smart_terrains]\nnone = true')
     for (const [r, value] of updates) {
-      const details = el(side, 'details')
-      details.open = r === it.r
-      el(details, 'summary', values(r).name + ' · custom_data')
-      el(details, 'pre', value)
-      const old = values(r).custom_data
-      if (old) {
-        const before = el(details, 'details')
-        el(before, 'summary', 'До изменения')
-        el(before, 'pre', old)
-      }
+      const summary = el(side, 'div', '', 'lsRole')
+      el(summary, 'strong', values(r).name)
+      el(
+        summary,
+        'span',
+        logicDocument(value)
+          .sections.map((s) => lvNames[s.name.split('@')[0]] || s.name)
+          .join(' · '),
+      )
     }
     if (camp) {
       el(side, 'strong', plan.module + '.script и ' + plan.module + '.ltx · ' + plan.jobs.length + ' смен')
-      el(side, 'pre', ltx)
+      for (const j of plan.jobs)
+        el(
+          side,
+          'p',
+          j.npc + ' · ' + (j.states === '0' ? 'День' : j.states === '1' ? 'Ночь' : 'Круглосуточно'),
+        )
     }
     el(side, 'p', 'Новых маршрутов · ' + paths.length)
     btn(foot, 'Назад', back)
@@ -809,8 +792,8 @@ function openLogicStudio(it) {
       () => {
         check(level === $('location').value, 'Изменилась локация')
         check(
-          manual || plan.extra || plan.stash !== undefined || !stock.includes('new_location.metka'),
-          'В объекте есть логика метки КПК. Используйте свою схему LTX для её сохранения.',
+          plan.extra || plan.stash !== undefined || !stock.includes('new_location.metka'),
+          'В объекте есть логика метки КПК. Измените её в режиме LTX.',
         )
         const action = {
           logic: true,
@@ -865,7 +848,7 @@ function openLogicStudio(it) {
         }
         if (created) items.push(created)
         pushChange(action)
-        dlg.close()
+
         $('properties').close()
         for (const o of items) if (updates.has(o.r)) refreshItem(o)
         $('way').disabled = !entries('way').length
@@ -878,7 +861,7 @@ function openLogicStudio(it) {
       true,
     )
   }
-  dlg.showModal()
+
   if (camp) members()
   else roles()
 }

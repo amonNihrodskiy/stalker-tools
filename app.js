@@ -49,6 +49,7 @@ function spawnDirty() {
     project?.removedLevels.size ||
     project?.aiEdits.size ||
     project?.camps?.size ||
+    project?.logicFiles?.size ||
     project?.spotEdits?.size ||
     project?.deletedRoutes?.size ||
     project?.copies?.length ||
@@ -75,6 +76,7 @@ function spawnVersion() {
     [...project.purgedLevels],
     [...project.aiEdits],
     [...project.camps],
+    [...project.logicFiles],
     project.copies,
     [...project.spotEdits],
   ])
@@ -319,6 +321,7 @@ function count() {
   $('drafts').textContent = 'Изменено секций в проекте — ' + drafts.size
   $('removeLtx').hidden = tab !== 'alife' || !current
   if (project.deleted.size) $('drafts').textContent += ' · Удалено объектов — ' + project.deleted.size
+  if (project.logicFiles.size) $('drafts').textContent += ' · Файлов логики — ' + project.logicFiles.size
   if (project.spotEdits.size) $('drafts').textContent += ' · Меток КПК — ' + project.spotEdits.size
   $('reset').disabled = !drafts.has(current) && !(current?.packet && project.spotEdits.has(current.id))
   updateBuildState()
@@ -365,6 +368,8 @@ $('build').onclick = async () => {
     const full = project.purgedLevels.size > 0
     const links = localLinks(project, drafts)
     check(!links.size || direct, 'Для связи с дверью нужна локальная папка игры')
+    const fileCount = project.logicFiles.size
+    check(!fileCount || direct, 'Нужна локальная папка для записи логики')
     const withCamp = project.camps.size > 0
     check(!withCamp || direct, 'Для лагеря нужен доступ к папке игры')
     const withGrid = project.aiEdits.size > 0
@@ -393,12 +398,13 @@ $('build').onclick = async () => {
           catalog.strings.delete(key)
           catalog.sections.delete(key)
         }
-      } else if (withGrid || withCamp || links.size) {
+      } else if (withGrid || withCamp || links.size || fileCount) {
         const before = new Map(),
           writes = new Map()
         const progress = (msg, n, total) => buildNotice(msg, 'busy', total ? 2 + (2 * n) / total : 2)
         if (links.size) await stageLocalLinks(directory, links, before, writes)
         if (withCamp) await stageCamps(directory, project, before, writes, progress)
+        if (fileCount) await stageLogicFiles(directory, project, before, writes)
         if (withGrid) bytes = await stageNavigation(directory, project, bytes, before, writes, progress)
         if (mapPatch) {
           const path = 'config/game_maps_single.ltx'
@@ -445,17 +451,19 @@ $('build').onclick = async () => {
       await cacheProject()
       if ($('panel').classList.contains('world')) worldEditor.refresh()
       else showTab(tab)
-      project.compiledMessage = withCamp
-        ? 'Лагеря и all.spawn записаны · копии .bak'
-        : withGrid
-          ? 'AI-сетка, граф и all.spawn записаны · копии .bak'
-          : full
-            ? 'Удаление завершено · резервные копии .bak и compass-backups'
-            : mapPatch
-              ? 'Спавн и список локаций записаны · копии .bak'
-              : patch
-                ? 'Спавн и метки записаны · копии .bak'
-                : 'all.spawn записан · копия .bak'
+      project.compiledMessage = fileCount
+        ? 'Логика и all.spawn записаны · копии .bak'
+        : withCamp
+          ? 'Лагеря и all.spawn записаны · копии .bak'
+          : withGrid
+            ? 'AI-сетка, граф и all.spawn записаны · копии .bak'
+            : full
+              ? 'Удаление завершено · резервные копии .bak и compass-backups'
+              : mapPatch
+                ? 'Спавн и список локаций записаны · копии .bak'
+                : patch
+                  ? 'Спавн и метки записаны · копии .bak'
+                  : 'all.spawn записан · копия .bak'
     } else {
       const a = document.createElement('a')
       a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))

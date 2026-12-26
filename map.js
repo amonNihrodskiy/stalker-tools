@@ -954,6 +954,7 @@ function properties(it, restored = {}) {
   const { v, r } = it,
     form = $('fields')
   $('properties').dispatchEvent(new Event('refreshProperties'))
+  form.logicEditor = null
   form.replaceChildren()
   $('objTitle').textContent = '#' + r.id + ' · ' + it.name
   $('propError').textContent = ''
@@ -1088,11 +1089,8 @@ function properties(it, restored = {}) {
   }
   const groups = blocks(v.custom_data)
   const sections = {
-    logic: 'Логика',
-    spawner: 'Условие спавна',
     spawn: 'Содержимое рюкзака · [spawn]',
     drop_box: '[drop_box] · Содержимое ящика',
-    smart_terrains: 'Принадлежность к смарт-террейну',
   }
   const picker = document.createElement('details')
   picker.className = 'sectionPicker'
@@ -1142,7 +1140,9 @@ function properties(it, restored = {}) {
   function syncApply() {
     $('propError').textContent = ''
     apply.disabled =
-      ![...controls.values()].some(({ input, val }) => input.value !== val) && !$('spotPanel')?.readSpot?.()
+      !form.logicEditor?.dirty() &&
+      ![...controls.values()].some(({ input, val }) => input.value !== val) &&
+      !$('spotPanel')?.readSpot?.()
   }
   form.oninput = form.onchange = syncApply
   syncApply()
@@ -1157,6 +1157,7 @@ function properties(it, restored = {}) {
   }
   function commit(toText) {
     try {
+      const visual = form.logicEditor?.prepare()
       const changes = {},
         patches = [],
         additions = []
@@ -1171,7 +1172,7 @@ function properties(it, restored = {}) {
           continue
         }
         if (Object.hasOwn(sections, key)) {
-          const part = groups[key]
+          const part = visual?.inline != null ? blocks(visual.inline)[key] : groups[key]
           if (!val && !input.value.trim()) continue
           check(
             !/^[ \t]*END[ \t]*$/m.test(input.value) && !Object.keys(blocks(input.value)).length,
@@ -1181,8 +1182,8 @@ function properties(it, restored = {}) {
           else additions.push('[' + key + ']\n' + input.value.trimEnd())
         } else changes[key] = input.value
       }
-      if (patches.length || additions.length) {
-        let data = v.custom_data
+      if (patches.length || additions.length || visual?.inline != null) {
+        let data = visual?.inline ?? v.custom_data
         for (const p of patches.sort((a, b) => b.start - a.start))
           data = data.slice(0, p.start) + p.text + data.slice(p.end)
         if (additions.length) {
@@ -1214,7 +1215,18 @@ function properties(it, restored = {}) {
         })
         project.spotEdits.set(r.id, edit)
         count()
-      } else recordEdit(r, before, 'Свойства')
+      } else if (visual?.updates.length) pushChange({ file: r.file, id: r.id, before, label: 'Логика' })
+      else recordEdit(r, before, 'Свойства')
+      if (visual?.updates.length) {
+        historyStack.at(-1).documents = visual.updates.map(({ key, pending, old }) => ({ key, pending, old }))
+        for (const { key, pending, next } of visual.updates) {
+          const map = pending ? project.camps : project.logicFiles
+          if (!pending && next.text === next.base) map.delete(key)
+          else map.set(key, next)
+        }
+        count()
+        updateBuildState()
+      }
       refreshItem(it)
       categories()
       if (toText) {

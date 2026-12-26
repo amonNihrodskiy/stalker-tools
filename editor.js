@@ -176,6 +176,11 @@ function undoChange() {
     refreshRoutes()
     return
   }
+  for (const { key, pending, old } of action.documents || []) {
+    const map = pending ? project.camps : project.logicFiles
+    if (old) map.set(key, old)
+    else map.delete(key)
+  }
   if (action.spot) {
     if (action.previous) project.spotEdits.set(r.id, action.previous)
     else project.spotEdits.delete(r.id)
@@ -383,7 +388,6 @@ async function placeObject(e, hit) {
     })
   else if (r.cls === 'smart_terrain') {
     properties(it, { _panel: 'logic' })
-    openLogicStudio(it)
   } else if (source.generated) properties(it)
   $('resume').textContent = 'Добавлен #' + r.id + ' · Проверьте высоту, вершины и логику шаблона'
 }

@@ -110,6 +110,7 @@ function saveView() {
     purgedLevels: [...project.purgedLevels],
     aiEdits: [...project.aiEdits],
     camps: [...project.camps],
+    logicFiles: [...project.logicFiles],
     deleted: [...project.deleted],
     historyStack,
     added: project.added.map((r) => [r.template.file, r.template.id, r.file, r.initial, r.generated]),
@@ -183,6 +184,7 @@ async function restore() {
       !view.removedLevels?.length &&
       !view.aiEdits?.length &&
       !view.camps?.length &&
+      !view.logicFiles?.length &&
       !view.dialog
     const refresh =
       clean && (!local || (directory && (await directory.queryPermission({ mode: 'read' })) === 'granted'))
@@ -228,6 +230,7 @@ async function restore() {
     project.removedLevels = new Set(view.removedLevels || [])
     project.purgedLevels = new Map(view.purgedLevels || [])
     project.camps = new Map(view.camps || [])
+    project.logicFiles = new Map(view.logicFiles || [])
     project.aiEdits = new Map(view.aiEdits || [])
     project.deleted = new Set(view.deleted || [])
     historyStack = view.historyStack || []
