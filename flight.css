@@ -30,26 +30,6 @@
   white-space: nowrap;
   scrollbar-width: thin;
 }
-#flight #flightPick {
-  left: 8px;
-  bottom: 8px;
-  max-height: 48%;
-  overflow: auto;
-}
-#flight #flightPick label {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-#flight #flightPick select {
-  width: 53px;
-  padding: 4px;
-}
-#flightObject {
-  flex-basis: 100%;
-  overflow-wrap: anywhere;
-  color: #ffda88;
-}
 #flight #flightCoords {
   font-size: 11px;
   padding: 5px;
@@ -57,8 +37,7 @@
 #flight button {
   font-size: 12px;
 }
-#flight footer,
-#flightPick:not([hidden]) {
+#flight footer {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -94,7 +73,6 @@
   cursor: crosshair;
 }
 #flightCoords,
-#flightPick,
 #flightStatus {
   position: absolute;
   left: 12px;
@@ -104,11 +82,6 @@
   border-left: 3px solid #edbb60;
   padding: 9px;
   pointer-events: none;
-}
-#flightPick {
-  top: auto;
-  bottom: 12px;
-  pointer-events: auto;
 }
 #flightStatus {
   top: 45%;
@@ -125,38 +98,181 @@
   color: #d0cfb7;
   justify-content: center;
 }
-#flight #flightFields,
-#flightFields div,
-#flightFields label {
+#flightView {
+  container-type: inline-size;
+}
+#flight #flightPick {
+  position: absolute;
+  top: auto;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(870px, calc(100% - 20px));
+  max-width: none;
+  max-height: 60%;
+  overflow: auto;
+  pointer-events: auto;
+  padding: 10px 12px 12px;
+  background: var(--grain), var(--card);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--gold);
+  border-radius: 6px;
+  box-shadow: 0 5px 22px #0007;
+  font:
+    600 13px Arial,
+    sans-serif;
+  color: var(--ink);
+}
+#flightPick .transformBar,
+#flightPick .transformBar label,
+#flightPick .transformHeading {
   display: flex;
-  gap: 5px;
   align-items: center;
-  flex-wrap: wrap;
+  gap: 7px;
 }
-#flight #flightFields {
-  gap: 8px 18px;
-  flex-basis: 100%;
+#flightPick .transformBar {
+  padding-bottom: 9px;
+  margin-bottom: 9px;
+  border-bottom: 1px solid var(--line);
 }
-#flightFields input {
-  width: 102px;
-  padding: 4px;
-  background: #21241f;
-  color: #efecd8;
+#flightObject {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--accent);
+  font: 700 13px monospace;
+}
+#flight #flightPick select {
+  min-width: 0;
+  padding: 4px 6px;
+  min-height: 28px;
+  color: var(--ink);
+  background: var(--well);
+  font-size: 12px;
 }
 #flight #flightAxis {
-  min-width: 50px;
+  width: 50px;
+}
+#flight #flightPick button:disabled {
+  opacity: 0.52;
+  filter: grayscale(0.7);
+}
+#flightPick .transformBar label {
+  color: var(--dim);
+  font-size: 12px;
+}
+#flightFields {
+  display: grid;
+  gap: 7px;
+}
+#flightFields .transformRow {
+  display: grid;
+  grid-template-columns: 153px repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+#flightFields .transformHeading {
+  justify-content: space-between;
+}
+#flightFields .transformHeading select {
+  width: 80px;
+}
+#flightFields .transformAxis {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 27px 27px;
+  align-items: stretch;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+#flightFields .transformAxis:focus-within {
+  border-color: var(--accent);
+}
+#flightFields .transformAxis:has([aria-invalid='true']) {
+  border-color: #ef5454;
+}
+#flightFields [data-axis='X'] {
+  --axis: #e96452;
+}
+#flightFields [data-axis='Y'] {
+  --axis: #78bd64;
+}
+#flightFields [data-axis='Z'] {
+  --axis: #529ee6;
+}
+#flightFields .transformAxis span {
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  color: color-mix(in srgb, var(--axis) 80%, var(--ink));
+  background: color-mix(in srgb, var(--axis) 15%, var(--well));
+  border-left: 3px solid var(--axis);
+}
+.light #flightFields .transformAxis span {
+  color: color-mix(in srgb, var(--axis) 45%, black);
+}
+#flightFields .transformAxis span:hover {
+  background: var(--axis);
+  color: #141511;
+}
+#flight #flightFields input {
+  min-width: 0;
+  width: 100%;
+  padding: 5px 3px;
+  background: transparent;
+  color: var(--ink);
+  border: none;
+  box-shadow: none;
+  outline: none;
+  font: 13px monospace;
+  text-align: center;
+}
+#flight #flightFields button {
+  padding: 0;
+  min-width: 0;
+  border: none;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 16px;
   color: var(--ink);
   background: var(--card);
 }
-#flight #flightPick {
-  right: 8px;
-  max-width: max-content;
+#flight #flightFields button:hover {
+  background: var(--active);
+  color: var(--accent);
 }
-#flight #flightPick button:not(.primary, .on) {
-  color: var(--ink);
+#flight #flightFields button:active {
+  background: var(--gold);
+  color: #171713;
 }
-#flight #flightPick label {
-  color: #ebe6d3;
+@container (max-width:710px) {
+  #flightFields .transformRow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  #flightFields .transformHeading {
+    grid-column: 1/-1;
+    justify-content: flex-start;
+  }
+  #flightPick .transformBar {
+    flex-wrap: wrap;
+  }
+  #flightObject {
+    flex-basis: 100%;
+  }
+  #flightFields .transformAxis {
+    grid-template-columns: 21px minmax(0, 1fr) 23px 23px;
+  }
+}
+@container (max-width:490px) {
+  #flightFields .transformRow {
+    grid-template-columns: 1fr;
+  }
 }
 #flight footer {
   font-size: 11px;
@@ -174,12 +290,43 @@
 #panel.widePda #widePda {
   color: var(--accent);
 }
-#mapPanel:not(:has(#flight:not([hidden]))) #gridEditor, .routes #gridFilter {display:none}
-#gridFilter {max-height:55%;overflow:auto;flex-shrink:0;scrollbar-width:thin}
-#gridFilter svg {color:#60c6c7}
-#aiToggle {accent-color:#60c6c7}
-#gridEditor {display:grid;gap:8px;padding:9px;background:var(--well);border-radius:4px}
-#gridEditor select {width:100%;min-width:0}
-#gridEditor small {white-space:normal;overflow-wrap:anywhere;line-height:1.4;font-size:12px}
-#gridEditor input {width:70px}
-#gridEditor progress {width:100%;accent-color:var(--gold)}
+#mapPanel:not(:has(#flight:not([hidden]))) #gridEditor,
+.routes #gridFilter {
+  display: none;
+}
+#gridFilter {
+  max-height: 55%;
+  overflow: auto;
+  flex-shrink: 0;
+  scrollbar-width: thin;
+}
+#gridFilter svg {
+  color: #60c6c7;
+}
+#aiToggle {
+  accent-color: #60c6c7;
+}
+#gridEditor {
+  display: grid;
+  gap: 8px;
+  padding: 9px;
+  background: var(--well);
+  border-radius: 4px;
+}
+#gridEditor select {
+  width: 100%;
+  min-width: 0;
+}
+#gridEditor small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  font-size: 12px;
+}
+#gridEditor input {
+  width: 70px;
+}
+#gridEditor progress {
+  width: 100%;
+  accent-color: var(--gold);
+}

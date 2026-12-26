@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <link rel="icon" href="compass.svg?v=2" type="image/svg+xml" />
   <title>COMPASS / Инструменты S.T.A.L.K.E.R.</title>
-  <link rel="stylesheet" href="flight.css" />
+  <link rel="stylesheet" href="flight.css?v=8" />
   <link rel="stylesheet" href="style.css" /><link rel="stylesheet" href="zone.css" /><link
     rel="stylesheet"
     href="npc.css"
@@ -475,23 +475,16 @@
       <canvas id="flightHud" tabindex="0"></canvas>
       <output id="flightCoords"></output>
       <div id="flightPick" hidden>
-        <b id="flightObject"></b>
+        <div class="transformBar">
+          <b id="flightObject"></b>
+          <label title="Ось поворота при перетаскивании правой кнопкой мыши">Ось ПКМ
+            <select id="flightAxis"><option>Y</option><option>X</option><option>Z</option></select>
+          </label>
+          <button id="flightMove" title="Укажите новую точку на поверхности">Перенести</button>
+          <button id="flightCancel" disabled>Отмена</button>
+          <button id="flightApply" class="primary" disabled>Применить</button>
+        </div>
         <div id="flightFields"></div>
-        <button id="flightMove" title="Укажите точку на поверхности">Перенести</button>
-        <label
-          >Ось
-          <select id="flightAxis">
-            <option>Y</option>
-            <option>X</option>
-            <option>Z</option>
-          </select></label
-        >
-        <button id="flightLeft" title="Поворот на −5°, Shift — на −1°">↶</button>
-        <button id="flightRight" title="Поворот на 5°, Shift — на 1°">↷</button>
-        <button id="flightDown" title="Опустить на 10 см, Shift — на 1 см">−Y</button>
-        <button id="flightUp" title="Поднять на 10 см, Shift — на 1 см">+Y</button>
-        <button id="flightApply" class="primary" hidden>Применить</button>
-        <button id="flightCancel" hidden>Отмена</button>
       </div>
       <div id="flightStatus"></div>
     </div>
@@ -530,5 +523,5 @@
   <script src="ai-bake.js"></script>
   <script src="ai-grid.js"></script>
   <script src="anomaly-preview.js"></script>
-  <script src="flight.js?v=7"></script>
+  <script src="flight.js?v=8"></script>
 </html>

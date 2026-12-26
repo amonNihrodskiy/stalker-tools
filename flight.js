@@ -594,29 +594,125 @@
     const fields = []
     const precision = $('flightFields')
     precision.replaceChildren()
-    for (const name of ['Позиция, м', 'Поворот, °']) {
+    for (const angular of [false, true]) {
       const group = document.createElement('div')
-      group.append(name)
+      const name = angular ? 'Поворот' : 'Позиция',
+        unit = angular ? '°' : ' м'
+      group.className = 'transformRow'
+      const heading = document.createElement('div')
+      heading.className = 'transformHeading'
+      const step = document.createElement('select')
+      step.setAttribute('aria-label', angular ? 'Шаг поворота' : 'Шаг перемещения')
+      step.title = 'Шаг кнопок и перетаскивания. Shift уменьшает его в 10 раз'
+      for (const n of angular ? [0.1, 1, 5, 15, 45, 90] : [0.001, 0.01, 0.1, 0.5, 1, 5]) {
+        step.add(new Option(n.toLocaleString('ru') + unit, String(n)))
+      }
+      step.value = angular ? '5' : '0.1'
+      heading.append(name, step)
+      group.append(heading)
       for (const axis of 'XYZ') {
         const index = fields.length % 3
-        const wrap = document.createElement('label'),
+        const wrap = document.createElement('div'),
+          handle = document.createElement('span'),
           input = document.createElement('input')
-        input.type = 'number'
-        input.step = name.includes('°') ? '1' : '0.01'
-        input.setAttribute('aria-label', name + ' ' + axis)
-        input.oninput = () => {
-          const n = input.valueAsNumber
-          if (!Number.isFinite(n)) return
-          if (name.includes('°')) {
-            angles ??= rotation(item)
-            angles[index] = (n * Math.PI) / 180
-          } else {
-            point ??= [...item.xyz]
-            point[index] = n
-          }
+        wrap.className = 'transformAxis'
+        wrap.dataset.axis = axis
+        handle.textContent = axis
+        handle.title = 'Тяните влево или вправо. Shift — точнее'
+        input.type = 'text'
+        input.inputMode = 'decimal'
+        input.autocomplete = 'off'
+        input.spellcheck = false
+        input.setAttribute('aria-label', name + ' ' + axis + ' (' + unit.trim() + ')')
+        input.title =
+          '↑ ↓ или колесо в активном поле · Shift — точнее · Enter — применить · Esc — вернуть значение'
+        const read = () =>
+          angular ? ((angles || rotation(item))[index] * 180) / Math.PI : (point || item.xyz)[index]
+        function write(n) {
+          if (!item || !Number.isFinite(n) || Math.abs(n) > 1e6) return false
+          const initial = angular ? rotation(item) : item.xyz
+          const next = [...(angular ? angles || initial : point || initial)]
+          next[index] = angular ? (n * Math.PI) / 180 : n
+          if (Math.abs(next[index] - initial[index]) < 1e-10) next[index] = initial[index]
+          const changed = next.some((v, i) => v !== initial[i])
+          if (angular) angles = changed ? next : null
+          else point = changed ? next : null
           controls()
+          return true
         }
-        wrap.append(axis, input)
+        let original
+        input.onfocus = () => {
+          original = read()
+          input.select()
+        }
+        input.oninput = () => {
+          const text = input.value.trim().replace(',', '.')
+          const valid = /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(text) && write(Number(text))
+          input.setAttribute('aria-invalid', String(!valid))
+          if (!valid) $('flightApply').disabled = true
+        }
+        input.onblur = () => {
+          if (!item) return
+          if (input.getAttribute('aria-invalid') === 'true') write(original)
+          input.removeAttribute('aria-invalid')
+          input.value = fmt(read())
+        }
+        function adjust(amount, e) {
+          if (write(read() + amount * Number(step.value) * (e.shiftKey ? 0.1 : 1))) {
+            input.value = fmt(read())
+            input.removeAttribute('aria-invalid')
+          }
+        }
+        input.onkeydown = (e) => {
+          if (e.key === 'ArrowUp' || e.key === 'ArrowDown') adjust(e.key === 'ArrowUp' ? 1 : -1, e)
+          else if (e.key === 'Escape') {
+            write(original)
+            input.removeAttribute('aria-invalid')
+            input.blur()
+          } else if (e.key === 'Enter') {
+            if (input.getAttribute('aria-invalid') !== 'true') {
+              input.blur()
+              $('flightApply').click()
+            }
+          } else return
+          e.preventDefault()
+          e.stopPropagation()
+        }
+        input.addEventListener(
+          'wheel',
+          (e) => {
+            if (document.activeElement !== input || !e.deltaY || e.ctrlKey) return
+            e.preventDefault()
+            adjust(-Math.sign(e.deltaY), e)
+          },
+          { passive: false },
+        )
+        let start
+        handle.onpointerdown = (e) => {
+          if (e.button !== 0) return
+          document.activeElement?.blur()
+          handle.setPointerCapture(e.pointerId)
+          start = { x: e.clientX, value: read(), step: Number(step.value) * (e.shiftKey ? 0.1 : 1) }
+        }
+        handle.onpointermove = (e) => {
+          if (start && handle.hasPointerCapture(e.pointerId))
+            write(start.value + Math.round((e.clientX - start.x) / 6) * start.step)
+        }
+        handle.onlostpointercapture = () => {
+          start = null
+        }
+        wrap.append(handle, input)
+        for (const sign of [-1, 1]) {
+          const button = document.createElement('button')
+          button.textContent = sign < 0 ? '−' : '+'
+          button.setAttribute(
+            'aria-label',
+            (sign < 0 ? 'Уменьшить' : 'Увеличить') + ' · ' + name + ' ' + axis,
+          )
+          button.title = 'На один шаг · Shift — десятая часть шага'
+          button.onclick = (e) => adjust(sign, e)
+          wrap.append(button)
+        }
         group.append(wrap)
         fields.push(input)
       }
@@ -753,10 +849,11 @@
       $('flightPick').hidden = !item
       $('flightFocus').disabled = !item
       $('flightMove').classList.toggle('on', mode)
-      $('flightCancel').hidden = !(mode || point || angles || zoneScale)
-      $('flightApply').hidden = !(point || angles || zoneScale)
+      $('flightCancel').disabled = !(mode || point || angles || zoneScale)
+      $('flightApply').disabled = !(point || angles || zoneScale)
       $('flightObject').textContent = item ? '#' + item.r.id + ' · ' + (item.name || item.r.cls) : ''
       if (item?.anomaly) $('flightObject').textContent += ' · ' + anomalySigns[item.anomaly][0]
+      $('flightObject').title = $('flightObject').textContent
       if (item) {
         const values = [...(point || item.xyz), ...(angles || rotation(item)).map((v) => (v * 180) / Math.PI)]
         fields.forEach((input, i) => {
@@ -783,17 +880,6 @@
       a['XYZ'.indexOf($('flightAxis').value)] += (amount * Math.PI) / 180
       angles = a
       controls()
-    }
-    for (const [key, sign] of [
-      ['Left', -1],
-      ['Right', 1],
-    ]) {
-      $('flight' + key).onclick = (e) => turn(sign * (e.shiftKey ? 1 : 5))
-      $('flight' + (sign === 1 ? 'Up' : 'Down')).onclick = (e) => {
-        point = [...(point || item.xyz)]
-        point[1] += sign * (e.shiftKey ? 0.01 : 0.1)
-        controls()
-      }
     }
     for (const b of $('flightTools').querySelectorAll('button')) b.disabled = false
     updateTrees()
@@ -966,7 +1052,7 @@
         if (angles) {
           const original = rotation(item)
           changes.direction = angles
-            .map((v, i) => (v === original[i] ? item.v.direction.split(',')[i] : fmt(v)))
+            .map((v, i) => (v === original[i] ? item.v.direction.split(',')[i] : String(+v.toFixed(9))))
             .join(',')
         }
         if (zoneScale) Object.assign(changes, zoneScale.changes)
