@@ -169,13 +169,19 @@ const LevelResources = (() => {
     for (const key of [...keys].sort()) {
       progress('Проверка локаций', 25 + (60 * out.length) / keys.size, 100)
       const src = [...levels.values()].find((s) => s.props.name?.toLowerCase() === key)?.props
-      const map = maps.get(key)?.props
+      const map = maps.has(key) && settingsFor({ sections: maps }, key)
       const row = {
         key,
         candidates: [map?.compass_label, map?.caption, src?.caption, map?.level_name, map?.name, key]
           .filter(Boolean)
           .map((s) => s.replaceAll('"', '').trim()),
-        map: 'textures/' + norm(map?.texture || '') + '.dds',
+        map:
+          'textures/' +
+          norm(map?.texture || '')
+            .replaceAll('"', '')
+            .replace(/^c?textures\//, '')
+            .replace(/\.dds$/, '') +
+          '.dds',
       }
 
       out.push(row)

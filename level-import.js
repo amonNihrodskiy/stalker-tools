@@ -462,8 +462,7 @@ const LevelImport = (() => {
       target.text = next
     }
   }
-  function mapDDS(ai) {
-    const { image } = walkablePlan(ai.buffer)
+  function mapDDS(image) {
     const c = document.createElement('canvas')
     c.width = c.height = 512
     const ctx = c.getContext('2d')
@@ -638,7 +637,7 @@ const LevelImport = (() => {
       progress('Проверка навигации · ' + key, 40 + (13 * index) / choices.size, 100)
       check(b.names.includes(key), 'Нет вершин game.graph для ' + key)
       const src = [...incoming.sections.values()].find((s) => s.props.name?.toLowerCase() === key)
-      const map = maps.sections.get(key)?.props
+      const map = maps.sections.has(key) && settingsFor(maps, key)
       check(src && map && opt, 'Нет конфигурации или папки levels/' + key)
       check(
         src.props.id !== undefined && Number(src.props.id) === b.levels.find((x) => x.key === key).id,
@@ -729,7 +728,9 @@ const LevelImport = (() => {
         )
         writes.set(target, file)
       } else {
-        writes.set(target, mapDDS(ai))
+        const plan = walkablePlan(ai.buffer)
+        rect = plan.rect
+        writes.set(target, mapDDS(plan.image))
         warnings.push(key + ' · создана схематическая карта по AI-сетке')
       }
       mapsText = combine(
@@ -1147,7 +1148,7 @@ const LevelImport = (() => {
             (k) => t === 'textures/map/map_' + k + '.dds' || t === 'textures/map/' + k + '.dds',
           ),
         )
-        o.texture = match || (textures.includes(map) ? map : '')
+        o.texture = textures.includes(map) ? map : match || ''
         const field = document.createElement('label')
         field.append('Название в редакторе и КПК', label)
         details.append(field)

@@ -31,6 +31,8 @@ function theme(light) {
   document.documentElement.classList.toggle('light', light)
   $('dark').classList.toggle('on', !light)
   $('light').classList.toggle('on', light)
+  $('dark').setAttribute('aria-pressed', String(!light))
+  $('light').setAttribute('aria-pressed', String(light))
   preference('theme', light ? 'light' : 'dark')
 }
 function settings(open) {
@@ -116,6 +118,7 @@ function summary() {
   $('load').classList.toggle('primary', !project)
   $('panel').hidden = $('build').hidden = !project
   updateBuildState()
+  $('folderButton').textContent = directory || files.size ? 'Сменить папку' : 'Выбрать папку игры'
   $('folderNote').textContent = directory
     ? 'Подключена папка ' + directory.name
     : files.size

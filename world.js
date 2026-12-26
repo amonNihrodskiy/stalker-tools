@@ -11,12 +11,18 @@ function worldLayout(text) {
   const bounds = coords(global.bound_rect)
   check(validTerrain(bounds), 'В [global_map] нет корректного bound_rect.')
   const active = cat.sections.get('level_maps_single')?.props
-  const layers = []
+  const layers = [],
+    localBounds = new Map()
   let key
   for (const line of text.matchAll(/[^\r\n]+/g)) {
     const header = line[0].trim().match(/^\[([^\]]+)\]/)
     if (header) key = header[1].trim().toLowerCase()
     if (!key || key === 'global_map' || (active && !Object.hasOwn(active, key))) continue
+    const bound = line[0].match(/^(\s*bound_rect\s*=\s*)([^;]*?)(?:\s*;.*|\s*)$/i)
+    if (bound && validTerrain(coords(bound[2]))) {
+      const start = line.index + bound[1].length
+      localBounds.set(key, { start, end: start + bound[2].length, rect: coords(bound[2]) })
+    }
     const m = line[0].match(/^(\s*global_rect\s*=\s*)([^;]*?)(?:\s*;.*|\s*)$/i)
     if (!m) continue
     const info = settingsFor(cat, key)
@@ -33,14 +39,27 @@ function worldLayout(text) {
     layers.push({ key, texture: info.texture, rect, original: rect, start, end: start + m[2].length })
   }
   check(layers.length || active, 'В game_maps_single.ltx нет списка локаций.')
+  for (const l of layers) {
+    l.local = localBounds.get(l.key)
+    l.shift = [0, 0]
+  }
   return { bounds, layers, texture: global.texture }
 }
 function worldChanges(layers) {
-  return layers.filter((l) => l.rect.some((n, i) => n !== l.original[i]))
+  return layers.filter((l) => l.shift?.some(Boolean) || l.rect.some((v, i) => v !== l.original[i]))
 }
 function worldText(text, layers) {
-  for (const l of worldChanges(layers).reverse())
-    text = text.slice(0, l.start) + l.rect.join(', ') + text.slice(l.end)
+  const edits = []
+  for (const l of worldChanges(layers)) {
+    if (l.rect.some((v, i) => v !== l.original[i])) edits.push(l)
+    if (l.local && l.shift.some(Boolean)) {
+      const rect = l.local.rect.map((v, i) => Number((v - l.shift[i % 2]).toFixed(8)))
+      check(validTerrain(rect), 'Проверьте сдвиг меток')
+      edits.push({ ...l.local, rect })
+    }
+  }
+  for (const e of edits.sort((a, b) => b.start - a.start))
+    text = text.slice(0, e.start) + e.rect.join(', ') + text.slice(e.end)
   return text
 }
 // Disable only the registration. Keep the section, textures and graph for existing references.
@@ -168,6 +187,11 @@ const worldEditor = (() => {
       l.button.classList.toggle('on', l === current)
       l.button.textContent = l.label + (changes.includes(l) ? ' •' : '')
     }
+    $('alignment').hidden = !current?.local
+    if (current) {
+      $('shiftX').value = current.shift[0]
+      $('shiftZ').value = current.shift[1]
+    }
     $('worldId').textContent = current?.key || ''
     $('worldId').title = current?.texture || ''
     current?.rect.forEach((v, i) => (inputs[i].value = v))
@@ -190,18 +214,31 @@ const worldEditor = (() => {
     note(l.image ? '' : 'Нет миниатюры DDS · показаны границы')
     update()
   }
-  function commit(before) {
-    if (current.rect.some((v, i) => v !== before[i])) {
-      history.push({ layer: current, before })
-      note('Изменения в памяти · global_rect')
+  function commit(before, shift = current.shift) {
+    if (current.rect.some((v, i) => v !== before[i]) || current.shift.some((v, i) => v !== shift[i])) {
+      history.push({ layer: current, before, shift })
+      note('Изменения карты в памяти · нажмите «Сохранить LTX»')
     }
     update()
   }
   $('worldReset').onclick = () => {
     const before = current.rect
     current.rect = current.original
-    commit(before)
+    const shift = current.shift
+    current.shift = [0, 0]
+    commit(before, shift)
   }
+  for (const input of [$('shiftX'), $('shiftZ')])
+    input.onchange = () => {
+      const shift = current.shift
+      const next = [$('shiftX').valueAsNumber, $('shiftZ').valueAsNumber]
+      if (!next.every(Number.isFinite)) {
+        update()
+        return
+      }
+      current.shift = next
+      commit(current.rect, shift)
+    }
   $('worldUndo').onclick = () => {
     const action = history.pop()
     if (!action) {
@@ -209,6 +246,7 @@ const worldEditor = (() => {
       return
     }
     action.layer.rect = action.before
+    action.layer.shift = action.shift
     choose(action.layer, true)
   }
   for (const el of inputs)
@@ -391,7 +429,18 @@ const worldEditor = (() => {
       }
       doc.text = text
       doc.bytes = bytes
-      doc.layers.forEach((l, i) => Object.assign(l, layers[i]))
+      doc.layers.forEach((l, i) => {
+        if (l.shift.some(Boolean) && dir) {
+          const rect = layers[i].local.rect
+          const info = catalog.maps.get(l.key)
+          if (info) info.rect = rect
+          if ($('location').value === l.key) {
+            terrainRect = bounds = rect
+            draw()
+          }
+        }
+        Object.assign(l, layers[i])
+      })
       history = []
       note(dir ? 'Сохранено · резервная копия .bak' : 'Скачано · замените файл в config')
     } catch (e) {
@@ -445,6 +494,7 @@ const worldEditor = (() => {
     history = []
     loading = false
     $('worldMode').textContent = 'Глобальная карта'
+    $('alignment').hidden = true
     $('worldFields').hidden = true
     $('worldList').replaceChildren()
     $('worldSave').disabled = $('worldUndo').disabled = $('worldReset').disabled = true

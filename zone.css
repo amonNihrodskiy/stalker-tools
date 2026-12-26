@@ -1473,3 +1473,115 @@ body dialog.compassPrompt {
 #operation progress {display:block;width:min(340px,80vw);margin-top:8px;accent-color:var(--gold)}
 #worldNote,#npcStatus {display:none}
 #spawnPolicy {display:flex;align-items:center;gap:9px;margin-top:14px;color:var(--ink)}
+#prefs {
+  max-width: 1280px;
+  margin: clamp(0px, 4vh, 56px) auto;
+}
+.prefGrid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 20px;
+}
+#prefs .prefGrid article {
+  margin: 0;
+  padding: clamp(18px, 2vw, 32px);
+  border-top: 3px solid var(--gold);
+}
+.prefGrid p {
+  color: var(--dim);
+  line-height: 1.55;
+}
+.prefGrid p:last-child {
+  margin-bottom: 0;
+  font-size: 13px;
+}
+.gameFolder,
+.themeOptions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 22px;
+}
+.gameFolder {
+  flex-wrap: wrap;
+  padding: 18px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.gameFolder svg {
+  color: var(--accent);
+}
+#folderNote {
+  flex: 1 1 140px;
+  overflow-wrap: anywhere;
+}
+.themeOptions button {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px;
+  justify-items: start;
+  position: relative;
+}
+.themeOptions button.on {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.themeOptions button.on:after {
+  content: "✓";
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+}
+.themeOptions span {
+  width: 100%;
+  height: 98px;
+  border: 1px solid #81775f;
+  border-radius: 3px;
+  --base: #191914;
+  --pane: #36362c;
+  --bar: #b5ad92;
+  background:
+    linear-gradient(#e5ae50 0 0) 9% 24%/17% 6px,
+    linear-gradient(var(--bar) 0 0) 9% 42%/17% 4px,
+    linear-gradient(var(--bar) 0 0) 9% 55%/17% 4px,
+    linear-gradient(var(--bar) 0 0) 70% 24%/44% 6px,
+    linear-gradient(var(--pane) 0 0) 80% 70%/55% 42%,
+    linear-gradient(90deg, var(--pane) 30%, var(--base) 30%);
+  background-repeat: no-repeat;
+}
+#light span {
+  --base: #ddd5bf;
+  --pane: #faf4e4;
+  --bar: #716e61;
+}
+#alignment summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: bold;
+}
+#alignment small {
+  display: block;
+  margin: 8px 0;
+  line-height: 1.4;
+}
+#alignment > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+#alignment label {
+  min-width: 0;
+  font-size: 12px;
+}
+#alignment input {
+  width: 100%;
+  padding: 6px;
+}
+@media (max-width: 1050px) {
+  .prefGrid {
+    grid-template-columns: 1fr;
+  }
+}

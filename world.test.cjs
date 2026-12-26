@@ -63,3 +63,10 @@ test('level deletion disables only active map entries and preserves section data
   assert.deepEqual(worldLayout(output).layers, [])
   assert.equal(removeWorldLevels(output, removed), output)
 })
+test('PDA offsets move markers without moving global map or other levels', () => {
+  const { layers } = worldLayout(config)
+  layers[0].shift = [-4, 2.5]
+  assert.equal(worldText(config, layers), config.replace('-20,-40,20,40', '-16, -42.5, 24, 37.5'))
+  layers[1].rect = [20, 30, 40, 50]
+  assert.deepEqual(worldLayout(worldText(config, layers)).layers[1].rect, layers[1].rect)
+})

@@ -292,7 +292,10 @@ test('folder inspection lists existing and incomplete levels without reading the
     ['game.graph', new Blob([graph('swamp', 2)])],
     ['spawns/all.spawn', new Blob([spawn])],
     ['config/game_levels.ltx', new Blob(['[level01]\nname = swamp\nid = 1'])],
-    ['config/game_maps_single.ltx', new Blob(['[swamp]\ntexture = map\\map_swamp'])],
+    [
+      'config/game_maps_single.ltx',
+      new Blob(['[defaults]\ntexture = textures\\map\\swamp_alt.DDS\n[swamp]:defaults']),
+    ],
     [
       'levels/swamp/level.geom',
       {
@@ -310,6 +313,7 @@ test('folder inspection lists existing and incomplete levels without reading the
     ['base', 'swamp'],
   )
   assert.match(rows[0].reason, /Уже подключена/)
+  assert.equal(rows[1].map, 'textures/map/swamp_alt.dds')
   assert.match(rows[1].reason, /level.gct/)
 })
 test('direct mod access skips unrelated subtrees, unused DDS files and unselected levels', async () => {
