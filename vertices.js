@@ -12,6 +12,7 @@ function levelIndex(ai, table, spawn, level, vertices) {
     ymin = f(20),
     zmin = f(24)
   const stride = Math.floor((f(36) - zmin) / size + 1.501)
+  const columns = Math.floor((f(28) - xmin) / size + 1.501)
   check(u(0) === 8 && n && ai.byteLength === 56 + 21 * n && size > 0 && height > 0 && stride > 0)
   check(
     c(0) === 0 &&
@@ -28,7 +29,7 @@ function levelIndex(ai, table, spawn, level, vertices) {
   const lookup = ([x, y, z]) => {
     const col = Math.round((x - xmin) / size),
       row = Math.round((z - zmin) / size)
-    if (col < 0 || row < 0 || row >= stride || x > f(28) + size / 2) return
+    if (col < 0 || row < 0 || row >= stride || col >= columns) return
     const key = col * stride + row
     let lo = 0,
       hi = n

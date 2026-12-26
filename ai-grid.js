@@ -137,7 +137,7 @@ function aiNodes(buffer) {
   function undo(length) {
     while (edits.length > length) byKey.delete(edits.pop().key)
   }
-  function compile(table) {
+  function compile(table, options = {}) {
     const count = n + edits.length,
       order = new Uint32Array(count),
       remap = new Uint32Array(count)
@@ -191,24 +191,24 @@ function aiNodes(buffer) {
       out.setUint16(p + 14, e.plane, true)
       out.setUint32(p + 16, e.key, true)
       out.setUint16(p + 19, Math.round(((e.y - y0) * 65535) / height), true)
-      let best = Infinity,
-        vertex
       for (let j = 0; j < 4; j++) {
         const t = e.links[j]
-        if (t === none) continue
-        write(t, (j + 2) % 4, id)
-        const q = 60 + remap[t] * 6,
-          d = g.getFloat32(q + 2, true) + Math.hypot(size, e.y - y(t))
-        if (g.getUint16(q, true) !== 65535 && d < best) {
-          best = d
-          vertex = g.getUint16(q, true)
-        }
+        if (t !== none) write(t, (j + 2) % 4, id)
       }
-      check(Number.isFinite(best), 'Нет привязки нового узла к game.graph')
-      g.setUint16(60 + 6 * remap[id], vertex, true)
-      g.setFloat32(62 + 6 * remap[id], best, true)
     }
-    return { ai, gct, remap }
+    const result = trimGrid({ ai, gct, remap }, options.deleted)
+    const anchors = new Map()
+    if (options.graph) {
+      const graph = options.graph,
+        v = new DataView(graph.vertices.buffer, graph.vertices.byteOffset)
+      for (let i = 0; i < graph.n; i++)
+        if (graph.names[i] === options.level) {
+          const node = v.getUint32(42 * i + 24, true) >>> 8
+          if (node < n) anchors.set(result.remap[node], i)
+        }
+    }
+    bindGridEdits(result, n, options.level, options.graph?.names, anchors)
+    return result
   }
   return {
     link,
@@ -227,6 +227,78 @@ function aiNodes(buffer) {
     restore,
     undo,
     compile,
+  }
+}
+
+// Compute cross-table assignments after all links (including reverse links) and
+// deletions are final. Walk only through connected nodes, never across a wall.
+function bindGridEdits(result, firstNew, level, names, anchors = new Map()) {
+  const grid = aiNodes(result.ai.buffer),
+    table = new DataView(result.gct.buffer)
+  const fresh = new Set(result.remap.subarray(firstNew))
+  fresh.delete(0xffffffff)
+  const pending = [...fresh],
+    incoming = new Map(),
+    best = new Map(),
+    queue = []
+  function offer(id, vertex, distance) {
+    if (distance >= (best.get(id)?.distance ?? Infinity)) return
+    best.set(id, { vertex, distance })
+    queue.push(id)
+  }
+  const seen = new Set(pending)
+  for (let i = 0; i < pending.length; i++) {
+    const id = pending[i]
+    if (anchors.has(id)) offer(id, anchors.get(id), 0)
+    for (let j = 0; j < 4; j++) {
+      const next = grid.link(id, j)
+      if (next >= grid.n) continue
+      const cost = Math.hypot(grid.size, grid.y(id) - grid.y(next))
+      if (!fresh.has(next)) {
+        const at = 60 + 6 * next,
+          vertex = table.getUint16(at, true),
+          distance = table.getFloat32(at + 2, true)
+        if (
+          vertex !== 65535 &&
+          (!names || names[vertex] === level) &&
+          Number.isFinite(distance) &&
+          distance >= 0 &&
+          distance < 1e8
+        ) {
+          offer(id, vertex, distance + cost)
+          continue
+        }
+      }
+      if (!seen.has(next)) {
+        seen.add(next)
+        pending.push(next)
+      }
+      if (!incoming.has(next)) incoming.set(next, [])
+      incoming.get(next).push([id, cost])
+    }
+  }
+  for (let i = 0; i < queue.length; i++) {
+    const id = queue[i],
+      { vertex, distance } = best.get(id)
+    for (const [to, cost] of incoming.get(id) || []) offer(to, vertex, distance + cost)
+  }
+  for (const id of fresh) {
+    const link = best.get(id)
+    if (!link) {
+      const k = grid.key(id),
+        x = grid.x0 + Math.floor(k / grid.stride) * grid.size,
+        z = grid.z0 + (k % grid.stride) * grid.size
+      throw Error(
+        level +
+          ' · ячейка X ' +
+          x.toFixed(2) +
+          ', Z ' +
+          z.toFixed(2) +
+          ' не связана с графом локации. Проверьте проход к исходной сетке.',
+      )
+    }
+    table.setUint16(60 + 6 * id, link.vertex, true)
+    table.setFloat32(62 + 6 * id, link.distance, true)
   }
 }
 
@@ -265,7 +337,7 @@ function trimGrid(result, deleted) {
         )
       }
     }
-  return { ai: out, gct: table, remap: remap.map((id) => ids[id]) }
+  return { ai: out, gct: table, remap: remap.map((id) => (ids[id] < 0 ? 0xffffffff : ids[id])) }
 }
 function nearestGrid(grid) {
   return (x, y, z) => {
@@ -442,13 +514,13 @@ async function stageNavigation(dir, proj, spawn, before, writes, progress) {
     const grid = aiNodes(raw.buffer)
     grid.restore(draft.edits)
     const result = grid.edits.length
-      ? grid.compile(table.buffer)
+      ? grid.compile(table.buffer, { level, graph: draft.generated ? null : g, deleted: draft.deleted })
       : {
           ai: raw,
           gct: table,
           remap: draft.deleted?.length ? Uint32Array.from({ length: grid.n }, (_, i) => i) : null,
         }
-    const { ai, gct, remap } = trimGrid(result, draft.deleted)
+    const { ai, gct, remap } = grid.edits.length ? result : trimGrid(result, draft.deleted)
     const { graphBytes, spawnBytes } = aiReferences(
       graph,
       spawn,
@@ -464,8 +536,8 @@ async function stageNavigation(dir, proj, spawn, before, writes, progress) {
           grid.x0 + Math.floor(e.key / grid.stride) * grid.size,
           e.y,
           grid.z0 + (e.key % grid.stride) * grid.size,
-        ]),
-        'Новая ячейка вне навигации · ' + level,
+        ])?.level_vertex_id === remap[grid.n + i],
+        level + ' · не удалось проверить ячейку №' + remap[grid.n + i] + ' (ключ ' + e.key + ')',
       )
     }
     graph = graphBytes

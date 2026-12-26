@@ -526,6 +526,7 @@ test('outdoor bake excludes a wall, roof, vehicle and cells unreachable across a
   const result = trimGrid({ ai, gct, remap: Uint32Array.from({ length: g.n }, (_, i) => i) }, [victim])
   const after = aiNodes(result.ai.buffer)
   assert.equal(after.n, g.n - 1)
+  assert.equal(result.remap[victim], 0xffffffff)
   assert.equal(after.link(0, 1), 0x7fffff)
   for (let i = 0; i < after.n; i++)
     for (let j = 0; j < 4; j++) {
@@ -584,4 +585,45 @@ test('duplicate story ID excludes only the incoming object and keeps the base in
   assert.equal(result.merged.objects, 0)
   const kept = parse(result.merged.bytes, base.data.names)
   assert.equal(+kept.groups.get('alife_base.ltx')[0].fields.get('story_id').value, 77001)
+})
+test('room added from an invalid GCT entry gets a local binding through a later doorway', () => {
+  const { ai, table } = gridFixture()
+  const source = new Uint8Array(98)
+  source.set(ai)
+  source.set(ai.subarray(56), 77)
+  const v = new DataView(source.buffer)
+  v.setUint32(4, 2, true)
+  v.setUint16(93, 64, true)
+  const cross = new Uint8Array(72)
+  cross.set(table)
+  const g = new DataView(cross.buffer)
+  g.setUint32(12, 2, true)
+  g.setUint32(56, 12, true)
+  g.setUint16(60, 1, true)
+  const grid = aiNodes(source.buffer)
+  for (const key of [61, 62, 63]) assert.ok(grid.add(key, 0, { x: 0, y: 1, z: 0 }, () => true))
+  const options = {
+    level: 'l01_escape',
+    graph: { n: 0, names: ['l01_escape', 'l02_garbage'], vertices: new Uint8Array() },
+  }
+  const out = grid.compile(cross.buffer, options),
+    t = new DataView(out.gct.buffer)
+  for (let i = 1; i <= 3; i++) {
+    assert.equal(t.getUint16(60 + i * 6, true), 0)
+    assert.equal(t.getFloat32(62 + i * 6, true), 4 - i)
+  }
+  assert.throws(() => grid.compile(cross.buffer, { ...options, deleted: [4] }), /не связана с графом/)
+})
+test('manual room can bind to a game.graph vertex when doorway GCT is invalid', () => {
+  const { ai, table, spawn, world } = gridFixture(),
+    grid = aiNodes(ai.buffer)
+  new DataView(table.buffer).setUint16(60, 65535, true)
+  for (const key of [49, 38, 37, 39, 26, 27, 28])
+    assert.ok(grid.add(key, 0, { x: 0, y: 1, z: 0 }, () => true))
+  const rebuilt = aiNodes(ai.buffer)
+  rebuilt.restore(JSON.parse(JSON.stringify(grid.edits)))
+  const out = rebuilt.compile(table.buffer, { level: 'l01_escape', graph: api.graphData(world, spawn) })
+  const cross = new DataView(out.gct.buffer)
+  assert.equal(cross.getFloat32(62 + out.remap[1] * 6, true), 1)
+  assert.equal(cross.getFloat32(62 + out.remap[7] * 6, true), 4)
 })
