@@ -1472,7 +1472,6 @@ body dialog.compassPrompt {
 #operation {position:fixed;z-index:10000;bottom:18px;right:20px;max-width:min(480px,90vw);pointer-events:none;font-size:14px}
 #operation progress {display:block;width:min(340px,80vw);margin-top:8px;accent-color:var(--gold)}
 #worldNote,#npcStatus {display:none}
-#spawnPolicy {display:flex;align-items:center;gap:9px;margin-top:14px;color:var(--ink)}
 #prefs {
   max-width: 1280px;
   margin: clamp(0px, 4vh, 56px) auto;

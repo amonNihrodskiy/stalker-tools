@@ -78,17 +78,6 @@ test('merge v8 graph, duplicate level ID, object and route vertices, and cross t
     a = api.graphData(graph('base', 1), base),
     b = api.graphData(graph('swamp', 2), extra)
   const merged = api.mergeGraphs(a, b, { sections: new Map() })
-  const empty = api.combinePackage({
-    source: b,
-    donor: extra,
-    choices: new Map([['swamp', { empty: true }]]),
-    base,
-    a,
-    lc: { sections: new Map() },
-  })
-  assert.equal(empty.merged.objects, 0)
-  assert.equal(empty.graph.bytes.length, merged.bytes.length)
-  assert.equal(parse(empty.merged.bytes, a.names).groups.get('alife_base.ltx').length, 1)
   const p = parse(extra, b.names)
   copyRoute(p, {
     file: 'way_swamp.ltx',
@@ -545,4 +534,54 @@ test('outdoor bake excludes a wall, roof, vehicle and cells unreachable across a
     }
   assert.notEqual(after.key(nearestGrid(after)(0, 0, 1)), 1)
   assert.throws(() => bakeNavigation({ ...opt, seeds: [] }))
+})
+test('donor NPCs are filtered against installed profiles before collecting dependencies', () => {
+  const base = freshPacket({ cls: 'space_restrictor', kind: 'restrictor' }).raw
+  const donor = freshPacket({ cls: 'stalker', kind: 'human', profile: 'mod_scout', visual: 'mod_only' }).raw
+  base[28] = 1
+  donor[28] = 2
+  const a = api.graphData(graph('base', 1), base),
+    source = api.graphData(graph('swamp', 2), donor)
+  const roster = { profiles: new Set(), people: new Set() }
+  const run = () =>
+    api.combinePackage({
+      source,
+      donor,
+      base,
+      a,
+      choices: new Map([['swamp', {}]]),
+      lc: { sections: new Map() },
+      roster,
+    })
+  const missing = run()
+  assert.equal(missing.merged.objects, 0)
+  assert.match(missing.merged.rejects[0], /mod_scout/)
+  assert.deepEqual(missing.merged.resources, [])
+  assert.equal(parse(missing.merged.bytes, a.names).objects, 1)
+  roster.profiles.add('mod_scout')
+  assert.equal(run().merged.objects, 1)
+})
+test('duplicate story ID excludes only the incoming object and keeps the base intact', () => {
+  function packet(level, id) {
+    const raw = freshPacket({ cls: 'space_restrictor', kind: 'restrictor' }).raw
+    raw[28] = id
+    const data = api.graphData(graph(level, id), raw)
+    const r = parse(raw, data.names).groups.get('alife_' + level + '.ltx')[0]
+    new DataView(raw.buffer).setUint32(r.fields.get('story_id').pos, 77001, true)
+    return { raw, data }
+  }
+  const base = packet('base', 1),
+    donor = packet('swamp', 2)
+  const result = api.combinePackage({
+    base: base.raw,
+    donor: donor.raw,
+    a: base.data,
+    source: donor.data,
+    lc: { sections: new Map() },
+    choices: new Map([['swamp', {}]]),
+  })
+  assert.match(result.merged.rejects[0], /story_id 77001/)
+  assert.equal(result.merged.objects, 0)
+  const kept = parse(result.merged.bytes, base.data.names)
+  assert.equal(+kept.groups.get('alife_base.ltx')[0].fields.get('story_id').value, 77001)
 })

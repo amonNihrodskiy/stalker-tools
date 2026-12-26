@@ -79,7 +79,6 @@ const LevelResources = (() => {
         progress('Поиск файлов · ' + key, 2 + (6 * [...choices.keys()].indexOf(key)) / choices.size, 100)
         await tree('levels/' + key)
         if (opt.texture) paths.add(opt.texture)
-        if (opt.empty) continue
         for (const base of [
           'config',
           'config/misc',

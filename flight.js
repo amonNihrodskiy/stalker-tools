@@ -631,16 +631,9 @@
       ball = new T.SphereGeometry(1, 16, 10)
     const edges = new T.EdgesGeometry(cube),
       rings = new T.WireframeGeometry(ball)
-    const heading = new T.BufferGeometry()
-    const lines = [
-      0, 0, 0, 0, 0, 1.5, 0, 0, 1.5, -0.26, 0, 1.05, 0, 0, 1.5, 0.26, 0, 1.05, 0, 0, 0, 0, 0.55, 0,
-    ]
-    for (let i = 0; i < 32; i++)
-      for (const j of [i, i + 1])
-        lines.push(0.8 * Math.cos((j * Math.PI) / 16), 0, 0.8 * Math.sin((j * Math.PI) / 16))
-    heading.setAttribute('position', new T.Float32BufferAttribute(lines, 3))
-    const arrowPaint = new T.LineBasicMaterial({ color: 0xffd363, depthWrite: false })
-    zoneResources.push(cube, ball, edges, rings, heading, arrowPaint)
+    const decorateAnomaly = anomalyPreview(T, zoneResources)
+    const hitOnly = new T.MeshBasicMaterial({ visible: false, side: T.DoubleSide })
+    zoneResources.push(cube, ball, edges, rings, hitOnly)
     function zonePaint(color) {
       if (!paints.has(color)) {
         const fill = new T.MeshBasicMaterial({
@@ -699,7 +692,13 @@
         const v = it === item && zoneScale ? zoneScale.preview : it.v
         if (!v.shapes) continue
         const chosen = it === item
-        const color = chosen ? '#ffc052' : it.meta.sign === 'ladder' ? '#42dcff' : kinds[it.kind][1]
+        const color = chosen
+          ? '#ffc052'
+          : it.anomaly
+            ? anomalySigns[it.anomaly][1]
+            : it.meta.sign === 'ladder'
+              ? '#42dcff'
+              : kinds[it.kind][1]
         active.add(it)
         let group = zones.get(it)
         if (!group || group.userData.values !== v || group.userData.color !== color) {
@@ -722,14 +721,10 @@
             // Climbable OBB axes store half-extents. Keep the local offset unchanged.
             if (!round && it.meta.sign === 'ladder') shape.matrix.scale(new T.Vector3(2, 2, 2))
             shape.matrix.setPosition(...nums(v[key + ':offset']))
-            if (it.kind === 5 || it.anomaly) {
-              const direction = new T.LineSegments(heading, arrowPaint)
-              direction.position.set(...nums(v[key + ':offset']))
-              direction.scale.setScalar(Math.max(0.55, Math.min(12, +v[key + ':radius'] || 1)))
-              direction.raycast = () => {}
-              group.add(direction)
-            }
-            shape.add(new T.LineSegments(round ? rings : edges, line))
+            if (it.anomaly) {
+              if (!chosen) shape.material = hitOnly
+              decorateAnomaly(shape, it.anomaly, round, line, chosen)
+            } else shape.add(new T.LineSegments(round ? rings : edges, line))
             group.add(shape)
           }
         }
@@ -761,6 +756,7 @@
       $('flightCancel').hidden = !(mode || point || angles || zoneScale)
       $('flightApply').hidden = !(point || angles || zoneScale)
       $('flightObject').textContent = item ? '#' + item.r.id + ' · ' + (item.name || item.r.cls) : ''
+      if (item?.anomaly) $('flightObject').textContent += ' · ' + anomalySigns[item.anomaly][0]
       if (item) {
         const values = [...(point || item.xyz), ...(angles || rotation(item)).map((v) => (v * 180) / Math.PI)]
         fields.forEach((input, i) => {
@@ -1085,6 +1081,23 @@
           vector.set(it.xyz[0], it.xyz[1], -it.xyz[2]).distanceToSquared(cam.position) > 120 ** 2
         )
           continue
+        if (it.anomaly && zones.has(it)) {
+          const group = zones.get(it)
+          if (!group.visible || !group.children.length) continue
+          vector.setFromMatrixPosition(group.children[0].matrixWorld).project(cam)
+          if (Math.max(Math.abs(vector.x), Math.abs(vector.y), Math.abs(vector.z)) > 1) continue
+          const x = ((1 + vector.x) * w) / 2,
+            centerY = ((1 - vector.y) * h) / 2
+          const extent = vector.setFromMatrixScale(group.children[0].matrixWorld).length() / Math.sqrt(3)
+          vector.setFromMatrixPosition(group.children[0].matrixWorld)
+          const offset =
+            (extent * h * cam.projectionMatrix.elements[5]) /
+            (2 * Math.max(0.1, vector.distanceTo(cam.position)))
+          const y = centerY - Math.min(110, Math.max(21, offset * 0.84))
+          spots.push({ x, y, it })
+          ctx.drawImage(anomalyIcon(it.anomaly), x - 11, y - 11, 22, 22)
+          continue
+        }
         if (models.has(it) || zones.has(it)) continue
         vector.copy(world(it === item && point ? point : it.xyz)).project(cam)
         if (Math.max(Math.abs(vector.x), Math.abs(vector.y), Math.abs(vector.z)) > 1) continue

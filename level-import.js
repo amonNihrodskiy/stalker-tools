@@ -169,7 +169,7 @@ const LevelImport = (() => {
     }
     return join(parts)
   }
-  function mergeSpawn(base, donor, a, b, merged) {
+  function mergeSpawn(base, donor, a, b, merged, roster) {
     const main = parse(base, a.names),
       extra = parse(donor, b.names),
       root = chunks(base),
@@ -197,37 +197,50 @@ const LevelImport = (() => {
       root.get(2).length === 4 + points * 20 && src.get(2).length === 4 + more * 20,
       'Ошибка таблицы точек аномалий',
     )
-    const combined = join([root.get(2), src.get(2).subarray(4)])
-    view(combined).setUint32(0, points + more, true)
-    root.set(2, combined)
-    const rows = records(extra)
-    const resources = []
-    for (const r of rows)
-      if (r.packet && r.cls !== 'actor') {
-        for (const [k, f] of r.fields) if (/visual|custom_data|model/.test(k)) resources.push(String(f.value))
-      }
+    const pointBlocks = [root.get(2)]
+    let pointCount = points
+    const rejects = [],
+      resources = []
     let skipped = 0
+    const rows = records(extra).filter((r) => {
+      if (!r.packet) return true
+      if (r.cls === 'actor') {
+        skipped++
+        return false
+      }
+      const profile = String(r.fields.get('character_profile')?.value || '')
+        .trim()
+        .toLowerCase()
+      const specific = String(r.fields.get('specific_character')?.value || '')
+        .trim()
+        .toLowerCase()
+      const sid = story(r)
+      let reason
+      if (roster && profile && !roster.profiles.has(profile)) reason = 'нет профиля ' + profile
+      else if (roster && specific && !roster.people.has(specific)) reason = 'нет персонажа ' + specific
+      else if (Number.isInteger(sid) && sid !== 4294967295 && sid !== 65535) {
+        if (stories.has(sid)) reason = 'занят story_id ' + sid
+        else stories.add(sid)
+      }
+      if (reason) {
+        rejects.push(r.name + ' · ' + reason)
+        return false
+      }
+      for (const [k, f] of r.fields) if (/visual|custom_data|model/.test(k)) resources.push(String(f.value))
+      return true
+    })
     for (const kind of [1, 3]) {
       const table = chunks(root.get(kind)),
         list = [table.get(1)]
       let id = kind === 1 ? main.objects : main.paths
       for (const r of rows) {
         if (Boolean(r.packet) !== (kind === 1)) continue
-        if (r.cls === 'actor') {
-          skipped++
-          continue
-        }
         const [start, end] = r.packet ? [r.packet.start, r.packet.end] : [r.range[0], r.range[3]]
         const block = donor.slice(start, end),
           v = view(block)
         v.setUint32(0, id, true)
         if (r.packet) {
           check(id < 65535, 'Превышен лимит объектов')
-          const sid = story(r)
-          if (sid !== 4294967295 && sid !== 65535) {
-            check(!stories.has(sid), 'Конфликт story_id ' + sid + ' у ' + r.name)
-            stories.add(sid)
-          }
           for (const p of [r.packet.spawn, r.packet.vertex]) {
             check(v.getUint16(p - start, true) === r.id, 'Ошибка ID ' + r.name)
             v.setUint16(p - start, id, true)
@@ -261,7 +274,11 @@ const LevelImport = (() => {
               Number(f.value) + Number(r.fields.get('artefact_spawn_count').value) <= more,
               'Ошибка точек аномалии',
             )
-            v.setUint32(f.pos - start, points + Number(f.value), true)
+            const first = 4 + 20 * Number(f.value),
+              count = Number(r.fields.get('artefact_spawn_count').value)
+            pointBlocks.push(src.get(2).subarray(first, first + 20 * count))
+            v.setUint32(f.pos - start, pointCount, true)
+            pointCount += count
           }
         }
         list.push(block)
@@ -272,6 +289,8 @@ const LevelImport = (() => {
       root.set(kind, pack(table))
       if (kind === 1) view(root.get(0)).setUint32(36, id, true)
     }
+    root.set(2, join(pointBlocks))
+    view(root.get(2)).setUint32(0, pointCount, true)
     view(root.get(0)).setUint32(40, view(root.get(0)).getUint32(40, true) + b.levels.length, true)
     const bytes = pack(root),
       vertices = graphLevels(merged.buffer, bytes),
@@ -287,16 +306,17 @@ const LevelImport = (() => {
     check(result.length <= 32000000, 'Общий all.spawn превышает 32 МБ')
     const checked = edits.size ? parse(result, vertices) : out
     check(
-      checked.objects === main.objects + extra.objects - skipped &&
+      checked.objects === main.objects + extra.objects - skipped - rejects.length &&
         checked.paths === main.paths + extra.paths,
       'Ошибка проверки спавна',
     )
     return {
       bytes: result,
       resources,
-      objects: extra.objects - skipped,
+      objects: extra.objects - skipped - rejects.length,
       paths: extra.paths,
       skipped,
+      rejects,
       renamed: rename.size,
     }
   }
@@ -528,26 +548,17 @@ const LevelImport = (() => {
     const { result } = LevelRemoval.remapSpawn(assemble(p, new Map()), source, next, removed)
     return { spawn: result, graph: graphData(next.graph, result), next }
   }
-  function combinePackage({ source, donor, choices, base, a, lc }, progress = () => {}) {
+  function combinePackage({ source, donor, choices, base, a, lc, roster }, progress = () => {}) {
     const warnings = []
-    const empty = [...choices.values()].every((o) => o.empty)
-    let subset
-    if (empty) {
-      const removed = new Set(source.levels.map((l) => l.key).filter((k) => !choices.has(k)))
-      check(choices.size && choices.size + removed.size === source.levels.length, 'Проверьте выбор локаций')
-      const next = removed.size ? LevelRemoval.pruneGraph(source, removed) : null
-      subset = { graph: next ? graphData(next.graph, donor) : source, spawn: donor, next }
-      warnings.push('Импорт без объектов и маршрутов мода. Настройте переходы для новых локаций.')
-    } else subset = selectLevels(source, donor, choices, warnings)
+    const subset = selectLevels(source, donor, choices, warnings)
     progress('Объединение вершин графа', 27, 100)
     const graph = mergeGraphs(a, subset.graph, lc)
     progress('Проверка объектов и маршрутов', 31, 100)
-    let merged
-    if (empty) {
-      const root = chunks(base)
-      view(root.get(0)).setUint32(40, a.levels.length + subset.graph.levels.length, true)
-      merged = { bytes: pack(root), objects: 0, paths: 0, skipped: 0, renamed: 0, resources: [] }
-    } else merged = mergeSpawn(base, subset.spawn, a, subset.graph, graph.bytes)
+    const merged = mergeSpawn(base, subset.spawn, a, subset.graph, graph.bytes, roster)
+    if (merged.rejects.length)
+      warnings.push(
+        'Пропущено несовместимых объектов — ' + merged.rejects.length + '. Причины в списке изменений.',
+      )
     return { warnings, subset, graph, merged }
   }
   async function combineAsync(input, progress) {
@@ -611,12 +622,17 @@ const LevelImport = (() => {
       width = global[2] - global[0],
       height = global[3] - global[1]
     progress('Объединение графа и объектов', 20, 100)
+    const people = new Set(catalog.portraits.keys())
+    const profiles = new Set(
+      [...catalog.profiles].filter(([, p]) => !p.ref || people.has(p.ref)).map(([id]) => id),
+    )
+    const roster = { people, profiles }
     const {
       subset,
       graph,
       merged,
       warnings: skipped,
-    } = await combineAsync({ source, donor, choices, base, a, lc }, progress)
+    } = await combineAsync({ source, donor, choices, base, a, lc, roster }, progress)
     warnings.push(...skipped)
     donor = subset.spawn
     const b = subset.graph
@@ -1026,7 +1042,7 @@ const LevelImport = (() => {
         o.title.textContent === o.key ? (o.box.checked ? 'К подключению' : 'Просмотр') : o.key
       if (o.box.checked) count++
     }
-    $('spawnPolicy').hidden = $('importWorkspace').hidden = !options.size
+    $('importWorkspace').hidden = !options.size
     $('importWorkspace').classList.toggle('single', options.size === 1)
     $('importAll').checked = !!count && count === options.size
     $('importAll').indeterminate = count > 0 && count < options.size
@@ -1095,7 +1111,6 @@ const LevelImport = (() => {
   picker.onchange = () => readFolder()
   async function readFolder(root) {
     $('pickAddon').disabled = true
-    $('emptyImport').checked = false
     $('addonName').textContent = root?.name || ''
     busy = true
     picker.disabled = true
@@ -1183,7 +1198,6 @@ const LevelImport = (() => {
         : 'Проверьте выбранные локации перед записью.',
     )
   }
-  $('emptyImport').onchange = fields.oninput
   controls.oninput = fields.oninput
   apply.onclick = async () => {
     if (busy || apply.disabled || !options?.size) return
@@ -1197,10 +1211,7 @@ const LevelImport = (() => {
         const choices = new Map(
           [...options]
             .filter(([, o]) => o.box.checked)
-            .map(([k, o]) => [
-              k,
-              { label: o.label.value, texture: o.texture, empty: $('emptyImport').checked },
-            ]),
+            .map(([k, o]) => [k, { label: o.label.value, texture: o.texture }]),
         )
         const selected = files.selected ? await files.selected(choices, progress) : files
         progress('Проверка графа и спавна…', 10, 100)
@@ -1230,6 +1241,7 @@ const LevelImport = (() => {
         )
         $('importDetails').hidden = false
         $('importPaths').textContent = [
+          ...m.rejects.map((reason) => 'Пропустить · ' + reason),
           ...[...plan.writes.keys()].map(
             (path) => (plan.before.has(path) ? 'Обновить · ' : 'Добавить · ') + path,
           ),
