@@ -146,6 +146,14 @@ function propertyLayout(it, controls, restored) {
               : 'main'
     panels.get(panel).append(node)
   }
+  if (r.fields.has('custom_data') && r.cls !== 'actor') {
+    const launch = document.createElement('button')
+    launch.type = 'button'
+    launch.className = 'logicLaunch'
+    launch.textContent = r.cls === 'smart_terrain' ? 'Настроить лагерь и роли  →' : 'Конструктор логики  →'
+    launch.onclick = () => openLogicStudio(it)
+    panels.get('logic').prepend(launch)
+  }
   if (it.anomaly === 'teleport' && !/^zone_teleport_out/.test(r.cls)) {
     const choose = document.createElement('button')
     choose.type = 'button'

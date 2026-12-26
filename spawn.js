@@ -449,6 +449,7 @@ function parse(bytes, vertices = null) {
     removedLevels: new Set(),
     purgedLevels: new Map(),
     aiEdits: new Map(),
+    camps: new Map(),
   }
 }
 const methods = { u8: 'Uint8', u16: 'Uint16', u32: 'Uint32', f: 'Float32' }
@@ -620,36 +621,49 @@ function routeTable(bytes) {
     limit = list + 8 + read(list + 4)
   return { root, count, list, limit, read }
 }
-// One independent patrol path with a single vertex and no links (SoC v8).
+// SoC v8 path. Look points are independent, patrol walk points form a loop.
 // Parse our record through the regular reader to get editable field offsets.
 function singleWaypoint(name, point) {
   check(/^[a-zA-Z0-9_]{1,120}$/.test(name), 'Недопустимое имя пути')
-  const { xyz, level_vertex_id: node, game_vertex_id: vertex } = point
-  check(
-    xyz.length === 3 &&
-      xyz.every((n) => Number.isFinite(Math.fround(n))) &&
-      Number.isInteger(node) &&
-      node >= 0 &&
-      node < 4294967295 &&
-      Number.isInteger(vertex) &&
-      vertex >= 0 &&
-      vertex < 65535,
-    'Проверьте точку пути',
-  )
   const word = (n) => [n & 255, (n >>> 8) & 255],
     int = (n) => [...word(n), ...word(n >>> 16)]
   const chunk = (id, data) => [...int(id), ...int(data.length), ...data]
   const string = (s) => [...new TextEncoder().encode(s), 0]
-  const table = (record) => [...chunk(0, int(record.length ? 1 : 0)), ...chunk(1, record), ...chunk(2, [])]
-  const pos = new Uint8Array(12)
-  xyz.forEach((n, i) => new DataView(pos.buffer).setFloat32(i * 4, n, true))
-  const fields = [...string('name00'), ...pos, ...int(0), ...int(node), ...word(vertex)]
-  const row = chunk(0, [...chunk(0, int(0)), ...chunk(1, fields)])
-  const path = chunk(0, [...chunk(0, string(name)), ...chunk(1, table(row))])
+  const table = (record, count = 0, edges = []) => [
+    ...chunk(0, int(count)),
+    ...chunk(1, record),
+    ...chunk(2, edges),
+  ]
+  const points = point.points || [point],
+    links = []
+  check(points.length > 0 && points.length <= 32, 'Допустимо от 1 до 32 точек')
+  const rows = points.flatMap((point, i) => {
+    const { xyz, level_vertex_id: node, game_vertex_id: vertex } = point
+    check(
+      xyz.length === 3 &&
+        xyz.every((n) => Number.isFinite(Math.fround(n))) &&
+        Number.isInteger(node) &&
+        node >= 0 &&
+        node < 4294967295 &&
+        Number.isInteger(vertex) &&
+        vertex >= 0 &&
+        vertex < 65535,
+      'Проверьте точку пути',
+    )
+    const pos = new Uint8Array(12)
+    xyz.forEach((n, j) => new DataView(pos.buffer).setFloat32(j * 4, n, true))
+    const label = point.label || 'name00'
+    check(/^[a-zA-Z0-9_|=*.]+$/.test(label), 'Проверьте действие точки')
+    const fields = [...string(label), ...pos, ...int(point.flags || 0), ...int(node), ...word(vertex)]
+    return chunk(i, [...chunk(0, int(i)), ...chunk(1, fields)])
+  })
+  if (point.loop && points.length > 1)
+    points.forEach((_, i) => links.push(...int(i), ...int(1), ...int((i + 1) % points.length), 0, 0, 128, 63))
+  const path = chunk(0, [...chunk(0, string(name)), ...chunk(1, table(rows, points.length, links))])
   const rawRoute = Uint8Array.from([
     ...chunk(0, [...int(8), ...Array(40).fill(0)]),
     ...chunk(1, table([])),
-    ...chunk(3, table(path)),
+    ...chunk(3, table(path, 1)),
   ])
   const route = parse(rawRoute).groups.values().next().value[0]
   return { ...route, rawRoute }

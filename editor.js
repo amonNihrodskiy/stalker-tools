@@ -135,6 +135,15 @@ function undoChange() {
   const action = historyStack.pop()
   if (!action) return
   if (action.grid) return undoGrid(action)
+  if (action.logic) {
+    undoTeleport(action)
+    if (action.camp) project.camps.delete(action.camp)
+    historyUI()
+    summary()
+    showTab(tab)
+    updateBuildState()
+    return
+  }
   if (action.teleport) {
     undoTeleport(action)
     historyUI()
@@ -335,6 +344,7 @@ async function placeObject(e, hit) {
     level_vertex_id: near.v.level_vertex_id,
     distance: near.v.distance,
   }
+  if (r.cls === 'smart_terrain') changes.custom_data = ''
   if (isEntryZone(r)) {
     const v = values(source)
     if (v.custom_data.includes('new_location.metka'))
@@ -371,7 +381,10 @@ async function placeObject(e, hit) {
       _spotType: catalog.spotTypes?.size && !catalog.spotTypes.has('level_changer') ? '' : 'level_changer',
       _panel: 'dest',
     })
-  else if (source.generated) properties(it)
+  else if (r.cls === 'smart_terrain') {
+    properties(it, { _panel: 'logic' })
+    openLogicStudio(it)
+  } else if (source.generated) properties(it)
   $('resume').textContent = 'Добавлен #' + r.id + ' · Проверьте высоту, вершины и логику шаблона'
 }
 async function removeObject(r) {

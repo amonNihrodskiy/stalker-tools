@@ -353,6 +353,7 @@ const LevelRemoval = (() => {
     }
     writes.set(gp, next.graph)
     before.set('spawns/all.spawn', project.bytes)
+    if (project.camps?.size) await stageCamps(dir, project, before, writes, progress)
     const compiled = project.aiEdits?.size
       ? await stageNavigation(dir, project, result, before, writes, progress)
       : result

@@ -48,6 +48,7 @@ function spawnDirty() {
     project?.deleted.size ||
     project?.removedLevels.size ||
     project?.aiEdits.size ||
+    project?.camps?.size ||
     project?.spotEdits?.size ||
     project?.deletedRoutes?.size ||
     project?.copies?.length ||
@@ -73,6 +74,7 @@ function spawnVersion() {
     [...project.removedLevels],
     [...project.purgedLevels],
     [...project.aiEdits],
+    [...project.camps],
     project.copies,
     [...project.spotEdits],
   ])
@@ -339,6 +341,19 @@ $('build').onclick = async () => {
   document.querySelector('.shell').inert = true
   try {
     await buildStep('Проверка меток и сюжетных ID', 1)
+    for (const r of project.added) {
+      if (
+        r.cls !== 'smart_terrain' ||
+        project.deleted.has(r.id) ||
+        project.removedLevels.has(r.file.slice(6, -4))
+      )
+        continue
+      const v = values(r)
+      check(
+        /^\s*\[smart_terrain\]/im.test(v.custom_data) && /^\s*type\s*=\s*\w+/im.test(v.custom_data),
+        'Настройте лагерь перед сборкой · ' + v.name,
+      )
+    }
     const patch = buildSpots(project, catalog)
     const direct = local && directory
     check(
@@ -348,6 +363,8 @@ $('build').onclick = async () => {
     if (direct) await allow(directory, 'readwrite')
     await buildStep('Сборка all.spawn', 2)
     const full = project.purgedLevels.size > 0
+    const withCamp = project.camps.size > 0
+    check(!withCamp || direct, 'Для лагеря нужен доступ к папке игры')
     const withGrid = project.aiEdits.size > 0
     check(!withGrid || direct, 'Для сборки сетки нужен доступ к папке игры')
     check(!full || direct, 'Полное удаление требует локальной папки с правом записи.')
@@ -373,11 +390,12 @@ $('build').onclick = async () => {
           catalog.strings.delete(key)
           catalog.sections.delete(key)
         }
-      } else if (withGrid) {
+      } else if (withGrid || withCamp) {
         const before = new Map(),
           writes = new Map()
         const progress = (msg, n, total) => buildNotice(msg, 'busy', total ? 2 + (2 * n) / total : 2)
-        bytes = await stageNavigation(directory, project, bytes, before, writes, progress)
+        if (withCamp) await stageCamps(directory, project, before, writes, progress)
+        if (withGrid) bytes = await stageNavigation(directory, project, bytes, before, writes, progress)
         if (mapPatch) {
           const path = 'config/game_maps_single.ltx'
           before.set(path, mapPatch.expected)
@@ -423,15 +441,17 @@ $('build').onclick = async () => {
       await cacheProject()
       if ($('panel').classList.contains('world')) worldEditor.refresh()
       else showTab(tab)
-      project.compiledMessage = withGrid
-        ? 'AI-сетка, граф и all.spawn записаны · копии .bak'
-        : full
-          ? 'Удаление завершено · резервные копии .bak и compass-backups'
-          : mapPatch
-            ? 'Спавн и список локаций записаны · копии .bak'
-            : patch
-              ? 'Спавн и метки записаны · копии .bak'
-              : 'all.spawn записан · копия .bak'
+      project.compiledMessage = withCamp
+        ? 'Лагеря и all.spawn записаны · копии .bak'
+        : withGrid
+          ? 'AI-сетка, граф и all.spawn записаны · копии .bak'
+          : full
+            ? 'Удаление завершено · резервные копии .bak и compass-backups'
+            : mapPatch
+              ? 'Спавн и список локаций записаны · копии .bak'
+              : patch
+                ? 'Спавн и метки записаны · копии .bak'
+                : 'all.spawn записан · копия .bak'
     } else {
       const a = document.createElement('a')
       a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))

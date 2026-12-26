@@ -25,6 +25,7 @@ function freshPacket(spec) {
     physical: 0xffffff3a,
     box: 0xffffff3f,
     lamp: 0xfffffffa,
+    camp: 0xffffffbe,
     restrictor: 0xffffffbe,
     transition: 0xffffff3e,
     anomaly: 0xffffff3e,
@@ -53,11 +54,12 @@ function freshPacket(spec) {
     ...int(-1),
   )
   const skeleton = (name = '$editor') => [...string(name), 0, 255, 255]
-  if (['restrictor', 'transition', 'anomaly'].includes(kind)) {
+  if (['camp', 'restrictor', 'transition', 'anomaly'].includes(kind)) {
     state.push(1)
     if (shape === 'box') state.push(1, ...vec(4), ...vec(0, 4), ...vec(0, 0, 4), ...vec())
     else state.push(0, ...vec(), ...float(3))
     state.push(kind === 'anomaly' ? 0 : 3)
+    if (kind === 'camp') state.push(0, 0, 0)
     if (kind === 'transition') state.push(...word(0), ...int(0), ...vec(), ...vec(), 0, 0, 0)
     if (kind === 'anomaly') {
       state.push(...float(0), ...int(-1), ...vec(), ...float(30), ...word(0), ...int(0))
@@ -184,6 +186,7 @@ const schemas = {
   shotgun: ['Двустволка', 'wpn_bm16'],
   physical: ['Физический объект', 'physic_object'],
   box: ['Ящик / тайник', 'inventory_box'],
+  camp: ['Лагерь сталкеров', 'smart_terrain'],
   restrictor: ['Рестриктор', 'space_restrictor'],
   transition: ['Переход', 'level_changer'],
   lamp: ['Источник света', 'lights_hanging_lamp'],
@@ -192,6 +195,7 @@ const schemas = {
   anomaly: ['Аномалия', 'zone_mine_field'],
 }
 function inferKind(cls, config = {}) {
+  if (cls === 'smart_terrain') return 'camp'
   if (cls === 'level_changer') return 'transition'
   if (cls === 'space_restrictor' || cls === 'script_zone') return 'restrictor'
   if (cls === 'inventory_box') return 'box'
@@ -251,6 +255,7 @@ function projectOptions() {
             ammo: +r.fields.get('ammo_left')?.value || 1,
           })
       }
+  if (!sections.has('smart_terrain')) sections.set('smart_terrain', { cls: 'smart_terrain', kind: 'camp' })
   for (const id of catalog.profiles.keys()) profiles.add(id)
   for (const id of catalog.portraits.keys()) profiles.add(id)
   const result = { models, sections, profiles }
@@ -601,6 +606,7 @@ function sectionInfo({ cls, kind, visual, profile }) {
         kinds[index][0]
   const common = {
     script_zone: 'Сценарная зона',
+    smart_terrain: 'Лагерь сталкеров',
     space_restrictor: 'Пространственный рестриктор',
     physic_object: 'Физический объект',
     physic_destroyable_object: 'Разрушаемый объект',
@@ -677,7 +683,7 @@ function openNew() {
     $('pickSection').disabled = !cards.size
     $('newForm').querySelector('.primary').disabled = !cards.size
     $('pickSection').onclick = () => selectionGallery([...cards.keys()], $('newClass'), null, cards)
-    $('newShape').parentElement.hidden = !['anomaly', 'restrictor', 'transition'].includes(kind)
+    $('newShape').parentElement.hidden = !['camp', 'anomaly', 'restrictor', 'transition'].includes(kind)
     $('newModelArea').hidden = !$('newShape').parentElement.hidden
     $('newProfile').parentElement.hidden = kind !== 'human'
     apply()
@@ -731,7 +737,7 @@ function openNew() {
         scripted: /^zone_(mosquito|gravi|mincer|buzz|witches|zharka)/.test(cls),
       }
       check(
-        !['actor', 'm_trader', 'helicopter', 'm_car', 'smart_terrain', 'respawn'].includes(cls),
+        !['actor', 'm_trader', 'helicopter', 'm_car', 'respawn'].includes(cls),
         'Для этого класса используйте копирование',
       )
       check(!sections.has(cls) || sections.get(cls).kind === kind, 'Проверьте тип секции')

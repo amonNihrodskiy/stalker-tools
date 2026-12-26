@@ -1,0 +1,133 @@
+.logicLaunch {
+  width: 100%;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+dialog.logicStudio {
+  width: min(1080px, 95vw);
+  height: min(740px, 92vh);
+  padding: 0;
+  background: var(--card, #26251f);
+  color: var(--ink, #eee);
+  border: 1px solid var(--line, #625b44);
+  border-top: 3px solid var(--accent, #ffc467);
+  border-radius: 6px;
+  box-shadow: 0 20px 80px #000a;
+}
+.logicStudio[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+.logicStudio::backdrop {
+  background: #060805aa;
+}
+.logicStudio :is(header, footer) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  background: #0002;
+  position: static;
+}
+.logicStudio header {
+  justify-content: space-between;
+}
+.logicStudio footer {
+  justify-content: flex-end;
+}
+.logicStudio strong,
+.logicStudio h2,
+.logicStudio summary {
+  color: var(--accent, #ffc467);
+}
+.logicStudio section {
+  display: grid;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+.logicStudio article {
+  overflow: auto;
+  padding: 20px;
+  min-width: 0;
+}
+.logicStudio h2 {
+  margin: 0;
+  font-size: 21px;
+}
+.logicStudio p,
+.logicStudio small {
+  color: var(--dim, #bbb);
+  line-height: 1.5;
+}
+.logicStudio small {
+  display: block;
+}
+.logicStudio .lsMap {
+  grid-template-columns: min(40%, 360px) 1fr;
+}
+.logicStudio canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: #131914;
+  cursor: crosshair;
+  touch-action: none;
+}
+.logicStudio :is(.lsRole, .lsPoint, .lsMembers label, pre) {
+  padding: 12px;
+  margin: 7px 0;
+  background: var(--well, #141812);
+  border: 1px solid var(--line, #514e3f);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.logicStudio pre {
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+.logicStudio .lsMembers label,
+.logicStudio summary {
+  cursor: pointer;
+  display: block;
+}
+.logicStudio label:has(:checked) {
+  border-color: #99ce69;
+  background: #67934822;
+}
+.logicStudio .lsRole {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.logicStudio .lsRole strong {
+  flex: 1;
+  min-width: 130px;
+}
+.logicStudio input,
+.logicStudio select {
+  padding: 8px;
+  margin: 4px;
+  max-width: 100%;
+}
+.logicStudio input[type='number'] {
+  width: 86px;
+}
+.logicStudio .lsError:not(:empty) {
+  padding: 10px 20px;
+  color: #ff987a;
+}
+.logicStudio .lsMembers {
+  max-height: 36vh;
+  overflow: auto;
+  margin: 10px 0;
+}
+.logicStudio textarea {
+  width: 100%;
+  height: 38vh;
+  padding: 14px;
+  font: 14px/1.6 monospace;
+  resize: vertical;
+}
