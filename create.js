@@ -221,7 +221,73 @@ function inferKind(cls, config = {}) {
   if (/^af_/.test(cls) || config.inv_name || config.inv_grid_x) return 'item'
 }
 const resources = new WeakMap()
+// Keep edits scoped to the active gamedata, including XML exports before all.spawn opens.
+const npcChanges = new WeakMap()
+function savedNpcs() {
+  const source = typeof gamedata === 'undefined' ? npcChanges : gamedata.controller.signal
+  if (!npcChanges.has(source)) npcChanges.set(source, { rows: new Map(), applied: new WeakMap() })
+  return npcChanges.get(source)
+}
+function publishNpc(path, record, source) {
+  if (source.signal !== gamedata.controller.signal) return
+  const { rows } = savedNpcs()
+  const key = record.id.toLowerCase()
+  const v = record.values
+  const entry = {
+    source: path, name: v.name, visual: modelKey(v.visual), icon: v.icon.toLowerCase(),
+    group: v.class.toLowerCase(), community: v.community.toLowerCase(),
+    rank: v.rank, reputation: v.reputation,
+  }
+  rows.delete(key)
+  rows.set(key, {
+    entry, id: record.id, label: source.cat.strings.get(v.name),
+    sprite: source.cat.sprites.get(entry.icon),
+    classes: new Set(record.children.filter(n => n.name === 'class')
+      .flatMap(n => source.docs.get(path).text.slice(n.body, n.close).toLowerCase().split(/[,\s]+/)).filter(Boolean)),
+  })
+  applyNpcChanges(catalog)
+}
+function applyNpcChanges(cat) {
+  const { rows, applied } = savedNpcs()
+  if (!rows.size) return
+  if (!applied.has(cat)) applied.set(cat, new Map())
+  const seen = applied.get(cat)
+  for (const [key, row] of rows) {
+    if (seen.get(key) === row) continue
+    const old = cat.portraits.get(key)
+    const p = row.entry
+    if (old) {
+      for (const [group, members] of cat.byClass) {
+        if (!members.includes(old)) continue
+        const rest = members.filter(m => m !== old)
+        if (rest.length) cat.byClass.set(group, rest)
+        else cat.byClass.delete(group)
+      }
+      if (old.visual && cat.byVisual.get(old.visual) === old.icon) {
+        cat.byVisual.delete(old.visual)
+        for (const other of cat.portraits.values())
+          if (other !== old && other.visual === old.visual && other.icon) cat.byVisual.set(old.visual, other.icon)
+      }
+    }
+    cat.portraits.set(key, p)
+    for (const group of row.classes) {
+      if (!cat.byClass.has(group)) cat.byClass.set(group, [])
+      cat.byClass.get(group).push(p)
+    }
+    if (p.visual && p.icon) cat.byVisual.set(p.visual, p.icon)
+    if (row.label) cat.strings.set(p.name, row.label)
+    if (row.sprite) cat.sprites.set(p.icon, row.sprite)
+    seen.set(key, row)
+    const cached = resources.get(cat)
+    if (cached) {
+      if (p.visual) cached.models.add(p.visual.replaceAll('/', '\\'))
+      if (key !== row.id && !cat.profiles.has(key)) cached.profiles.delete(key)
+      cached.profiles.add(cat.profiles.has(key) ? key : row.id)
+    }
+  }
+}
 function projectOptions() {
+  applyNpcChanges(catalog)
   if (resources.has(catalog)) return resources.get(catalog)
   const models = new Set(),
     sections = new Map(),
@@ -258,6 +324,13 @@ function projectOptions() {
   if (!sections.has('smart_terrain')) sections.set('smart_terrain', { cls: 'smart_terrain', kind: 'camp' })
   for (const id of catalog.profiles.keys()) profiles.add(id)
   for (const id of catalog.portraits.keys()) profiles.add(id)
+  for (const [key, row] of savedNpcs().rows) {
+    if (row.entry.visual) models.add(row.entry.visual.replaceAll('/', '\\'))
+    if (key !== row.id && !catalog.profiles.has(key)) {
+      profiles.delete(key)
+      profiles.add(row.id)
+    }
+  }
   const result = { models, sections, profiles }
   resources.set(catalog, result)
   return result
@@ -394,18 +467,23 @@ function profileSelector(
       link = catalog.profiles.get(key)
     const candidates = catalog.byClass.get(link?.group || key)
     const p =
-      catalog.portraits.get(link?.ref || key) || (candidates?.length === 1 ? candidates[0] : link) || {}
+      savedNpcs().rows.get(key)?.entry || catalog.portraits.get(link?.ref || key) || (candidates?.length === 1 ? candidates[0] : link) || {}
     const name = /^generate_name/i.test(p.name)
       ? 'Случайное имя'
       : catalog.strings.get(p.name) || p.name || id
     const group = communityLabels.get(p.community) || p.community || 'Без группировки'
     records.set(id, { ...p, name, group, category: category(key, p, link) })
   }
+  const recent = [...savedNpcs().rows.values()].reverse().map(row => records.has(row.id) ? row.id : row.id.toLowerCase())
+    .filter(id => records.has(id))
+  const recentLabel = 'Недавно сохранённые'
   const categories = [...new Set([...records.values()].map((p) => p.category))]
   categories.sort((a, b) => (a === 'Прочее' ? 1 : b === 'Прочее' ? -1 : a.localeCompare(b, 'ru')))
+  if (recent.length) categories.unshift(recentLabel)
   file.replaceChildren(...categories.map((label) => new Option(label, label)))
   const current = levelLabel(catalog, $('location').value)
-  if (categories.includes(current)) file.value = current
+  if (recent.length) file.value = recentLabel
+  else if (categories.includes(current)) file.value = current
   browse.disabled = !categories.length
   if (!categories.length) file.add(new Option('Нет профилей', ''))
   input.onchange = () => {
@@ -414,7 +492,7 @@ function profileSelector(
   }
   browse.onclick = () =>
     selectionGallery(
-      [...records.keys()].filter((id) => records.get(id).category === file.value).sort(),
+      file.value === recentLabel ? recent : [...records.keys()].filter((id) => records.get(id).category === file.value).sort(),
       input,
       records,
     )
@@ -713,6 +791,11 @@ function openNew() {
   const profileCaption = $('newProfile').onchange
   $('newProfile').onchange = () => {
     profileCaption()
+    const saved = savedNpcs().rows.get($('newProfile').value.toLowerCase())
+    if (saved?.entry.visual) {
+      $('newVisual').value = saved.entry.visual.replaceAll('/', '\\')
+      $('newVisual').dispatchEvent(new Event('change'))
+    }
     updatePreview()
   }
   $('newVisual').onchange = updatePreview

@@ -92,13 +92,19 @@ class NpcSource {
           else add(path)
         }
       }
-      await walk(await child(this.root, 'config', true), 'config')
-      try {
-        await walk(await child(await child(this.root, 'sounds', true), 'characters_voice', true), 'sounds/characters_voice')
-      } catch {}
-      try {
-        await walk(await child(await child(this.root, 'meshes', true), 'actors', true), 'meshes/actors')
-      } catch {}
+      const config = await child(this.root, 'config', true)
+      await walk(await child(config, 'gameplay', true), 'config/gameplay')
+      add('config/system.ltx')
+      this.scanConfig = () => Promise.all(['text','ui','weapons','misc','mods'].map(async folder => {
+        try { await walk(await child(config, folder, true), 'config/' + folder) } catch {}
+      }))
+      const scan = (top, folder) => async () => {
+        try {
+          await walk(await child(await child(this.root, top, true), folder, true), top + '/' + folder)
+        } catch {}
+      }
+      this.scanVoice = scan('sounds', 'characters_voice')
+      this.scanModels = scan('meshes', 'actors')
     }
     const online = typeof this.root === 'string'
     let system = ''
@@ -106,15 +112,14 @@ class NpcSource {
       try {
         system = decodeConfig(await this.read('config/system.ltx'))
       } catch (e) {
-        if (!online) throw e
+        if (!online && e.name !== 'NotFoundError') throw e
       }
     }
     const registered = profilePaths(system, true)
     const profiles = new Set(
-      registered ??
-        [...this.paths.keys()]
+      [...(registered || []), ...[...this.paths.keys()]
           .filter((p) => /^config\/gameplay\/(?:.*\/)?character_desc[^/]*\.xml$/.test(p))
-          .sort(),
+          .sort()],
     )
     const processed = new Set()
     while (profiles.size > processed.size) {
@@ -132,11 +137,11 @@ class NpcSource {
             if (!/<specific_character\s/.test(text) && !path.split('/').at(-1).startsWith('character_desc'))
               return
             const doc = NpcXml.open(data)
-            if (!doc.people.length && !registered?.includes(path)) return
+            if (!doc.people.length && !registered?.includes(path) && online) return
             this.docs.set(path, doc)
             for (const p of doc.people) if (p.values.visual) this.models.add(p.values.visual)
           } catch (e) {
-            this.errors.push(path + ' · ' + e.message)
+            if (!online || registered?.includes(path) || !e.message.startsWith('Нет файла ')) this.errors.push(path + ' · ' + e.message)
           }
         },
       )
@@ -153,6 +158,7 @@ class NpcSource {
     await Promise.all(Array.from({ length: 6 }, worker))
   }
   async resources() {
+    await this.scanConfig?.()
     const paths = [...this.paths.keys()].filter((k) =>
       /^config\/(text\/(rus|eng)\/.*\.xml|ui\/.*\.xml|gameplay\/.*dialog.*\.xml|(?:weapons|misc|mods)\/.*\.ltx)$/.test(
         k,
@@ -166,7 +172,7 @@ class NpcSource {
     })
     for (const path of paths.sort((a, b) => Number(a.includes('/rus/')) - Number(b.includes('/rus/')))) {
       const text = texts.get(path)
-      if (!text) continue
+      if (!text || this.signal?.aborted) continue
       if (path === 'config/text/rus/stable_bio_name.xml') this.russian = text
       if (path.endsWith('.ltx')) readLtx(this.cat, text)
       else if (path.includes('/gameplay/')) {
@@ -185,6 +191,10 @@ class NpcSource {
   }
   async localize(profilePath, id, edits, build) {
     const path = 'config/text/rus/stable_bio_name.xml'
+    if (/^GENERATE_NAME_/i.test(edits.name)) {
+      edits = { ...edits }
+      delete edits.name
+    }
     if (!this.russian || this.root.kind !== 'directory' || !Object.keys(edits).length) return build(edits)
     const old = NpcXml.open(await this.read(path))
     if (decodeConfig(old.bytes.buffer) !== this.russian) throw Error('Русские тексты изменились. Перечитайте НПС.')

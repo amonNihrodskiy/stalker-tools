@@ -408,3 +408,46 @@ main:has(#npc:not([hidden])) {
 @media(max-width:620px){
   .npVoice {grid-template-columns:1fr;grid-template-rows:1fr 2fr}
 }
+
+#npc dialog.npcPicker.compact, #npc dialog.npcPicker.npShort {
+  min-height:0;
+  height:fit-content;
+  max-height:88vh;
+}
+#npc dialog.npcPicker.compact {
+  padding:14px 16px;
+  width:min(390px,92vw);
+  gap:8px;
+}
+#npc .compact p {margin:0;line-height:1.45}
+#npc .npGrid.files button {
+  display:block;
+  text-align:center;
+  padding:16px 8px;
+  overflow-wrap:normal;
+  word-break:normal;
+  text-transform:none;
+}
+#npc .files strong {text-transform:none;font:15px Russo,sans-serif}
+#npc .npGrid.portraits {grid-template-columns:repeat(auto-fill,minmax(175px,1fr))}
+#npc .portraits button {padding:6px;display:block}
+#npc .portraits .npcPortrait {max-width:none;aspect-ratio:83/47}
+#npc .portraits canvas {width:100%;height:100%;object-fit:contain}
+#npc .npName {display:flex;gap:5px;align-items:stretch;min-width:0}
+#npc .npName input {min-width:0;margin:0;flex:1}
+#npc .npName button {margin:0;padding:8px;min-height:36px}
+#npc .npName .on {flex:1;color:var(--accent);border-color:var(--gold)}
+#npc #npcBody .npField > button {margin-top:0;min-height:36px}
+#npc .npField > small + button {margin-top:6px!important}
+#npc #npFile {text-transform:none;justify-content:space-between}
+#npc #npFile strong {text-transform:none}
+#npc #npFile:after {content:'Сменить';font:12px system-ui;color:var(--dim)}
+@media(min-width:1081px){
+  #npcBody:has(.npMain) {padding:10px}
+  #npc .npCard {padding:10px 13px;margin-bottom:8px}
+  #npc .npField {margin-top:8px}
+  #npc .npCaption {margin-bottom:4px}
+  #npcBody .npCard textarea {min-height:82px;height:clamp(82px,12vh,150px)}
+  #npc .npCard .npcPortrait {max-width:clamp(155px,28vh,270px)}
+  #npc .npCard .npField > input {margin-top:0}
+}

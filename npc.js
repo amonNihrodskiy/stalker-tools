@@ -32,10 +32,12 @@
   const all = () => [...src.docs.values()].flatMap((d) => d.people)
   function name(values) {
     const key = values.name
-    if (/^GENERATE_NAME/i.test(key)) return 'Случайное имя'
+    if (/^GENERATE_NAME_/i.test(key)) return 'Случайное имя · ' + generatorTitle(key)
     return src.cat.strings.get(key) || key || 'Без имени'
   }
-  const group = (a) => communityLabels.get(a.community) || a.community || 'Без группировки'
+  const group = (a) => communityLabels.get(a.community) ||
+    ({arena_enemy:'Бойцы арены', actor_dolg:'Герой · Долг', actor_freedom:'Герой · Свобода'})[a.community] ||
+    a.community?.replaceAll('_',' ') || 'Без группировки'
   function controls() {
     $('npcReset').disabled = !dirty()
     $('npcSave').disabled = !dirty() || !src?.ready
@@ -55,7 +57,7 @@
     $('work').classList.remove('on')
     $('npcTool').classList.add('on')
     panel.hidden = false
-    if (!dirty() && !panel.querySelector('.npcLayout').inert) configured()
+    if (!src && !dirty() && !panel.querySelector('.npcLayout').inert) configured()
   }
   $('npcTool').onclick = open
   for (const id of ['settings', 'work'])
@@ -187,8 +189,7 @@
     if (!doc) return
     fileButton.disabled = false
     fileButton.replaceChildren()
-    el(fileButton, 'strong', fileTitle(file.value) + '  ·  ' + doc.people.length + '  ▾')
-    el(fileButton, 'small', file.value.split('/').pop())
+    el(fileButton, 'strong', fileTitle(file.value))
     const q = $('npcSearch').value.toLowerCase().trim()
     for (const p of doc.people) {
       const title = name(p.values)
@@ -240,6 +241,7 @@
       const edits = {}
       for (const key of ['name', 'bio'])
         if (v[key] !== person.values[key]) edits[key] = v[key].trim()
+      if (!v.name.trim() && person.values.name) throw Error('Укажите имя или выберите генератор')
       const result = await src.localize(file.value, copyId ?? person.id, edits, (keys) => {
         const values = { ...v, ...keys }
         return person.template
@@ -248,6 +250,7 @@
       })
       await src.save(file.value, result)
       doc = result
+      publishNpc(file.value, doc.people[i], src)
       file.selectedOptions[0].textContent = file.value.split('/').at(-1) + ' · ' + doc.people.length
       $('npcSearch').value = ''
       select(doc.people[i])
@@ -276,16 +279,6 @@
       el(body, 'p', 'Выберите файл с персонажами')
       return
     }
-    const title = el(body, 'div', undefined, 'npcHeading')
-    el(title, 'strong', name(v))
-    el(title, 'small', group(v) + ' · ' + doc.encoding)
-    const line = doc.text.slice(0, person.start).split(/\r\n|\n|\r/).length
-    el(
-      title,
-      'small',
-      src.paths.get(file.value) + (copyId !== undefined ? ' · новый профиль' : ' · строка ' + line),
-      'npcOrigin',
-    )
     ;[main, model, inventory, dialogs, contacts][page]()
   }
   function suggest(parent, label, options, value = '') {
@@ -339,7 +332,7 @@
   }
   const tips = {
     'ID персонажа': 'Уникальный код профиля для спавна и скриптов. Задаётся при создании или копировании. У готового НПС он закреплён, чтобы ссылки продолжали работать.',
-    'Имя': 'Так персонажа увидит игрок. Для случайного имени оставьте поле генератора без изменений. Введите своё имя, чтобы закрепить его за этим профилем.',
+    'Имя': 'Введите своё имя или нажмите «Случайное». Игра подберёт имя из выбранного набора при создании НПС. Звание в генераторе не меняет ранг и группировку.',
     'Класс': 'Связывает профиль с описанием персонажа в npc_profile.xml. Изменение класса может повлиять на подбор случайных НПС.',
     'Группировка': 'Определяет союзников и противников. Отношения между группировками задаются в game_relations.ltx.',
     'Ранг': 'Числовой показатель опыта. Чем он выше, тем опытнее сталкер. Пороги званий зависят от мода. Кнопки подставляют примерные значения, число можно исправить.',
@@ -385,14 +378,15 @@
       escape:'Кордон', garbage:'Свалка', agroprom:'Агропром', darkvalley:'Тёмная долина',
       bar:'Бар', yantar:'Янтарь', military:'Армейские склады', radar:'Радар',
       pripyat:'Припять', aes:'ЧАЭС', aes2:'ЧАЭС · второй уровень', sarcofag:'Саркофаг',
-      general:'Общие профили', simulation:'Симуляция', deadcity:'Мёртвый город',
+      kishka:'Кишка', dar:'Лаборатория X-18', ecolog:'Учёные', general:'Общие профили', simulation:'Симуляция', deadcity:'Мёртвый город',
     })[key] || communityLabels.get(key) || key || 'Персонажи'
   }
   function chooseFile() {
     if (!src) return
     const d = popup('Файлы персонажей')
+    d.classList.add('npShort')
     const find = el(d, 'input')
-    find.placeholder = 'Найти файл или персонажа'
+    find.placeholder = 'Найти локацию или группу'
     const grid = el(d, 'div', undefined, 'npGrid files')
     function show() {
       grid.replaceChildren()
@@ -408,9 +402,7 @@
           }
         })
         b.classList.toggle('on', data === doc)
-        el(b, 'strong', fileTitle(path) + '  ·  ' + data.people.length)
-        el(b, 'small', path.slice(16))
-        el(b, 'span', data.people.slice(0, 3).map(p => name(p.values)).join(' · '))
+        el(b, 'strong', fileTitle(path))
       }
       if (!grid.children.length) el(grid, 'p', 'Совпадений нет')
     }
@@ -437,16 +429,13 @@
       sheets.get(path).push([key, sprite])
     }
     const tabs = el(d, 'div', undefined, 'npTabs')
-    const find = el(d, 'input')
-    find.placeholder = 'Поиск на выбранном листе'
-    const grid = el(d, 'div', undefined, 'npGrid')
+    const grid = el(d, 'div', undefined, 'npGrid portraits')
     let sheet
     function show(path) {
       sheet = path
       for (const b of tabs.children) b.classList.toggle('on', b.dataset.path === path)
       grid.replaceChildren()
       for (const [key, sprite] of sheets.get(path) || []) {
-        if (!key.includes(find.value.toLowerCase().trim())) continue
         const b = btn(grid, '', () => {
           change('icon', key)
           d.close()
@@ -455,20 +444,28 @@
         b.classList.toggle('on', key === v.icon.toLowerCase())
         b.disabled = true
         drawSprite(el(b, 'div', 'Нет DDS', 'npcPortrait'), sprite, b)
-        el(b, 'small', key.replace(/^ui_npc_/, ''))
+        b.setAttribute('aria-label', 'Портрет ' + grid.children.length)
       }
-      if (!grid.children.length) el(grid, 'p', 'Нет портретов. Проверьте поиск и XML интерфейса.')
+      if (!grid.children.length) el(grid, 'p', 'Не найдены портреты в XML интерфейса.')
       grid.querySelector('.on')?.scrollIntoView({block:'nearest'})
     }
     for (const [path, entries] of sheets) {
-      const b = btn(tabs, path + ' · ' + entries.length, () => { find.value = ''; show(path) })
+      const titles = {ui_npc_unique:'Сюжетные', ui_iconstotal:'Общие', ui_icons_npc:'Сталкеры', ui_npc_monster:'Мутанты'}
+      const label = titles[path.split('/').pop().replace(/\.dds$/, '')] || 'Лист ' + (tabs.children.length + 1)
+      const b = btn(tabs, label, () => show(path))
       b.dataset.path = path
       if (entries.some(([k]) => k === v.icon.toLowerCase())) sheet = path
     }
-    find.oninput = () => show(sheet)
     show(sheet || sheets.keys().next().value)
   }
-  function voices() {
+  async function voices() {
+    const source = src
+    if (source.scanVoice) {
+      const loading = popup('Чтение реплик…', true)
+      await (source.voiceReady ??= source.scanVoice())
+      if (!loading.open || source !== src) return
+      loading.close()
+    }
     const d = popup('Голос персонажа')
     const norm = s => s.toLowerCase().replaceAll('/', '\\').replace(/\\*$/, '\\')
     const packs = new Map(src.voices)
@@ -584,22 +581,67 @@
     help(line, title)
     return wrap
   }
+  function generatorTitle(code) {
+    const kind = code.replace(/^GENERATE_NAME_/i, '').toLowerCase()
+    return ({
+      private:'Рядовой', sergeant:'Сержант', lieutenant:'Лейтенант', captain:'Капитан',
+      major:'Майор', colonel:'Полковник', commander:'Командир', officer:'Офицер',
+      stalker:'Сталкер', bandit:'Бандит', military:'Военный', soldier:'Солдат',
+      ecolog:'Учёный', killer:'Наёмник', scientist:'Учёный', monolith:'Монолитовец',
+      dolg:'Долговец', freedom:'Свободовец',
+    })[kind] || communityLabels.get(kind) || kind.replaceAll('_', ' ')
+  }
+  function randomName(select) {
+    const d = popup('Случайное имя')
+    d.classList.add('npShort')
+    const grid = el(d, 'div', undefined, 'npGrid files')
+    const codes = new Map()
+    for (const code of ['GENERATE_NAME_stalker','GENERATE_NAME_private','GENERATE_NAME_sergeant',
+      ...all().map(p => p.values.name), v.name]) {
+      if (/^GENERATE_NAME_[\w.-]+$/i.test(code)) codes.set(code.toLowerCase(), code)
+    }
+    for (const code of codes.values()) {
+      const b = btn(grid, '', () => { select(code); d.close() })
+      b.classList.toggle('on', code === v.name)
+      el(b, 'strong', generatorTitle(code))
+    }
+  }
   function localized(parent, key, title) {
     const wrap = caption(parent, title)
     const input = el(wrap, key === 'bio' ? 'textarea' : 'input')
     input.id = 'npc_' + key
     input.setAttribute('aria-label', title)
     const original = person.values[key]
-    const auto = /^GENERATE_NAME/i.test(original)
-    const base = auto ? '' : src.cat.strings.get(original) ?? original
-    input.placeholder = auto ? 'Случайное имя · впишите своё для замены' : title
+    const auto = code => key === 'name' && /^GENERATE_NAME_/i.test(code)
+    const base = auto(original) ? '' : src.cat.strings.get(original) ?? original
+    input.placeholder = title
     input.value = v[key] === original ? base : v[key]
     input.disabled = lock(wrap, key) || !src.ready
     if (!src.ready) input.value = 'Загрузка перевода…'
-    input.oninput = () => {
-      change(key, input.value === base ? original : input.value)
-      if (key === 'name') body.querySelector('.npcHeading strong').textContent = name(v)
+    input.oninput = () => change(key, !auto(original) && input.value === base ? original : input.value)
+    if (key !== 'name' || input.disabled) return
+    const row = el(wrap, 'div', undefined, 'npName')
+    row.append(input)
+    let manual = auto(v.name) ? '' : input.value
+    const pick = btn(row, '', () => randomName(code => {
+      if (!auto(v.name)) manual = input.value
+      change('name', code)
+      refresh()
+    }))
+    const own = btn(row, 'Своё', () => {
+      input.value = manual
+      input.oninput()
+      refresh()
+      input.focus()
+    })
+    function refresh() {
+      const random = auto(v.name)
+      input.hidden = random
+      own.hidden = !random
+      pick.textContent = random ? '⚄  ' + generatorTitle(v.name) : '⚄  Случайное'
+      pick.classList.toggle('on', random)
     }
+    refresh()
   }
   function scale(parent, key, label, presets) {
     const input = field(parent, key, label)
@@ -627,6 +669,7 @@
     const wrap = caption(form, 'Группировка')
     const faction = btn(wrap, group(v), () => {
       const d = popup('Группировка')
+      d.classList.add('npShort')
       const grid = el(d, 'div', undefined, 'npGrid files')
       const counts = new Map()
       for (const p of all()) {
@@ -637,16 +680,13 @@
       for (const [key, count] of [...counts].sort((a,b) => b[1] - a[1])) {
         const b = btn(grid, '', () => {
           change('community', key)
-          faction.textContent = group(v) + '  ▾'
-          body.querySelector('.npcHeading small').textContent = group(v) + ' · ' + doc.encoding
+          faction.textContent = group(v)
           d.close()
         })
         b.classList.toggle('on', key === v.community)
-        el(b, 'strong', communityLabels.get(key) || key)
-        el(b, 'small', key + ' · НПС ' + count)
+        el(b, 'strong', group({community:key}))
       }
     })
-    faction.textContent += '  ▾'
     faction.setAttribute('aria-label', 'Группировка')
     faction.disabled = lock(wrap, 'community')
     const id = suggest(form, 'ID персонажа', null, copyId ?? person.id)
@@ -692,6 +732,11 @@
   }
   function model() {
     const visual = field(body, 'visual', 'Путь к модели в meshes', src.models)
+    const currentSource = src
+    if (src.scanModels) (src.modelReady ??= src.scanModels()).then(() => {
+      if (visual.isConnected && src === currentSource)
+        visual.list.replaceChildren(...[...src.models].map(path => new Option(path, path)))
+    })
     const stage = el(body, 'div', undefined, 'npcStage'),
       canvas = el(stage, 'canvas'),
       note = el(body, 'p')
