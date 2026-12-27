@@ -343,7 +343,7 @@
     'Биография': 'История персонажа в КПК. При записи в папку редактор добавит личный текст в русскую таблицу stable_bio_name.xml, если она доступна. Старые строки сохранятся.',
     'Портрет': 'Изображение в КПК и диалогах. Выберите лист DDS и одну из областей, описанных в XML интерфейса.',
     'Голос': 'Набор реплик для разных ситуаций. Прослушайте примеры и выберите папку целиком. Сюжетные диалоги настраиваются отдельно.',
-    'Путь к модели в meshes': 'Внешность персонажа в мире. Выберите модель OGF относительно папки meshes.',
+    'Модель': 'Выберите внешность персонажа в галерее и нажмите «Применить». Портрет в КПК меняется отдельно на вкладке «Основное».',
     'Предмет · ID секции': 'Предмет, с которым персонаж появится в игре. Список берётся из конфигурации предметов.',
     'Количество': 'Сколько экземпляров выбранного предмета добавить в инвентарь.',
     'Начальный диалог': 'Разговор, с которого НПС начинает общение с игроком.',
@@ -739,7 +739,7 @@
     }))
     return parts
   }
-  async function chooseModel(visual) {
+  async function chooseModel(barOwner, current, onSelect) {
     const source = src
     const d = popup('Выбрать модель')
     d.classList.add('npModelPicker')
@@ -752,20 +752,18 @@
     const grid = el(d, 'div', undefined, 'npGrid npMeshes')
     el(grid, 'p', 'Чтение папок моделей…')
     const footer = el(d, 'div', undefined, 'npModelBar')
-    let selected = modelKey(visual.value)
-    const info = el(footer, 'small', visual.value || 'Выберите модель')
+    let selected = modelKey(current)
+    const info = el(footer, 'small', current ? 'Выберите другую модель' : 'Выберите модель')
     const apply = btn(footer, 'Применить', () => {
-      if (!visual.isConnected || src !== source) return d.close()
-      visual.value = selected.replaceAll('/', '\\')
-      visual.oninput()
-      visual.onchange()
+      if (!barOwner.isConnected || src !== source) return d.close()
+      onSelect(selected.replaceAll('/', '\\'))
       d.close()
     })
     apply.className = 'primary'
     apply.disabled = true
     if (source.scanModels) await (source.modelReady ??= source.scanModels())
     if (!d.open || src !== source) return
-    const keys = [...new Set([...source.models, visual.value].filter(Boolean).map(path => modelKey(path)))]
+    const keys = [...new Set([...source.models, current].filter(Boolean).map(path => modelKey(path)))]
       .sort((a,b) => a.localeCompare(b, 'ru', {numeric:true}))
     const groupOf = path => path.slice(0, path.lastIndexOf('/') + 1) || './'
     const groups = new Map()
@@ -839,7 +837,8 @@
           old?.setAttribute('aria-pressed','false')
           tile.classList.add('on')
           tile.setAttribute('aria-pressed','true')
-          info.textContent = selected = path
+          selected = path
+          info.textContent = 'Модель выбрана'
           apply.disabled = false
         })
         tile.title = tile.value = path
@@ -853,7 +852,7 @@
       if (!grid.children.length) el(grid, 'p', 'Модели не найдены')
       grid.scrollTop = 0
       const active = grid.querySelector('.on')
-      apply.disabled = !active || selected === modelKey(visual.value)
+      apply.disabled = !active || selected === modelKey(current)
       if (!q) active?.scrollIntoView({block:'nearest'})
     }
     search.oninput = folder.onchange = show
@@ -862,13 +861,11 @@
   }
   function model() {
     const bar = el(body, 'div', undefined, 'npModelBar')
-    const visual = field(bar, 'visual', 'Путь к модели в meshes', src.models)
-    const currentSource = src
-    if (src.scanModels) (src.modelReady ??= src.scanModels()).then(() => {
-      if (visual.isConnected && src === currentSource)
-        visual.list.replaceChildren(...[...src.models].map(path => new Option(path, path)))
-    })
-    btn(bar, 'Выбрать модель', () => chooseModel(visual)).disabled = visual.disabled
+    const label = caption(bar, 'Модель')
+    btn(bar, 'Выбрать модель', () => chooseModel(bar, v.visual, path => {
+      change('visual', path)
+      preview()
+    })).disabled = lock(label, 'visual')
     body.scrollTop = 0
     const stage = el(body, 'div', undefined, 'npcStage'),
       canvas = el(stage, 'canvas'),
@@ -883,7 +880,7 @@
       canvas.hidden = true
       note.textContent = 'Чтение OGF…'
       try {
-        const parts = await npcModelParts(source, visual.value)
+        const parts = await npcModelParts(source, v.visual)
         if (token !== generation) return
         canvas.hidden = false
         release = renderMesh(canvas, parts)
@@ -894,16 +891,7 @@
         if (token === generation) note.textContent = 'Предпросмотр недоступен · ' + e.message
       }
     }
-    visual.onchange = preview
-    visual.addEventListener('input', () => {
-      generation++
-      canvas.hidden = true
-      note.textContent = 'Подтвердите выбор клавишей Enter или перейдите в другое поле.'
-    })
-    visual.onkeydown = (e) => {
-      if (e.key === 'Enter') visual.blur()
-    }
-    if (visual.value) preview()
+    if (v.visual) preview()
     else note.textContent = 'Выберите модель, чтобы увидеть её в 3D.'
   }
   function inventory() {

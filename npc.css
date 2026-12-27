@@ -491,10 +491,12 @@ main:has(#npc:not([hidden])) {
   min-width:0;
   flex:1;
 }
-#npc .npModelBar button {min-height:39px;color:var(--accent)}
+#npc .npModelBar > button {min-height:39px;color:var(--accent)}
 #npc .npModelBar .primary {color:#241e12}
 .npModelBar select {max-width:48%;padding:8px}
-#npc .npModelPicker .npModelBar {align-items:center}
+#npc .npModelBar {align-items:center}
+#npc .npModelBar .npCaption {margin:0}
+#npc button.npHelp {flex:0 0 19px;min-height:19px;display:inline-grid;place-items:center}
 #npc .npMeshes {
   flex:1;
   grid-template-columns:repeat(auto-fill,minmax(142px,1fr));
@@ -514,6 +516,6 @@ main:has(#npc:not([hidden])) {
 .npMeshes small {line-height:1.2}
 @media(max-width:650px) {
   #npcBody:has(> .npcStage) {height:clamp(270px,47vh,420px);flex:none}
-  #npc .npModelBar button {font-size:12px;padding:6px}
+  #npc .npModelBar > button {font-size:12px;padding:6px}
   .npModelBar select {max-width:40%}
 }
