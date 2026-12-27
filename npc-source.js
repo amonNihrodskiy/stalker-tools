@@ -51,7 +51,7 @@ class NpcSource {
       )
     return this.images.get(path)
   }
-  async index() {
+  async index({ includeAdditional = false } = {}) {
     const add = (path) => {
       const key = path.toLowerCase()
       if (/^sounds\/characters_voice\/.+\/.+\.ogg$/.test(key)) {
@@ -126,11 +126,11 @@ class NpcSource {
       }
     }
     const registered = profilePaths(system, true)
-    const profiles = new Set(
-      [...(registered || []), ...[...this.paths.keys()]
-          .filter((p) => /^config\/gameplay\/(?:.*\/)?character_desc[^/]*\.xml$/.test(p))
-          .sort()],
-    )
+    const profiles = new Set(registered || [])
+    if (!registered || includeAdditional) {
+      for (const path of [...this.paths.keys()].sort())
+        if (/^config\/gameplay\/(?:.*\/)?character_desc[^/]*\.xml$/.test(path)) profiles.add(path)
+    }
     const processed = new Set()
     while (profiles.size > processed.size) {
       await this.pool(

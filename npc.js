@@ -121,7 +121,7 @@
     message('Чтение профилей…')
     try {
       const next = new NpcSource(root)
-      await next.index()
+      await next.index({ includeAdditional: true })
       if (ticket !== loading) return
       src = next
       $('npcSource').textContent =
@@ -148,7 +148,7 @@
           controls()
           hint.remove()
           list()
-          if (page === 0 || page === 2 || (!dirty() && !body.contains(document.activeElement) && !body.querySelector('.npcChat strong')))
+          if (page === 0 || page === 2 || page === 3 || (!dirty() && !body.contains(document.activeElement)))
             render()
         })
         .catch((e) => {
@@ -348,8 +348,6 @@
     'Портрет': 'Изображение в КПК и диалогах. Выберите лист DDS и одну из областей, описанных в XML интерфейса.',
     'Голос': 'Набор реплик для разных ситуаций. Прослушайте примеры и выберите папку целиком. Сюжетные диалоги настраиваются отдельно.',
     'Модель': 'Выберите внешность персонажа в галерее и нажмите «Применить». Портрет в КПК меняется отдельно на вкладке «Основное».',
-    'Начальный диалог': 'Разговор, с которого НПС начинает общение с игроком.',
-    'Добавить диалог': 'Добавляет доступную игроку тему разговора. Условия диалога могут скрывать её в игре.',
     'Поиск в контактах': 'Фильтрует список контактов. Не изменяет профиль.',
   }
   function help(parent, title) {
@@ -925,9 +923,9 @@
       const title = cat.strings.get(cfg.inv_name) || fallbackNames[id] || cfg.inv_name || id
       const w = Math.max(1, parseInt(cfg.inv_grid_width) || 1)
       const h = Math.max(1, parseInt(cfg.inv_grid_height) || 1)
-      const quest = /^(true|1|yes|on)$/i.test(cfg.quest_item) || /quest|document|flash|_pda\b/.test(id)
+      const quest = /^(true|1|yes|on)$/i.test(cfg.quest_item)
       const category = quest ? 'Квестовые' : inventoryCategories.find(([,re]) => re.test(id))[0]
-      return {id,cfg,title,w,h,category}
+      return {id,cfg,title,w,h,category,quest}
     }
     function picture(parent, it) {
       const {cfg,w,h,title} = it
@@ -1004,7 +1002,7 @@
       if (description) el(view,'p',description)
       for (const row of rows)
         if (row.prob < 1) el(view,'small','Шанс появления ×' + row.n + ' · ' + Math.round(row.prob*100) + '%')
-      const check = keepSwitch(view,id)
+      const check = it.quest ? keepSwitch(view,id) : null
       if (adding) {
         const controls = el(d,'div',undefined,'npGive')
         controls.setAttribute('aria-label','Количество и выдача')
@@ -1020,7 +1018,7 @@
         const ok = btn(controls,'Выдать',()=>{
           if (!count.value || !count.reportValidity()) return
           if (!update(id,Number(count.value))) return
-          if (check.checked && !check.disabled) pendingKeep.add(id)
+          if (check?.checked && !check.disabled) pendingKeep.add(id)
           controlsChanged()
           d.close('added')
         })
@@ -1028,7 +1026,7 @@
         count.required = true
         count.onkeydown = e => { if (e.key === 'Enter') ok.click() }
       } else {
-        check.onchange = () => {
+        if (check) check.onchange = () => {
           if (check.checked) pendingKeep.add(id)
           else pendingKeep.delete(id)
           controlsChanged()
@@ -1143,7 +1141,7 @@
         tile.oncontextmenu = e => dropMenu(e,it,n)
         picture(tile,it)
         if (n > 1) el(tile,'b','×' + n)
-        if (pendingKeep.has(id) || source.death?.enabled.has(id)) el(tile,'i','◆').title = 'Остаётся после смерти'
+        if (it.quest && (pendingKeep.has(id) || source.death?.enabled.has(id))) el(tile,'i','◆').title = 'Остаётся после смерти'
       }
       for (const path of includes.keys())
         btn(sets,setTitle(path),async()=>setDetails(path,(await bundles).get(path),true))
@@ -1153,83 +1151,210 @@
     refresh()
   }
   function dialogs() {
-    const ids = [...src.dialogs.keys()].sort()
-    const a = field(body, 'start_dialog', 'Начальный диалог', ids)
-    const listBox = el(body, 'div')
-    const pick = suggest(body, 'Добавить диалог', ids)
-    const add = btn(body, '＋ Назначить', () => {
-      const id = pick.value.trim()
-      if (!/^[\w.:-]+$/.test(id) || v.actor_dialog.includes(id)) return message('Введите новый ID диалога')
-      change('actor_dialog', [...v.actor_dialog, id])
-      pick.value = ''
-      rows()
-    })
-    add.disabled = lock(body, 'actor_dialog')
-    const viewer = el(body, 'div', undefined, 'npcChat')
-    function rows() {
-      listBox.replaceChildren()
-      viewer.replaceChildren()
-      for (const [i, id] of [v.start_dialog, ...v.actor_dialog].entries()) {
-        if (!id) continue
-        const row = el(listBox, 'div', undefined, 'row')
-        btn(row, (i ? '' : 'Начало · ') + id, () => play(id, i === 0))
-        if (i && !add.disabled)
-          btn(row, 'Убрать', () => {
-            change(
-              'actor_dialog',
-              v.actor_dialog.filter((_, j) => j !== i - 1),
-            )
-            rows()
-          })
+    if (!src.ready) return void el(body, 'p', 'Чтение диалогов…')
+    if (!src.ready) return void el(body,'p','Загрузка диалогов…')
+    const start = 'start_dialog', topics = 'actor_dialog'
+    const graphs = new Map()
+    const speaker = name(v)
+    const view = el(body, 'div', undefined, 'npTalk')
+    const header = el(view, 'div', undefined, 'npTalkHead')
+    if (v.icon) portrait(header, v)
+    const identity = el(header, 'div')
+    el(identity, 'strong', speaker)
+    el(identity, 'small', 'Просмотр без проверки условий и запуска скриптов')
+    btn(header, 'Сначала', restart)
+    btn(header, 'К темам', menu)
+    btn(header, 'Настроить диалоги', settings).className = 'primary'
+    const history = el(view, 'div', undefined, 'npHistory')
+    history.setAttribute('role', 'log')
+    const divider = el(view, 'div', 'Ваши реплики', 'npDivider')
+    const options = el(view, 'div', undefined, 'npAnswers')
+    const clean = s => s.replace(/%c\[[^\]]*\]/gi, '').trim()
+    function graph(id) {
+      if (graphs.has(id)) return graphs.get(id)
+      const xml = src.dialogs.get(id)
+      const nodes = new Map()
+      for (const node of xml?.querySelectorAll('phrase[id]') || []) {
+        const key = node.querySelector('text')?.textContent.trim() || ''
+        const text = src.cat.strings.get(key) ?? (/^[\w.:-]+$/.test(key) ? '' : key)
+        nodes.set(node.getAttribute('id'), {
+          line: clean(text) || (key ? 'Текст реплики не найден' : ''),
+          next: Array.from(node.querySelectorAll('next'), n => n.textContent.trim()),
+        })
       }
-    }
-    a.onchange = rows
-    function play(id, npcFirst) {
-      viewer.replaceChildren()
-      const dialog = src.dialogs.get(id)
-      if (!dialog) return el(viewer, 'p', 'Диалог не найден в доступных XML.')
-      el(viewer, 'small', 'Предпросмотр без выполнения скриптов и проверки условий')
-      const history = el(viewer, 'div'),
-        answers = el(viewer, 'div')
-      const phrases = new Map(
-        Array.from(dialog.querySelectorAll('phrase[id]'), (n) => [n.getAttribute('id'), n]),
-      )
-      // Some X-Ray phrases only branch on info portions. Skip those empty routing nodes.
-      function options(key, npc, seen = new Set()) {
-        const node = phrases.get(key)
-        if (
-          seen.has(key) ||
-          !node ||
-          node.querySelector('text')?.textContent.trim() ||
-          !node.querySelector('next')
-        )
-          return [{ key, npc }]
-        seen.add(key)
-        return [...node.querySelectorAll('next')].flatMap((n) => options(n.textContent.trim(), !npc, seen))
-      }
-      const text = (node) => {
-        const key = node?.querySelector('text')?.textContent.trim()
-        return src.cat.strings.get(key) || key || '…'
-      }
-      function step(key, npc) {
-        answers.replaceChildren()
-        const node = phrases.get(key)
-        if (!node) return el(answers, 'p', 'Нет реплики ' + key)
-        if (node.querySelector('text')?.textContent.trim()) {
-          el(history, 'strong', npc ? name(v) : 'Меченый')
-          el(history, 'p', text(node))
+      // Empty routing phrases still pass the turn to the other speaker.
+      function expand(keys, npc) {
+        const found = [], seen = new Set()
+        const stack = keys.map(key => ({key,npc})).reverse()
+        while (stack.length) {
+          const turn = stack.pop()
+          const node = nodes.get(turn.key)
+          const code = turn.npc + ':' + turn.key
+          if (!node || seen.has(code)) continue
+          seen.add(code)
+          if (node.line) found.push({...turn, ...node})
+          else for (let i = node.next.length - 1; i >= 0; i--)
+            stack.push({ key:node.next[i], npc:!turn.npc })
         }
-        const next = [...node.querySelectorAll('next')].flatMap((n) => options(n.textContent.trim(), !npc))
-        if (!next.length) el(answers, 'small', 'Диалог завершён')
-        for (const target of next)
-          btn(answers, (target.npc ? 'Ответ НПС · ' : '') + text(phrases.get(target.key)), () =>
-            step(target.key, target.npc),
-          )
-        answers.scrollIntoView({ block: 'nearest' })
+        return found
       }
-      step(phrases.has('0') ? '0' : phrases.keys().next().value, npcFirst)
+      const first = nodes.has('0') ? '0' : nodes.keys().next().value
+      const result = { expand, begin:npc => expand([first],npc), xml }
+      graphs.set(id,result)
+      return result
     }
-    rows()
+    function excerpt(id) {
+      const g = graph(id)
+      return g.begin(false)[0]?.line || (g.xml ? 'Нет готовых реплик' : 'Диалог не найден в файлах')
+    }
+    function say(npc, line) {
+      const row = el(history,'div',undefined,npc ? 'npSpeaker' : 'npPlayer')
+      el(row,'strong',npc ? speaker : 'Меченый')
+      el(row,'p',line)
+      history.scrollTop = history.scrollHeight
+      return row
+    }
+    function choices(label) {
+      divider.textContent = label
+      options.replaceChildren()
+      options.scrollTop = 0
+    }
+    function answer(line, action) {
+      const b = btn(options,'',action)
+      el(b,'b',String(options.children.length).padStart(2,'0'))
+      el(b,'span',line)
+    }
+    function menu() {
+      choices('Темы разговора')
+      for (const id of v[topics]) {
+        const g = graph(id)
+        const turns = g.begin(false)
+        if (!turns.length) continue
+        for (const turn of turns) {
+          if (turn.npc) {
+            answer('Продолжить разговор', () => advance(g,[turn]))
+            break
+          }
+          answer(turn.line, () => respond(g,turn))
+        }
+      }
+      if (!options.children.length)
+        el(options,'small',v[topics].length ? 'У назначенных тем нет доступных реплик.' : 'Темы разговора пока не назначены.')
+      btn(options,'Завершить разговор', () => {
+        choices('Разговор завершён')
+        btn(options,'Начать заново',restart)
+      })
+    }
+    function respond(g, turn) {
+      say(false,turn.line)
+      advance(g,g.expand(turn.next,true))
+    }
+    function advance(g, turns, seen = new Set()) {
+      choices('Ваши реплики')
+      const replies = turns.filter(t => t.npc && !seen.has(t.key))
+      const player = turns.filter(t => !t.npc)
+      if (!replies.length) {
+        if (!player.length) return menu()
+        for (const turn of player) answer(turn.line,()=>respond(g,turn))
+        return
+      }
+      const anchor = history.lastElementChild
+      function play(index) {
+        while (history.lastElementChild !== anchor) history.lastElementChild.remove()
+        const turn = replies[index]
+        const row = say(true,turn.line)
+        if (replies.length > 1) {
+          const next = btn(row,'Вариант ' + (index+1) + ' из ' + replies.length + ' ›',
+            () => play((index+1) % replies.length))
+          next.title = 'Показать другой ответ НПС и его продолжение'
+          history.scrollTop = history.scrollHeight
+        }
+        if (seen.size >= 60) return menu()
+        advance(g,g.expand(turn.next,false),new Set([...seen,turn.key]))
+      }
+      play(0)
+    }
+    function restart() {
+      history.replaceChildren()
+      const g = graph(v[start])
+      const first = g.begin(true)
+      if (first.length) return advance(g,first)
+      el(history,'p',v[start] ? excerpt(v[start]) : 'Приветствие не назначено. Выберите его в настройках диалогов.')
+      menu()
+    }
+    function picker(key, done) {
+      const greeting = key === start
+      const d = popup(greeting ? 'Выберите приветствие' : 'Выберите тему разговора')
+      const find = el(d,'input')
+      find.type = 'search'
+      find.placeholder = 'Поиск по словам из разговора'
+      const list = el(d,'div',undefined,'npTopicList')
+      const entries = []
+      for (const id of src.dialogs.keys()) {
+        const g = graph(id)
+        const first = g.begin(greeting)[0]
+        if (!first) continue
+        const second = g.expand(first.next,!first.npc)[0]
+        const lines = [first,second].filter(Boolean)
+        const text = [...g.xml.querySelectorAll('phrase text')].map(n => {
+          const s = n.textContent.trim()
+          return src.cat.strings.get(s) || s
+        }).join(' ').toLowerCase()
+        entries.push({id,lines,text})
+      }
+      function show() {
+        list.replaceChildren()
+        const q = find.value.toLowerCase().trim()
+        for (const {id,lines,text} of entries) {
+          if (!text.includes(q)) continue
+          const selected = greeting ? v[start] === id : v[topics].includes(id)
+          const b = btn(list,'',()=>{
+            change(key,greeting ? id : [...v[topics],id])
+            d.close()
+            done()
+          })
+          b.disabled = selected || lines[0].line === 'Текст реплики не найден'
+          if (selected) el(b,'small','✓ Уже назначено')
+          for (const t of lines) {
+            const line = el(b,'span')
+            el(line,'b',t.npc ? 'НПС' : 'Вы',t.npc ? 'npSpeaker' : 'npPlayer')
+            el(line,'span',t.line)
+          }
+        }
+        if (!list.children.length) el(list,'p',q ? 'Совпадений нет' : 'В файлах нет диалогов с репликами.')
+      }
+      find.oninput = show
+      show()
+      find.focus()
+    }
+    function settings() {
+      const d = popup('Настроить диалоги')
+      const list = el(d,'div',undefined,'npTopicList')
+      const refresh = () => {
+        list.replaceChildren()
+        for (const key of [start,topics]) {
+          const greeting = key === start
+          const head = el(list,'div',undefined,'npTalkHead')
+          el(head,'strong',greeting ? 'Приветствие НПС' : 'Темы игрока')
+          const add = btn(head,greeting ? 'Выбрать приветствие' : '＋ Добавить тему',()=>picker(key,refresh))
+          add.disabled = lock(list,key)
+          const ids = greeting ? [v[start]] : v[topics]
+          if (!ids.filter(Boolean).length) el(list,'small',greeting ? 'Без приветствия' : 'Нет назначенных тем')
+          ids.forEach((id,i)=>{
+            if (!id) return
+            const row = el(list,'div',undefined,'npAssigned')
+            el(row,'span',excerpt(id))
+            if (!add.disabled) btn(row,'Убрать',()=>{
+              change(key,greeting ? '' : ids.filter((_,j)=>j!==i))
+              refresh()
+            })
+          })
+        }
+      }
+      refresh()
+      d.addEventListener('close',restart)
+    }
+    restart()
   }
   function contacts() {
     const search = suggest(body, 'Поиск в контактах')

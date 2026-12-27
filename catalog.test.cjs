@@ -144,6 +144,9 @@ test('only the selected manifest and its includes supply NPCs, regardless of dis
     [...source.docs.values()].flatMap((doc) => doc.people.map((p) => [p.id, p.values.name])),
     [['guard', 'delete']],
   )
+  const editor = new Source(files)
+  await editor.index({ includeAdditional: true })
+  assert.deepEqual([...editor.docs.values()].flatMap(doc => doc.people.map(p => p.id)).sort(), ['esc_ranger', 'guard'])
   files.delete('config/gameplay/parts/p.xml')
   await assert.rejects(new Source(files).index())
 })
