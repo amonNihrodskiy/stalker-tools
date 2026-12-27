@@ -272,6 +272,29 @@ const NpcXml = (() => {
     const staged = open(encode(block, doc.encoding))
     return build(staged, staged.people.at(-1), values)
   }
-  return { open, build, encode, blank, create }
+  function translations(doc, id, edits, strings) {
+    const root = doc.roots.find((r) => r.name === 'string_table')
+    assert(root && !root.single, 'В stable_bio_name.xml не найдена таблица русских текстов')
+    const nl = doc.text.includes('\r\n') ? '\r\n' : '\n'
+    const keys = {}
+    let extra = ''
+    for (const [field, value] of Object.entries(edits)) {
+      if (!value) {
+        keys[field] = ''
+        continue
+      }
+      assert(!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value), 'Недопустимый символ в тексте')
+      const base = 'npc_' + id.replace(/[^\w.-]/g, '_').toLowerCase() + '_' + field
+      let key = base, i = 1
+      while (strings.has(key) && strings.get(key) !== value) key = base + '_' + ++i
+      keys[field] = key
+      if (!strings.has(key))
+        extra += '\t<string id="' + key + '"><text>' + escape(value).replace(/\r?\n/g, '\\n') + '</text></string>' + nl
+    }
+    if (!extra) return { keys, result: doc }
+    const text = doc.text.slice(0, root.close) + nl + extra + doc.text.slice(root.close)
+    return { keys, result: open(encode(text, doc.encoding)) }
+  }
+  return { open, build, encode, blank, create, translations }
 })()
 if (typeof module !== 'undefined') module.exports = NpcXml

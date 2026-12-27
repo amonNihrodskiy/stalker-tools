@@ -37,7 +37,8 @@
   }
   const group = (a) => communityLabels.get(a.community) || a.community || 'Без группировки'
   function controls() {
-    $('npcSave').disabled = $('npcReset').disabled = !dirty()
+    $('npcReset').disabled = !dirty()
+    $('npcSave').disabled = !dirty() || !src?.ready
     $('npcNew').disabled = !doc || dirty()
     $('npcClone').disabled = !person || dirty()
     $('npcSave').textContent =
@@ -89,6 +90,8 @@
       release?.()
       release = src = doc = person = v = copyId = undefined
       page = 0
+      fileButton.textContent = 'Файлы персонажей'
+      fileButton.disabled = true
       panel.querySelector('.npcLayout').inert = false
       for (const elem of [
         file,
@@ -137,12 +140,18 @@
         .resources()
         .then(() => {
           if (next !== src) return
+          next.ready = true
+          controls()
           hint.remove()
           list()
-          if (!dirty() && !body.contains(document.activeElement) && !body.querySelector('.npcChat strong'))
+          if (page === 0 || (!dirty() && !body.contains(document.activeElement) && !body.querySelector('.npcChat strong')))
             render()
         })
         .catch((e) => {
+          if (next !== src) return
+          next.ready = true
+          controls()
+          if (person && !dirty()) render()
           hint.textContent = ' · ' + e.message
         })
     } catch (e) {
@@ -176,6 +185,10 @@
     const box = $('npcList')
     box.replaceChildren()
     if (!doc) return
+    fileButton.disabled = false
+    fileButton.replaceChildren()
+    el(fileButton, 'strong', fileTitle(file.value) + '  ·  ' + doc.people.length + '  ▾')
+    el(fileButton, 'small', file.value.split('/').pop())
     const q = $('npcSearch').value.toLowerCase().trim()
     for (const p of doc.people) {
       const title = name(p.values)
@@ -184,7 +197,11 @@
         if (p !== person && (await leave())) select(p)
       })
       b.classList.toggle('on', p === person)
-      el(b, 'small', p.id)
+      b.replaceChildren()
+      portrait(b, p.values)
+      const info = el(b, 'span')
+      el(info, 'strong', title)
+      el(info, 'small', group(p.values) + ' · ' + p.id)
     }
     if (!box.children.length) el(box, 'p', 'Нет персонажей')
   }
@@ -212,7 +229,7 @@
     $('npcId').select()
   }
   $('npcSave').onclick = async () => {
-    if (!dirty() || busy || panel.querySelector('.npcLayout').inert) return
+    if (!dirty() || busy || !src.ready || panel.querySelector('.npcLayout').inert) return
     try {
       busy = panel.inert = true
       if (copyId !== undefined && all().some((p) => p.id.toLowerCase() === copyId.toLowerCase()))
@@ -220,9 +237,15 @@
       const i = person.template
         ? doc.people.length
         : doc.people.indexOf(person) + Number(copyId !== undefined)
-      const result = person.template
-        ? NpcXml.create(doc, person, v, copyId)
-        : NpcXml.build(doc, person, v, copyId)
+      const edits = {}
+      for (const key of ['name', 'bio'])
+        if (v[key] !== person.values[key]) edits[key] = v[key].trim()
+      const result = await src.localize(file.value, copyId ?? person.id, edits, (keys) => {
+        const values = { ...v, ...keys }
+        return person.template
+          ? NpcXml.create(doc, person, values, copyId)
+          : NpcXml.build(doc, person, values, copyId)
+      })
       await src.save(file.value, result)
       doc = result
       file.selectedOptions[0].textContent = file.value.split('/').at(-1) + ' · ' + doc.people.length
@@ -266,8 +289,9 @@
     ;[main, model, inventory, dialogs, contacts][page]()
   }
   function suggest(parent, label, options, value = '') {
-    const wrap = el(parent, 'label', label),
-      input = el(wrap, 'input')
+    const wrap = caption(parent, label)
+    const input = el(wrap, 'input')
+    input.setAttribute('aria-label', label)
     input.value = value
     if (options) {
       const data = el(wrap, 'datalist')
@@ -280,12 +304,11 @@
   function field(parent, key, label, options) {
     const input = suggest(parent, label, options, v[key])
     input.id = 'npc_' + key
-    input.disabled = person.locked.has(key)
-    if (input.disabled) input.title = 'Сложная разметка сохранена без изменений'
+    input.disabled = lock(input.parentElement, key)
     input.oninput = () => change(key, input.value)
     return input
   }
-  function drawSprite(parent, sprite) {
+  function drawSprite(parent, sprite, button) {
     if (!sprite) return
     const source = src
     source.image(sprite.name).then((image) => {
@@ -297,77 +320,375 @@
       canvas.height = h
       canvas.getContext('2d').drawImage(image, x, y, w, h, 0, 0, w, h)
       parent.replaceChildren(canvas)
+      if (button) button.disabled = false
     })
   }
   function portrait(parent, a) {
     const sprite = portraitSprite(src.cat, a.icon.toLowerCase())
     drawSprite(el(parent, 'div', 'Нет портрета', 'npcPortrait'), sprite)
   }
+  function popup(title, small = false) {
+    const d = el(panel, 'dialog', undefined, 'npcPicker' + (small ? ' compact' : ''))
+    const bar = el(d, 'div', undefined, 'npBar')
+    el(bar, 'strong', title)
+    btn(bar, 'Закрыть ×', () => d.close())
+    d.setAttribute('aria-label', title)
+    d.onclose = () => d.remove()
+    d.showModal()
+    return d
+  }
+  const tips = {
+    'ID персонажа': 'Уникальный код профиля для спавна и скриптов. Задаётся при создании или копировании. У готового НПС он закреплён, чтобы ссылки продолжали работать.',
+    'Имя': 'Так персонажа увидит игрок. Для случайного имени оставьте поле генератора без изменений. Введите своё имя, чтобы закрепить его за этим профилем.',
+    'Класс': 'Связывает профиль с описанием персонажа в npc_profile.xml. Изменение класса может повлиять на подбор случайных НПС.',
+    'Группировка': 'Определяет союзников и противников. Отношения между группировками задаются в game_relations.ltx.',
+    'Ранг': 'Числовой показатель опыта. Чем он выше, тем опытнее сталкер. Пороги званий зависят от мода. Кнопки подставляют примерные значения, число можно исправить.',
+    'Репутация': 'Как окружающие оценивают персонажа. Отрицательная — дурная слава, 0 — нейтральная, положительная — хорошая. Точные границы задаёт мод.',
+    'Деньги · минимум': 'Нижняя граница начальной суммы в рублях. Для фиксированного кошелька задайте одинаковые минимум и максимум.',
+    'Деньги · максимум': 'Верхняя граница суммы при создании персонажа. При разных границах у торговца может оказаться меньше денег.',
+    'Бесконечные деньги': 'Деньги торговца не исчерпываются после сделки, но на одну покупку действует лимит кошелька. Если минимум и максимум равны 100 000 ₽, два экзоскелета по 75 000 ₽ вместе продать нельзя. По одному в двух сделках — можно.',
+    'Биография': 'История персонажа в КПК. При записи в папку редактор добавит личный текст в русскую таблицу stable_bio_name.xml, если она доступна. Старые строки сохранятся.',
+    'Портрет': 'Изображение в КПК и диалогах. Выберите лист DDS и одну из областей, описанных в XML интерфейса.',
+    'Голос': 'Набор реплик для разных ситуаций. Прослушайте примеры и выберите папку целиком. Сюжетные диалоги настраиваются отдельно.',
+    'Путь к модели в meshes': 'Внешность персонажа в мире. Выберите модель OGF относительно папки meshes.',
+    'Предмет · ID секции': 'Предмет, с которым персонаж появится в игре. Список берётся из конфигурации предметов.',
+    'Количество': 'Сколько экземпляров выбранного предмета добавить в инвентарь.',
+    'Начальный диалог': 'Разговор, с которого НПС начинает общение с игроком.',
+    'Добавить диалог': 'Добавляет доступную игроку тему разговора. Условия диалога могут скрывать её в игре.',
+    'Поиск в контактах': 'Фильтрует список контактов. Не изменяет профиль.',
+    'Снаряжение': 'Исходная запись выдачи предметов при спавне. Если не знакомы с синтаксисом, используйте карточки предметов.',
+  }
+  function help(parent, title) {
+    const b = btn(parent, '?', (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      el(popup(title, true), 'p', tips[title])
+    })
+    b.className = 'npHelp'
+    b.type = 'button'
+    b.title = tips[title]
+    b.setAttribute('aria-label', 'Справка · ' + title)
+  }
+  function lock(parent, key) {
+    if (!person.locked.has(key)) return false
+    const nodes = person.children.filter(n => n.name === (['min','max','infinitive'].includes(key) ? 'money' : key))
+    const reason = nodes.length > 1 && key !== 'actor_dialog' ? 'тег повторяется' :
+      nodes.some(n => n.children.length) ? 'внутри есть другие теги' :
+      nodes.some(n => doc.text.slice(n.body, n.close).includes('<')) ? 'внутри есть комментарий или блок XML' :
+      'у тега особые атрибуты или формат записи'
+    el(parent, 'small', 'Только чтение · ' + reason + '. Правьте <' + (nodes[0]?.name || key) + '> в исходном XML.', 'npLock')
+    return true
+  }
+  function fileTitle(path) {
+    const key = path.split('/').pop().replace(/^character_desc_?|\.xml$/g, '')
+    return ({
+      escape:'Кордон', garbage:'Свалка', agroprom:'Агропром', darkvalley:'Тёмная долина',
+      bar:'Бар', yantar:'Янтарь', military:'Армейские склады', radar:'Радар',
+      pripyat:'Припять', aes:'ЧАЭС', aes2:'ЧАЭС · второй уровень', sarcofag:'Саркофаг',
+      general:'Общие профили', simulation:'Симуляция', deadcity:'Мёртвый город',
+    })[key] || communityLabels.get(key) || key || 'Персонажи'
+  }
+  function chooseFile() {
+    if (!src) return
+    const d = popup('Файлы персонажей')
+    const find = el(d, 'input')
+    find.placeholder = 'Найти файл или персонажа'
+    const grid = el(d, 'div', undefined, 'npGrid files')
+    function show() {
+      grid.replaceChildren()
+      const q = find.value.trim().toLowerCase()
+      for (const [path, data] of src.docs) {
+        if (!fileTitle(path).toLowerCase().includes(q) && !path.includes(q) && !data.people.some(p => (name(p.values) + ' ' + p.id).toLowerCase().includes(q))) continue
+        const b = btn(grid, '', async () => {
+          if (data !== doc && !(await leave())) return
+          d.close()
+          if (data !== doc) {
+            file.value = path
+            switchFile()
+          }
+        })
+        b.classList.toggle('on', data === doc)
+        el(b, 'strong', fileTitle(path) + '  ·  ' + data.people.length)
+        el(b, 'small', path.slice(16))
+        el(b, 'span', data.people.slice(0, 3).map(p => name(p.values)).join(' · '))
+      }
+      if (!grid.children.length) el(grid, 'p', 'Совпадений нет')
+    }
+    find.oninput = show
+    show()
+    find.focus()
+  }
+  file.hidden = true
+  const fileButton = btn(file.parentElement, 'Файлы персонажей', chooseFile)
+  fileButton.id = 'npFile'
+  fileButton.disabled = true
+  file.after(fileButton)
+  function portraits() {
+    const d = popup('Сменить портрет')
+    const standard = src.cat.standardPortraits ? totalPortraits.map(k => 'ui_npc_u_' + k) : []
+    const ids = new Set([...all().map(p => p.values.icon.toLowerCase()), ...standard,
+      ...[...src.cat.sprites.keys()].filter(k => /npc|portrait/i.test(k))])
+    const sheets = new Map()
+    for (const key of ids) {
+      const sprite = key && portraitSprite(src.cat, key)
+      if (!sprite) continue
+      const path = modelKey(sprite.name).replace(/\.dds$/, '') + '.dds'
+      if (!sheets.has(path)) sheets.set(path, [])
+      sheets.get(path).push([key, sprite])
+    }
+    const tabs = el(d, 'div', undefined, 'npTabs')
+    const find = el(d, 'input')
+    find.placeholder = 'Поиск на выбранном листе'
+    const grid = el(d, 'div', undefined, 'npGrid')
+    let sheet
+    function show(path) {
+      sheet = path
+      for (const b of tabs.children) b.classList.toggle('on', b.dataset.path === path)
+      grid.replaceChildren()
+      for (const [key, sprite] of sheets.get(path) || []) {
+        if (!key.includes(find.value.toLowerCase().trim())) continue
+        const b = btn(grid, '', () => {
+          change('icon', key)
+          d.close()
+          render()
+        })
+        b.classList.toggle('on', key === v.icon.toLowerCase())
+        b.disabled = true
+        drawSprite(el(b, 'div', 'Нет DDS', 'npcPortrait'), sprite, b)
+        el(b, 'small', key.replace(/^ui_npc_/, ''))
+      }
+      if (!grid.children.length) el(grid, 'p', 'Нет портретов. Проверьте поиск и XML интерфейса.')
+      grid.querySelector('.on')?.scrollIntoView({block:'nearest'})
+    }
+    for (const [path, entries] of sheets) {
+      const b = btn(tabs, path + ' · ' + entries.length, () => { find.value = ''; show(path) })
+      b.dataset.path = path
+      if (entries.some(([k]) => k === v.icon.toLowerCase())) sheet = path
+    }
+    find.oninput = () => show(sheet)
+    show(sheet || sheets.keys().next().value)
+  }
+  function voices() {
+    const d = popup('Голос персонажа')
+    const norm = s => s.toLowerCase().replaceAll('/', '\\').replace(/\\*$/, '\\')
+    const packs = new Map(src.voices)
+    const clipsByPath = [...src.voices.values()].flat()
+    for (const p of all()) {
+      const path = p.values.snd_config
+      if (path && !packs.has(norm(path))) {
+        const prefix = 'sounds/' + norm(path).replaceAll('\\', '/')
+        packs.set(norm(path), clipsByPath.filter(file => file.startsWith(prefix)))
+      }
+    }
+    const split = el(d, 'div', undefined, 'npVoice')
+    const left = el(split, 'div'), right = el(split, 'div')
+    const find = el(left, 'input')
+    find.type = 'search'
+    find.placeholder = 'Голос или группировка'
+    const list = el(left, 'div', undefined, 'npScroll')
+    const title = el(right, 'strong')
+    const audio = el(right, 'audio')
+    audio.controls = true
+    const filter = el(right, 'input')
+    filter.placeholder = 'Поиск по ситуации или файлу'
+    const clips = el(right, 'div', undefined, 'npScroll')
+    let path, url, ticket = 0
+    function stop() {
+      ticket++
+      audio.pause()
+      audio.removeAttribute('src')
+      if (url) URL.revokeObjectURL(url)
+      url = null
+    }
+    d.addEventListener('close', stop)
+    const situation = el(right, 'select')
+    situation.setAttribute('aria-label', 'Ситуация')
+    right.insertBefore(situation, filter)
+    situation.onchange = tracks
+    function tracks() {
+      clips.replaceChildren()
+      const files = packs.get(path) || []
+      if (!files.length) return el(clips, 'p', 'Нет реплик для прослушивания. Подключите папку gamedata со sounds/characters_voice.')
+      for (const file of files) {
+        const short = file.slice(7 + path.length)
+        if (situation.value && !short.startsWith(situation.value)) continue
+        if (!short.includes(filter.value.toLowerCase().trim())) continue
+        const b = btn(clips, '▶  ' + short, async () => {
+          stop()
+          const index = ticket
+          clips.querySelector('.on')?.classList.remove('on')
+          b.classList.add('on')
+          try {
+            const data = await src.read(file)
+            if (index !== ticket || !d.open) return
+            url = URL.createObjectURL(new Blob([data], {type:'audio/ogg'}))
+            audio.src = url
+            await audio.play()
+          } catch {
+            if (index === ticket) b.textContent = 'Не удалось воспроизвести · ' + short
+          }
+        })
+      }
+      if (!clips.children.length) el(clips, 'p', 'Нет совпадений')
+    }
+    const use = btn(right, 'Выбрать этот голос', () => {
+      change('snd_config', path)
+      d.close()
+      render()
+    })
+    use.className = 'primary'
+    function choose(key) {
+      stop()
+      path = key
+      title.textContent = key || 'Голос не выбран'
+      use.disabled = !key
+      filter.value = ''
+      situation.replaceChildren(new Option('Все ситуации', ''))
+      const names = { fight:'Бой', combat:'Бой', attack:'Атака', death:'Гибель', die:'Гибель',
+        wounded:'Ранение', injury:'Ранение', meet:'Встреча', greetings:'Приветствия',
+        idle:'Отдых', talk:'Разговор', help:'Помощь', search:'Поиск', alarm:'Тревога', danger:'Опасность' }
+      const folders = new Set((packs.get(key) || []).map(f => f.slice(7 + key.length)).filter(f => f.includes('/')).map(f => f.split('/')[0]))
+      for (const folder of [...folders].sort()) situation.add(new Option(names[folder] || folder.replaceAll('_', ' '), folder + '/'))
+      situation.hidden = !folders.size
+      tracks()
+      for (const b of list.children) b.classList.toggle('on', b.dataset.path === key)
+    }
+    function show() {
+      list.replaceChildren()
+      for (const [key, files] of [...packs].sort(([a], [b]) => a.localeCompare(b))) {
+        const parts = key.split('\\').filter(Boolean)
+        if (!parts.length) continue
+        const label = (communityLabels.get(parts.at(-1)) || parts.at(-1)) + ' · ' + (parts[1] || '')
+        if (!(label + key).toLowerCase().includes(find.value.toLowerCase().trim())) continue
+        const b = btn(list, label, () => choose(key))
+        b.dataset.path = key
+        el(b, 'small', files.length ? 'Реплик · ' + files.length : 'Только профиль')
+        b.classList.toggle('on', key === path)
+      }
+    }
+    filter.oninput = tracks
+    find.oninput = show
+    show()
+    choose(v.snd_config ? norm(v.snd_config) : packs.keys().next().value)
+    list.querySelector('.on')?.scrollIntoView({block:'nearest'})
+    if (v.snd_config) btn(left, 'Снять голос', () => { change('snd_config', ''); d.close(); render() })
+  }
+  function section(parent, title) {
+    const card = el(parent, 'section', undefined, 'npCard')
+    el(card, 'strong', title)
+    return card
+  }
+  function caption(parent, title) {
+    const wrap = el(parent, 'div', undefined, 'npField')
+    const line = el(wrap, 'div', title, 'npCaption')
+    help(line, title)
+    return wrap
+  }
+  function localized(parent, key, title) {
+    const wrap = caption(parent, title)
+    const input = el(wrap, key === 'bio' ? 'textarea' : 'input')
+    input.id = 'npc_' + key
+    input.setAttribute('aria-label', title)
+    const original = person.values[key]
+    const auto = /^GENERATE_NAME/i.test(original)
+    const base = auto ? '' : src.cat.strings.get(original) ?? original
+    input.placeholder = auto ? 'Случайное имя · впишите своё для замены' : title
+    input.value = v[key] === original ? base : v[key]
+    input.disabled = lock(wrap, key) || !src.ready
+    if (!src.ready) input.value = 'Загрузка перевода…'
+    input.oninput = () => {
+      change(key, input.value === base ? original : input.value)
+      if (key === 'name') body.querySelector('.npcHeading strong').textContent = name(v)
+    }
+  }
+  function scale(parent, key, label, presets) {
+    const input = field(parent, key, label)
+    input.type = 'number'
+    const row = el(input.parentElement, 'div', undefined, 'npTabs')
+    for (const [text, n] of presets) {
+      const b = btn(row, text, () => { input.value = n; input.oninput() })
+      b.disabled = input.disabled
+      b.title = text + ' · ' + n
+      b.dataset.value = n
+    }
+    function mark() {
+      for (const b of row.children) b.classList.toggle('on', b.dataset.value === input.value)
+    }
+    input.oninput = () => { change(key, input.value); mark() }
+    mark()
+  }
   function main() {
-    const split = el(body, 'div', undefined, 'npcSplit')
-    const form = el(split, 'div', undefined, 'npcForm')
+    const split = el(body, 'div', undefined, 'npcSplit npMain')
+    const left = el(split, 'div')
+    const right = el(split, 'div')
+    const basic = section(left, 'Личные данные')
+    const form = el(basic, 'div', undefined, 'npcForm')
+    localized(form, 'name', 'Имя')
+    const wrap = caption(form, 'Группировка')
+    const faction = btn(wrap, group(v), () => {
+      const d = popup('Группировка')
+      const grid = el(d, 'div', undefined, 'npGrid files')
+      const counts = new Map()
+      for (const p of all()) {
+        const k = p.values.community
+        if (k) counts.set(k, (counts.get(k) || 0) + 1)
+      }
+      if (v.community && !counts.has(v.community)) counts.set(v.community, 0)
+      for (const [key, count] of [...counts].sort((a,b) => b[1] - a[1])) {
+        const b = btn(grid, '', () => {
+          change('community', key)
+          faction.textContent = group(v) + '  ▾'
+          body.querySelector('.npcHeading small').textContent = group(v) + ' · ' + doc.encoding
+          d.close()
+        })
+        b.classList.toggle('on', key === v.community)
+        el(b, 'strong', communityLabels.get(key) || key)
+        el(b, 'small', key + ' · НПС ' + count)
+      }
+    })
+    faction.textContent += '  ▾'
+    faction.setAttribute('aria-label', 'Группировка')
+    faction.disabled = lock(wrap, 'community')
     const id = suggest(form, 'ID персонажа', null, copyId ?? person.id)
     id.id = 'npcId'
     id.readOnly = copyId === undefined
-    id.oninput = () => {
-      copyId = id.value
-      controls()
+    id.oninput = () => { copyId = id.value; controls() }
+    field(form, 'class', 'Класс', all().map(p => p.values.class))
+    localized(basic, 'bio', 'Биография')
+    const skills = section(left, 'Положение в Зоне')
+    scale(skills, 'rank', 'Ранг', [['Новичок',0],['Опытный',300],['Ветеран',600],['Мастер',900]])
+    scale(skills, 'reputation', 'Репутация', [['Плохая',-500],['Нейтральная',0],['Хорошая',500]])
+    const card = section(right, 'Карточка персонажа')
+    const face = caption(card, 'Портрет')
+    portrait(face, v)
+    btn(face, 'Сменить портрет', portraits).disabled = lock(face, 'icon')
+    const voice = caption(card, 'Голос')
+    el(voice, 'small', v.snd_config.replace(/^characters_voice[\\/]/i, '') || 'Не назначен')
+    btn(voice, '♫  Выбрать и прослушать', voices).disabled = lock(voice, 'snd_config')
+    const money = section(right, 'Торговля')
+    const pair = el(money, 'div', undefined, 'npcForm')
+    for (const [key, label] of [['min','Деньги · минимум'],['max','Деньги · максимум']]) {
+      const input = field(pair, key, label)
+      input.type = 'number'
+      input.min = 0
     }
-    field(form, 'name', 'Имя или ключ локализации')
-    field(
-      form,
-      'class',
-      'Класс',
-      all().map((p) => p.values.class),
-    )
-    const faction = field(
-      form,
-      'community',
-      'Группировка',
-      Array.from(new Set(all().map((p) => p.values.community))),
-    )
-    for (const opt of faction.list.options) opt.label = communityLabels.get(opt.value) || opt.value
-    field(form, 'rank', 'Ранг')
-    field(form, 'reputation', 'Репутация')
-    field(form, 'min', 'Деньги · минимум')
-    field(form, 'max', 'Деньги · максимум')
-    const label = el(form, 'label', 'Бесконечные деньги')
-    const inf = el(label, 'input')
+    const label = caption(money, 'Бесконечные деньги')
+    const inf = document.createElement('input')
+    label.firstChild.prepend(inf)
+    inf.setAttribute('aria-label', 'Бесконечные деньги')
     inf.type = 'checkbox'
     inf.checked = v.infinitive === '1'
-    inf.disabled = person.locked.has('infinitive')
+    inf.disabled = lock(label, 'infinitive')
+    const note = el(label, 'small', 'Кошелёк пополняется после сделки. Лимит одной покупки сохраняется.')
+    note.hidden = !inf.checked
     inf.onchange = () => {
       change('infinitive', inf.checked ? '1' : '0')
-      for (const k of ['min', 'max'])
-        if (!v[k]) {
-          $('npc_' + k).value = '0'
-          change(k, '0')
-        }
+      note.hidden = !inf.checked
+      for (const k of ['min', 'max']) if (!v[k]) {
+        $('npc_' + k).value = '0'
+        change(k, '0')
+      }
     }
-    field(form, 'bio', 'Биография или ключ')
-    field(
-      form,
-      'snd_config',
-      'Голос',
-      all().map((p) => p.values.snd_config),
-    )
-    const right = el(split, 'div')
-    const frame = el(right, 'div')
-    portrait(frame, v)
-    const icon = field(
-      right,
-      'icon',
-      'Портрет',
-      all()
-        .map((p) => p.values.icon)
-        .concat([...src.cat.sprites.keys()].filter((k) => k.includes('npc'))),
-    )
-    icon.onchange = () => {
-      frame.replaceChildren()
-      portrait(frame, v)
-    }
-    el(right, 'p', src.cat.strings.get(v.bio) || '')
-    if (person.locked.size) el(body, 'p', 'Поля со сложной разметкой доступны только для чтения.')
   }
   function model() {
     const visual = field(body, 'visual', 'Путь к модели в meshes', src.models)
@@ -433,6 +754,8 @@
     const card = el(left, 'div', undefined, 'npcCard')
     const raw = el(body, 'details')
     el(raw, 'summary', 'Содержимое <supplies>')
+    help(raw.querySelector('summary'), 'Снаряжение')
+    lock(body, 'supplies')
     const area = el(raw, 'textarea')
     area.value = v.supplies
     const locked = person.locked.has('supplies')
@@ -548,7 +871,7 @@
       pick.value = ''
       rows()
     })
-    add.disabled = person.locked.has('actor_dialog')
+    add.disabled = lock(body, 'actor_dialog')
     const viewer = el(body, 'div', undefined, 'npcChat')
     function rows() {
       listBox.replaceChildren()

@@ -7,6 +7,7 @@ class NpcSource {
     this.paths = new Map()
     this.docs = new Map()
     this.dialogs = new Map()
+    this.voices = new Map()
     this.images = new Map()
     this.errors = []
     this.models = new Set()
@@ -53,6 +54,11 @@ class NpcSource {
   async index() {
     const add = (path) => {
       const key = path.toLowerCase()
+      if (/^sounds\/characters_voice\/.+\/.+\.ogg$/.test(key)) {
+        const folder = key.split('/').slice(1, -1).slice(0, 3).join('\\') + '\\'
+        if (!this.voices.has(folder)) this.voices.set(folder, [])
+        this.voices.get(folder).push(key)
+      }
       if (/^config\/.*\.(xml|ltx)$/.test(key)) this.paths.set(key, path)
       if (/^meshes\/actors?\/.*\.ogf$/.test(key)) this.models.add(path.slice(7, -4).replaceAll('/', '\\'))
     }
@@ -69,6 +75,7 @@ class NpcSource {
         'text/' + (this.cat.standardPortraits ? 'eng' : 'rus') + '/',
         'stable_bio_name stable_dialogs stable_dialogs_escape stable_dialogs_bar stable_dialogs_darkvalley stable_dialogs_military stable_dialogs_yantar string_table_items string_table_general',
       )
+      paths('text/rus/', 'stable_bio_name')
       paths('misc/', 'items artefacts outfit quest_items unique_items', '.ltx')
       paths(
         'weapons/',
@@ -86,6 +93,9 @@ class NpcSource {
         }
       }
       await walk(await child(this.root, 'config', true), 'config')
+      try {
+        await walk(await child(await child(this.root, 'sounds', true), 'characters_voice', true), 'sounds/characters_voice')
+      } catch {}
       try {
         await walk(await child(await child(this.root, 'meshes', true), 'actors', true), 'meshes/actors')
       } catch {}
@@ -157,6 +167,7 @@ class NpcSource {
     for (const path of paths.sort((a, b) => Number(a.includes('/rus/')) - Number(b.includes('/rus/')))) {
       const text = texts.get(path)
       if (!text) continue
+      if (path === 'config/text/rus/stable_bio_name.xml') this.russian = text
       if (path.endsWith('.ltx')) readLtx(this.cat, text)
       else if (path.includes('/gameplay/')) {
         const xml = new DOMParser().parseFromString(
@@ -171,6 +182,30 @@ class NpcSource {
       } else readXml(this.cat, path, text)
     }
     if (this.cat.standardPortraits) fillOutfitIcons(this.cat)
+  }
+  async localize(profilePath, id, edits, build) {
+    const path = 'config/text/rus/stable_bio_name.xml'
+    if (!this.russian || this.root.kind !== 'directory' || !Object.keys(edits).length) return build(edits)
+    const old = NpcXml.open(await this.read(path))
+    if (decodeConfig(old.bytes.buffer) !== this.russian) throw Error('Русские тексты изменились. Перечитайте НПС.')
+    const { result, keys } = NpcXml.translations(old, id, edits, this.cat.strings)
+    const profile = build(keys)
+    if (result !== old) {
+      await allow(this.root, 'readwrite')
+      let current = this.root
+      const parts = this.paths.get(profilePath).split('/')
+      for (const part of parts.slice(0, -1)) current = await child(current, part, true)
+      await verify(await child(current, parts.at(-1)), this.docs.get(profilePath).bytes, 'Профиль изменён. Перечитайте НПС.')
+      let handle = this.root
+      const folders = this.paths.get(path).split('/')
+      for (const part of folders.slice(0, -1)) handle = await child(handle, part, true)
+      handle = await child(handle, folders.at(-1))
+      await verify(handle, old.bytes, 'Файл русских текстов изменён. Перечитайте НПС.')
+      await writeChecked(handle, result.bytes)
+      this.russian = decodeConfig(result.bytes.buffer)
+      for (const k in keys) if (keys[k]) this.cat.strings.set(keys[k], edits[k])
+    }
+    return profile
   }
   async save(path, result) {
     const old = this.docs.get(path)

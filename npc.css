@@ -295,3 +295,116 @@ main:has(#npc:not([hidden])) {
     height: clamp(0px, 100% - 490px, 385px);
   }
 }
+
+/* Profile browser and resource pickers */
+#npc #npFile {
+  text-align:left;
+  background:var(--well);
+  border-left:3px solid var(--gold);
+  color:var(--accent);
+  overflow-wrap:anywhere;
+}
+#npFile strong {font-size:16px; text-transform:capitalize}
+#npc #npcList button {
+  display:grid;
+  grid-template-columns:clamp(48px,5vw,84px) minmax(0,1fr);
+  align-items:center;
+  padding:9px;
+  gap:10px;
+  border-radius:5px;
+  margin-bottom:4px;
+}
+#npc .npcPortrait {border-radius:5px;overflow:hidden}
+#npcList .npcPortrait, .npcPicker .npcPortrait {margin:0;width:100%;font:10px system-ui}
+#npcList small, #npFile small, .npcPicker small, .npCard small {
+  font:12px/1.4 system-ui;
+  color:var(--dim);
+  margin-top:4px;
+  overflow-wrap:anywhere;
+  letter-spacing:normal;
+}
+#npFile small,.npcPicker small,.npCard small:not([hidden]) {display:block}
+#npc .npMain {gap:14px;grid-template-columns:minmax(0,1.65fr) minmax(245px,1fr)}
+.npCard {
+  border:1px solid var(--line);
+  border-radius:7px;
+  background:var(--well);
+  margin-bottom:12px;
+  padding:15px;
+  min-width:0;
+}
+.npCard > strong,.npBar strong {color:var(--accent);font:16px Russo,sans-serif}
+.npField {margin-top:12px;min-width:0}
+.npCaption,.npTabs,.npBar {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.npCaption {font:600 13px system-ui;color:var(--ink);margin-bottom:6px}
+#npc button.npHelp {
+  padding:0;
+  border-radius:50%;
+  width:19px;
+  height:19px;
+  font:600 12px system-ui;
+  color:var(--accent);
+  box-shadow:none;
+}
+#npc .npHelp:hover {border-color:var(--gold)}
+#npc .npLock {color:var(--accent);display:block;line-height:1.5}
+#npcBody .npCard textarea {min-height:122px;resize:vertical;font:14px/1.5 system-ui}
+#npcBody .npCard input:not([type=checkbox]),#npcBody .npCard select {
+  font:14px system-ui;
+  padding:9px;
+  width:100%;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:4px;
+}
+#npc .npCard .npcPortrait {margin:8px auto;max-width:300px}
+#npc .npField > button {margin-top:7px;width:100%}
+#npc .npTabs {margin-top:6px}
+#npc .npTabs button {flex:auto;padding:7px;font-size:12px}
+#npc .npTabs .on,#npc .npcPicker button.on,#npc #npcList .on {
+  background:var(--active);
+  border-color:var(--gold);
+  color:var(--accent);
+  box-shadow:inset 3px 0 var(--gold);
+}
+#npc .npcPicker {
+  margin:auto;
+  width:min(880px,94vw);
+  height:min(630px,90vh);
+  padding:20px;
+  color:var(--ink);
+  background:var(--grain),var(--card);
+  border:1px solid var(--line);
+  border-top:3px solid var(--gold);
+  border-radius:7px;
+  box-shadow:0 16px 60px #0009;
+}
+.npcPicker::backdrop {background:#000a}
+.npcPicker[open],.npVoice > div {display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+#npc .npcPicker.compact {width:min(450px,94vw);height:auto;font:15px/1.6 system-ui}
+.npBar {justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px}
+.npcPicker input,.npVoice audio {width:100%;padding:8px;flex:none}
+.npGrid,.npScroll,.npcPicker .npTabs {overflow:auto;scrollbar-width:thin}
+.npcPicker .npTabs {max-height:110px;flex-shrink:0}
+.npGrid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));
+  align-content:start;
+  gap:9px;
+  padding:2px;
+}
+.npGrid.files {grid-template-columns:repeat(auto-fill,minmax(min(235px,100%),1fr))}
+#npc .npcPicker button {overflow-wrap:anywhere}
+#npc .files button {text-align:left;padding:14px}
+.files strong {color:var(--accent);text-transform:capitalize;font-size:15px}
+.files span {display:block;margin-top:10px;font:13px system-ui}
+.npVoice {display:grid;grid-template-columns:2fr 3fr;gap:16px;min-height:0;flex:1}
+.npVoice strong {overflow-wrap:anywhere;color:var(--accent)}
+.npScroll {flex:1}
+.npScroll button {display:block;text-align:left;width:100%;margin-bottom:4px}
+@media(max-width:1080px){
+  #npc .npMain {grid-template-columns:1fr}
+}
+@media(max-width:620px){
+  .npVoice {grid-template-columns:1fr;grid-template-rows:1fr 2fr}
+}
