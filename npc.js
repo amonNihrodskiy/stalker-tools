@@ -730,13 +730,146 @@
       }
     }
   }
+  async function npcModelParts(source, path, images = source) {
+    const data = await source.read('meshes/' + modelKey(path) + '.ogf')
+    const parts = ogf(data).filter(p => !ghostPart(p))
+    if (!parts.length) throw Error('Нет видимой геометрии')
+    await Promise.all(parts.map(async p => {
+      if (p.texture) p.image = await images.image(p.texture)
+    }))
+    return parts
+  }
+  async function chooseModel(visual) {
+    const source = src
+    const d = popup('Выбрать модель')
+    d.classList.add('npModelPicker')
+    const bar = el(d, 'div', undefined, 'npModelBar')
+    const folder = el(bar, 'select')
+    folder.setAttribute('aria-label', 'Папка моделей')
+    const search = el(bar, 'input')
+    search.type = 'search'
+    search.placeholder = 'Найти модель или группировку'
+    const grid = el(d, 'div', undefined, 'npGrid npMeshes')
+    el(grid, 'p', 'Чтение папок моделей…')
+    const footer = el(d, 'div', undefined, 'npModelBar')
+    let selected = modelKey(visual.value)
+    const info = el(footer, 'small', visual.value || 'Выберите модель')
+    const apply = btn(footer, 'Применить', () => {
+      if (!visual.isConnected || src !== source) return d.close()
+      visual.value = selected.replaceAll('/', '\\')
+      visual.oninput()
+      visual.onchange()
+      d.close()
+    })
+    apply.className = 'primary'
+    apply.disabled = true
+    if (source.scanModels) await (source.modelReady ??= source.scanModels())
+    if (!d.open || src !== source) return
+    const keys = [...new Set([...source.models, visual.value].filter(Boolean).map(path => modelKey(path)))]
+      .sort((a,b) => a.localeCompare(b, 'ru', {numeric:true}))
+    const groupOf = path => path.slice(0, path.lastIndexOf('/') + 1) || './'
+    const groups = new Map()
+    for (const path of keys) {
+      const key = groupOf(path)
+      if (!groups.has(key)) groups.set(key, modelCategory(path).replace(/^Папка · /, ''))
+    }
+    folder.add(new Option('Все папки · ' + keys.length, ''))
+    for (const [key, title] of groups) {
+      const short = key.replace(/^actors?\//, '').replace(/\/$/, '')
+      folder.add(new Option(short && title !== short ? title + ' · ' + short : title, key))
+    }
+    const cache = source.modelIcons ??= new Map()
+    // Keep only a small working set of DDS textures while browsing.
+    const images = Object.create(source)
+    images.images = new Map()
+    const pending = new Set()
+    let running = 0
+    function pump() {
+      while (d.open && source === src && running < 2 && pending.size) {
+        const tile = pending.values().next().value
+        pending.delete(tile)
+        if (!tile.isConnected) continue
+        observer.unobserve(tile)
+        const path = tile.value
+        running++
+        const task = cache.has(path) ? Promise.resolve(cache.get(path))
+          : npcModelParts(source, path, images).then(parts => {
+              if (!d.open || source !== src) return
+              const icon = modelThumbnail(parts)
+              if (icon) cache.set(path, icon)
+              return icon
+            })
+        task.then(icon => {
+          if (!tile.isConnected) return
+          if (icon) tile.firstChild.replaceChildren(icon)
+          else tile.firstChild.textContent = 'Нет миниатюры'
+        }).catch(() => {
+          tile.firstChild.textContent = 'Нет предпросмотра'
+        }).finally(() => {
+          while (images.images.size > 12) images.images.delete(images.images.keys().next().value)
+          running--
+          pump()
+        })
+      }
+    }
+    const observer = new IntersectionObserver(entries => {
+      for (const e of entries) {
+        if (e.isIntersecting && e.target.isConnected) pending.add(e.target)
+        else pending.delete(e.target)
+      }
+      pump()
+    }, {root:grid, rootMargin:'100px'})
+    d.addEventListener('close', () => {
+      observer.disconnect()
+      pending.clear()
+      images.images.clear()
+    })
+    function show() {
+      observer.disconnect()
+      pending.clear()
+      grid.replaceChildren()
+      const q = search.value.trim().toLowerCase()
+      for (const path of keys) {
+        const key = groupOf(path)
+        if (folder.value && key !== folder.value) continue
+        if (q && !(path + ' ' + groups.get(key)).toLowerCase().includes(q)) continue
+        const tile = btn(grid, '', () => {
+          const old = grid.querySelector('.on')
+          old?.classList.remove('on')
+          old?.setAttribute('aria-pressed','false')
+          tile.classList.add('on')
+          tile.setAttribute('aria-pressed','true')
+          info.textContent = selected = path
+          apply.disabled = false
+        })
+        tile.title = tile.value = path
+        tile.classList.toggle('on', path === selected)
+        tile.setAttribute('aria-pressed', String(path === selected))
+        el(tile, 'span', '…', 'npMeshIcon')
+        el(tile, 'strong', groups.get(key))
+        el(tile, 'small', path.split('/').pop().replaceAll('_',' '))
+        observer.observe(tile)
+      }
+      if (!grid.children.length) el(grid, 'p', 'Модели не найдены')
+      grid.scrollTop = 0
+      const active = grid.querySelector('.on')
+      apply.disabled = !active || selected === modelKey(visual.value)
+      if (!q) active?.scrollIntoView({block:'nearest'})
+    }
+    search.oninput = folder.onchange = show
+    show()
+    search.focus()
+  }
   function model() {
-    const visual = field(body, 'visual', 'Путь к модели в meshes', src.models)
+    const bar = el(body, 'div', undefined, 'npModelBar')
+    const visual = field(bar, 'visual', 'Путь к модели в meshes', src.models)
     const currentSource = src
     if (src.scanModels) (src.modelReady ??= src.scanModels()).then(() => {
       if (visual.isConnected && src === currentSource)
         visual.list.replaceChildren(...[...src.models].map(path => new Option(path, path)))
     })
+    btn(bar, 'Выбрать модель', () => chooseModel(visual)).disabled = visual.disabled
+    body.scrollTop = 0
     const stage = el(body, 'div', undefined, 'npcStage'),
       canvas = el(stage, 'canvas'),
       note = el(body, 'p')
@@ -750,15 +883,7 @@
       canvas.hidden = true
       note.textContent = 'Чтение OGF…'
       try {
-        const parts = ogf(await source.read('meshes/' + modelKey(visual.value) + '.ogf')).filter(
-          (p) => !ghostPart(p),
-        )
-        if (!parts.length) throw Error('Нет видимой геометрии')
-        await Promise.all(
-          parts.map(async (p) => {
-            if (p.texture) p.image = await source.image(p.texture)
-          }),
-        )
+        const parts = await npcModelParts(source, visual.value)
         if (token !== generation) return
         canvas.hidden = false
         release = renderMesh(canvas, parts)
@@ -779,6 +904,7 @@
       if (e.key === 'Enter') visual.blur()
     }
     if (visual.value) preview()
+    else note.textContent = 'Выберите модель, чтобы увидеть её в 3D.'
   }
   function inventory() {
     const cat = src.cat

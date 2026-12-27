@@ -451,3 +451,69 @@ main:has(#npc:not([hidden])) {
   #npc .npCard .npcPortrait {max-width:clamp(155px,28vh,270px)}
   #npc .npCard .npField > input {margin-top:0}
 }
+
+#npcBody:has(> .npcStage) {
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  min-height:0;
+  gap:10px;
+  padding:12px 16px;
+}
+#npcBody > .npcStage {
+  min-height:0;
+  min-width:0;
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:6px;
+  background:#141c1a;
+}
+.light #npcBody > .npcStage {background:#e7ede5}
+#npcBody .npcStage canvas {
+  height:100%;
+  width:100%;
+  object-fit:contain;
+  touch-action:none;
+}
+#npcBody .npcStage + p {
+  font:13px/1.4 system-ui;
+  color:var(--dim);
+  text-align:center;
+  margin:0;
+}
+.npModelBar {
+  display:flex;
+  gap:10px;
+  align-items:end;
+  min-width:0;
+}
+.npModelBar .npField, .npModelBar small, .npModelBar input {
+  margin:0;
+  min-width:0;
+  flex:1;
+}
+#npc .npModelBar button {min-height:39px;color:var(--accent)}
+#npc .npModelBar .primary {color:#241e12}
+.npModelBar select {max-width:48%;padding:8px}
+#npc .npModelPicker .npModelBar {align-items:center}
+#npc .npMeshes {
+  flex:1;
+  grid-template-columns:repeat(auto-fill,minmax(142px,1fr));
+}
+#npc .npMeshes button {display:block;padding:8px;text-align:center}
+.npMeshIcon {
+  display:grid;
+  place-items:center;
+  height:110px;
+  margin-bottom:7px;
+  background:var(--well);
+  border-radius:4px;
+  color:var(--dim);
+}
+.npMeshIcon canvas {width:106px;height:106px}
+.npMeshes strong {color:var(--accent);font:600 13px system-ui}
+.npMeshes small {line-height:1.2}
+@media(max-width:650px) {
+  #npcBody:has(> .npcStage) {height:clamp(270px,47vh,420px);flex:none}
+  #npc .npModelBar button {font-size:12px;padding:6px}
+  .npModelBar select {max-width:40%}
+}

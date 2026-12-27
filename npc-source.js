@@ -104,7 +104,7 @@ class NpcSource {
         } catch {}
       }
       this.scanVoice = scan('sounds', 'characters_voice')
-      this.scanModels = scan('meshes', 'actors')
+      this.scanModels = () => Promise.all(['actors', 'actor'].map(folder => scan('meshes', folder)()))
     }
     const online = typeof this.root === 'string'
     let system = ''
