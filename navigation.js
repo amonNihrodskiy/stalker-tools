@@ -203,28 +203,29 @@ const colors = ['#81e6dc', '#f6bb61', '#bba1ff', '#79c5ff', '#ef96a2']
 function routeMode() {
   return graphical && tab === 'way'
 }
+function readRoute(r) {
+  const fields = values(r),
+    points = (fields.points || '')
+      .split(',')
+      .filter(Boolean)
+      .map((key) => ({
+        key,
+        name: fields[key + ':name'],
+        xyz: nums(fields[key + ':position']),
+        targets: [...(fields[key + ':links'] || '').matchAll(/(p\d+)\(([^)]+)\)/g)].map((m) => ({
+          key: m[1],
+          weight: m[2],
+        })),
+      }))
+  return { r, points, byKey: new Map(points.map((p) => [p.key, p])), color: colors[r.id % colors.length] }
+}
 function initRoutes() {
   selected = null
   drag = null
   imageMap = null
   routeSelection = pointSelection = routeGesture = null
   $('find').value = ''
-  routes = entries('way').map((r) => {
-    const fields = values(r),
-      points = (fields.points || '')
-        .split(',')
-        .filter(Boolean)
-        .map((key) => ({
-          key,
-          name: fields[key + ':name'],
-          xyz: nums(fields[key + ':position']),
-          targets: [...(fields[key + ':links'] || '').matchAll(/(p\d+)\(([^)]+)\)/g)].map((m) => ({
-            key: m[1],
-            weight: m[2],
-          })),
-        }))
-    return { r, points, byKey: new Map(points.map((p) => [p.key, p])), color: colors[r.id % colors.length] }
-  })
+  routes = entries('way').map(readRoute)
   const pts = routes.flatMap((r) => r.points),
     xx = pts.map((p) => p.xyz[0]),
     zz = pts.map((p) => p.xyz[2])

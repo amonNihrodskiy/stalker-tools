@@ -133,14 +133,14 @@ const portionKinds = {
   task: ['Выдать задание', 'task'],
   article: ['Добавить статью в КПК', 'article'],
   article_disable: ['Убрать статью из КПК', 'article'],
-  dialog: ['Добавить диалог', 'dialog'],
+  dialog: ['Открыть тему разговора', 'dialog'],
   disable: ['Снять инфопорцию', 'info'],
   has_info: ['Требуется отметка', 'info'],
   dont_has_info: ['Отметка должна отсутствовать', 'info'],
   give_info: ['Выдать отметку', 'info'],
   disable_info: ['Снять отметку через сценарий', 'info'],
   precondition: ['Проверка скрипта', 'script'],
-  action: ['Действие скрипта', 'script'],
+  action: ['Выполнить функцию', 'script'],
   script_text: ['Функция текста', 'script'],
 }
 function insertPortions(xml, records) {
@@ -192,6 +192,13 @@ async function createPortion(path, done) {
     const row = lv(cards, 'div', '', 'portionRow')
     const content = lv(row, 'div')
     lv(content, 'small', portionKinds[key][0])
+    const explanation = {
+      dialog: 'Тема станет доступна при разговоре, если выполнены условия диалога. Разговор сам не начнётся.',
+      disable: 'Игрок потеряет выбранную отметку, когда получит новую.',
+      article_disable: 'Игра уберёт выбранную запись из КПК, если она там есть.',
+      action: 'Введите имя существующей функции Lua без скобок. Игра вызовет её при выдаче этой отметки.',
+    }[key]
+    if (explanation) lv(content, 'p', explanation)
     if (portionKinds[key][1] === 'script') {
       const input = lv(content, 'input')
       input.placeholder = 'Имя функции, например dialogs.check_task'
@@ -214,14 +221,13 @@ async function createPortion(path, done) {
     else if (kind === 'script') add(key, '')
     else pickResource(kind, (v) => add(key, v))
   }
-  for (const key of ['task', 'article', 'dialog', 'disable', 'article_disable'])
+  for (const key of ['task', 'article', 'action', 'dialog', 'disable', 'article_disable'])
     lvButton(buttons, '+ ' + portionKinds[key][0], () => choose(key))
   const extra = lv(d, 'details', '', 'lvMore')
-  lv(extra, 'summary', 'Скриптовые поля')
-  lv(extra, 'p', 'Эти поля читает обработчик сценариев. Их выполнение зависит от версии игры и мода.')
+  lv(extra, 'summary', 'Дополнительные операции с отметками')
+  lv(extra, 'p', 'Эти операции выполняются после вызова функций через механизм диалогов.')
   const more = lv(extra, 'div', '', 'portionButtons')
-  for (const key of Object.keys(portionKinds).slice(5))
-    lvButton(more, portionKinds[key][0], () => choose(key))
+  for (const key of ['give_info', 'disable_info']) lvButton(more, portionKinds[key][0], () => choose(key))
   const note = lv(d, 'p', 'Создание добавит запись в проект. На диск она попадёт при компиляции all.spawn.')
   const save = lvButton(d, 'Создать и выбрать', async () => {
     save.disabled = true

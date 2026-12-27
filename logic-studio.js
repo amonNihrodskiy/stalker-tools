@@ -425,9 +425,14 @@ function openLogicStudio(it, dlg, seed) {
       heli_move: 'Маршрут полёта',
     }
     if (mode === 'heli_move') {
-      const route = choice(resource[mode], 'resource', { '': 'Выберите маршрут' })
-      for (const r of entries('way')) route.add(new Option(r.name, r.name))
-      route.value = data.resource
+      routePickerButton(
+        field(resource[mode]),
+        '',
+        'path_move',
+        data.resource || '',
+        it.xyz,
+        (v) => (data.resource = v),
+      )
     } else if (resource[mode]) {
       const field = input(resource[mode], 'resource')
       if (mode === 'sr_sound' || mode === 'ph_sound') soundInput(field, mode === 'ph_sound')

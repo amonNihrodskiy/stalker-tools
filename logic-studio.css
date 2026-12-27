@@ -988,7 +988,7 @@ dialog.logicStudio {
     max-height: 40vh;
   }
 }
-.lvHost button.routeChoice {
+button.routeChoice {
   width: 100%;
   text-align: left;
   overflow-wrap: anywhere;
@@ -998,14 +998,6 @@ dialog.logicStudio {
   content: '⌕';
   float: right;
   color: var(--accent);
-}
-.lvPopup .routeChoices {
-  max-height: 52vh;
-  overflow: auto;
-}
-.routeChoices button[aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--active);
 }
 .lvHost .flowField {
   grid-template-columns: minmax(0, 1fr) 28px;
@@ -1251,4 +1243,53 @@ button.soundTile {
 .lvHost .roleCurrent:enabled:hover {
   border-color: var(--accent);
   background: var(--active);
+}
+.lvPopup.routeBrowser {
+  width: min(1180px, 96vw);
+}
+.routeBrowser .lvDoorGrid {
+  margin-top: 14px;
+}
+.routeBrowser .lvInfo {
+  height: 46vh;
+}
+.routeBrowser .lvInfo button {
+  display: grid;
+  gap: 4px;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  padding: 10px;
+}
+.routeBrowser .lvInfo button[aria-pressed='true'] {
+  background: var(--active);
+}
+.routeBrowser .lvDoorGrid canvas {
+  height: 46vh;
+  margin: 10px 0;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+.routeBrowser .lvDoorGrid select {
+  margin-top: 6px;
+}
+.routeBrowser .lvBar strong {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.routeBrowser small {
+  font: 13px/1.5 system-ui;
+  color: var(--dim);
+  letter-spacing: 0;
+}
+@media (max-width: 760px) {
+  .routeBrowser .lvDoorGrid {
+    grid-template-columns: 1fr;
+  }
+  .routeBrowser .lvInfo {
+    height: 14vh;
+  }
+  .routeBrowser .lvDoorGrid canvas {
+    height: 32vh;
+  }
 }

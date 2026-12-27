@@ -64,3 +64,13 @@ esc_wolf_radio = {min_snd = 3, max_snd = 5},
   assert.deepEqual([...soundThemes(script)], [['trader_door_open_start', 'device\\door_start']])
   assert.deepEqual([...soundThemes(script, true).keys()], ['esc_wolf_radio'])
 })
+test('SoC info portions write the engine tags for dialogs, removal and Lua actions', () => {
+  const fields = [
+    ['dialog', 'esc_help'],
+    ['disable', 'esc_blockpost_normal'],
+    ['article_disable', 'story'],
+    ['action', 'dialogs.reward'],
+  ]
+  const xml = insertPortions(base, [{ id: 'esc_alarm', fields }])
+  for (const [tag, value] of fields) assert.ok(xml.includes('<' + tag + '>' + value + '</' + tag + '>'))
+})

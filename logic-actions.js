@@ -434,6 +434,10 @@ function xrArgument(parent, kind, value, set) {
     item: 'Предмет',
   }
   lv(label, 'small', names[kind] || kind)
+  if (kind === 'way' || kind === 'look') {
+    routePickerButton(label, '', kind === 'look' ? 'path_look' : 'path_walk', value || '', null, set)
+    return
+  }
   const input = lv(label, 'input')
   input.value = value || ''
   input.oninput = () => set(input.value)
@@ -445,8 +449,6 @@ function xrArgument(parent, kind, value, set) {
     input.setAttribute('list', list.id)
     if (kind === 'item') {
       for (const key of catalog.sections.keys()) list.append(new Option(key, key))
-    } else if (['way', 'look'].includes(kind)) {
-      for (const row of entries('way')) list.append(new Option(row.name, row.name))
     } else
       for (const r of entries('alife')) {
         if (

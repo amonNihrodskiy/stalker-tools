@@ -481,7 +481,292 @@ const lvHelp = {
   combat_ignore_cond: 'Пока условия выполнены, персонаж игнорирует бой.',
   code: 'Цифры, которые нужно ввести на панели.',
 }
-function logicEditField(parent, field, change, sections, camp, section) {
+function routePickerButton(parent, camp, key, value, origin, done) {
+  const title = (v) => (v ? (camp ? camp + '_' : '') + v : 'Выбрать на карте')
+  const button = lvButton(parent, title(value), () =>
+    pickLogicRoute(camp, key, value, origin, (v) => {
+      value = v
+      button.textContent = title(v)
+      done(v)
+    }),
+  )
+  button.className = 'routeChoice'
+  return button
+}
+async function pickLogicRoute(camp, key, current, origin, done) {
+  const level = $('location').value
+  const prefix = camp ? camp + '_' : ''
+  const suffix = '_' + key.replace(/^path_/, '')
+  const rows = entries('way')
+    .filter((r) => r.name.startsWith(prefix))
+    .map(readRoute)
+    .filter((t) => t.points.length)
+  const d = logicPopup(
+    (key === 'path_look' ? 'Куда смотреть' : 'Выбор маршрута') +
+      ' · ' +
+      $('location').selectedOptions[0].text,
+  )
+  d.classList.add('lvDoors', 'routeBrowser')
+  if (!rows.length) {
+    lv(
+      d,
+      'p',
+      camp ? 'Нет точек с префиксом ' + prefix + ' на этой локации.' : 'На этой локации нет маршрутов.',
+    )
+    return
+  }
+  for (const t of rows) {
+    t.id = t.r.name.slice(prefix.length)
+    t.distance = origin
+      ? Math.min(...t.points.map(({ xyz }) => Math.hypot(xyz[0] - origin[0], xyz[2] - origin[2])))
+      : 0
+    t.type = t.id.endsWith('_look')
+      ? 'Взгляд'
+      : t.id.endsWith('_walk')
+        ? 'Движение'
+        : t.id.includes('center')
+          ? 'Центр'
+          : 'Другие'
+  }
+  rows.sort(
+    (a, b) =>
+      Number(b.r.name.endsWith(suffix)) - Number(a.r.name.endsWith(suffix)) ||
+      a.distance - b.distance ||
+      a.id.localeCompare(b.id, 'ru', { numeric: true }),
+  )
+  const grid = lv(d, 'div', '', 'lvDoorGrid'),
+    side = lv(grid, 'div'),
+    search = lv(side, 'input')
+  search.type = 'search'
+  search.placeholder = 'Маршрут или точка…'
+  const category = lvSelect(
+    side,
+    { '': 'Все точки', Движение: 'Движение', Взгляд: 'Взгляд', Центр: 'Центр', Другие: 'Другие' },
+    '',
+    filter,
+  )
+  const list = lv(side, 'div', '', 'lvInfo')
+  const stage = lv(grid, 'div'),
+    tools = lv(stage, 'div', '', 'lvBar')
+  const canvas = lv(stage, 'canvas'),
+    ctx = canvas.getContext('2d')
+  const caption = lv(stage, 'div', '', 'lvBar'),
+    desc = lv(caption, 'strong')
+  const confirm = lvButton(caption, 'Выбрать маршрут', () => {
+    done(chosen.id)
+    d.close()
+  })
+  confirm.className = 'primary'
+  const hint = lv(
+    stage,
+    'small',
+    'Нажмите на точку. Колесо меняет масштаб, перетаскивание двигает карту.' +
+      (origin ? ' Оранжевый ромб — объект.' : ''),
+  )
+  let visible = rows,
+    chosen = rows.find((t) => t.id === current),
+    bg,
+    x = 0,
+    z = 0,
+    zoom = 1,
+    drag
+  const X = (v) => canvas.width / 2 + (v - x) * zoom,
+    Y = (v) => canvas.height / 2 - (v - z) * zoom
+  function fit(routes) {
+    if (!routes.length) return
+    let a = Infinity,
+      b = Infinity,
+      c = -Infinity,
+      e = -Infinity
+    for (const t of routes)
+      for (const {
+        xyz: [u, , v],
+      } of t.points) {
+        a = Math.min(a, u)
+        b = Math.min(b, v)
+        c = Math.max(c, u)
+        e = Math.max(e, v)
+      }
+    x = (a + c) / 2
+    z = (b + e) / 2
+    zoom = Math.max(
+      0.01,
+      Math.min((canvas.clientWidth - 60) / (c - a + 12), (canvas.clientHeight - 60) / (e - b + 12), 18),
+    )
+    draw()
+  }
+  function draw() {
+    canvas.width = canvas.clientWidth
+    canvas.height = canvas.clientHeight
+    if (bg?.image) {
+      const [a, b, c, e] = bg.rect
+      ctx.drawImage(bg.image, X(a), Y(e), (c - a) * zoom, (e - b) * zoom)
+      ctx.fillStyle = '#0004'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+    } else {
+      ctx.fillStyle = '#bdc8bb'
+      ctx.fillText('Схема без текстуры карты', 12, 18)
+    }
+    function paint(t, active) {
+      const color = active ? '#ffda66' : t.type === 'Взгляд' ? '#c2a3ff' : '#78dbff'
+      ctx.globalAlpha = active ? 1 : chosen ? 0.55 : 0.85
+      ctx.strokeStyle = color
+      ctx.lineWidth = active ? 3 : 1
+      for (const p of t.points)
+        for (const l of p.targets) {
+          const q = t.byKey.get(l.key)
+          if (!q) continue
+          const a = X(p.xyz[0]),
+            b = Y(p.xyz[2]),
+            u = X(q.xyz[0]),
+            v = Y(q.xyz[2])
+          ctx.beginPath()
+          ctx.moveTo(a, b)
+          ctx.lineTo(u, v)
+          ctx.stroke()
+          if (active) {
+            ctx.save()
+            ctx.translate(a + (u - a) * 0.63, b + (v - b) * 0.63)
+            ctx.rotate(Math.atan2(v - b, u - a))
+            ctx.beginPath()
+            ctx.moveTo(-7, -5)
+            ctx.lineTo(0, 0)
+            ctx.lineTo(-7, 5)
+            ctx.stroke()
+            ctx.restore()
+          }
+        }
+      ctx.strokeStyle = '#132024'
+      ctx.lineWidth = 1.5
+      for (const [i, p] of t.points.entries()) {
+        const u = X(p.xyz[0]),
+          v = Y(p.xyz[2])
+        ctx.fillStyle = color
+        ctx.beginPath()
+        ctx.arc(u, v, active ? 9 : 4, 0, 2 * Math.PI)
+        ctx.fill()
+        ctx.stroke()
+        if (active) {
+          ctx.fillStyle = '#151613'
+          ctx.font = 'bold 11px sans-serif'
+          ctx.textAlign = 'center'
+          ctx.fillText(i + 1, u, v + 4)
+        }
+      }
+    }
+    for (const t of visible) if (t !== chosen) paint(t, false)
+    if (chosen) paint(chosen, true)
+    ctx.globalAlpha = 1
+    if (origin) {
+      ctx.save()
+      ctx.translate(X(origin[0]), Y(origin[2]))
+      ctx.rotate(Math.PI / 4)
+      ctx.strokeStyle = '#ff9024'
+      ctx.lineWidth = 3
+      ctx.strokeRect(-10, -10, 20, 20)
+      ctx.restore()
+    }
+  }
+  function select(t, focus = false) {
+    chosen = t
+    confirm.disabled = !t
+    desc.textContent = t
+      ? t.r.name + ' · Точек ' + t.points.length
+      : 'Выберите точку на карте или маршрут в списке'
+    for (const b of list.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.value === t?.id))
+    list.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
+    if (focus && t) fit([t])
+    else draw()
+  }
+  function filter() {
+    const q = search.value.toLowerCase().trim()
+    visible = rows.filter(
+      (t) =>
+        (!category.value || category.value === t.type) &&
+        (!q || t.r.name.toLowerCase().includes(q) || t.points.some((p) => p.name?.toLowerCase().includes(q))),
+    )
+    list.replaceChildren()
+    for (const t of visible) {
+      const b = lvButton(list, '', () => select(t, true))
+      b.value = t.id
+      lv(b, 'strong', t.id)
+      lv(
+        b,
+        'small',
+        t.type + ' · Точек ' + t.points.length + (origin ? ' · ' + Math.round(t.distance) + ' м' : ''),
+      )
+    }
+    if (!visible.length) lv(list, 'p', 'Нет подходящих точек')
+    select(visible.includes(chosen) ? chosen : null)
+    fit(visible)
+  }
+  search.oninput = filter
+  lvButton(tools, 'Все на карте', () => {
+    search.value = category.value = ''
+    filter()
+  })
+  lvButton(tools, 'К маршруту', () => fit(chosen ? [chosen] : visible))
+  if (origin)
+    lvButton(tools, 'К объекту', () => {
+      x = origin[0]
+      z = origin[2]
+      zoom = 6
+      draw()
+    })
+  canvas.onwheel = (e) => {
+    e.preventDefault()
+    const old = zoom
+    zoom = Math.max(0.01, Math.min(240, zoom * Math.exp(-e.deltaY * 0.002)))
+    x += (e.offsetX - canvas.width / 2) * (1 / old - 1 / zoom)
+    z -= (e.offsetY - canvas.height / 2) * (1 / old - 1 / zoom)
+    draw()
+  }
+  canvas.onpointerdown = (e) => {
+    canvas.setPointerCapture(e.pointerId)
+    drag = { x, z, u: e.offsetX, v: e.offsetY }
+  }
+  canvas.onpointermove = (e) => {
+    if (drag) {
+      x = drag.x - (e.offsetX - drag.u) / zoom
+      z = drag.z + (e.offsetY - drag.v) / zoom
+      draw()
+    }
+  }
+  canvas.onpointercancel = () => (drag = null)
+  canvas.onpointerup = (e) => {
+    const start = drag
+    drag = null
+    if (!start || Math.hypot(start.u - e.offsetX, start.v - e.offsetY) > 4) return
+    const hits = []
+    for (const t of visible) {
+      let dist = 14
+      for (const p of t.points)
+        dist = Math.min(dist, Math.hypot(X(p.xyz[0]) - e.offsetX, Y(p.xyz[2]) - e.offsetY))
+      if (dist < 14) hits.push({ t, dist })
+    }
+    if (!hits.length) return
+    hits.sort((a, b) => a.dist - b.dist)
+    const near = hits.filter((h) => h.dist < hits[0].dist + 2)
+    select(near[(near.findIndex((h) => h.t === chosen) + 1) % near.length].t)
+    hint.textContent =
+      near.length > 1
+        ? 'Совпадают несколько маршрутов. Нажмите ещё раз, чтобы переключить.'
+        : 'Жёлтые точки и стрелки показывают выбранный маршрут.'
+  }
+  filter()
+  if (chosen) fit([chosen])
+  const observer = new ResizeObserver(draw)
+  observer.observe(canvas)
+  d.addEventListener('close', () => observer.disconnect())
+  const config = levelMap(catalog, level)
+  bg =
+    graphical && imageMap
+      ? { image: imageMap, rect: terrainRect || bounds }
+      : await terrainFor(prepareLevel(level), config?.rect, config?.texture, level, bounds).catch(() => null)
+  if (d.open) draw()
+}
+
+function logicEditField(parent, field, change, sections, camp, section, origin) {
   const row = lv(parent, 'div', '', 'lvField')
   const key = field.key.replace(/\d+$/, '')
   const label = lv(row, 'div', '', 'lvLabel')
@@ -535,38 +820,7 @@ function logicEditField(parent, field, change, sections, camp, section) {
     })
     choose(val.toLowerCase())
   } else if (/^path_|^(center_point|point\d+|look\d+)$/.test(field.key)) {
-    const opts = { '': 'Выберите маршрут' }
-    for (const r of entries('way'))
-      if (!camp || r.name.startsWith(camp + '_')) opts[camp ? r.name.slice(camp.length + 1) : r.name] = r.name
-    const route = lvButton(area, opts[val] ?? val, () => {
-      const d = logicPopup(key === 'path_look' ? 'Куда смотреть' : 'Выбор маршрута')
-      const search = lv(d, 'input')
-      search.type = 'search'
-      search.placeholder = 'Поиск по имени маршрута…'
-      const list = lv(d, 'div', '', 'lvInfo routeChoices')
-      const suffix = '_' + key.replace(/^path_/, '')
-      const names = Object.keys(opts)
-        .filter(Boolean)
-        .sort((a, b) => Number(b.endsWith(suffix)) - Number(a.endsWith(suffix)) || a.localeCompare(b))
-      function draw() {
-        list.replaceChildren()
-        for (const name of names) {
-          if (!opts[name].toLowerCase().includes(search.value.trim().toLowerCase())) continue
-          const b = lvButton(list, opts[name], () => {
-            set(name)
-            route.textContent = opts[name]
-            d.close()
-          })
-          b.setAttribute('aria-pressed', String(name === field.value))
-        }
-        if (!list.childElementCount) lv(list, 'p', 'Подходящих маршрутов нет')
-      }
-      search.oninput = draw
-      draw()
-      search.focus()
-      list.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
-    })
-    route.className = 'routeChoice'
+    routePickerButton(area, camp, key, val, origin, set)
   } else if (key === 'meet' && !val.includes('{')) {
     const opts = {
       '': 'Выберите правила встречи',
@@ -1239,6 +1493,7 @@ async function mountLogic(host, it) {
               options.filter((o) => !o.remove),
               g.camp,
               s.name.split('@')[0],
+              it.xyz,
             )
           for (const f of s.fields) if (!f.remove) addField(f)
           const more = lv(card, 'details', '', 'lvMore')
