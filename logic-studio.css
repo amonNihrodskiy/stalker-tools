@@ -1295,7 +1295,9 @@ button.soundTile {
 }
 .lvPopup.xrCatalog {
   width: min(940px, 95vw);
-  max-height: 90vh;
+  height: min(714px, 96dvh);
+  max-height: 96vh;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1323,7 +1325,9 @@ button.soundTile {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(255px, 100%), 1fr));
   gap: 8px;
-  max-height: 52vh;
+  flex: 1;
+  min-height: 0;
+  scrollbar-gutter: stable;
   overflow: auto;
   overscroll-behavior: contain;
   padding: 3px;
