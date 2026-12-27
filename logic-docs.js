@@ -134,6 +134,24 @@ function jobSections(documents, names, keys) {
       }
   return chosen
 }
+// A job may be offered to several characters, or have both open and restricted slots.
+function jobAssignments(script, name, profile, owners, assigned) {
+  const clean = script.replace(/--\[\[[\s\S]*?\]\]|--[^\n]*/g, '')
+  for (const [, role, body] of clean.matchAll(
+    /\bsection\s*=\s*["'](logic@[^"']+)["']([\s\S]*?)(?=\bsection\s*=|\btable\.insert|$)/g,
+  )) {
+    const match = body.match(
+      /\bpredicate\s*=\s*function\s*\(\s*(\w+)\s*\)\s*return\s+\1\.(name|profile_name)\s*==\s*["']([^"']+)["']\s*;?\s*end\b/,
+    )
+    const owner = match ? (match[2] === 'name' ? 'Объект · ' : 'Профиль · ') + match[3] : ''
+    owners.set(role, owners.has(role) && owners.get(role) !== owner ? '' : owner)
+    if (match && (match[2] === 'name' ? name : profile) === match[3]) assigned.add(role)
+  }
+}
+function personalSections(sources, selected, assigned) {
+  const roots = new Set([...selected].filter((s) => assigned.has(s.name)).map((s) => s.name))
+  return jobSections(sources, roots, [])
+}
 async function resolveLogic(it) {
   const inline = logicDocument(values(it.r).custom_data),
     docs = new Map(),
@@ -195,24 +213,26 @@ async function resolveLogic(it) {
           if (file) {
             const script = decodeConfig(await LevelImport.bytes(file))
             for (const n of jobNames(script, type)) names.add(n)
-            for (const m of script.matchAll(
-              /section\s*=\s*["'](logic@[^"']+)["'](?:(?!\bsection\s*=)[\s\S]){0,600}?\b(?:info|obj_info)\.(name|profile_name)\s*==\s*["']([^"']+)["']/g,
-            )) {
-              owners.set(m[1], (m[2] === 'name' ? 'Объект · ' : 'Профиль · ') + m[3])
-              if (m[2] === 'name' ? it.name === m[3] : it.v.character_profile === m[3]) assigned.add(m[1])
-            }
+            jobAssignments(
+              script,
+              it.name,
+              it.v.character_profile || settingsFor(catalog, it.r.cls).character_profile,
+              owners,
+              assigned,
+            )
           }
         } catch {}
       }
     }
-    const selected = jobSections(sources, names, [camp, type].filter(Boolean))
+    for (const j of pending?.jobs || []) if (j.npc === it.name) assigned.add(j.section)
+    let selected = jobSections(sources, names, [camp, type].filter(Boolean))
     if (!selected.size) errors.add('Лагерь ' + camp + ' · нет доступных секций работ в конфигах гулагов')
+    if (it.r.cls !== 'smart_terrain') selected = personalSections(sources, selected, assigned)
     for (const d of sources) {
       const sections = d.sections.filter((s) => selected.has(s))
       if (!sections.length) continue
       const doc = docs.get(d.path) || d
       docs.set(d.path, doc)
-      for (const j of pending?.jobs || []) if (j.npc === it.name) assigned.add(j.section)
       groups.push({
         title: 'Лагерь ' + camp + ' · ' + (pending ? 'Новые роли' : d.path),
         doc,

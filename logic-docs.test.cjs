@@ -6,7 +6,7 @@ const api = (env = {}) =>
     ...Object.keys(env),
     'check',
     src +
-      ';return {logicDocument,logicField,logicPath,logicTree,logicBranches,jobNames,jobSections,logicInfos,stageLogicFiles}',
+      ';return {jobAssignments,personalSections,logicDocument,logicField,logicPath,logicTree,logicBranches,jobNames,jobSections,logicInfos,stageLogicFiles}',
   )(...Object.values(env), (ok, msg) => {
     if (!ok) throw Error(msg)
   })
@@ -92,4 +92,30 @@ test('config staging rejects changed files and preserves camp additions', async 
   await assert.rejects(stageLogicFiles('different', proj, new Map(), writes))
   await stageLogicFiles('old', proj, new Map(), writes)
   assert.equal(writes.get(path), 'new\nmore')
+})
+test('Camp overview retains shared slots, NPC view only follows matching job roots', () => {
+  const { jobAssignments, personalSections } = api()
+  const script = `t={section="logic@esc_volk",predicate=function(obj_info) return obj_info.profile_name == "esc_wolf" end}
+ table.insert(sj,t)
+ t={section="logic@esc_kamp1"}
+ table.insert(sj,t)
+ t={section="logic@esc_kamp1",predicate=function(info) return info.name=="shustryi" end}
+ -- section="logic@esc_other",predicate=function(info) return info.name=="newbie" end`
+  const docs = [
+    logicDocument(
+      '[logic@esc_volk]\nactive=walker@volk\n[walker@volk]\non_info={+flag} remark@radio\n[remark@radio]\n[logic@esc_kamp1]\nactive=kamp@fire\n[kamp@fire]\n[logic@esc_other]',
+    ),
+  ]
+  const all = jobSections(docs, new Set(), ['esc'])
+  assert.equal(all.size, 6)
+  function resolve(name, profile) {
+    const owners = new Map(),
+      assigned = new Set()
+    jobAssignments(script, name, profile, owners, assigned)
+    assert.equal(owners.get('logic@esc_kamp1'), '')
+    return [...personalSections(docs, all, assigned)].map((s) => s.name)
+  }
+  assert.deepEqual(resolve('newbie', 'sim_stalker'), [])
+  assert.deepEqual(resolve('wolf', 'esc_wolf'), ['logic@esc_volk', 'walker@volk', 'remark@radio'])
+  assert.deepEqual(resolve('shustryi', 'esc_shustryi'), ['logic@esc_kamp1', 'kamp@fire'])
 })

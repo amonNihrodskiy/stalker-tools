@@ -901,6 +901,94 @@ function lvAdd(parent, title, options, done) {
     input.value = ''
   })
 }
+function campRolePicker(parent, g, roles, initial, all, choose) {
+  const categories = {
+    zoneguard: 'Охрана территории',
+    guard: 'Пост охраны',
+    walker: 'Маршрут',
+    kamp: 'У костра',
+    sleeper: 'Сон',
+    defend: 'Оборона',
+    patrol: 'Патруль',
+    camper: 'Наблюдение',
+    leader: 'Лидер',
+    sniper: 'Снайпер',
+    volk: 'Волк',
+    shustryi: 'Шустрый',
+    fanat: 'Фанат',
+  }
+  const records = roles.map(({ name, fields }) => {
+    const id = name.slice(6).replace(g.camp + '_', '')
+    const [, base, num] = id.match(/^(.*?)(\d*)$/)
+    const owner = g.owners?.get(name)
+    const start = fields.find((f) => f.key === 'active')?.value.match(/\b(\w+)@/)?.[1]
+    const title = (categories[base] || base.replaceAll('_', ' ')) + (num ? ' № ' + num : '')
+    return {
+      name,
+      title,
+      info: owner || lvNames[start] || 'Назначает игра',
+      group: owner ? 'Персональные' : 'Общие',
+      id,
+    }
+  })
+  if (all)
+    records.unshift({
+      name: '',
+      title: 'Все роли и этапы',
+      info: roles.length + ' в списке',
+      group: '',
+      id: '',
+    })
+  const picker = lvButton(parent, '', open)
+  picker.className = 'roleCurrent'
+  function paint(b, r) {
+    b.replaceChildren()
+    lv(b, 'strong', r.title)
+    lv(b, 'small', r.info)
+  }
+  function select(r) {
+    picker.value = r.name
+    paint(picker, r)
+    picker.title = r.name
+  }
+  select(records.find((r) => r.name === initial))
+  if (records.length === 1) picker.disabled = true
+  function open() {
+    const d = logicPopup('Выберите роль')
+    d.classList.add('roleBrowser')
+    const search = lv(d, 'input')
+    search.type = 'search'
+    search.placeholder = 'Название роли, персонаж или ID…'
+    const list = lv(d, 'div', '', 'roleList')
+    function draw() {
+      list.replaceChildren()
+      const q = search.value.trim().toLowerCase()
+      for (const group of ['', 'Персональные', 'Общие']) {
+        const matches = records.filter(
+          (r) => r.group === group && Object.values(r).join(' ').toLowerCase().includes(q),
+        )
+        if (!matches.length) continue
+        if (group) lv(list, 'strong', group, 'roleGroup')
+        for (const r of matches) {
+          const b = lvButton(list, '', () => {
+            select(r)
+            choose(r.name)
+            d.close()
+          })
+          paint(b, r)
+          b.setAttribute('aria-pressed', String(r.name === picker.value))
+          if (r.id) lv(b, 'span', r.id)
+        }
+      }
+      if (!list.childElementCount) lv(list, 'p', 'Подходящих ролей нет')
+    }
+    search.oninput = draw
+    draw()
+    search.focus()
+    list.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
+  }
+  return picker
+}
 async function mountLogic(host, it) {
   const state = await resolveLogic(it)
   if (!host.isConnected) return
@@ -961,12 +1049,17 @@ async function mountLogic(host, it) {
   const pane = lv(host, 'div'),
     wizard = lv(host, 'div')
   const camp = it.r.cls === 'smart_terrain'
-  if (state.camps.length && !camp)
-    lv(
-      notices,
-      'p',
-      'Работу назначает скрипт лагеря. Показаны доступные роли, персональные назначения отмечены отдельно.',
-    )
+  if (!camp)
+    for (const id of state.camps) {
+      if (!groups.some((g) => g.camp === id))
+        lv(
+          notices,
+          'p',
+          id +
+            ' · Личная роль не найдена. Лагерь может назначить работу во время игры. Общие роли доступны в свойствах лагеря.',
+          'stepIntro',
+        )
+    }
   const panelSection = groups.flatMap((g) => g.sections).find((s) => /^ph_code(?:@|$)/.test(s.name))
   const panelCode = panelSection?.fields.find((f) => f.key === 'code')
   const seed = panelCode ? { mode: 'ph_code', code: panelCode.value } : null
@@ -1029,10 +1122,10 @@ async function mountLogic(host, it) {
       function filterCards() {
         const q = filter?.value.toLowerCase() || ''
         for (const [name, card] of byName)
-          card.hidden = (!q && focus && !focus.has(name)) || !card.dataset.filter.includes(q)
+          card.hidden = (focus && !focus.has(name)) || !card.dataset.filter.includes(q)
       }
       if (filter) {
-        filter.placeholder = 'Поиск по всем ролям и этапам'
+        filter.placeholder = g.camp ? 'Найти этап выбранной роли' : 'Найти состояние'
         filter.oninput = filterCards
       }
       function jump(name) {
@@ -1047,33 +1140,27 @@ async function mountLogic(host, it) {
       }
       cards.addEventListener('logicjump', (e) => jump(e.detail))
       function setupRoles() {
-        lv(guide, 'strong', 'Кто что делает в лагере')
-        lv(
-          guide,
-          'p',
-          'Лагерь назначает персонажу роль. В ней задан первый этап. Дальше персонаж меняет поведение по событиям и условиям.',
-        )
-        const opts = { '': 'Показать все роли и этапы' }
-        for (const role of roles) {
-          const owner = g.owners?.get(role.name)
-          opts[role.name] = (owner ? owner + ' · ' : '') + role.name.slice(6).replace(g.camp + '_', '')
-        }
+        lv(guide, 'strong', camp ? 'Роли лагеря' : 'Роли персонажа')
         const initial = roles.find((s) => g.assigned.includes(s.name)) || roles[0]
-        const picker = lvSelect(guide, opts, initial.name, showRole)
-        picker.setAttribute('aria-label', 'Роль в лагере')
+        const picker = campRolePicker(guide, g, roles, initial.name, camp, showRole)
         const steps = lv(guide, 'div', '', 'roleSteps')
         function showRole(name, reset = true) {
           steps.replaceChildren()
-          if (filter && reset) filter.value = ''
+          if (filter && reset) {
+            filter.value = ''
+            filter.placeholder = name ? 'Найти этап выбранной роли' : 'Поиск по всем этапам'
+          }
           focus = name ? new Set([name]) : null
           if (focus) {
             focus = new Set([...jobSections([{ sections: visible }], focus, [])].map((s) => s.name))
             lv(
               steps,
               'small',
-              g.owners?.has(name)
-                ? 'Исполнитель указан в правилах лагеря.'
-                : 'Исполнителя выбирает игра. Фиксированный персонаж не найден.',
+              g.owners?.get(name)
+                ? 'Связанные этапы роли'
+                : camp
+                  ? 'Исполнителя выбирает игра. Ниже показаны связанные этапы.'
+                  : 'Связанные этапы роли',
             )
             for (const id of [name, ...[...focus].filter((id) => id !== name)]) {
               const b = lvButton(steps, id === name ? 'Старт' : lvTitle(id).replace(g.camp + '_', ''), () =>
@@ -1196,7 +1283,7 @@ async function mountLogic(host, it) {
       }
       if (guide) setupRoles()
       for (const c of byName.values()) if (c.open) c.ontoggle()
-      if (!g.camp || g.doc.path) {
+      if (!g.camp || (camp && g.doc.path)) {
         const add = lv(entriesList, 'details', '', 'lvMore')
         lv(add, 'summary', 'Добавить состояние')
         lvAdd(
