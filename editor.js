@@ -134,6 +134,14 @@ function undoChange() {
   if (!project || drag || $('properties').open) return
   const action = historyStack.pop()
   if (!action) return
+  if (action.portion) {
+    if (action.previous) project.logicFiles.set(action.portion, action.previous)
+    else project.logicFiles.delete(action.portion)
+    logicInfoCache.delete(catalog)
+    historyUI()
+    count()
+    return
+  }
   if (action.grid) return undoGrid(action)
   if (action.logic) {
     undoTeleport(action)

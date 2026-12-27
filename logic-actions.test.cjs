@@ -1,0 +1,57 @@
+const test = require('node:test'),
+  assert = require('node:assert/strict')
+const src = ['logic-actions', 'logic-library', 'logic-docs', 'local-logic']
+  .map((x) => require('node:fs').readFileSync(x + '.js', 'utf8'))
+  .join('\n')
+const base = '<game_information_portions>\r\n</game_information_portions>'
+const { xrFunctions, xrCall, xrValue, stageLogicFiles, insertPortions, addLinkInfo } = Function(
+  'check',
+  'LevelImport',
+  'localFile',
+  'decodeConfig',
+  src + ';return {xrFunctions,xrCall,xrValue,stageLogicFiles,insertPortions,addLinkInfo}',
+)(
+  (ok, msg) => {
+    if (!ok) throw Error(msg)
+  },
+  { bytes: (x) => x, encodeLike: (_, x) => x },
+  async () => base,
+  (x) => x,
+)
+test('XR: parameters, mod functions and Lua comments', () => {
+  const f = xrFunctions(
+    '--[[\nfunction skip()\nend\n]]\n-- Test\nfunction demo(actor,npc,p)\n print(p[2]) -- p[5]\nend',
+    'effects',
+  )
+  assert.deepEqual([...f], [['demo', { count: 2, comment: 'Test' }]])
+  for (const token of ['=play_snd(device\\door:3)', '!is_day', '=demo(first:second)']) {
+    const { sign, name, args } = xrCall(token)
+    assert.equal(xrValue(sign, name, args), token)
+  }
+  assert.throws(() => xrValue('=', 'play_snd', ['', '2']))
+})
+test('XML: preserve automatic door link, tasks, articles and original backup', async () => {
+  const path = 'config/gameplay/info_test.xml',
+    before = new Map(),
+    writes = new Map([[path, addLinkInfo(base, ['door_open'])]])
+  const record = {
+    id: 'mission',
+    fields: [
+      ['task', 'quest'],
+      ['article', 'a'],
+      ['article', 'b'],
+    ],
+  }
+  const change = { base, portions: [record] },
+    proj = { logicFiles: new Map([[path, change]]) }
+  await stageLogicFiles(null, proj, before, writes)
+  assert.equal(before.get(path), base)
+  assert.match(
+    writes.get(path),
+    /door_open.*mission.*<task>quest<\/task>.*<article>a<\/article>.*<article>b<\/article>/s,
+  )
+  assert.throws(() => insertPortions(writes.get(path), [record]))
+  assert.throws(() => insertPortions(base, [{ id: 'bad', fields: [['article', '<bad>']] }]))
+  change.base = 'changed'
+  await assert.rejects(stageLogicFiles(null, proj, before, writes), /изменён/)
+})

@@ -223,6 +223,18 @@ async function resolveLogic(it) {
 }
 async function stageLogicFiles(dir, proj, before, writes) {
   for (const [path, change] of proj.logicFiles) {
+    if (change.portions) {
+      check(
+        /^config\/gameplay\/(?:[\w.-]+\/)*[\w.-]+\.xml$/i.test(path) && !path.split('/').includes('..'),
+        'Недопустимый путь XML',
+      )
+      const raw = await LevelImport.bytes(await localFile(dir, path))
+      check(decodeConfig(raw) === change.base, 'Файл изменён вне редактора · ' + path)
+      const source = writes.has(path) ? decodeConfig(writes.get(path)) : change.base
+      before.set(path, raw)
+      writes.set(path, LevelImport.encodeLike(raw, insertPortions(source, change.portions)))
+      continue
+    }
     check(
       /^config\/(?:[\w.-]+\/)*[\w.-]+\.ltx$/i.test(path) && !path.split('/').includes('..'),
       'Недопустимый путь LTX',
@@ -287,6 +299,13 @@ async function logicInfos() {
         missing.push(path)
       }
     }
+    if (typeof project !== 'undefined')
+      for (const [path, change] of project?.logicFiles || []) {
+        for (const p of change.portions || []) {
+          ids.set(p.id, path)
+          byFile.get(path)?.add(p.id)
+        }
+      }
     return { ids, byFile, missing }
   })()
   logicInfoCache.set(cat, task)

@@ -740,3 +740,270 @@ dialog.logicStudio {
     height: 31vh;
   }
 }
+.infoBrowser > .lvBar button.primary {
+  order: -1;
+}
+.infoBrowser > .lvBar strong {
+  order: -2;
+}
+.lvHost .lvBranch .xrCaption {
+  font: 600 12px system-ui;
+  letter-spacing: 0.03em;
+  color: var(--accent);
+  margin: 6px 0;
+}
+.lvHost .lvRule.xrLine {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 24px;
+}
+.lvHost .xrLine button:not(:last-child) {
+  min-height: 40px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  text-align: left;
+  justify-content: flex-start;
+  box-shadow: none;
+}
+.lvHost .xrLine button:nth-child(2) {
+  color: var(--accent);
+}
+.lvHost .xrLine button:hover {
+  border-color: var(--accent);
+}
+.xrWide {
+  grid-column: 1/3;
+}
+.lvHost .xrAdd {
+  margin: 6px 0 0;
+  gap: 8px;
+}
+.lvHost .xrAdd button {
+  font-weight: 500;
+  font-size: 12px;
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 3px 0;
+  color: var(--dim);
+}
+.lvHost .xrAdd button:hover {
+  color: var(--accent);
+}
+.lvPopup.xrPicker {
+  width: min(860px, 95vw);
+}
+.xrGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  gap: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.xrGrid > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 6px;
+  background: var(--bg);
+  max-height: 60vh;
+  overflow: auto;
+}
+.xrGrid strong,
+.questCard strong {
+  color: var(--accent);
+}
+.xrGrid .lvInfo button,
+.questList button {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 12px;
+  box-shadow: none;
+}
+.xrGrid .lvInfo button[aria-pressed='true'] {
+  background: var(--active);
+}
+.xrPicker small,
+.portionEditor small,
+.questCard small {
+  overflow-wrap: anywhere;
+  letter-spacing: 0;
+  font-size: 12px;
+}
+.xrPicker button.primary,
+.portionEditor button.primary {
+  padding: 10px 20px;
+  align-self: end;
+}
+.xrArg {
+  display: block;
+  margin-bottom: 10px;
+}
+.xrArg input {
+  margin-top: 5px;
+}
+.xrArg .lvBar input {
+  min-width: 90px;
+}
+.xrChoices,
+.portionButtons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.xrChoices button {
+  flex: 1 1 40%;
+  padding: 17px;
+}
+.soundFoot {
+  padding: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 40%) auto;
+  align-items: center;
+  gap: 12px;
+}
+.soundFoot div {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.soundFoot audio {
+  width: 100%;
+  height: 38px;
+}
+.soundBrowser .infoSources button {
+  flex-wrap: wrap;
+}
+.soundBrowser .lvInfo button span {
+  color: var(--accent);
+}
+.lvPopup.questBrowser,
+.lvPopup.portionEditor {
+  width: min(705px, 95vw);
+}
+.questBrowser > select,
+.questBrowser > input,
+.portionEditor > input {
+  width: 100%;
+  margin-top: 10px;
+}
+.questList,
+.portionRows {
+  display: grid;
+  gap: 9px;
+  margin-top: 14px;
+  max-height: 55vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.portionRows {
+  max-height: 34vh;
+}
+.questList button,
+.portionRow {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  text-align: left;
+}
+.questList button:hover {
+  border-color: var(--accent);
+  background: var(--active);
+}
+.questCard {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  gap: 8px 14px;
+  text-align: left;
+  align-items: center;
+  width: 100%;
+  font-weight: 400;
+}
+.questCard strong {
+  display: block;
+  font-size: 16px;
+  margin-bottom: 5px;
+}
+.questCard > :nth-child(n + 3) {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.questIcon {
+  height: 49px;
+  width: 82px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  font-size: 27px;
+  color: var(--accent);
+  background: var(--card);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.questIcon canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.questSteps div {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 4px 0;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.questSteps div:before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid #74a663;
+  flex: none;
+}
+.portionRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32px;
+  padding: 10px;
+  align-items: start;
+  gap: 10px;
+}
+.portionEditor p {
+  color: var(--dim);
+  line-height: 1.5;
+}
+.portionEditor > button.primary {
+  margin-left: auto;
+}
+@media (max-width: 650px) {
+  .xrGrid,
+  .soundFoot {
+    grid-template-columns: 1fr;
+  }
+  .xrGrid .lvInfo {
+    height: 22vh;
+  }
+  .xrGrid > div:last-child {
+    max-height: 40vh;
+  }
+}
+.lvHost button.routeChoice {
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+  padding: 10px;
+}
+.routeChoice::after {
+  content: '⌕';
+  float: right;
+  color: var(--accent);
+}
+.lvPopup .routeChoices {
+  max-height: 52vh;
+  overflow: auto;
+}
+.routeChoices button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--active);
+}

@@ -28,7 +28,7 @@ function logicPopup(title) {
   d.showModal()
   return d
 }
-async function pickInfo(value, done) {
+async function pickInfo(value, done, allowCreate = true) {
   const d = logicPopup('Инфопорции игры')
   d.classList.add('infoBrowser')
   const layout = lv(d, 'div', '', 'infoLayout')
@@ -55,7 +55,21 @@ async function pickInfo(value, done) {
     if (!d.open) return
     const files = [...byFile.keys()].sort((a, b) => a.localeCompare(b, 'ru', { numeric: true }))
     const short = (path) => path.replace(/^config\/gameplay\//, '')
-    let selected = ''
+    let selected = ids.get(value) || ''
+    const create = allowCreate
+      ? lvButton(d.querySelector('.lvBar'), '＋ Создать инфопорцию', () => {
+          if (!selected) {
+            note.textContent = 'Выберите файл слева, в котором сохранить инфопорцию.'
+            filter.focus()
+            return
+          }
+          createPortion(selected, (id) => {
+            done(id)
+            d.close()
+          })
+        })
+      : null
+    if (create) create.className = 'primary'
     const buttons = new Map()
     function source(path, label, count) {
       const b = lvButton(sources, '', () => {
@@ -82,6 +96,8 @@ async function pickInfo(value, done) {
       const q = search.value.trim().toLowerCase()
       const pool = selected ? byFile.get(selected) : ids
       const matches = [...pool.keys()].filter((id) => id.toLowerCase().includes(q)).sort()
+      if (create)
+        create.title = selected ? 'Добавить в ' + short(selected) : 'Сначала выберите XML-файл слева'
       list.replaceChildren()
       list.scrollTop = 0
       note.replaceChildren()
@@ -99,8 +115,12 @@ async function pickInfo(value, done) {
               : 'В этом файле нет своих инфопорций.',
         )
       let count = 0
+      const selectedIndex = matches.indexOf(value)
       function more() {
-        for (const id of matches.slice(count, count + 100)) {
+        for (const id of matches.slice(
+          count,
+          count + (count === 0 ? Math.max(100, selectedIndex + 1) : 100),
+        )) {
           const b = lvButton(list, '', () => {
             done(id)
             d.close()
@@ -109,7 +129,7 @@ async function pickInfo(value, done) {
           if (!selected) lv(b, 'small', short(ids.get(id)))
           b.setAttribute('aria-pressed', id === value)
         }
-        count += 100
+        count = list.children.length
         if (count < matches.length) {
           const next = lvButton(list, 'Показать ещё', () => {
             next.remove()
@@ -119,7 +139,9 @@ async function pickInfo(value, done) {
         }
       }
       more()
+      if (!q) list.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' })
     }
+    buttons.get(selected)?.scrollIntoView({ block: 'nearest' })
     search.oninput = draw
     draw()
   } catch (e) {
@@ -317,6 +339,8 @@ const lvNames = {
   smart_terrain: 'Лагерь',
   smart_terrains: 'Принадлежность к лагерю',
   spawner: 'Условия появления',
+  death: 'При гибели',
+  hit: 'При попадании',
   walker: 'Маршрут',
   kamp: 'Костёр',
   camper: 'Пост',
@@ -508,6 +532,42 @@ function logicEditField(parent, field, change, sections, camp, section) {
     const opts = { '': 'Выберите маршрут' }
     for (const r of entries('way'))
       if (!camp || r.name.startsWith(camp + '_')) opts[camp ? r.name.slice(camp.length + 1) : r.name] = r.name
+    const route = lvButton(area, opts[val] ?? val, () => {
+      const d = logicPopup(key === 'path_look' ? 'Куда смотреть' : 'Выбор маршрута')
+      const search = lv(d, 'input')
+      search.type = 'search'
+      search.placeholder = 'Поиск по имени маршрута…'
+      const list = lv(d, 'div', '', 'lvInfo routeChoices')
+      const suffix = '_' + key.replace(/^path_/, '')
+      const names = Object.keys(opts)
+        .filter(Boolean)
+        .sort((a, b) => Number(b.endsWith(suffix)) - Number(a.endsWith(suffix)) || a.localeCompare(b))
+      function draw() {
+        list.replaceChildren()
+        for (const name of names) {
+          if (!opts[name].toLowerCase().includes(search.value.trim().toLowerCase())) continue
+          const b = lvButton(list, opts[name], () => {
+            set(name)
+            route.textContent = opts[name]
+            d.close()
+          })
+          b.setAttribute('aria-pressed', String(name === field.value))
+        }
+        if (!list.childElementCount) lv(list, 'p', 'Подходящих маршрутов нет')
+      }
+      search.oninput = draw
+      draw()
+      search.focus()
+      list.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
+    })
+    route.className = 'routeChoice'
+  } else if (key === 'meet' && !val.includes('{')) {
+    const opts = {
+      '': 'Выберите правила встречи',
+      no_meet: 'Не вступать в разговор',
+      default_meet: 'Обычная встреча',
+    }
+    for (const s of sections) if (/^meet@/.test(s.name)) opts[s.name] = 'Встреча · ' + s.name.slice(5)
     lvSelect(area, opts, val, set)
   } else if (/^(active|on_\w+|cond|.*_cond|usable)$/.test(field.key)) {
     const choices = Object.fromEntries(
@@ -535,6 +595,7 @@ function logicEditField(parent, field, change, sections, camp, section) {
               items = token.slice(1, -1).match(/[!+=-]?[\w.]+(?:\([^)]*\))?|\S+/g) || []
             const box = lv(group, 'div', '', 'lvTokens')
 
+            lv(box, 'small', effect ? 'Выполнить' : 'Проверить условия', 'xrCaption')
             function update() {
               tokens[i] = items.length ? token[0] + items.join(' ') + token.at(-1) : ''
               sync()
@@ -569,12 +630,44 @@ function logicEditField(parent, field, change, sections, camp, section) {
                 b.title = 'Выбрать другую инфопорцию'
                 b.className = 'lvInfoId'
               } else {
-                lv(line, 'small', effect ? 'Выполнить' : j ? 'И' : 'Если')
-                const input = lv(line, 'input')
-                input.value = item
-                input.onchange = () => {
-                  items[j] = input.value
-                  update()
+                const call = xrCall(item)
+                if (call) {
+                  line.classList.add('xrLine')
+                  const label = xrLabels[call.name]?.[0] || call.name
+                  const edit = () =>
+                    pickLogicFunction(
+                      effect,
+                      (v) => {
+                        items[j] = v
+                        update()
+                      },
+                      item,
+                    )
+                  const pick = lvButton(
+                    line,
+                    (effect ? '' : call.sign === '!' ? 'Если не · ' : 'Если · ') + label,
+                    edit,
+                  )
+                  pick.title = call.name
+                  const arg = xrLabels[call.name]?.indexOf('sound') - 1
+                  if (arg >= 0) {
+                    lvButton(line, '♫ ' + (call.args[arg] || 'Выбрать звук'), () =>
+                      pickSound(call.args[arg] || '', (path) => {
+                        const args = call.args.slice()
+                        args[arg] = path
+                        items[j] = xrValue(call.sign, call.name, args)
+                        update()
+                      }),
+                    )
+                  } else if (call.args.length) lvButton(line, call.args.join(' · '), edit)
+                  else pick.classList.add('xrWide')
+                } else {
+                  const input = lv(line, 'input')
+                  input.value = item
+                  input.onchange = () => {
+                    items[j] = input.value
+                    update()
+                  }
                 }
               }
               lvButton(line, '×', () => {
@@ -585,8 +678,8 @@ function logicEditField(parent, field, change, sections, camp, section) {
             if (effect && items.some((item) => /^[+-]/.test(item)))
               lv(box, 'small', '«Выдать» добавляет отметку игроку, «Снять» убирает её.', 'lvEffectNote')
             lvButton(box, effect ? '+ Добавить действие' : '+ Добавить условие', () =>
-              pickInfo('', (v) => {
-                items.push('+' + v)
+              logicOperation(effect, (v) => {
+                items.push(v)
                 update()
               }),
             ).className = 'lvLink'
@@ -618,40 +711,19 @@ function logicEditField(parent, field, change, sections, camp, section) {
             }
           }
         })
-        const menu = lv(group, 'details', '', 'lvTools')
-        lv(menu, 'summary', 'Дополнительно')
-        const bar = lv(menu, 'div', '', 'lvBar')
-        if (!part.raw.includes('{'))
-          lvButton(bar, '+ Условие', () =>
-            pickInfo('', (id) => {
-              part.raw = part.raw.replace(/^(\s*(?:[^|]*\|\s*)?)/, '$1{+' + id + '} ')
+        const bar = lv(group, 'div', '', 'lvBar xrAdd')
+        for (const effect of [false, true]) {
+          if (part.raw.includes(effect ? '%' : '{')) continue
+          lvButton(bar, effect ? '+ Действие' : '+ Условие', () =>
+            logicOperation(effect, (v) => {
+              if (effect) part.raw += ' %' + v + '%'
+              else
+                part.raw = part.raw.replace(/^(\s*(?:[^|]*\|\s*)?)/, (_, prefix) => prefix + '{' + v + '} ')
               set(parts.map((p) => p.raw).join(','))
               rebuild()
             }),
           )
-        if (!part.raw.includes('%'))
-          lvButton(bar, '+ Действие', () =>
-            pickInfo('', (id) => {
-              part.raw += ' %+' + id + '%'
-              set(parts.map((p) => p.raw).join(','))
-              rebuild()
-            }),
-          )
-        lvButton(bar, 'Функция скрипта', () =>
-          pickLogicFunction(null, (v, effect) => {
-            const start = effect ? '%' : '{',
-              end = effect ? '%' : '}'
-            if (part.raw.includes(start))
-              part.raw = part.raw.replace(
-                effect ? /%([^%]*)%/ : /\{([^}]*)\}/,
-                (_, old) => start + old + ' ' + v + end,
-              )
-            else if (effect) part.raw += ' %' + v + '%'
-            else part.raw = part.raw.replace(/^(\s*(?:[^|]*\|\s*)?)/, (_, prefix) => prefix + '{' + v + '} ')
-            set(parts.map((p) => p.raw).join(','))
-            rebuild()
-          }),
-        ).title = 'Добавить вызов функции игры'
+        }
         if (parts.length > 1)
           lvButton(bar, 'Убрать вариант', () => {
             parts.splice(parts.indexOf(part), 1)
@@ -659,7 +731,7 @@ function logicEditField(parent, field, change, sections, camp, section) {
             rebuild()
           })
       }
-      const variant = lvButton(area.querySelector('.lvBranch:last-child .lvBar'), '+ Другой вариант', () => {
+      const variant = lvButton(area.querySelector('.lvBranch:last-child .xrAdd'), '+ Другой вариант', () => {
         parts.push({ raw: ' nil' })
         set(parts.map((p) => p.raw).join(','))
         rebuild()
@@ -674,6 +746,8 @@ function logicEditField(parent, field, change, sections, camp, section) {
     input.oninput = () => set(input.value)
     if (/info(por(t?ion)?)?$/.test(field.key)) infoControl(input)
     if (field.key === 'cfg') input.readOnly = true
+    if ((key === 'snd' && ['sr_sound', 'ph_sound'].includes(section)) || key.startsWith('snd_'))
+      soundInput(input, section === 'ph_sound')
   }
   if (hint) {
     const help = lv(row, 'small', hint, 'lvHint')
@@ -1007,35 +1081,4 @@ async function mountLogic(host, it) {
     }
     if (!existing && !errors.size) switchMode()
   }
-}
-
-function pickLogicFunction(effect, done) {
-  const d = logicPopup('Функция из скриптов игры')
-  let sign = effect ? 'effect' : 'condition'
-  lvSelect(
-    d,
-    effect == null
-      ? { condition: 'Если', not: 'Если не', effect: 'Выполнить' }
-      : effect
-        ? { effect: 'Выполнить' }
-        : { condition: 'Если', not: 'Если не' },
-    sign,
-    (v) => (sign = v),
-  )
-  const name = lv(d, 'input')
-  name.placeholder = 'Имя функции без префикса'
-  const args = lv(d, 'input')
-  args.placeholder = 'Аргументы через двоеточие, если нужны'
-  const err = lv(d, 'p', 'Условия определены в xr_conditions.script, действия — в xr_effects.script.')
-  lvButton(d, 'Добавить', () => {
-    if (!/^[a-z_]\w*$/i.test(name.value) || /[(){}%;\n]/.test(args.value)) {
-      err.textContent = 'Проверьте имя и аргументы'
-      return
-    }
-    done(
-      (sign === 'not' ? '!' : '=') + name.value + (args.value ? '(' + args.value + ')' : ''),
-      sign === 'effect',
-    )
-    d.close()
-  })
 }

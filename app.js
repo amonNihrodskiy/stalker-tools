@@ -442,6 +442,7 @@ $('build').onclick = async () => {
       await buildStep('Проверка и обновление проекта', 4)
       const level = $('location').value
       project = parse(bytes, catalog.vertices)
+      logicInfoCache.delete(catalog)
       $('flight').dispatchEvent(new Event('compiled'))
       drafts.clear()
       historyStack = []

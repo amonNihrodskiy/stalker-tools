@@ -428,7 +428,10 @@ function openLogicStudio(it, dlg, seed) {
       const route = choice(resource[mode], 'resource', { '': 'Выберите маршрут' })
       for (const r of entries('way')) route.add(new Option(r.name, r.name))
       route.value = data.resource
-    } else if (resource[mode]) input(resource[mode], 'resource')
+    } else if (resource[mode]) {
+      const field = input(resource[mode], 'resource')
+      if (mode === 'sr_sound' || mode === 'ph_sound') soundInput(field, mode === 'ph_sound')
+    }
     if (mode === 'ph_oscillate') {
       input('Сила, Н', 'force', '', 'number')
       input('Период, мс', 'period', '', 'number')

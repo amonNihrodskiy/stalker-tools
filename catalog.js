@@ -321,6 +321,7 @@ async function loadCatalog(bytes, token) {
         const text = decodeConfig(await (file.getFile ? await file.getFile() : file).arrayBuffer())
         if (path === 'config/system.ltx') system = text
         if (path.includes('/gameplay/') && path.endsWith('.xml')) {
+          indexLogicXml(cat, path, text)
           if (/<(?:specific_character|character)\s|#include/.test(text)) xmlFiles.set(path, text)
           return
         }
