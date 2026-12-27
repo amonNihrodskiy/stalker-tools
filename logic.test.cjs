@@ -88,3 +88,38 @@ test('door logic replacement preserves collision settings', () => {
   assert.ok(next.includes('[collide]\nignore_static'))
   assert.ok(!next.includes('cfg ='))
 })
+test('Monster den uses mob paths, server object checks and two shifts', () => {
+  const dog = {
+    name: 'esc_dog_1',
+    day: 'home',
+    night: 'monster',
+    dayHome: { min: 10, max: 30, aggressive: true },
+  }
+  const plan = logicPlan({ camp: true, name, roles: [dog] })
+  assert.match(plan.ltx, /active = mob_home@/)
+  assert.match(
+    plan.ltx,
+    /path_home = cp_1_day_home\nhome_min_radius = 10\nhome_max_radius = 30\naggressive_home/,
+  )
+  assert.match(plan.ltx, /active = mob_walker@/)
+  assert.equal(plan.paths[0].name, 'esc_test_cp_1_day_home')
+  assert.equal(plan.paths[1].multi, true)
+  assert.deepEqual(
+    plan.jobs.map((j) => j.states),
+    ['0', '1'],
+  )
+  const source =
+    'function load_job(sj,gname,type)\nend\nfunction load_states(gname,type)\nend\nfunction checkMonster(comm,kind)\n return false\nend'
+  const lua = campScript(source, plan)
+  assert.match(lua, /function checkMonster\(comm, kind, compass_rank, compass_obj\)/)
+  assert.match(lua, /compass_obj:name\(\) == "esc_dog_1"/)
+  assert.match(
+    campScript(source.replace('comm,kind', 'comm,kind,rank,obj'), plan),
+    /obj:name\(\) == "esc_dog_1"/,
+  )
+  assert.throws(() => logicPlan({ camp: true, name, roles: [dog, roles[0]] }), /разные лагеря/)
+  assert.throws(
+    () => logicPlan({ camp: true, name, roles: [{ ...dog, dayHome: { min: 40, max: 30 } }] }),
+    /радиусы/,
+  )
+})

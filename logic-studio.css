@@ -1656,3 +1656,32 @@ button.xrTile,
 .campSetup .lsMembers label:hover {
   border-color: var(--accent);
 }
+.campSetup .campTypes {
+  margin: 0 0 3px;
+}
+.campSetup .campTypes button {
+  flex: 1 1 auto;
+  padding: 8px 4px;
+}
+.campSetup .denSettings:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#fields .campSetup .denSettings label {
+  font: 12px system-ui;
+}
+#fields .campSetup .denSettings input {
+  margin: 0;
+  width: 100%;
+}
+#fields .campSetup .denSettings label:last-child {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+}
+#fields .campSetup .denSettings input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}

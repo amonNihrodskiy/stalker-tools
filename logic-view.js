@@ -341,6 +341,13 @@ const lvNames = {
   spawner: 'Условия появления',
   death: 'При гибели',
   hit: 'При попадании',
+  mob_home: 'Территория логова',
+  mob_walker: 'Обход мутанта',
+  mob_jump: 'Прыжок мутанта',
+  path_home: 'Центр логова',
+  home_min_radius: 'Внутренний радиус, м',
+  home_max_radius: 'Внешний радиус, м',
+  aggressive_home: 'Агрессивная защита',
   walker: 'Маршрут',
   kamp: 'Костёр',
   camper: 'Пост',
@@ -453,6 +460,10 @@ const lvHelp = {
   snd_close_stop: 'Звук в момент полного закрытия двери.',
   tip_open: 'Текст, который увидит игрок, наведя прицел на закрытую дверь.',
   tip_close: 'Текст, который увидит игрок, наведя прицел на открытую дверь.',
+  path_home: 'Первая точка маршрута задаёт центр территории мутанта.',
+  home_min_radius: 'Радиус внутренней зоны вокруг центра логова.',
+  home_max_radius: 'Внешняя граница территории вокруг центра логова.',
+  aggressive_home: 'Включает агрессивную защиту территории мутантом.',
   path_walk: 'По этим точкам персонаж передвигается.',
   path_look: 'На эти точки персонаж смотрит во время остановок.',
   path_main: 'Основной путь, который использует эта схема.',
@@ -1193,7 +1204,16 @@ function campRolePicker(parent, g, roles, initial, all, choose) {
     const [, base, num] = id.match(/^(.*?)(\d*)$/)
     const owner = g.owners?.get(name)
     const start = fields.find((f) => f.key === 'active')?.value.match(/\b(\w+)@/)?.[1]
-    const title = (categories[base] || base.replaceAll('_', ' ')) + (num ? ' № ' + num : '')
+    const shift = id.endsWith('_day')
+      ? roles.some((r) => r.name === name.slice(0, -4) + '_night')
+        ? ' · День'
+        : ' · Круглосуточно'
+      : id.endsWith('_night')
+        ? ' · Ночь'
+        : ''
+    const title = start?.startsWith('mob_')
+      ? (lvNames[start] || start) + shift
+      : (categories[base] || base.replaceAll('_', ' ')) + (num ? ' № ' + num : '')
     return {
       name,
       title,
@@ -1275,6 +1295,18 @@ async function mountLogic(host, it) {
       for (const doc of all) {
         const text = doc.serialize()
         if (doc.text === text) continue
+        for (const s of doc.sections) {
+          if (s.remove || s.name.split('@')[0] !== 'mob_home') continue
+          const radii = s.fields.filter((f) => !f.remove && /^home_(min|max)_radius$/.test(f.key))
+          if (!radii.some((f) => f.value !== f.original)) continue
+          const min = radii.find((f) => f.key === 'home_min_radius'),
+            max = radii.find((f) => f.key === 'home_max_radius')
+          check(
+            radii.every((f) => f.value.trim() && Number.isFinite(+f.value) && +f.value >= 0) &&
+              (!min || !max || +min.value < +max.value),
+            'Проверьте радиусы логова · ' + s.name,
+          )
+        }
         check(!/^\s*END\s*$/m.test(text), 'Недопустимый параметр END')
         if (!doc.path) continue
         const pending = doc.path.startsWith('@'),
@@ -1291,6 +1323,9 @@ async function mountLogic(host, it) {
     },
   }
   host.replaceChildren()
+  const den = groups.some(
+    (g) => g.camp && g.sections.some((s) => /^mob_(home|walker|jump)(@|$)/.test(s.name)),
+  )
   const existing =
     !!state.cfg ||
     groups.some((g) =>
@@ -1305,7 +1340,7 @@ async function mountLogic(host, it) {
     bar,
     'strong',
     state.camps.length
-      ? 'Лагерь · ' + state.camps.join(', ')
+      ? (den ? 'Логово мутантов · ' : 'Лагерь · ') + state.camps.join(', ')
       : existing
         ? 'Текущее поведение'
         : 'Логика не задана',
@@ -1411,7 +1446,11 @@ async function mountLogic(host, it) {
       }
       cards.addEventListener('logicjump', (e) => jump(e.detail))
       function setupRoles() {
-        lv(guide, 'strong', camp ? 'Роли лагеря' : 'Роли персонажа')
+        lv(
+          guide,
+          'strong',
+          den ? (camp ? 'Поведение стаи' : 'Поведение мутанта') : camp ? 'Роли лагеря' : 'Роли персонажа',
+        )
         const initial = roles.find((s) => g.assigned.includes(s.name)) || roles[0]
         const picker = campRolePicker(guide, g, roles, initial.name, camp, showRole)
         const steps = lv(guide, 'div', '', 'roleSteps')
@@ -1490,6 +1529,8 @@ async function mountLogic(host, it) {
           const intro = {
             smart_terrain:
               'Здесь задаются условия работы лагеря и число мест. Ниже выберите роль, чтобы настроить поведение её исполнителя.',
+            mob_home: 'Мутант держится в районе логова. Точка задаёт центр, а радиусы — границы территории.',
+            mob_walker: 'Мутант следует по точкам выбранного маршрута.',
             walker: 'Персонаж идёт по маршруту и смотрит на заданные точки во время остановок.',
             remark:
               'Персонаж выполняет анимацию или произносит реплику. Правила ниже определяют, что произойдёт дальше.',
@@ -1512,6 +1553,8 @@ async function mountLogic(host, it) {
               s.name.split('@')[0],
               it.xyz,
             )
+          if (kind === 'mob_home' && !s.fields.some((f) => f.key === 'aggressive_home'))
+            s.fields.push({ key: 'aggressive_home', value: 'false' })
           for (const f of s.fields) if (!f.remove) addField(f)
           const more = lv(card, 'details', '', 'lvMore')
           lv(more, 'summary', 'Добавить параметр')
@@ -1528,7 +1571,7 @@ async function mountLogic(host, it) {
               const f = {
                 key,
                 value:
-                  s.name === 'smart_terrains'
+                  key === 'aggressive_home' || s.name === 'smart_terrains'
                     ? 'true'
                     : /^on_(timer|game_timer|actor_dist)/.test(key)
                       ? '1000 | nil'

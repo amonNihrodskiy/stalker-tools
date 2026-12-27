@@ -5,6 +5,13 @@ function logicPlan({ name, camp, roles, mode, flag, delay, condition, hit, death
     sections = []
   let fireCenter
   const type = 'compass_' + name
+  const beast = (kind) => kind === 'home' || kind === 'monster'
+  const den = !!camp && beast(roles[0]?.day)
+  if (camp)
+    check(
+      roles.every((r) => beast(r.day) === den && (r.night === 'same' || beast(r.night) === den)),
+      'Для сталкеров и мутантов нужны разные лагеря',
+    )
   const ident = (s) =>
     check(/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(s || ''), 'Нужно уникальное имя латиницей без пробелов')
   ident(name)
@@ -41,6 +48,21 @@ function logicPlan({ name, camp, roles, mode, flag, delay, condition, hit, death
     } else if (kind === 'sleep') {
       scheme = 'sleeper'
       body = 'path_main = ' + route('path_main') + '\nwakeable = true'
+    } else if (kind === 'home') {
+      scheme = 'mob_home'
+      const { min, max, aggressive } = role[shift + 'Home']
+      check(
+        Number.isFinite(min) && Number.isFinite(max) && min >= 0 && max > min,
+        'Проверьте радиусы логова для ' + role.name + ' · внешний радиус должен быть больше внутреннего',
+      )
+      body =
+        'path_home = ' +
+        route('path_home', { min, max }) +
+        '\nhome_min_radius = ' +
+        min +
+        '\nhome_max_radius = ' +
+        max +
+        (aggressive ? '\naggressive_home' : '')
     } else if (kind === 'monster') {
       scheme = 'mob_walker'
       body = 'path_walk = ' + route('path_walk', { multi: true })
@@ -98,7 +120,7 @@ function logicPlan({ name, camp, roles, mode, flag, delay, condition, hit, death
       if (b) sections.push(b.text)
     })
   } else {
-    check(!camp, 'Выберите сталкеров')
+    check(!camp, 'Выберите участников')
     if (mode !== 'teleport') ident(flag)
     const section = { door: 'ph_door', button: 'ph_button', teleport: 'sr_teleport' }[mode] || 'sr_idle'
     logic = '[logic]\nactive = ' + section + '\n\n[' + section + ']\n'
@@ -130,7 +152,7 @@ function logicPlan({ name, camp, roles, mode, flag, delay, condition, hit, death
   const ltx = sections.join('\n\n')
   if (!camp) logic = [logic, ltx].filter(Boolean).join('\n\n')
   else logic = '[smart_terrain]\ntype = ' + type + '\ncapacity = ' + roles.length
-  return { name, type, paths, jobs, logic, ltx }
+  return { name, type, paths, jobs, logic, ltx, den }
 }
 const logicKinds = {
   guard: 'Охраняет',
@@ -141,7 +163,8 @@ const logicKinds = {
   sleep: 'Спит',
   binocular: 'Наблюдает в бинокль',
   wait: 'Стоит',
-  monster: 'Маршрут мутанта',
+  monster: 'Обход по маршруту',
+  home: 'Территория логова',
 }
 function campScript(source, plan) {
   const { type, jobs } = plan
@@ -188,8 +211,19 @@ function campScript(source, plan) {
       type +
       '" then\n        return function(gulag)\n            local h = level.get_time_hours()\n            if h >= 6 and h < 21 then return 0 end\n            return 1\n        end\n    end',
   )
+  if (plan.den) {
+    // Stock Escape declares just two parameters. xr_gulag passes rank and the server object too.
+    source = source.replace(/^(\s*function[ \t]+checkMonster\s*\()([^)]*)\)/m, (line, start, params) => {
+      const args = params.split(',').map((x) => x.trim())
+      if (args.length < 2 || args.length >= 4) return line
+      if (args.length === 2) args.push('compass_rank')
+      args.push('compass_obj')
+      check(new Set(args).size === 4, 'Конфликт параметров checkMonster')
+      return start + args.join(', ') + ')'
+    })
+  }
   inject(
-    'checkStalker',
+    plan.den ? 'checkMonster' : 'checkStalker',
     4,
     (c, t, r, obj) =>
       'if ' +

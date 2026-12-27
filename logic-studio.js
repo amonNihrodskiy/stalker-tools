@@ -87,23 +87,37 @@ function openLogicStudio(it, dlg, seed) {
     if (help) el(side, 'p', help)
     return side
   }
-  const available = camp
+  const candidates = camp
     ? entries('alife')
-        .filter((r) => r.cls !== 'actor' && r.fields.has('character_profile'))
+        .filter((r) => r.cls !== 'actor' && (r.fields.has('character_profile') || r.fields.has('g_team')))
         .map((r) => refreshItem({ r }))
-        .filter((o) => Number(o.v.health ?? 1) > 0)
+        .filter((o) => (o.kind === 0 || o.kind === 13) && Number(o.v.health ?? 1) > 0)
         .sort((a, b) => dist(a) - dist(b))
     : []
   function dist(o) {
     return Math.hypot(...o.xyz.map((v, i) => v - it.xyz[i]))
   }
-  const selectedNpc = new Map()
+  const people = candidates.filter((o) => o.kind === 0),
+    beasts = candidates.filter((o) => o.kind === 13)
+  let den = camp && !people.length && !!beasts.length
+  let available = den ? beasts : people
+  const selections = [new Map(), new Map()]
+  let selectedNpc = selections[Number(den)]
   const stock = values(it.r).custom_data
   let byInfo = false,
     condition = '',
     hit = '',
     death = ''
   function role(o) {
+    if (den)
+      return {
+        o,
+        name: o.name,
+        day: 'home',
+        night: 'same',
+        dayHome: { min: 10, max: 30, aggressive: false },
+        nightHome: { min: 10, max: 30, aggressive: false },
+      }
     return { o, name: o.name, day: monster ? 'monster' : 'guard', night: 'same' }
   }
   if (human || monster) selectedNpc.set(it.r, role(it))
@@ -150,13 +164,24 @@ function openLogicStudio(it, dlg, seed) {
           g.lineWidth = 1
         }
       }
-      dot(it, '#ffbd43', camp ? 'Лагерь' : it.name)
+      dot(it, '#ffbd43', den ? 'Логово' : camp ? 'Лагерь' : it.name)
       if (!pick) {
         for (const o of available)
           if (!o.card?.hidden) dot(o, selectedNpc.has(o.r) ? '#87ff83' : '#addefa', '')
         if (highlighted && !highlighted.card.hidden) dot(highlighted, '#fff', highlighted.caption)
       } else
         for (const [i, p] of plan.paths.entries()) {
+          if (i === index && p.field === 'path_home' && p.points.length) {
+            const [x, , z] = p.points[0].xyz
+            for (const radius of [p.max, p.min]) {
+              g.beginPath()
+              g.arc(X(x), Y(z), radius * zoom, 0, Math.PI * 2)
+              g.fillStyle = '#ffaa3320'
+              g.fill()
+              g.strokeStyle = '#ffcf69'
+              g.stroke()
+            }
+          }
           g.beginPath()
           for (const pt of p.points) g.lineTo(X(pt.xyz[0]), Y(pt.xyz[2]))
           g.strokeStyle = '#ffd87a'
@@ -268,25 +293,38 @@ function openLogicStudio(it, dlg, seed) {
   }
   function person(parent, o) {
     const portrait = el(parent, 'span', '', 'campPortrait')
-    portrait.dataset.fallback = '♙'
+    portrait.dataset.fallback = den ? '◈' : '♙'
     if (o.meta.sprite) placeIcon(o.meta.sprite, portrait)
     const text = el(parent, 'span', '', 'campName')
     el(text, 'strong', o.caption)
-    el(text, 'small', o.caption === o.name ? o.v.character_profile : o.name)
-    parent.title = o.name + ' · ' + o.v.character_profile + ' · #' + o.r.id
+    el(text, 'small', o.caption === o.name ? o.v.character_profile || o.r.cls : o.name)
+    parent.title = o.name + ' · ' + (o.v.character_profile || o.r.cls) + ' · #' + o.r.id
   }
   function members() {
     highlighted = null
     const side = page(
-      'Кто будет в лагере?',
-      'Выберите сталкеров на карте или в списке. Ближайшие идут первыми.',
+      '',
+      den ? 'Выберите мутантов на карте или в списке.' : 'Выберите сталкеров на карте или в списке.',
       true,
       0,
     )
     side.className = 'campPeople'
+    const types = el(side, 'div', '', 'campTabs campTypes')
+    side.prepend(types)
+    for (const [i, title] of ['Сталкеры', 'Логово мутантов'].entries()) {
+      const button = btn(types, title, () => {
+        if (den === !!i) return
+        den = !!i
+        available = den ? beasts : people
+        selectedNpc = selections[i]
+        plan = null
+        members()
+      })
+      button.setAttribute('aria-pressed', String(den === !!i))
+    }
     const search = el(side, 'input')
     search.type = 'search'
-    search.placeholder = 'Имя, профиль или ID'
+    search.placeholder = den ? 'Имя, вид или ID' : 'Имя, профиль или ID'
     const tabs = el(side, 'div', '', 'campTabs')
     let only = false
     const all = btn(tabs, 'Все', () => {
@@ -317,7 +355,9 @@ function openLogicStudio(it, dlg, seed) {
       }
       empty.hidden = !!matches
       empty.textContent = !available.length
-        ? 'На локации нет живых сталкеров. Сначала добавьте их в спавн.'
+        ? den
+          ? 'На локации нет живых мутантов. Сначала добавьте их в спавн.'
+          : 'На локации нет живых сталкеров. Сначала добавьте их в спавн.'
         : only && !selectedNpc.size
           ? 'Вернитесь в «Все» и выберите участников.'
           : 'Совпадений нет'
@@ -569,7 +609,7 @@ function openLogicStudio(it, dlg, seed) {
   }
   function roles() {
     const side = page(
-      camp ? 'Чем займутся сталкеры?' : 'Поведение объекта',
+      den ? 'Поведение стаи' : camp ? 'Чем займутся сталкеры?' : 'Поведение объекта',
       byInfo
         ? 'Укажите существующую инфопорцию и поведение до и после её получения.'
         : selectedNpc.size
@@ -577,8 +617,11 @@ function openLogicStudio(it, dlg, seed) {
           : it.name + ' · ' + it.r.cls,
     )
     if (selectedNpc.size) {
-      const opts = { ...logicKinds }
-      delete opts.monster
+      const opts = den ? { home: logicKinds.home, monster: logicKinds.monster } : { ...logicKinds }
+      if (!den) {
+        delete opts.monster
+        delete opts.home
+      }
       function info(parent, title, value, set) {
         const field = el(parent, 'input')
         field.placeholder = title
@@ -604,6 +647,8 @@ function openLogicStudio(it, dlg, seed) {
           const who = el(line, 'div', '', 'campWho')
           person(who, r.o)
           const help = {
+            home: 'Выберите центр логова на следующем шаге. Радиусы задаются в метрах.',
+            monster: 'Задайте на карте минимум две точки для замкнутого обхода.',
             guard: 'Охраняет пост и смотрит в указанную сторону.',
             ward: 'Стоит на посту лидера.',
             sit: 'Сидит на выбранном месте.',
@@ -621,9 +666,34 @@ function openLogicStudio(it, dlg, seed) {
             const control = select(block, day ? opts : { same: 'Как днём', ...opts }, r[shift], (v) => {
               r[shift] = v
               note.textContent = help[v]
+              if (den) settings.hidden = v !== 'home'
             })
             control.setAttribute('aria-label', r.name + (day ? ' · День' : ' · Ночь'))
             const note = el(block, 'small', help[r[shift]])
+            let settings
+            if (den) {
+              settings = el(block, 'div', '', 'denSettings')
+              settings.hidden = r[shift] !== 'home'
+              const home = r[shift + 'Home']
+              for (const [k, title] of [
+                ['min', 'Внутренний'],
+                ['max', 'Внешний'],
+              ]) {
+                const label = el(settings, 'label', title + ' · м')
+                const input = el(label, 'input')
+                input.type = 'number'
+                input.step = 'any'
+                input.min = 0
+                input.value = home[k]
+                input.oninput = () => (home[k] = input.valueAsNumber)
+              }
+              const aggro = el(settings, 'label')
+              const toggle = el(aggro, 'input')
+              toggle.type = 'checkbox'
+              toggle.checked = home.aggressive
+              toggle.onchange = () => (home.aggressive = toggle.checked)
+              el(aggro, 'span', 'Агрессивная защита логова')
+            }
           }
           continue
         }
@@ -755,7 +825,9 @@ function openLogicStudio(it, dlg, seed) {
               ? 'Центр костра'
               : p.field === 'path_main'
                 ? 'Место для сна'
-                : 'Место сталкера'
+                : p.field === 'path_home'
+                  ? 'Центр логова'
+                  : 'Место сталкера'
         : p.field,
     ).title = p.field
     el(
@@ -767,7 +839,9 @@ function openLogicStudio(it, dlg, seed) {
           ? 'Нажимайте на карту по порядку. Последняя точка соединится с первой.'
           : p.field === 'center_point'
             ? 'Укажите центр существующего костра.'
-            : 'Укажите позицию на AI-сетке.',
+            : p.field === 'path_home'
+              ? 'Нажмите на доступную точку. Круги покажут радиусы ' + p.min + ' и ' + p.max + ' м.'
+              : 'Укажите позицию на AI-сетке.',
     )
     const info = el(side, 'div'),
       list = el(side, 'div', '', 'lsMembers')
@@ -884,7 +958,7 @@ function openLogicStudio(it, dlg, seed) {
       camp ? 'Всё готово?' : 'Проверка',
       !selectedNpc.size
         ? 'Проверьте изменения перед применением. Для записи в игру скомпилируйте all.spawn.'
-        : 'Изменения попадут в игру после компиляции all.spawn. Существующая логика и привязка выбранных сталкеров будут заменены. Инвентарь сохранится.',
+        : 'Изменения попадут в игру после компиляции all.spawn. Существующая логика и привязка выбранных участников будут заменены. Инвентарь сохранится.',
       false,
       3,
     )

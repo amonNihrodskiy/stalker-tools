@@ -12,6 +12,18 @@ function logicDocument(text, path = '') {
       sections.push(section)
       continue
     }
+    const flag = raw.match(/^(\s*)aggressive_home(\s*(?:;.*)?)$/)
+    if (flag && section?.name.split('@')[0] === 'mob_home') {
+      section.fields.push({
+        i,
+        key: 'aggressive_home',
+        value: 'true',
+        original: 'true',
+        prefix: flag[1],
+        suffix: flag[2],
+      })
+      continue
+    }
     const m = raw.match(/^(\s*)([^;#=\s]+)(\s*=\s*)(.*?)(\s*(?:;.*)?)$/)
     if (section && m)
       section.fields.push({
@@ -33,6 +45,15 @@ function logicDocument(text, path = '') {
       }
       const add = []
       for (const f of s.fields) {
+        const flag = f.key === 'aggressive_home' && s.name.split('@')[0] === 'mob_home'
+        if (flag && f.i == null) {
+          if (!f.remove && f.value === 'true') add.push(f.key)
+          continue
+        }
+        if (flag && f.value !== f.original && !f.remove) {
+          out[f.i] = f.value === 'true' ? 'aggressive_home' + f.suffix : f.suffix.trim()
+          continue
+        }
         if (f.i == null) {
           if (!f.remove) add.push(f.key + ' = ' + f.value)
           continue

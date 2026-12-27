@@ -119,3 +119,18 @@ test('Camp overview retains shared slots, NPC view only follows matching job roo
   assert.deepEqual(resolve('wolf', 'esc_wolf'), ['logic@esc_volk', 'walker@volk', 'remark@radio'])
   assert.deepEqual(resolve('shustryi', 'esc_shustryi'), ['logic@esc_kamp1', 'kamp@fire'])
 })
+test('Mob home aggression flag is enabled by presence, removed when off', () => {
+  const text = '[mob_home@pack]\npath_home = home\naggressive_home ; guard\n'
+  const doc = logicDocument(text)
+  assert.equal(doc.serialize(), text)
+  const flag = doc.sections[0].fields.find((f) => f.key === 'aggressive_home')
+  assert.equal(flag.value, 'true')
+  flag.value = 'false'
+  assert.equal(doc.serialize(), '[mob_home@pack]\npath_home = home\n; guard\n')
+  const other = logicDocument('[mob_home@quiet]\npath_home = center')
+  const toggle = { key: 'aggressive_home', value: 'false' }
+  other.sections[0].fields.push(toggle)
+  assert.equal(other.serialize(), other.text)
+  toggle.value = 'true'
+  assert.match(other.serialize(), /\naggressive_home\n$/)
+})
