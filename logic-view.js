@@ -283,8 +283,8 @@ const lvNames = {
   sr_teleport: 'Телепорт',
   active: 'Начальное состояние',
   code: 'Код доступа',
-  locked: 'Заперта',
-  closed: 'Закрыта',
+  locked: 'Замок',
+  closed: 'Положение двери',
   path_walk: 'Путь движения',
   path_look: 'Направление взгляда',
   path_main: 'Основной маршрут',
@@ -303,23 +303,129 @@ const lvNames = {
   meet: 'Встреча',
   combat_ignore_cond: 'Игнорировать бой',
   cfg: 'Файл сценария',
-  cond: 'Условия',
+  cond: 'Когда действует',
+  groups: 'Группы персонажей',
+  squad: 'Отряд',
+  stay: 'Время в лагере',
+  idle: 'Пауза',
+  respawn: 'Пополнение',
+  on_use: 'При использовании',
+  on_signal: 'По сигналу',
+  on_game_timer: 'Игровой таймер',
+  on_actor_dist_le: 'Игрок подошёл',
+  on_actor_dist_ge: 'Игрок отошёл',
+  snd_open_start: 'Начало открытия',
+  snd_open_stop: 'Конец открытия',
+  snd_close_start: 'Начало закрытия',
+  snd_close_stop: 'Конец закрытия',
+  snd_init: 'Звук при попытке открыть',
+  tip_open: 'Подсказка открытия',
+  tip_close: 'Подсказка закрытия',
+  tooltip: 'Подсказка',
+  snd: 'Звук',
+  light_on: 'Фонари',
+  usable: 'Доступность',
+  wakeable: 'Можно разбудить',
+  radius: 'Радиус',
+  timeout: 'Задержка',
+  point: 'Точка выхода',
+  look: 'Направление взгляда',
+  path_move: 'Путь полёта',
 }
 function lvTitle(name) {
   const label = lvNames[name.split('@')[0].replace(/\d+$/, '')]
-  return label ? label + ' · ' + name : name
+  const state = name.split('@')[1]
+  const short = { closed: 'Закрыта', open: 'Открыта', locked: 'Заперта', unlocked: 'Отперта' }[state]
+  return label ? label + (state ? ' · ' + (short || state) : '') : name
 }
-function logicEditField(parent, field, change, sections, camp) {
+const lvHelp = {
+  active: 'С этого состояния объект начинает работу.',
+  cond: 'Правило действует, когда выполнены все условия варианта.',
+  capacity: 'Сколько персонажей могут одновременно жить в лагере.',
+  groups: 'Номера групп для участников лагеря. Несколько номеров разделяйте запятыми.',
+  squad: 'Номер отряда, который получат участники лагеря.',
+  stay: 'Минимальное и максимальное время пребывания в часах.',
+  respawn: 'Имя точки пополнения, из которой приходят новые участники.',
+  closed: 'В каком положении будет дверь при переходе в это состояние.',
+  locked: 'Запертую дверь игрок не сможет открыть вручную.',
+  on_use: 'Сработает, когда игрок нажмёт клавишу действия (обычно F).',
+  on_info: 'Игра проверяет условия и выбирает первый подходящий вариант.',
+  on_code: 'Что произойдёт после ввода правильного кода.',
+  on_press: 'Что произойдёт при нажатии на кнопку.',
+  on_timer: 'Задержка в миллисекундах с момента входа в состояние. 1000 мс = 1 секунда.',
+  on_game_timer: 'Задержка в секундах игрового времени.',
+  on_actor_inside: 'Срабатывает, когда игрок находится внутри зоны.',
+  on_actor_outside: 'Срабатывает, когда игрок находится за пределами зоны.',
+  on_actor_dist_le: 'Срабатывает, если игрок не дальше указанного числа метров.',
+  on_actor_dist_ge: 'Срабатывает, если игрок дальше указанного числа метров.',
+  on_signal: 'Имя сигнала, который запустит переход.',
+  on_death: 'Как игра отреагирует на гибель персонажа.',
+  on_hit: 'Как игра отреагирует на попадание в объект.',
+  snd_open_start: 'Звук, с которого начинается движение двери при открытии.',
+  snd_open_stop: 'Звук в момент полного открытия двери.',
+  snd_close_start: 'Звук, когда дверь начинает закрываться.',
+  snd_close_stop: 'Звук в момент полного закрытия двери.',
+  tip_open: 'Текст, который увидит игрок, наведя прицел на закрытую дверь.',
+  tip_close: 'Текст, который увидит игрок, наведя прицел на открытую дверь.',
+  path_walk: 'По этим точкам персонаж передвигается.',
+  path_look: 'На эти точки персонаж смотрит во время остановок.',
+  path_main: 'Основной путь, который использует эта схема.',
+  path_move: 'Вертолёт пролетит точки в порядке их номеров.',
+  center_point: 'Центр костра, вокруг которого разместятся персонажи.',
+  point: 'Куда попадёт игрок после телепортации.',
+  look: 'Куда будет направлен взгляд после телепортации.',
+  radius: 'Расстояние от центра в метрах.',
+  anim: 'Имя анимации, которую должна поддерживать модель.',
+  meet: 'Правила общения персонажа с игроком.',
+  combat_ignore_cond: 'Пока условия выполнены, персонаж игнорирует бой.',
+  code: 'Цифры, которые нужно ввести на панели.',
+}
+function logicEditField(parent, field, change, sections, camp, section) {
   const row = lv(parent, 'div', '', 'lvField')
-  lv(row, 'small', lvTitle(field.key))
+  const key = field.key.replace(/\d+$/, '')
+  const label = lv(row, 'div', '', 'lvLabel')
+  const isCamp = section === 'smart_terrain'
+  const name =
+    isCamp && key === 'type'
+      ? 'Тип лагеря'
+      : isCamp && key === 'cond'
+        ? 'Когда включить лагерь'
+        : lvNames[key] || field.key
+  lv(label, 'strong', name)
+  label.title = field.key
+  if (name !== field.key) lv(label, 'small', field.key, 'lvTechnical')
+  const hint =
+    isCamp && key === 'type'
+      ? 'Определяет набор работ. Имя должно совпадать с типом в скрипте лагеря.'
+      : isCamp && key === 'cond'
+        ? 'Инфопорция — отметка о событии в игре. «Если нет» означает, что у игрока ещё нет этой отметки.'
+        : section === 'smart_terrains'
+          ? 'Разрешает персонажу работать в этом лагере.'
+          : lvHelp[key]
   const area = lv(row, 'div')
   const set = (v) => {
     field.value = v
     change()
   }
   const val = field.value
-  if (/^(true|false)$/i.test(val)) lvSelect(area, { true: 'Да', false: 'Нет' }, val, set)
-  else if (/^path_|^(center_point|point\d+|look\d+)$/.test(field.key)) {
+  if (/^(true|false)$/i.test(val)) {
+    const pair = lv(area, 'div', '', 'lvPair')
+    pair.setAttribute('role', 'group')
+    pair.setAttribute('aria-label', name)
+    const labels =
+      key === 'closed' ? ['Закрыта', 'Открыта'] : key === 'locked' ? ['Заперта', 'Отперта'] : ['Да', 'Нет']
+    const choose = (v) => {
+      for (const b of pair.children) b.setAttribute('aria-pressed', String(v === b.value))
+    }
+    labels.forEach((text, i) => {
+      const b = lvButton(pair, text, () => {
+        choose(b.value)
+        set(b.value === val.toLowerCase() ? val : b.value)
+      })
+      b.value = i ? 'false' : 'true'
+    })
+    choose(val.toLowerCase())
+  } else if (/^path_|^(center_point|point\d+|look\d+)$/.test(field.key)) {
     const opts = { '': 'Выберите маршрут' }
     for (const r of entries('way'))
       if (!camp || r.name.startsWith(camp + '_')) opts[camp ? r.name.slice(camp.length + 1) : r.name] = r.name
@@ -349,51 +455,62 @@ function logicEditField(parent, field, change, sections, camp) {
             const effect = token[0] === '%',
               items = token.slice(1, -1).match(/[!+=-]?[\w.]+(?:\([^)]*\))?|\S+/g) || []
             const box = lv(group, 'div', '', 'lvTokens')
-            lv(box, 'small', effect ? 'Выполнить' : 'Если')
+
             function update() {
               tokens[i] = items.length ? token[0] + items.join(' ') + token.at(-1) : ''
               sync()
               rebuild()
             }
             items.forEach((item, j) => {
+              const line = lv(box, 'div', '', 'lvRule')
               if (/^[+-][\w.]+$/.test(item)) {
-                const b = lvButton(
-                  box,
-                  (effect ? (item[0] === '+' ? 'Выдать ' : 'Снять ') : item[0] === '+' ? 'Есть ' : 'Нет ') +
-                    item.slice(1),
-                  () =>
-                    pickInfo(item.slice(1), (v) => {
-                      items[j] = item[0] + v
-                      update()
-                    }),
+                const op = lvSelect(
+                  line,
+                  effect
+                    ? { '+': 'Выдать', '-': 'Снять' }
+                    : j
+                      ? { '+': 'И есть', '-': 'И нет' }
+                      : { '+': 'Если есть', '-': 'Если нет' },
+                  item[0],
+                  (sign) => {
+                    items[j] = sign + item.slice(1)
+                    update()
+                  },
                 )
-                b.title = 'Выбрать инфопорцию'
+                op.setAttribute(
+                  'aria-label',
+                  effect ? 'Действие с инфопорцией' : 'Условие наличия инфопорции',
+                )
+                const b = lvButton(line, item.slice(1), () =>
+                  pickInfo(item.slice(1), (v) => {
+                    items[j] = item[0] + v
+                    update()
+                  }),
+                )
+                b.title = 'Выбрать другую инфопорцию'
+                b.className = 'lvInfoId'
               } else {
-                const input = lv(box, 'input')
+                lv(line, 'small', effect ? 'Выполнить' : j ? 'И' : 'Если')
+                const input = lv(line, 'input')
                 input.value = item
                 input.onchange = () => {
                   items[j] = input.value
                   update()
                 }
               }
-              lvButton(box, '×', () => {
+              lvButton(line, '×', () => {
                 items.splice(j, 1)
                 update()
               })
             })
-            for (const sign of ['+', '-'])
-              lvButton(box, sign + ' инфо', () =>
-                pickInfo('', (v) => {
-                  items.push(sign + v)
-                  update()
-                }),
-              )
-            lvButton(box, 'ƒ', () =>
-              pickLogicFunction(effect, (v) => {
-                items.push(v)
+            if (effect && items.some((item) => /^[+-]/.test(item)))
+              lv(box, 'small', '«Выдать» добавляет отметку игроку, «Снять» убирает её.', 'lvEffectNote')
+            lvButton(box, effect ? '+ Добавить действие' : '+ Добавить условие', () =>
+              pickInfo('', (v) => {
+                items.push('+' + v)
                 update()
               }),
-            )
+            ).className = 'lvLink'
           } else {
             const m = token.match(/^(\s*(?:[^|]*\|\s*)?)([\w.@-]*)(\s*)$/)
             if (m && m[1].includes('|')) {
@@ -405,13 +522,14 @@ function logicEditField(parent, field, change, sections, camp) {
                 sync()
               }
             }
-            if (m && m[2])
+            if (m && m[2]) {
+              if (field.key.startsWith('on_')) lv(group, 'small', 'Перейти в состояние')
               lvSelect(group, { ...choices, nil: 'Завершить' }, m[2], (v) => {
                 m[2] = v
                 tokens[i] = m[1] + v + m[3]
                 sync()
               })
-            else if (!m) {
+            } else if (!m) {
               const input = lv(group, 'input')
               input.value = token
               input.oninput = () => {
@@ -421,7 +539,9 @@ function logicEditField(parent, field, change, sections, camp) {
             }
           }
         })
-        const bar = lv(group, 'div', '', 'lvBar')
+        const menu = lv(group, 'details', '', 'lvTools')
+        lv(menu, 'summary', 'Дополнительно')
+        const bar = lv(menu, 'div', '', 'lvBar')
         if (!part.raw.includes('{'))
           lvButton(bar, '+ Условие', () =>
             pickInfo('', (id) => {
@@ -438,7 +558,7 @@ function logicEditField(parent, field, change, sections, camp) {
               rebuild()
             }),
           )
-        lvButton(bar, 'ƒ', () =>
+        lvButton(bar, 'Функция скрипта', () =>
           pickLogicFunction(null, (v, effect) => {
             const start = effect ? '%' : '{',
               end = effect ? '%' : '}'
@@ -460,11 +580,13 @@ function logicEditField(parent, field, change, sections, camp) {
             rebuild()
           })
       }
-      lvButton(area, '+ Вариант', () => {
+      const variant = lvButton(area.querySelector('.lvBranch:last-child .lvBar'), '+ Другой вариант', () => {
         parts.push({ raw: ' nil' })
         set(parts.map((p) => p.raw).join(','))
         rebuild()
       })
+
+      variant.title = 'Проверяется, если предыдущие варианты не подошли'
     }
     rebuild()
   } else {
@@ -474,12 +596,13 @@ function logicEditField(parent, field, change, sections, camp) {
     if (/info(por(t?ion)?)?$/.test(field.key)) infoControl(input)
     if (field.key === 'cfg') input.readOnly = true
   }
+  if (hint) lv(row, 'small', hint, 'lvHint')
   if (field.key !== 'cfg')
     lvButton(row, '×', () => {
       field.remove = true
       row.remove()
       change()
-    }).title = 'Удалить параметр'
+    }).title = 'Удалить параметр «' + name + '»'
 }
 function lvAdd(parent, title, options, done) {
   const line = lv(parent, 'div', '', 'lvBar')
@@ -538,7 +661,7 @@ async function mountLogic(host, it) {
           : s.name !== 'spawner' && s.fields.length > 0,
       ),
     )
-  const bar = lv(host, 'div', '', 'lvBar')
+  const bar = lv(host, 'div', '', 'lvBar lvHeading')
   lv(
     bar,
     'strong',
@@ -548,19 +671,16 @@ async function mountLogic(host, it) {
         ? 'Текущее поведение'
         : 'Логика не задана',
   )
+  const technical = lvButton(bar, 'Имена LTX', () => {
+    technical.setAttribute('aria-pressed', String(host.classList.toggle('lvShowKeys')))
+  })
+  technical.title = 'Показать имена параметров из игровых файлов'
+  technical.setAttribute('aria-pressed', 'false')
   const notices = lv(host, 'div')
   for (const msg of errors) lv(notices, 'p', msg, 'lvWarn')
   const pane = lv(host, 'div'),
     wizard = lv(host, 'div')
   const camp = it.r.cls === 'smart_terrain'
-  const editable = groups.some((g) => g.doc.path && !g.doc.path.startsWith('@') && g.sections.length)
-  if (editable)
-    lv(
-      notices,
-      'p',
-      'Общий конфиг. Правки затронут все объекты, которые его используют. Изменения записываются при компиляции.',
-      'lvWarn',
-    )
   if (state.camps.length && !camp)
     lv(
       notices,
@@ -617,7 +737,9 @@ async function mountLogic(host, it) {
     for (const g of groups) {
       const visible = g.sections.filter((s) => !s.remove)
       const header = lv(entriesList, 'div', '', 'lvBar')
-      lv(header, 'strong', g.title)
+      header.classList.add('lvSource')
+      if (g.title !== 'В объекте') lv(header, 'strong', g.title)
+      else if (visible.length <= 5) header.hidden = true
       const filter = visible.length > 5 ? lv(header, 'input') : null
       const cards = lv(entriesList, 'div')
       if (filter) {
@@ -632,7 +754,32 @@ async function mountLogic(host, it) {
           .join(' ')
           .toLowerCase()
         card.open = s.new || g.assigned?.includes(s.name) || (!g.camp && (idx < 2 || s === panelSection))
-        lv(card, 'summary', lvTitle(s.name) + (g.assigned?.includes(s.name) ? ' · Назначено персонажу' : ''))
+        const top = lv(card, 'summary', '', 'lvTop')
+        const [kind, stateName] = s.name.split('@')
+        const icons = {
+          smart_terrain: 'M2 19L12 4L22 19ZM8 19L12 12L16 19M9 2L14 7M15 2L10 7',
+          ph_door: 'M4 21V3H20V21M6 21V4L16 6V22ZM12 13H13',
+          ph_code: 'M6 4H18V21H6ZM9 8H15M10 12H10.3M14 12H14.3M10 16H10.3M14 16H14.3',
+          walker: 'M3 19L8 5L16 19L21 6M17 7L21 5L22 9',
+        }
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+        svg.setAttribute('viewBox', '0 0 24 24')
+        const path = document.createElementNS(svg.namespaceURI, 'path')
+        path.setAttribute('d', icons[kind] || 'M3 3H9V9H3ZM15 15H21V21H15ZM3 15H9V21H3ZM6 9V15M6 12H18V15')
+        svg.append(path)
+        top.append(svg)
+        const title = lv(top, 'strong', lvNames[kind] || kind)
+        if (stateName)
+          lv(
+            title,
+            'span',
+            '  /  ' +
+              ({ closed: 'Закрыта', open: 'Открыта', locked: 'Заперта', unlocked: 'Отперта' }[stateName] ||
+                stateName),
+          )
+        top.title = s.name
+        if (g.assigned?.includes(s.name)) lv(top, 'span', 'Роль персонажа')
+        lv(top, 'small', s.name, 'lvTechnical')
         const contents = lv(card, 'div')
         let loaded = false
         function draw() {
@@ -650,6 +797,7 @@ async function mountLogic(host, it) {
               change,
               options.filter((o) => !o.remove),
               g.camp,
+              s.name.split('@')[0],
             )
           for (const f of s.fields) if (!f.remove) addField(f)
           const more = lv(card, 'details', '', 'lvMore')

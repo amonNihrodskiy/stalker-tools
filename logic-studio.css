@@ -222,26 +222,118 @@ dialog.logicStudio {
 }
 .lvField {
   display: grid;
-  grid-template-columns: minmax(92px, 28%) minmax(0, 1fr) 28px;
-  gap: 7px;
+  grid-template-columns: minmax(112px, 27%) minmax(0, 1fr) 28px;
+  gap: 4px 12px;
   align-items: start;
-  margin-top: 9px;
+  padding: 12px 3px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
 }
-.lvField > small {
-  padding-top: 6px;
+.lvCard > summary {
+  padding: 4px 2px 9px;
+}
+.lvLabel {
+  overflow-wrap: anywhere;
+  padding-top: 4px;
+}
+.lvLabel strong {
+  font-size: 14px;
+}
+.lvLabel small {
+  font: 12px monospace;
+  margin-top: 4px;
+}
+.lvField > button,
+.lvRule > button:last-child {
+  grid-column: 3;
+  grid-row: 1;
+  padding: 5px;
+  color: var(--dim);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.lvField > button:hover,
+.lvRule > button:last-child:hover {
+  color: #ff896a;
+  border-color: currentColor;
+}
+.lvHost .lvHint {
+  grid-column: 2/-1;
+  font: 13px/1.4 system-ui;
+  letter-spacing: normal;
   overflow-wrap: anywhere;
 }
 .lvBranch {
-  padding: 6px;
+  padding: 10px;
   background: var(--card, #302f29);
-  border-radius: 4px;
-  margin-bottom: 5px;
+  border-radius: 5px;
+  margin-bottom: 4px;
 }
-.lvBranch button {
-  font-size: 12px;
+.lvBranch button,
+.lvBranch summary {
+  font-size: 13px;
 }
-.lvTokens button:nth-child(2) {
+.lvTokens {
+  display: block;
+  margin: 0;
+}
+.lvRule {
+  display: grid;
+  grid-template-columns: 109px minmax(0, 1fr) 24px;
+  gap: 6px;
+  align-items: center;
+  margin: 5px 0;
+}
+.lvRule .lvInfoId {
+  text-align: left;
   color: var(--accent);
+  padding: 8px 10px;
+  min-height: 36px;
+}
+.lvRule select {
+  padding: 7px;
+}
+.lvHost .lvLink {
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: var(--accent);
+  font-weight: 500;
+  padding: 4px 0;
+}
+.lvHost .lvLink:hover {
+  text-decoration: underline;
+}
+.lvTools {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.lvHost .lvTools summary {
+  font-weight: 500;
+  color: var(--dim);
+}
+.lvHost .lvTools summary:hover {
+  color: var(--accent);
+}
+.lvHost {
+  container-type: inline-size;
+}
+@container (max-width:540px) {
+  .lvField {
+    grid-template-columns: minmax(0, 1fr) 26px;
+  }
+  .lvField > button {
+    grid-column: 2;
+  }
+  .lvField > div:nth-child(2),
+  .lvHost .lvHint {
+    grid-column: 1/-1;
+  }
+  .lvLabel small {
+    display: inline;
+    margin-left: 8px;
+  }
 }
 .lvWarn {
   color: var(--accent);
@@ -310,4 +402,179 @@ dialog.logicStudio {
 .lvThumb + div {
   flex: 1;
   overflow-wrap: anywhere;
+}
+.lvHost:not(.lvShowKeys) .lvTechnical {
+  display: none;
+}
+.lvHost .lvHeading {
+  margin: 0 0 14px;
+  gap: 10px;
+}
+.lvHeading > strong {
+  font-size: 17px;
+  color: var(--ink);
+}
+.lvHost .lvHeading button:first-of-type {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--dim);
+  box-shadow: none;
+}
+.lvHost .lvHeading button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.lvHost .lvSource strong {
+  font-size: 12px;
+  color: var(--dim);
+  font-weight: 500;
+}
+.lvHost .lvCard {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 9px 0;
+  padding: 0 16px;
+  overflow: hidden;
+}
+.lvHost .lvCard > .lvTop {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  margin: 0 -16px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 12%, var(--card)), var(--card));
+  font-size: 16px;
+}
+.lvTop svg {
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  flex: none;
+}
+.lvTop strong {
+  flex: 1;
+}
+.lvTop span {
+  color: var(--ink);
+  font-weight: 500;
+}
+.lvTop:after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin: 0 3px 3px;
+}
+.lvCard[open] > .lvTop:after {
+  transform: rotate(225deg);
+  margin-top: 6px;
+}
+.lvHost .lvMore {
+  border: 0;
+  background: transparent;
+  padding: 8px 2px;
+  margin: 3px 0;
+}
+.lvHost .lvMore > summary {
+  font-size: 13px;
+  font-weight: 500;
+}
+.lvHost .lvPair {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.lvHost .lvPair button {
+  flex: 1;
+  justify-content: center;
+  color: var(--dim);
+  background: none;
+  box-shadow: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+.lvHost .lvPair button[aria-pressed='true'] {
+  background: var(--active);
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+  color: var(--accent);
+}
+.lvHost .lvPair button[aria-pressed='true']:before {
+  content: '✓';
+  margin-right: 6px;
+}
+.lvHost .lvPair button:hover {
+  color: var(--accent);
+}
+.lvHost .lvBranch {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.lvHost .lvBranch > .lvTokens:first-child .lvRule:first-child {
+  margin-top: 0;
+}
+.lvHost .lvTools {
+  display: inline-block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.lvHost .lvTools[open] {
+  display: block;
+}
+.lvHost .lvTools summary {
+  padding: 4px 0;
+  font-weight: 400;
+  font-size: 12px;
+}
+.lvHost .lvRule .lvInfoId {
+  background: var(--bg);
+  box-shadow: none;
+  border-color: var(--line);
+  justify-content: flex-start;
+}
+.lvHost .lvRule .lvInfoId:hover {
+  border-color: var(--accent);
+}
+.lvHost .lvField > button:hover,
+.lvHost .lvRule > button:last-child:hover {
+  color: #ff8c65;
+}
+.lvHost .lvField .lvHint {
+  font-size: 12px;
+}
+.lvHost .lvBranch > small {
+  letter-spacing: 0;
+  font: 13px/1.5 system-ui;
+  padding-bottom: 4px;
+}
+.lvHost .lvField > div:nth-child(2) {
+  min-width: 0;
+}
+.lvHost .lvTokens .lvEffectNote {
+  font: 12px/1.4 system-ui;
+  letter-spacing: normal;
+}
+.lvHost .lvTop small {
+  overflow-wrap: anywhere;
+  max-width: 45%;
+}
+.lvHost .lvRule select {
+  min-width: 0;
+}
+.lvHost .lvBranch .lvLink {
+  font-size: 13px;
+}
+.lvHost .lvBar.lvHeading > button {
+  font-size: 13px;
 }
