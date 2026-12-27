@@ -1162,12 +1162,13 @@
     const identity = el(header, 'div')
     el(identity, 'strong', speaker)
     el(identity, 'small', 'Просмотр без проверки условий и запуска скриптов')
+    const attached = () => [...new Set([v[start], ...v[topics]].filter(Boolean))]
+    let current = attached()[0]
+    const selectDialog = btn(header, '', settings)
     btn(header, 'Сначала', restart)
-    const branches = []
-    const previewChoices = new WeakMap()
-    const variations = btn(header, 'Вариации', chooseVariation)
-    btn(header, 'К темам', menu)
-    btn(header, 'Подключить диалог', settings).className = 'primary'
+    const connect = btn(header, '＋ Подключить диалог', () => picker(topics, openDialog))
+    connect.className = 'primary'
+    connect.disabled = person.locked.has(topics)
     const history = el(view, 'div', undefined, 'npHistory')
     history.setAttribute('role', 'log')
     const divider = el(view, 'div', 'Ваши реплики', 'npDivider')
@@ -1227,93 +1228,51 @@
       el(b,'b',String(options.children.length).padStart(2,'0'))
       el(b,'span',line)
     }
-    function menu() {
-      choices('Темы разговора')
-      for (const id of v[topics]) {
-        const g = graph(id)
-        const turns = g.begin(false)
-        if (!turns.length) continue
-        for (const turn of turns) {
-          if (turn.npc) {
-            answer('Продолжить разговор', () => advance(g,[turn]))
-            break
-          }
-          answer(turn.line, () => respond(g,turn))
-        }
-      }
-      if (!options.children.length)
-        el(options,'small',v[topics].length ? 'У назначенных тем нет доступных реплик.' : 'Темы разговора пока не назначены.')
-      btn(options,'Завершить разговор', () => {
-        choices('Разговор завершён')
-        btn(options,'Начать заново',restart)
-      })
+    function finish() {
+      choices('Диалог завершён')
+      btn(options,'Выбрать другой диалог',settings)
     }
     function respond(g, turn) {
       say(false,turn.line)
       advance(g,g.expand(turn.next,true))
     }
     function advance(g, turns, seen = new Set()) {
-      choices('Ваши реплики')
-      const replies = turns.filter(t => t.npc && !seen.has(t.key))
+      // Preview one XML dialog. Without game state, use the first available NPC reply.
+      const npc = turns.find(t => t.npc && !seen.has(t.key))
+      if (npc && seen.size < 60) {
+        seen.add(npc.key)
+        say(true,npc.line)
+        return advance(g,g.expand(npc.next,false),seen)
+      }
       const player = turns.filter(t => !t.npc)
-      if (!replies.length) {
-        if (!player.length) return menu()
-        for (const turn of player) answer(turn.line,()=>respond(g,turn))
-        return
-      }
-      const anchor = history.lastElementChild
-      const depth = branches.length
-      const route = JSON.stringify(replies.map(t => t.key))
-      if (!previewChoices.has(g)) previewChoices.set(g,new Map())
-      const selected = previewChoices.get(g)
-      function play(index) {
-        branches.length = depth
-        if (replies.length > 1) selected.set(route,index)
-        while (history.lastElementChild !== anchor) history.lastElementChild.remove()
-        if (replies.length > 1) branches.push({ replies, index, play, anchor, g })
-        variations.hidden = !branches.length
-        const turn = replies[index]
-        say(true,turn.line)
-        if (seen.size >= 60) return menu()
-        advance(g,g.expand(turn.next,false),new Set([...seen,turn.key]))
-      }
-      play(selected.get(route) ?? 0)
+      if (!player.length) return finish()
+      choices('Ваши реплики')
+      for (const turn of player) answer(turn.line,()=>respond(g,turn))
     }
-    function chooseVariation() {
-      const d = popup('Вариации разговора')
-      el(d,'small','Выберите реплику НПС, с которой продолжить просмотр. Выбор не меняет файлы игры.')
-      const list = el(d,'div',undefined,'npTopicList npVariations')
-      for (const {replies,index,play,anchor,g} of branches) {
-        const prompt = anchor?.querySelector('p')?.textContent
-        el(list,'strong',prompt ? 'После «' + prompt + '»' : 'Начало разговора','npBranchTitle')
-        replies.forEach((turn,i) => {
-          const b = btn(list,'',() => {
-            d.close()
-            if (i !== index) play(i)
-          })
-          b.setAttribute('aria-pressed', String(i === index))
-          const line = el(b,'span')
-          el(line,'b',i === index ? '✓' : String(i+1).padStart(2,'0'),'npSpeaker')
-          el(line,'span',turn.line)
-          const next = g.expand(turn.next,false)[0]
-          if (next) el(b,'small',(next.npc ? speaker : 'Вы') + ' · ' + next.line)
-        })
-      }
-      list.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+    function openDialog(id) {
+      current = id
+      restart()
     }
     function restart() {
-      branches.length = 0
-      variations.hidden = true
+      const ids = attached()
+      if (!ids.includes(current)) current = ids[0]
+      selectDialog.textContent = 'Диалоги НПС · ' + ids.length
       history.replaceChildren()
-      const g = graph(v[start])
-      const first = g.begin(true)
+      if (!current) {
+        choices('Нет подключённых диалогов')
+        el(history,'p','Выберите диалог из XML или назначьте начальный диалог через «Диалоги НПС».')
+        return
+      }
+      const g = graph(current)
+      const first = g.begin(current === v[start])
       if (first.length) return advance(g,first)
-      el(history,'p',v[start] ? excerpt(v[start]) : 'Приветствие не назначено. Нажмите «Подключить диалог», чтобы выбрать его.')
-      menu()
+      el(history,'p',excerpt(current))
+      choices('Просмотр недоступен')
+      btn(options,'Выбрать другой диалог',settings)
     }
     function picker(key, done) {
       const greeting = key === start
-      const d = popup(greeting ? 'Выберите приветствие' : 'Выберите тему разговора')
+      const d = popup(greeting ? 'Начальный диалог' : 'Подключить диалог из файла')
       const sources = el(d,'div',undefined,'npDialogFiles')
       const files = el(sources,'select')
       files.setAttribute('aria-label','Файл диалогов')
@@ -1355,7 +1314,7 @@
         const q = find.value.toLowerCase().trim()
         note.textContent = files.value.startsWith('Внешний файл')
           ? 'В профиль записывается ссылка. Для игры подключите сам XML в gamedata.'
-          : greeting ? 'Выбор заменит приветствие этого НПС.' : 'Выберите разговор, который сможет начать игрок.'
+          : greeting ? 'Выбор заменит начальный диалог НПС.' : 'Выберите разговор, который сможет начать игрок.'
         for (const id of src.dialogs.keys()) {
           const path = src.dialogFiles.get(id)
           if (files.value && path !== files.value) continue
@@ -1370,15 +1329,16 @@
             entries.set(id,{lines:[first,second].filter(Boolean),text})
           }
           const {lines,text} = entries.get(id)
-          if (!lines.length || !text.includes(q)) continue
+          if (!text.includes(q)) continue
           const selected = greeting ? v[start] === id : v[topics].includes(id)
           const b = btn(list,'',()=>{
             change(key,greeting ? id : [...v[topics],id])
             d.close()
-            done()
+            done(id)
           })
           b.disabled = selected
           if (!files.value) el(b,'small',path.split('/').pop())
+          if (!lines.length) el(b,'small','Диалог без готовых реплик')
           if (selected) el(b,'small','✓ Уже назначено')
           for (const t of lines) {
             const line = el(b,'span')
@@ -1394,36 +1354,40 @@
       find.focus()
     }
     function settings() {
-      const d = popup('Подключённые диалоги')
-      const before = JSON.stringify([v[start],v[topics]])
+      const d = popup('Диалоги НПС')
       const list = el(d,'div',undefined,'npTopicList')
-      const refresh = () => {
+      function choose(id) {
+        d.close()
+        openDialog(id)
+      }
+      function refresh() {
         list.replaceChildren()
         for (const key of [start,topics]) {
           const greeting = key === start
           const head = el(list,'div',undefined,'npTalkHead')
-          el(head,'strong',greeting ? 'Приветствие НПС' : 'Темы игрока')
-          const add = btn(head,greeting ? 'Выбрать приветствие' : '＋ Добавить тему',()=>picker(key,refresh))
+          el(head,'strong',greeting ? 'Начальный диалог' : 'Диалоги игрока')
+          const add = btn(head,greeting ? 'Выбрать начальный' : '＋ Подключить из файла',()=>picker(key,choose))
           add.disabled = lock(list,key)
-          const ids = greeting ? [v[start]] : v[topics]
-          if (!ids.filter(Boolean).length) el(list,'small',greeting ? 'Без приветствия' : 'Нет назначенных тем')
-          ids.forEach((id,i)=>{
-            if (!id) return
+          const ids = greeting ? [v[start]] : [...new Set(v[topics])]
+          if (!ids.filter(Boolean).length) el(list,'small','Нет подключённых диалогов')
+          for (const id of ids) {
+            if (!id) continue
             const row = el(list,'div',undefined,'npAssigned')
-            const info = el(row,'span',excerpt(id))
+            const info = btn(row,'',()=>choose(id))
+            info.className = 'npOpenDialog'
+            info.setAttribute('aria-pressed',String(current === id))
             const path = src.dialogFiles.get(id)
-            if (path) el(info,'small',path.split('/').pop())
-            if (!add.disabled) btn(row,'Убрать',()=>{
-              change(key,greeting ? '' : ids.filter((_,j)=>j!==i))
+            el(info,'small',(current === id ? '▶  ' : '') + (path?.split('/').pop() || 'Файл не найден'))
+            el(info,'span',excerpt(id))
+            if (!add.disabled) btn(row,'Отключить',()=>{
+              change(key,greeting ? '' : v[topics].filter(other => other !== id))
+              restart()
               refresh()
             })
-          })
+          }
         }
       }
       refresh()
-      d.addEventListener('close',()=>{
-        if (before !== JSON.stringify([v[start],v[topics]])) restart()
-      })
     }
     restart()
   }
