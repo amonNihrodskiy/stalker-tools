@@ -142,6 +142,13 @@ function undoChange() {
     count()
     return
   }
+  if (action.removedObjects) {
+    for (const id of action.removedObjects) project.deleted.delete(id)
+    refreshObjectBatch(action.file)
+    historyUI()
+    $('resume').textContent = 'Восстановлено объектов · ' + action.removedObjects.length
+    return
+  }
   if (action.grid) return undoGrid(action)
   if (action.logic) {
     undoTeleport(action)
@@ -399,6 +406,46 @@ async function placeObject(e, hit) {
   } else if (source.generated) properties(it)
   $('resume').textContent = 'Добавлен #' + r.id + ' · Проверьте высоту, вершины и логику шаблона'
 }
+function refreshObjectBatch(file) {
+  summary()
+  count()
+  $('alife').textContent = 'Объекты · ' + entries('alife').length
+  if (file !== fileName('alife') || tab !== 'alife') return
+  if (!graphical) return list()
+  const existing = new Map(items.map((it) => [it.r, it]))
+  items = entries('alife').map((r) => existing.get(r) || refreshItem({ r }))
+  categories()
+}
+async function removeMapSelection() {
+  if (routeMode()) return deleteRoute()
+  const batch = bulkSelection
+  if (!batch) return removeObject(selected?.r)
+  if (project.table.hasEdges) return compassPrompt('Удаление недоступно для спавна со связями ALife.', null)
+  const file = fileName('alife')
+  const rows = batch.map((it) => it.r)
+  if (rows.some((r) => !r.packet || r.file !== file || project.deleted.has(r.id)))
+    return compassPrompt('Список объектов изменился. Повторите выделение.', null)
+  const warning = rows.some((r) => r.cls === 'actor')
+    ? ' В выделение входит главный герой. Без него игра может не запуститься.'
+    : ''
+  const categories = [...new Set(batch.map((it) => kinds[it.kind][0]))].join(', ')
+  const message =
+    'Удалить объекты на всей локации «' +
+    $('location').selectedOptions[0].text +
+    '»? Выбрано ' +
+    rows.length +
+    ' (' +
+    categories +
+    ').' +
+    warning +
+    ' До записи в gamedata всю группу можно вернуть через Ctrl+Z.'
+  if (!(await compassPrompt(message, 'Удалить · ' + rows.length)) || bulkSelection !== batch) return
+  const ids = rows.map((r) => r.id)
+  for (const id of ids) project.deleted.add(id)
+  pushChange({ file, removedObjects: ids, label: 'Удаление объектов · ' + ids.length })
+  refreshObjectBatch(file)
+  $('resume').textContent = 'Удалено объектов · ' + ids.length
+}
 async function removeObject(r) {
   if (!r?.packet || project.deleted.has(r.id)) return
   if (project.table.hasEdges) {
@@ -429,7 +476,7 @@ async function removeObject(r) {
   refreshAfterEdit(r)
   $('resume').textContent = 'Удалён #' + r.id + ' · ' + name
 }
-$('removeMap').onclick = () => (routeMode() ? deleteRoute() : removeObject(selected?.r))
+$('removeMap').onclick = removeMapSelection
 $('removeLtx').onclick = () => removeObject(current)
 document.addEventListener('keydown', (e) => {
   if (
@@ -443,7 +490,8 @@ document.addEventListener('keydown', (e) => {
   )
     return
   e.preventDefault()
-  removeObject(graphical ? selected?.r : current)
+  if (graphical) removeMapSelection()
+  else removeObject(current)
 })
 function placementHint(name) {
   return (

@@ -1170,6 +1170,13 @@
           vector.set(it.xyz[0], it.xyz[1], -it.xyz[2]).distanceToSquared(cam.position) > 120 ** 2
         )
           continue
+        if (bulkSelection) {
+          vector.copy(world(it.xyz)).project(cam)
+          if (Math.max(Math.abs(vector.x), Math.abs(vector.y), Math.abs(vector.z)) <= 1) {
+            ctx.strokeStyle = '#ffd56d'
+            ctx.strokeRect(((1 + vector.x) * w) / 2 - 12, ((1 - vector.y) * h) / 2 - 12, 24, 24)
+          }
+        }
         if (it.anomaly && zones.has(it)) {
           const group = zones.get(it)
           if (!group.visible || !group.children.length) continue
@@ -1246,7 +1253,8 @@
     })
     listen(dialog, 'sceneFilter', () => {
       if (!level) return
-      if (selected || routeMode()) ai.clearSelection()
+      if (bulkSelection && following) followMouse(false)
+      if (bulkSelection || selected || routeMode()) ai.clearSelection()
       pins = routeMode() ? [] : visible.slice()
       if (item !== selected || !pins.includes(item)) {
         item = pins.includes(selected) ? selected : null
@@ -1506,7 +1514,7 @@
           return
         }
         aim(e)
-        if (item) {
+        if (item || bulkSelection) {
           item = null
           focusMapItem(null)
           reset()

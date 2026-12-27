@@ -1255,3 +1255,23 @@ main:has(#panel:not([hidden])) {
 .filterHead.singleKind {
   padding-left: 22px;
 }
+#selectVisible {
+  grid-column: 1/-1;
+  flex: none;
+  padding: 7px;
+  margin-bottom: 7px;
+  font-size: 13px;
+}
+#selectVisible[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--active);
+}
+.routes #selectVisible {
+  display: none;
+}
+@media (max-width: 740px) {
+  #mapPanel:not(.routes) .filters {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+}

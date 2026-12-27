@@ -26,6 +26,7 @@ let graphical = false,
   modeTool = 'pick',
   items = [],
   visible = [],
+  bulkSelection = null,
   selected,
   drag,
   scale = 1,
@@ -108,6 +109,7 @@ function categoryOf(r, visual) {
   return kinds.findIndex(([, color, re], i) => (i === 13 ? r.fields.has('g_team') : re.test(cls)))
 }
 function syncMap(keepWorld = false) {
+  bulkSelection = null
   if (!keepWorld) worldEditor.leave()
   if (!graphical || $('flight').dataset.level !== $('location').value)
     $('flight').dispatchEvent(new Event('leaveScene'))
@@ -352,6 +354,7 @@ function categories() {
   filterItems()
 }
 function filterItems() {
+  bulkSelection = null
   const q = $('find').value.trim().toLowerCase()
   visible = items.filter(
     (it) =>
@@ -370,10 +373,21 @@ function filterItems() {
 }
 function markSelected() {
   $('inspect').disabled = routeMode() ? !routeSelection : !selected
-  $('removeMap').disabled = !$('removeMap').dataset?.grid && $('inspect').disabled
+  const size = bulkSelection?.length || 0
+  const toggle = $('selectVisible')
+  toggle.disabled = !visible.length
+  toggle.setAttribute('aria-pressed', String(!!size))
+  toggle.textContent = size ? 'Снять выделение · ' + size : 'Выделить все · ' + visible.length
+  const remove = $('removeMap')
+  remove.disabled = !size && !remove.dataset.grid && $('inspect').disabled
+  if (!routeMode() && !remove.dataset.grid) {
+    remove.title = size ? 'Удалить выделенные объекты · ' + size : 'Удалить объект'
+    remove.setAttribute('aria-label', remove.title)
+  }
   document.querySelector('[data-tool=scale]').disabled = routeMode() && !(routeSelection?.points.length > 1)
 }
 function focusMapItem(item) {
+  bulkSelection = null
   selected = visible.includes(item) ? item : null
   if (selected) {
     cx = selected.xyz[0]
@@ -462,7 +476,7 @@ function shape(it, test = null) {
   ctx.translate(px(x), py(z))
   ctx.rotate(angle)
   const color = kinds[it.kind][1]
-  ctx.strokeStyle = it === selected ? 'white' : color
+  ctx.strokeStyle = bulkSelection || it === selected ? 'white' : color
   ctx.fillStyle = color + '20'
   for (const k of (v.shapes || '').split(',').filter(Boolean)) {
     const [ox, , oz] = nums(v[k + ':offset'])
@@ -594,7 +608,7 @@ function draw() {
       ctx.stroke()
       ctx.shadowBlur = 0
     }
-    if (it.r.template || it === selected) {
+    if (bulkSelection || it.r.template || it === selected) {
       ctx.beginPath()
       ctx.arc(x, y, size * 0.76 + 4, 0, Math.PI * 2)
       ctx.strokeStyle = '#ffd56d'
@@ -704,6 +718,7 @@ canvas.onpointerdown = (e) => {
   const target = hit(e),
     handle = resizeHandle(e, target)
   const it = handle?.it || target
+  bulkSelection = null
   selected = it
   markSelected()
   const tool = it ? modeTool : 'pan'
@@ -879,6 +894,37 @@ $('none').onclick = () => {
   kinds.forEach((_, i) => hiddenKinds.add(i))
   categories()
 }
+function selectFilteredObjects(on) {
+  if (!project || !graphical || routeMode() || drag || !$('selectVisible').getClientRects().length) return
+  if (on && !visible.length) return
+  if (on && !$('flight').hidden && !$('flightApply').disabled) {
+    $('flightStatus').textContent = 'Примените правки или отмените их'
+    return
+  }
+  cancelPlacement()
+  selected = null
+  bulkSelection = on ? visible : null
+  $('flight').dispatchEvent(new Event('sceneFilter'))
+  markSelected()
+  draw()
+}
+$('selectVisible').onclick = () => selectFilteredObjects(!bulkSelection)
+document.addEventListener('keydown', (e) => {
+  if (
+    e.defaultPrevented ||
+    e.target.matches('input,textarea,select,[contenteditable]') ||
+    document.querySelector('dialog[open]') ||
+    !$('selectVisible').getClientRects().length
+  )
+    return
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyA') {
+    e.preventDefault()
+    selectFilteredObjects(true)
+  } else if (e.key === 'Escape' && bulkSelection) {
+    e.preventDefault()
+    selectFilteredObjects(false)
+  }
+})
 $('find').oninput = () => (routeMode() ? filterRoutes() : filterItems())
 $('fit').onclick = fitMap
 $('mapMode').onclick = () => {
