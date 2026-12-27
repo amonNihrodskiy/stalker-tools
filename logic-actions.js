@@ -66,7 +66,9 @@ function soundShelf() {
   soundSources.set(catalog, job)
   return job
 }
-function soundThemes(text) {
+function soundThemes(text, npc = false) {
+  text = text.replace(/--\[\[[\s\S]*?\]\]|--[^\n]*/g, '')
+  if (npc) return new Map([...text.matchAll(/\b(\w+)\s*=\s*\{\s*min_snd\s*=/g)].map((m) => [m[1], '']))
   const themes = new Map()
   for (const m of text.matchAll(/\bph_snd_themes\s*\[\s*["']([^"']+)["']\s*\]\s*=\s*\{([^}]*)\}/g)) {
     const matches = m[2].replaceAll('\\\\', '\\').match(/[\w.-]+(?:\\[\w.-]+)+/g)
@@ -145,7 +147,7 @@ async function pickSound(current, done, themes = false) {
     function more() {
       for (const [id, file] of matches.slice(limit, limit + 80)) {
         const b = lvButton(rows, '', () => select(id, file, b, true))
-        lv(b, 'span', '▶  ' + id.split('\\').at(-1))
+        lv(b, 'span', (file ? '▶  ' : '♫  ') + id.split('\\').at(-1))
         if (id.includes('\\')) lv(b, 'small', id.slice(0, id.lastIndexOf('\\')))
         b.setAttribute('aria-pressed', id === selected)
         if (!selected && id.toLowerCase() === current.toLowerCase()) select(id, file, b, false)
@@ -191,20 +193,32 @@ async function pickSound(current, done, themes = false) {
     }
   }
   try {
-    shelf = await soundShelf()
+    shelf = await soundShelf().catch((e) => {
+      if (!themes) throw e
+      return { load: async () => null }
+    })
     if (!d.open) return
     if (themes) {
       global.hidden = true
-      const source = soundThemes(await logicScript('sound_theme'))
-      if (!source.size) throw Error('Темы ph_snd_themes не найдены в sound_theme.script')
+      const npc = themes === 'npc',
+        source = soundThemes(await logicScript('sound_theme'), npc)
+      if (!source.size) throw Error('Темы не найдены в sound_theme.script')
       const data = new Map()
+      if (npc) lv(left, 'p', 'Реплику выбирает игра по голосу персонажа. Прослушать её здесь нельзя.')
       for (const [id, path] of source) {
         if (!d.open) return
+        if (!path) {
+          data.set(id, null)
+          continue
+        }
         const folder = path.split('\\')[0]
         const map = await shelf.load(folder)
         data.set(id, map?.get(path) || map?.get(path + '1'))
       }
-      shelf = { groups: new Map([['Темы объектов', data]]), load: async () => data }
+      shelf = {
+        groups: new Map([[npc ? 'Реплики персонажей' : 'Темы объектов', data]]),
+        load: async () => data,
+      }
     }
     const keys = [...shelf.groups.keys()].sort()
     if (!keys.length) throw Error('Нет доступных файлов OGG в sounds')
@@ -221,20 +235,27 @@ async function pickSound(current, done, themes = false) {
   }
 }
 function soundInput(input, themes = false) {
-  const bar = document.createElement('div')
-  bar.className = 'lvBar'
-  input.replaceWith(bar)
-  bar.append(input)
-  lvButton(bar, '♫ Выбрать', () =>
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'soundTile'
+  function draw() {
+    button.replaceChildren()
+    lv(button, 'span', '♫')
+    lv(button, 'strong', input.value || 'Выбрать звук')
+    lv(button, 'small', input.value ? 'Заменить' : 'Открыть')
+  }
+  input.replaceWith(button)
+  draw()
+  button.onclick = () =>
     pickSound(
       input.value,
       (v) => {
         input.value = v
+        draw()
         input.dispatchEvent(new Event('input', { bubbles: true }))
       },
       themes,
-    ),
-  )
+    )
 }
 const xrLabels = {
   play_snd: ['Проиграть звук', 'sound', 'Задержка в секундах (необязательно)'],
@@ -416,7 +437,8 @@ function xrArgument(parent, kind, value, set) {
   const input = lv(label, 'input')
   input.value = value || ''
   input.oninput = () => set(input.value)
-  if (kind === 'sound') soundInput(input)
+  if (kind === 'sound' || kind === 'Тема персонажа')
+    soundInput(input, kind === 'Тема персонажа' ? 'npc' : false)
   else if (names[kind]) {
     const list = lv(label, 'datalist')
     list.id = 'xr' + Math.random().toString(36).slice(2)

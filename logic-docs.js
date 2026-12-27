@@ -126,7 +126,7 @@ function jobSections(documents, names, keys) {
     ),
   )
   for (const s of chosen)
-    for (const f of s.fields)
+    for (const f of s.fields.filter((f) => !f.remove))
       for (const token of f.value.match(/[\w.@-]+/g) || []) {
         const next = index.get(token)
         if (next && (token.includes('@') || /^(active|on_|meet|danger|combat|wounded)/.test(f.key)))
@@ -169,6 +169,7 @@ async function resolveLogic(it) {
       if (terrain.sections.length) errors.add('Тип лагеря не указан')
       continue
     }
+    const owners = new Map()
     const pending = project.camps.get(camp)
     let sources = [],
       names = new Set(),
@@ -176,6 +177,7 @@ async function resolveLogic(it) {
     if (pending) {
       const doc = logicDocument(pending.ltx, '@' + camp)
       sources.push(doc)
+      for (const j of pending.jobs) owners.set(j.section, j.npc)
       names = new Set(pending.jobs.map((j) => j.section))
     } else {
       const all = new Map()
@@ -196,6 +198,7 @@ async function resolveLogic(it) {
             for (const m of script.matchAll(
               /section\s*=\s*["'](logic@[^"']+)["'](?:(?!\bsection\s*=)[\s\S]){0,600}?\b(?:info|obj_info)\.(name|profile_name)\s*==\s*["']([^"']+)["']/g,
             )) {
+              owners.set(m[1], (m[2] === 'name' ? 'Объект · ' : 'Профиль · ') + m[3])
               if (m[2] === 'name' ? it.name === m[3] : it.v.character_profile === m[3]) assigned.add(m[1])
             }
           }
@@ -215,6 +218,7 @@ async function resolveLogic(it) {
         doc,
         sections: sections.map((s) => doc.sections[d.sections.indexOf(s)]),
         camp,
+        owners,
         assigned: [...assigned],
       })
     }

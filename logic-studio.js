@@ -418,9 +418,9 @@ function openLogicStudio(it, dlg, seed) {
     if (mode === 'sr_mapspot') input('Тип метки', 'icon')
     const resource = {
       sr_tip: 'ID новости',
-      sr_sound: 'Путь к звуку без расширения',
+      sr_sound: 'Звуковой файл',
       sr_mapspot: 'ID подписи',
-      ph_sound: 'Тема из ph_snd_themes',
+      ph_sound: 'Звуковая тема объекта',
       ph_oscillate: 'Имя кости',
       heli_move: 'Маршрут полёта',
     }

@@ -1007,3 +1007,181 @@ dialog.logicStudio {
   color: var(--accent);
   background: var(--active);
 }
+.lvHost .flowField {
+  grid-template-columns: minmax(0, 1fr) 28px;
+  gap: 10px;
+}
+.lvHost .flowField > .lvLabel {
+  grid-area: 1/1;
+  padding: 0;
+}
+.lvHost .flowField > .lvLabel .lvHint {
+  display: block;
+  margin-top: 3px;
+}
+.lvHost .flowField > button {
+  grid-area: 1/2;
+}
+.lvHost .flowField > div:nth-child(2) {
+  grid-area: 2/1/3/-1;
+}
+.lvHost .flowField .lvBranch {
+  background: none;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+  border: none;
+  margin: 0 0 8px;
+}
+.flowHead:empty {
+  display: none;
+}
+.flowHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+}
+.flowStep {
+  --stripe: var(--accent);
+  display: grid;
+  grid-template-columns: 115px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--stripe) 7%, var(--bg));
+  border-left: 4px solid var(--stripe);
+  border-radius: 5px;
+  position: relative;
+}
+.flowStep.when {
+  --stripe: #66b9de;
+}
+.flowStep.action {
+  --stripe: #85c992;
+}
+.flowStep.trigger {
+  --stripe: #be95e1;
+}
+.flowStep + .flowStep:before {
+  content: '';
+  position: absolute;
+  left: 16px;
+  top: -4px;
+  border: 6px solid transparent;
+  border-top-color: var(--stripe);
+}
+.flowTitle {
+  font-size: 13px;
+  color: color-mix(in srgb, var(--stripe) 77%, var(--ink));
+}
+.flowStep > .lvTokens,
+.flowStep > select:last-child {
+  grid-column: 2/-1;
+  min-width: 0;
+}
+.lvHost .flowStep small,
+.lvHost .stepIntro,
+.lvHost .campGuide p,
+.roleSteps small {
+  font: 13px/1.45 system-ui;
+  letter-spacing: normal;
+  color: var(--dim);
+}
+.lvHost .flowStep .lvLink,
+.lvHost .flowVariant,
+.lvHost .roleSteps button {
+  padding: 6px 9px;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  box-shadow: none;
+  color: var(--ink);
+  font: 600 12px/1.4 system-ui;
+}
+.lvHost .flowStep .lvLink:hover,
+.lvHost .flowVariant:hover,
+.lvHost .roleSteps button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.lvHost .flowVariant {
+  width: 100%;
+  border-style: dashed;
+  color: var(--dim);
+  padding: 9px;
+}
+.lvHost .lvEffectNote {
+  display: block;
+  margin: 6px 0;
+}
+button.soundTile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  text-align: left;
+  background: var(--bg);
+  box-shadow: none;
+  border: 1px solid var(--line);
+}
+.soundTile strong {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.soundTile span,
+.soundTile small {
+  color: var(--accent);
+}
+.soundTile span {
+  font-size: 19px;
+}
+.lvHost .campGuide {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 15px;
+  margin: 8px 0;
+}
+.campGuide > strong {
+  color: var(--accent);
+}
+.lvHost .campGuide p {
+  margin: 5px 0 12px;
+}
+.roleSteps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.roleSteps small {
+  width: 100%;
+  margin: 8px 0 3px;
+}
+.lvHost .lvCard[hidden] {
+  display: none;
+}
+.lvHost {
+  container-type: inline-size;
+}
+@container (max-width:550px) {
+  .flowStep {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .flowTitle,
+  .flowStep > .lvTokens,
+  .flowStep > select:last-child {
+    grid-column: 1/-1;
+  }
+  .lvHost .flowStep .lvRule {
+    grid-template-columns: minmax(0, 1fr) 24px;
+  }
+  .flowStep .lvRule > *:not(:last-child) {
+    grid-column: 1;
+  }
+  .flowStep .lvRule > button:last-child {
+    grid-area: 1/2;
+  }
+}

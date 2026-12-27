@@ -4,12 +4,12 @@ const src = ['logic-actions', 'logic-library', 'logic-docs', 'local-logic']
   .map((x) => require('node:fs').readFileSync(x + '.js', 'utf8'))
   .join('\n')
 const base = '<game_information_portions>\r\n</game_information_portions>'
-const { xrFunctions, xrCall, xrValue, stageLogicFiles, insertPortions, addLinkInfo } = Function(
+const { soundThemes, xrFunctions, xrCall, xrValue, stageLogicFiles, insertPortions, addLinkInfo } = Function(
   'check',
   'LevelImport',
   'localFile',
   'decodeConfig',
-  src + ';return {xrFunctions,xrCall,xrValue,stageLogicFiles,insertPortions,addLinkInfo}',
+  src + ';return {soundThemes,xrFunctions,xrCall,xrValue,stageLogicFiles,insertPortions,addLinkInfo}',
 )(
   (ok, msg) => {
     if (!ok) throw Error(msg)
@@ -54,4 +54,13 @@ test('XML: preserve automatic door link, tasks, articles and original backup', a
   assert.throws(() => insertPortions(base, [{ id: 'bad', fields: [['article', '<bad>']] }]))
   change.base = 'changed'
   await assert.rejects(stageLogicFiles(null, proj, before, writes), /изменён/)
+})
+test('Door and NPC theme pickers use distinct identifiers and skip comments', () => {
+  const script = String.raw`
+ph_snd_themes["trader_door_open_start"]={[[device\door_start]]}
+-- ph_snd_themes["unused"]={[[device\door]]}
+esc_wolf_radio = {min_snd = 3, max_snd = 5},
+`
+  assert.deepEqual([...soundThemes(script)], [['trader_door_open_start', 'device\\door_start']])
+  assert.deepEqual([...soundThemes(script, true).keys()], ['esc_wolf_radio'])
 })
