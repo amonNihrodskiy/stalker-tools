@@ -608,3 +608,35 @@ main:has(#npc:not([hidden])) {
 .npOpenDialog span {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 
 .npOpenDialog b {color:var(--accent);font:14px monospace}
+
+#npc .npAssigned .npOpenDialog {grid-template-columns:28px minmax(0,1fr) auto}
+.npTags {display:flex;gap:4px;flex-wrap:wrap}
+.npStartTag,.npActorTag {
+  display:inline-block;border:1px solid currentColor;border-radius:4px;
+  font:600 12px system-ui;padding:2px 7px;
+}
+.npStartTag {color:#f5c46e;background:#3f311b}
+.npActorTag {color:#badd9a;background:#24341f}
+#npc .npDialogLibrary {width:min(1110px,95vw);height:min(720px,91vh)}
+.npDialogSplit {display:grid;grid-template-columns:32% minmax(0,1fr);gap:14px;flex:1;min-height:0}
+.npDialogSide {display:flex;flex-direction:column;min-height:0;gap:8px;min-width:0}
+.npDialogSide select {width:100%;padding:9px}
+.npDialogIndex {overflow:auto;scrollbar-width:thin;min-height:0}
+#npc .npDialogIndex button {
+  display:block;width:100%;text-align:left;margin-bottom:5px;
+  padding:10px 12px;font:14px/1.4 system-ui;
+}
+.npDialogIndex button span {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.npDialogIndex em {margin:5px 4px 0 0}
+.npRead {flex:1;min-height:0;grid-template-rows:minmax(0,1fr) auto minmax(0,38%)}
+.npRead .npAnswers button {justify-content:flex-start;text-align:left}
+.npDialogMode {display:flex;align-items:center;gap:6px}
+.npDialogMode button:not(.npHelp) {flex:1}
+#npc .npDialogMode [aria-pressed=true] {background:var(--active);color:var(--accent);border-color:var(--gold)}
+#npc dialog.compact p {white-space:pre-line}
+#npc .npDialogSide > small {max-height:86px;overflow:auto}
+@media(max-width:750px){
+  .npDialogSplit {grid-template-columns:1fr;grid-template-rows:30% minmax(0,1fr)}
+  .npDialogSplit > :first-child {display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto minmax(0,1fr)}
+  .npDialogIndex,.npDialogSide input[type=search] {grid-column:1/-1}
+}

@@ -335,6 +335,8 @@
     return d
   }
   const tips = {
+    'Тип диалога': 'Старт · <start_dialog> — разговор начинает НПС, когда игрок обращается к нему. В профиле одно такое место.\n\nАктор · <actor_dialog> — разговор начинает игрок, выбирая реплику. Можно подключить несколько таких диалогов.\n\nВ игре доступность реплик зависит от условий и скриптов. Здесь они не выполняются.',
+
     'ID персонажа': 'Уникальный код профиля для спавна и скриптов. Задаётся при создании или копировании. У готового НПС он закреплён, чтобы ссылки продолжали работать.',
     'Имя': 'Введите своё имя или нажмите «Случайное». Игра подберёт имя из выбранного набора при создании НПС. Звание в генераторе не меняет ранг и группировку.',
     'Класс': 'Связывает профиль с описанием персонажа в npc_profile.xml. Изменение класса может повлиять на подбор случайных НПС.',
@@ -1152,7 +1154,6 @@
   }
   function dialogs() {
     if (!src.ready) return void el(body, 'p', 'Чтение диалогов…')
-    if (!src.ready) return void el(body,'p','Загрузка диалогов…')
     const start = 'start_dialog', topics = 'actor_dialog'
     const graphs = new Map()
     const speaker = name(v)
@@ -1162,15 +1163,12 @@
     const identity = el(header, 'div')
     el(identity, 'strong', speaker)
     el(identity, 'small', 'Просмотр без проверки условий и запуска скриптов')
-    const ids = [...new Set([v[start], ...v[topics]].filter(Boolean))]
-    let current = ids[0]
-    const selectDialog = btn(header, 'Диалоги НПС · ' + ids.length, chooseDialog)
-    selectDialog.disabled = !ids.length
-    btn(header, 'Сначала', restart).disabled = !ids.length
-    const history = el(view, 'div', undefined, 'npHistory')
-    history.setAttribute('role', 'log')
-    const divider = el(view, 'div', 'Ваши реплики', 'npDivider')
-    const options = el(view, 'div', undefined, 'npAnswers')
+    const attached = () => [...new Set([v[start], ...v[topics]].filter(Boolean))]
+    let current = attached()[0]
+    const selectDialog = btn(header, '', chooseDialog)
+    const again = btn(header, 'Сначала', restart)
+    btn(header, '＋ Добавить диалог', library).className = 'primary'
+    const play = reader(view,chooseDialog)
     const clean = s => s.replace(/%c\[[^\]]*\]/gi, '').trim()
     function graph(id) {
       if (graphs.has(id)) return graphs.get(id)
@@ -1209,63 +1207,79 @@
       const g = graph(id)
       return g.begin(false)[0]?.line || (g.xml ? 'Нет готовых реплик' : 'Диалог не найден в файлах')
     }
-    function say(npc, line) {
-      const row = el(history,'div',undefined,npc ? 'npSpeaker' : 'npPlayer')
-      el(row,'strong',npc ? speaker : 'Меченый')
-      el(row,'p',line)
-      history.scrollTop = history.scrollHeight
-      return row
-    }
-    function choices(label) {
-      divider.textContent = label
-      options.replaceChildren()
-      options.scrollTop = 0
-    }
-    function answer(line, action) {
-      const b = btn(options,'',action)
-      el(b,'b',String(options.children.length).padStart(2,'0'))
-      el(b,'span',line)
-    }
-    function finish() {
-      choices('Диалог завершён')
-      if (ids.length > 1) btn(options,'Выбрать другой диалог',chooseDialog)
-    }
-    function respond(g, turn) {
-      say(false,turn.line)
-      advance(g,g.expand(turn.next,true))
-    }
-    function advance(g, turns, seen = new Set()) {
-      // Preview one XML dialog. Without game state, use the first available NPC reply.
-      const npc = turns.find(t => t.npc && !seen.has(t.key))
-      if (npc && seen.size < 60) {
-        seen.add(npc.key)
-        say(true,npc.line)
-        return advance(g,g.expand(npc.next,false),seen)
+    function reader(parent, choose) {
+      const history = el(parent,'div',undefined,'npHistory')
+      history.setAttribute('role','log')
+      const divider = el(parent,'div','','npDivider')
+      const options = el(parent,'div',undefined,'npAnswers')
+      function say(npc, line) {
+        const row = el(history,'div',undefined,npc ? 'npSpeaker' : 'npPlayer')
+        el(row,'strong',npc ? speaker : 'Меченый')
+        el(row,'p',line)
+        history.scrollTop = history.scrollHeight
+        return row
       }
-      const player = turns.filter(t => !t.npc)
-      if (!player.length) return finish()
-      choices('Ваши реплики')
-      for (const turn of player) answer(turn.line,()=>respond(g,turn))
+      function choices(label) {
+        divider.textContent = label
+        options.replaceChildren()
+        options.scrollTop = 0
+      }
+      function answer(line, action) {
+        const b = btn(options,'',action)
+        el(b,'b',String(options.children.length).padStart(2,'0'))
+        el(b,'span',line)
+      }
+      function finish() {
+        choices('Диалог завершён')
+        if (choose && attached().length > 1) btn(options,'Выбрать другой диалог',choose)
+      }
+      function respond(g, turn) {
+        say(false,turn.line)
+        advance(g,g.expand(turn.next,true))
+      }
+      function advance(g, turns, seen = new Set()) {
+        // Preview one XML dialog. Without game state, use the first available NPC reply.
+        const npc = turns.find(t => t.npc && !seen.has(t.key))
+        if (npc && seen.size < 60) {
+          seen.add(npc.key)
+          say(true,npc.line)
+          return advance(g,g.expand(npc.next,false),seen)
+        }
+        const player = turns.filter(t => !t.npc)
+        if (!player.length) return finish()
+        choices('Ваши реплики')
+        for (const turn of player) answer(turn.line,()=>respond(g,turn))
+      }
+      return (id, npcFirst) => {
+        history.replaceChildren()
+        if (!id) {
+          choices('Нет диалога')
+          el(history,'p',choose ? 'У этого персонажа пока нет диалогов.' : 'Выберите диалог слева, чтобы прочитать его.')
+          return
+        }
+        const g = graph(id)
+        const first = g.begin(npcFirst)
+        if (first.length) return advance(g,first)
+        el(history,'p',excerpt(id))
+        choices('Просмотр недоступен')
+      }
     }
     function restart() {
-      history.replaceChildren()
-      if (!current) {
-        choices('Нет подключённых диалогов')
-        el(history,'p','У этого персонажа пока нет диалогов.')
-        return
-      }
-      const g = graph(current)
-      const first = g.begin(current === v[start])
-      if (first.length) return advance(g,first)
-      el(history,'p',excerpt(current))
-      choices('Просмотр недоступен')
-      if (ids.length > 1) btn(options,'Выбрать другой диалог',chooseDialog)
+      const ids = attached()
+      selectDialog.textContent = 'Диалоги НПС · ' + ids.length
+      selectDialog.disabled = again.disabled = !ids.length
+      play(current,current === v[start])
+    }
+    function badges(parent,id) {
+      if (v[start] === id) el(parent,'em','Старт','npStartTag')
+      if (v[topics].includes(id)) el(parent,'em','Актор','npActorTag')
     }
     function chooseDialog() {
       const d = popup('Диалоги НПС')
       d.classList.add('npShort')
       const list = el(d,'div',undefined,'npTopicList')
-      ids.forEach((id,index) => {
+      help(d.querySelector('.npBar'),'Тип диалога')
+      attached().forEach((id,index) => {
         const row = el(list,'div',undefined,'npAssigned')
         const button = btn(row,'',()=>{
           d.close()
@@ -1277,8 +1291,123 @@
         button.setAttribute('aria-pressed',String(current === id))
         el(button,'b',String(index+1).padStart(2,'0'))
         el(button,'span',excerpt(id))
+        badges(el(button,'div',undefined,'npTags'),id)
       })
       list.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+    }
+    function library() {
+      const d = popup('Добавить диалог')
+      d.classList.add('npDialogLibrary')
+      const split = el(d,'div',undefined,'npDialogSplit')
+      const side = el(split,'div',undefined,'npDialogSide')
+      const files = el(side,'select')
+      files.setAttribute('aria-label','Файл диалогов')
+      const upload = el(side,'input')
+      upload.type = 'file'
+      upload.accept = '.xml'
+      upload.hidden = true
+      btn(side,'Открыть XML…',()=>upload.click())
+      const find = el(side,'input')
+      find.type = 'search'
+      find.placeholder = 'Поиск по репликам'
+      const list = el(side,'div',undefined,'npDialogIndex')
+      const pane = el(split,'div',undefined,'npDialogSide')
+      const preview = el(pane,'div',undefined,'npTalk npRead')
+      const read = reader(preview)
+      const footer = el(pane,'div',undefined,'npDialogMode')
+      const actor = btn(footer,'Актор · начинает игрок',()=>setMode(topics))
+      const npc = btn(footer,'Старт · начинает НПС',()=>setMode(start))
+      help(footer,'Тип диалога')
+      const notice = el(pane,'small')
+      const save = btn(pane,'Добавить',()=>{
+        if (!selected || save.disabled) return
+        change(mode,mode === start ? selected : [...v[topics],selected])
+        current = selected
+        d.close()
+        restart()
+      })
+      save.className = 'primary'
+      let selected, mode = topics
+      function setMode(key) {
+        mode = key
+        const greeting = mode === start
+        actor.setAttribute('aria-pressed',String(!greeting))
+        npc.setAttribute('aria-pressed',String(greeting))
+        read(selected,greeting)
+        const duplicate = greeting ? selected === v[start] : v[topics].includes(selected)
+        const replace = greeting && !!v[start] && !duplicate
+        save.disabled = !selected || duplicate || person.locked.has(key)
+        save.textContent = replace ? 'Заменить стартовый диалог' : 'Добавить в профиль'
+        const notes = []
+        if (person.locked.has(key)) notes.push('Поле доступно только для чтения из-за разметки XML.')
+        else if (duplicate) notes.push('Уже подключён с этим типом.')
+        else if (selected && replace) notes.push('Будет заменён стартовый диалог «' + excerpt(v[start]).slice(0,95) + '».')
+        if (src.dialogFiles.get(selected)?.startsWith('Внешний файл'))
+          notes.push('В профиль попадёт ссылка. Для игры подключите этот XML в gamedata.')
+        notice.textContent = notes.join(' ')
+        notice.hidden = !notes.length
+      }
+      const texts = new Map()
+      function show() {
+        const q = find.value.toLowerCase().trim()
+        list.replaceChildren()
+        list.scrollTop = 0
+        let first
+        for (const [id,xml] of src.dialogs) {
+          const path = src.dialogFiles.get(id)
+          if (files.value && files.value !== path) continue
+          if (q && !texts.has(id)) texts.set(id,[...xml.querySelectorAll('phrase text')].map(n=>{
+            const s = n.textContent.trim()
+            return src.cat.strings.get(s) || s
+          }).join(' ').toLowerCase())
+          if (q && !texts.get(id).includes(q)) continue
+          const tile = btn(list,'',()=>{
+            list.querySelector('.on')?.classList.remove('on')
+            tile.classList.add('on')
+            selected = id
+            setMode(mode)
+          })
+          const line = excerpt(id)
+          el(tile,'span',line)
+          if (!files.value) el(tile,'small',path.split('/').pop())
+          if (line === 'Нет готовых реплик' || line === 'Текст реплики не найден') el(tile,'small',id)
+          badges(tile,id)
+          first ??= tile
+        }
+        if (first) first.click()
+        else {
+          selected = undefined
+          setMode(mode)
+          el(list,'small','Нет подходящих диалогов')
+        }
+      }
+      function populate(path = '') {
+        files.replaceChildren(new Option('Все файлы',''))
+        for (const file of [...new Set(src.dialogFiles.values())].sort())
+          files.add(new Option(file.replace('config/gameplay/',''),file))
+        files.value = path
+        find.value = ''
+        show()
+      }
+      upload.onchange = async () => {
+        const file = upload.files[0]
+        if (!file) return
+        upload.value = ''
+        try {
+          const text = decodeConfig(await file.arrayBuffer())
+          if (!d.open) return
+          const path = 'Внешний файл · ' + file.name
+          src.readDialogs(path,text,true)
+          graphs.clear()
+          populate(path)
+        } catch (e) {
+          notice.hidden = false
+          notice.textContent = e.message
+        }
+      }
+      files.onchange = () => {find.value = '';show()}
+      find.oninput = show
+      populate()
     }
     restart()
   }
