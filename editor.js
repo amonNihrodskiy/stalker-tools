@@ -142,6 +142,12 @@ function undoChange() {
     count()
     return
   }
+  if (action.removedPaths) {
+    for (const id of action.removedPaths) project.deletedRoutes.delete(id)
+    historyUI()
+    refreshRoutes()
+    return
+  }
   if (action.removedObjects) {
     for (const id of action.removedObjects) project.deleted.delete(id)
     refreshObjectBatch(action.file)
@@ -483,7 +489,7 @@ document.addEventListener('keydown', (e) => {
     e.key !== 'Delete' ||
     !project ||
     drag ||
-    routeMode() ||
+    (routeMode() && !selectedPoints.size) ||
     $('workspace').hidden ||
     document.querySelector('dialog[open]') ||
     e.target.matches('input,textarea,select,[contenteditable]')

@@ -293,18 +293,24 @@ function openLogicStudio(it, dlg, seed) {
   }
   function person(parent, o) {
     const portrait = el(parent, 'span', '', 'campPortrait')
-    portrait.dataset.fallback = den ? '◈' : '♙'
-    if (o.meta.sprite) placeIcon(o.meta.sprite, portrait)
+    portrait.dataset.fallback = '♙'
+    if (o.kind === 13) {
+      portrait.dataset.fallback = ({
+        'Ворона': '🐦', 'Кабан': '🐗', 'Плоть': '🐖', 'Кот': '🐈', 'Крыса': '🐀', 'Тушкан': '🐁',
+        'Пси-собака': '🐺', 'Псевдособака': '🐺', 'Слепая собака': '🐕', 'Зомби': '🧟',
+      })[o.subgroup] || '🐾'
+      mapModel(o, portrait)
+    } else if (o.meta.sprite) placeIcon(o.meta.sprite, portrait)
     const text = el(parent, 'span', '', 'campName')
-    el(text, 'strong', o.caption)
-    el(text, 'small', o.caption === o.name ? o.v.character_profile || o.r.cls : o.name)
+    el(text, 'strong', o.kind === 13 ? o.subgroup : o.caption)
+    el(text, 'small', o.kind !== 13 && o.caption === o.name ? o.v.character_profile || o.r.cls : o.name)
     parent.title = o.name + ' · ' + (o.v.character_profile || o.r.cls) + ' · #' + o.r.id
   }
   function members() {
     highlighted = null
     const side = page(
       '',
-      den ? 'Выберите мутантов на карте или в списке.' : 'Выберите сталкеров на карте или в списке.',
+      den ? '' : 'Выберите сталкеров на карте или в списке.',
       true,
       0,
     )
@@ -321,6 +327,17 @@ function openLogicStudio(it, dlg, seed) {
         members()
       })
       button.setAttribute('aria-pressed', String(den === !!i))
+    }
+    let species
+    if (den) {
+      const counts = new Map()
+      for (const o of beasts) counts.set(o.subgroup, (counts.get(o.subgroup) || 0) + 1)
+      const options = { '': 'Все виды · ' + beasts.length }
+      for (const name of [...counts.keys()].sort((a, b) => a.localeCompare(b, 'ru')))
+        options[name] = name + ' · ' + counts.get(name)
+      species = select(side, options, '', sync)
+      species.setAttribute('aria-label', 'Вид мутанта')
+      species.style.marginBottom = '6px'
     }
     const search = el(side, 'input')
     search.type = 'search'
@@ -350,7 +367,7 @@ function openLogicStudio(it, dlg, seed) {
       const q = search.value.trim().toLowerCase()
       let matches = 0
       for (const o of available) {
-        o.card.hidden = (only && !o.input.checked) || !o.search.includes(q)
+        o.card.hidden = (only && !o.input.checked) || !o.search.includes(q) || !!(species?.value && species.value !== o.subgroup)
         if (!o.card.hidden) matches++
       }
       empty.hidden = !!matches
@@ -377,7 +394,7 @@ function openLogicStudio(it, dlg, seed) {
         highlighted = null
         redraw()
       }
-      o.search = (label.title + ' ' + o.caption).toLowerCase()
+      o.search = (label.title + ' ' + o.caption + ' ' + (o.subgroup || '')).toLowerCase()
       el(label, 'span', Math.round(dist(o)) + ' м', 'campDist')
       input.onchange = () => {
         if (input.checked) selectedNpc.set(o.r, role(o))

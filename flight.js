@@ -775,7 +775,7 @@
       wayRefs.forEach(({ t, p }, i) => {
         const [x, y, z] = p.xyz
         const color = new T.Color(
-          p === pointSelection ? 0xffcc44 : t === routeSelection ? 0xa0ff55 : 0x35ef49,
+          p === pointSelection || selectedPoints.has(p) ? 0xffcc44 : t === routeSelection ? 0xa0ff55 : 0x35ef49,
         )
         bars.forEach(([sx, sy, sz, h], j) => {
           const index = i * bars.length + j
@@ -1170,7 +1170,7 @@
           vector.set(it.xyz[0], it.xyz[1], -it.xyz[2]).distanceToSquared(cam.position) > 120 ** 2
         )
           continue
-        if (bulkSelection) {
+        if (inBatch(it)) {
           vector.copy(world(it.xyz)).project(cam)
           if (Math.max(Math.abs(vector.x), Math.abs(vector.y), Math.abs(vector.z)) <= 1) {
             ctx.strokeStyle = '#ffd56d'
@@ -1253,7 +1253,7 @@
     })
     listen(dialog, 'sceneFilter', () => {
       if (!level) return
-      if (bulkSelection && following) followMouse(false)
+      if ((bulkSelection || (routeMode() && selectedPoints.size)) && following) followMouse(false)
       if (bulkSelection || selected || routeMode()) ai.clearSelection()
       pins = routeMode() ? [] : visible.slice()
       if (item !== selected || !pins.includes(item)) {
@@ -1404,9 +1404,14 @@
       hud.focus()
       if (following) return
       hud.setPointerCapture(e.pointerId)
-      const gridOnly = ai.editing() && (ai.painting() || (e.shiftKey && e.button === 0))
+      const gridOnly = ai.editing() && ai.painting()
       const target = mode || placing || gridOnly || e.button === 1 ? null : pick(e)
       if (target || mode || placing) ai.clearSelection()
+      if (target && e.shiftKey && e.button === 0) {
+        if (point || angles || zoneScale) status.textContent = 'Примените правки или отмените их'
+        else toggleObject(target)
+        return
+      }
       if (target && target !== item) {
         if (point || angles || zoneScale) {
           status.textContent = 'Примените правки или отмените их'
@@ -1527,7 +1532,8 @@
         const hit = ray.intersectObject(wayMesh, false)[0]
         if (hit && hit.distance <= (ray.intersectObjects(surfaces, false)[0]?.distance ?? Infinity) + 0.03) {
           const { t, p } = wayRefs[Math.floor(hit.instanceId / bars.length)]
-          selectRoute(t, p)
+          if (e.shiftKey) togglePoints([p])
+          else selectRoute(t, p)
         } else if (modeTool === 'move' && pointSelection) {
           const floor = ray.intersectObjects(surfaces, false)[0]
           if (floor)

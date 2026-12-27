@@ -237,7 +237,26 @@ function initRoutes() {
   fitMap()
   loadTerrain(loadId, $('location').value)
 }
+let selectedPoints = new Set()
+function selectPoints(points) {
+  selectedPoints = new Set(points)
+  routeSelection = pointSelection = null
+  routeInfo()
+  refreshCrosses()
+  draw()
+}
+function togglePoints(points) {
+  const next = new Set(selectedPoints)
+  if (pointSelection) next.add(pointSelection)
+  const remove = points.every((p) => next.has(p))
+  for (const p of points) {
+    if (remove) next.delete(p)
+    else next.add(p)
+  }
+  selectPoints(next)
+}
 function filterRoutes() {
+  selectedPoints.clear()
   const q = $('find').value.trim().toLowerCase()
   shownRoutes = routes.filter(
     (t) =>
@@ -259,7 +278,7 @@ function filterRoutes() {
     counter.textContent = t.points.length
     b.append(label, counter)
     b.style.borderLeftColor = t.color
-    b.onclick = () => selectRoute(t, t.points[0])
+    b.onclick = (e) => e.shiftKey ? togglePoints(t.points) : selectRoute(t, t.points[0])
     b.ondblclick = () => selectRoute(t, t.points[0], true)
     list.append(b)
   }
@@ -271,7 +290,14 @@ function routeInfo() {
   markSelected()
   const t = routeSelection,
     p = pointSelection
-  $('categories').querySelector('.on')?.classList.remove('on')
+  $('categories').querySelectorAll('.on').forEach((row) => row.classList.remove('on'))
+  if (selectedPoints.size) {
+    const ids = new Set(selectedRoutes().map((route) => String(route.r.id)))
+    for (const row of $('categories').querySelectorAll('[data-id]'))
+      row.classList.toggle('on', ids.has(row.dataset.id))
+    $('hover').textContent = 'Точек · ' + selectedPoints.size + '   Маршрутов · ' + ids.size + '   Esc — снять выделение'
+    return
+  }
   if (t)
     $('categories')
       .querySelector('[data-id="' + t.r.id + '"]')
@@ -286,6 +312,7 @@ function routeInfo() {
   )
 }
 function selectRoute(t, p, focus = false) {
+  selectedPoints.clear()
   routeSelection = t
   pointSelection = p
   if (focus && t?.points.length) {
@@ -339,9 +366,9 @@ function drawRoutes() {
         y = py(p.xyz[2])
       ctx.lineWidth = 1.5
       ctx.strokeStyle = '#101819'
-      ctx.fillStyle = p === pointSelection ? '#fff' : active ? '#ffcf63' : t.color
+      ctx.fillStyle = p === pointSelection || selectedPoints.has(p) ? '#fff' : active ? '#ffcf63' : t.color
       ctx.beginPath()
-      ctx.arc(x, y, p === pointSelection ? 8 : active ? 6 : 4, 0, 2 * Math.PI)
+      ctx.arc(x, y, p === pointSelection || selectedPoints.has(p) ? 8 : active ? 6 : 4, 0, 2 * Math.PI)
       ctx.fill()
       ctx.stroke()
       if (active) {
@@ -367,7 +394,9 @@ function routeDown(e) {
         hit = { t, p }
       }
     }
+  if (hit && e.shiftKey) return togglePoints([hit.p])
   if (hit) selectRoute(hit.t, hit.p)
+  else if (selectedPoints.size) selectPoints([])
   canvas.setPointerCapture(e.pointerId)
   routeGesture = { x: e.offsetX, y: e.offsetY, hit, origin: hit?.p.xyz }
 }
@@ -432,7 +461,23 @@ function editPoints(t, positions) {
   routeInfo()
   draw()
 }
+function selectedRoutes() {
+  return shownRoutes.filter((t) => t.points.some((p) => selectedPoints.has(p)))
+}
 async function deleteRoute() {
+  if (selectedPoints.size) {
+    const batch = selectedRoutes()
+    if (!batch.length || batch.some((t) => t.points.some((p) => !selectedPoints.has(p)))) {
+      $('hover').textContent = 'Удалять можно только целые пути. Нажмите Shift и выберите маршрут в списке.'
+      return
+    }
+    const ids = batch.map((t) => t.r.id)
+    if (!(await compassPrompt('Удалить маршруты (' + ids.length + ') и все их точки (' + selectedPoints.size + ')? Ссылки из логики могут перестать работать.', 'Удалить'))) return
+    for (const id of ids) project.deletedRoutes.add(id)
+    pushChange({ removedPaths: ids, file: batch[0].r.file, label: 'Удаление маршрутов · ' + ids.length })
+    refreshRoutes()
+    return
+  }
   const r = routeSelection?.r
   if (
     !r ||

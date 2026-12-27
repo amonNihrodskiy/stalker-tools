@@ -189,16 +189,28 @@ function modelThumbnail(parts) {
     release()
   }
 }
-function mapModel(it) {
+function copyPortrait(portrait, icon) {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 96
+  canvas.getContext('2d').drawImage(icon, 0, 0)
+  portrait.replaceChildren(canvas)
+}
+function mapModel(it, portrait) {
   if (![2, 9, 12, 13].includes(it.kind)) return
   const name = it.model
   if (!name) return
   let state = thumbnails.get(catalog)
   if (!state) {
-    state = { icons: new Map(), queue: new Map(), running: 0 }
+    state = { icons: new Map(), queue: new Map(), portraits: new Map(), running: 0 }
     thumbnails.set(catalog, state)
   }
-  if (state.icons.has(name)) return state.icons.get(name)
+  const icon = state.icons.get(name)
+  if (portrait && icon) copyPortrait(portrait, icon)
+  if (portrait && (!state.icons.has(name) || icon === null)) {
+    if (!state.portraits.has(name)) state.portraits.set(name, new Set())
+    state.portraits.get(name).add(portrait)
+  }
+  if (state.icons.has(name)) return icon
   state.queue.set(name, loadId)
   pumpModels(state, catalog)
 }
@@ -218,15 +230,19 @@ function pumpModels(state, cat) {
   while (state.running < 2 && state.queue.size && cat === catalog) {
     const [name, token] = state.queue.entries().next().value
     state.queue.delete(name)
-    if (token !== loadId || !graphical || routeMode()) continue
+    if (!state.portraits.has(name) && (token !== loadId || !graphical || routeMode())) continue
     state.icons.set(name, null)
     state.running++
     meshPreview(name, cat)
       .then((icon) => {
-        if (cat === catalog && icon) state.icons.set(name, icon)
+        if (cat !== catalog || !icon) return
+        state.icons.set(name, icon)
+        for (const portrait of state.portraits.get(name) || []) copyPortrait(portrait, icon)
       })
       .catch(() => {})
       .finally(() => {
+        state.portraits.delete(name)
+        if (state.icons.get(name) === null) state.icons.set(name, undefined)
         state.running--
         if (cat === catalog) {
           scheduleDraw()

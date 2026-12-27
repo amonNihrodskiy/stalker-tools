@@ -222,7 +222,7 @@
               <div class="filters">
                 <input id="find" type="search" placeholder="Название, имя или ID" />
                 <div class="row"><button id="all" title="Показать все категории">Все</button><button id="none" title="Скрыть все категории">Снять все</button></div>
-                <button id="selectVisible" aria-pressed="false" aria-keyshortcuts="Control+A Meta+A" title="Выделить объекты по фильтрам на всей локации · Ctrl+A">Выделить все</button>
+                <small id="selectionCount" role="status" hidden></small>
                 <div id="categories"></div>
                 <div id="gridFilter">
                   <div class="filterHead singleKind"><label><input type="checkbox" id="aiToggle"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span>AI-сетка</span><small id="gridCount"></small></label></div>
@@ -535,5 +535,5 @@
   <script src="ai-bake.js"></script>
   <script src="ai-grid.js?v=3"></script>
   <script src="anomaly-preview.js"></script>
-  <script src="flight.js?v=10"></script>
+  <script src="flight.js?v=11"></script>
 </html>

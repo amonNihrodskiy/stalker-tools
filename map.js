@@ -373,11 +373,10 @@ function filterItems() {
 }
 function markSelected() {
   $('inspect').disabled = routeMode() ? !routeSelection : !selected
-  const size = bulkSelection?.length || 0
-  const toggle = $('selectVisible')
-  toggle.disabled = !visible.length
-  toggle.setAttribute('aria-pressed', String(!!size))
-  toggle.textContent = size ? 'Снять выделение · ' + size : 'Выделить все · ' + visible.length
+  const size = routeMode() ? selectedPoints.size : bulkSelection?.length || 0
+  const count = $('selectionCount')
+  count.hidden = !size
+  count.textContent = (routeMode() ? 'Выбрано точек · ' : 'Выбрано объектов · ') + size
   const remove = $('removeMap')
   remove.disabled = !size && !remove.dataset.grid && $('inspect').disabled
   if (!routeMode() && !remove.dataset.grid) {
@@ -476,7 +475,7 @@ function shape(it, test = null) {
   ctx.translate(px(x), py(z))
   ctx.rotate(angle)
   const color = kinds[it.kind][1]
-  ctx.strokeStyle = bulkSelection || it === selected ? 'white' : color
+  ctx.strokeStyle = inBatch(it) || it === selected ? 'white' : color
   ctx.fillStyle = color + '20'
   for (const k of (v.shapes || '').split(',').filter(Boolean)) {
     const [ox, , oz] = nums(v[k + ':offset'])
@@ -608,7 +607,7 @@ function draw() {
       ctx.stroke()
       ctx.shadowBlur = 0
     }
-    if (bulkSelection || it.r.template || it === selected) {
+    if (inBatch(it) || it.r.template || it === selected) {
       ctx.beginPath()
       ctx.arc(x, y, size * 0.76 + 4, 0, Math.PI * 2)
       ctx.strokeStyle = '#ffd56d'
@@ -717,6 +716,7 @@ canvas.onpointerdown = (e) => {
   }
   const target = hit(e),
     handle = resizeHandle(e, target)
+  if (e.shiftKey && e.button === 0 && target) return toggleObject(target)
   const it = handle?.it || target
   bulkSelection = null
   selected = it
@@ -894,8 +894,18 @@ $('none').onclick = () => {
   kinds.forEach((_, i) => hiddenKinds.add(i))
   categories()
 }
-function selectFilteredObjects(on) {
-  if (!project || !graphical || routeMode() || drag || !$('selectVisible').getClientRects().length) return
+let batchMembers = new Set()
+function inBatch(it) {
+  return bulkSelection && (bulkSelection === visible || batchMembers.has(it))
+}
+function toggleObject(it) {
+  const next = new Set(bulkSelection || (selected ? [selected] : []))
+  if (next.has(it)) next.delete(it)
+  else next.add(it)
+  selectFilteredObjects(!!next.size, [...next])
+}
+function selectFilteredObjects(on, items = visible) {
+  if (!project || !graphical || routeMode() || drag || !$('find').getClientRects().length) return
   if (on && !visible.length) return
   if (on && !$('flight').hidden && !$('flightApply').disabled) {
     $('flightStatus').textContent = 'Примените правки или отмените их'
@@ -903,23 +913,28 @@ function selectFilteredObjects(on) {
   }
   cancelPlacement()
   selected = null
-  bulkSelection = on ? visible : null
+  bulkSelection = on ? items : null
+  batchMembers = new Set(on && items !== visible ? items : [])
   $('flight').dispatchEvent(new Event('sceneFilter'))
   markSelected()
   draw()
 }
-$('selectVisible').onclick = () => selectFilteredObjects(!bulkSelection)
 document.addEventListener('keydown', (e) => {
   if (
     e.defaultPrevented ||
     e.target.matches('input,textarea,select,[contenteditable]') ||
     document.querySelector('dialog[open]') ||
-    !$('selectVisible').getClientRects().length
+    !$('find').getClientRects().length
   )
     return
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyA') {
     e.preventDefault()
-    selectFilteredObjects(true)
+    if (!graphical || !project || routeGesture) return
+    if (routeMode()) selectPoints(shownRoutes.flatMap((t) => t.points))
+    else selectFilteredObjects(true)
+  } else if (e.key === 'Escape' && routeMode() && selectedPoints.size) {
+    e.preventDefault()
+    selectPoints([])
   } else if (e.key === 'Escape' && bulkSelection) {
     e.preventDefault()
     selectFilteredObjects(false)
