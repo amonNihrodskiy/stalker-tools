@@ -69,14 +69,16 @@ test('info selector reads registered XML and nested includes, ignores comments',
     'config/system.ltx': '[info_portions]\nfiles = a,b',
     'config/gameplay/a.xml': '<info_portion id="wolf"/>\n#include "c.xml"',
     'config/gameplay/b.xml': '<!-- <info_portion id="old"/> --><info_portion id="bar"/>',
-    'config/gameplay/c.xml': "<info_portion id='third'/>",
+    'config/gameplay/c.xml': "<info_portion id='third'/><info_portion id='wolf'/>",
   }
-  const { ids } = await api({
+  const { ids, byFile } = await api({
     catalog: {},
     asset: async (p) => Buffer.from(data[p]),
     decodeConfig: (b) => Buffer.from(b).toString(),
   }).logicInfos()
   assert.deepEqual([...ids.keys()], ['wolf', 'bar', 'third'])
+  assert.deepEqual([...byFile.get('config/gameplay/a.xml')], ['wolf'])
+  assert.deepEqual([...byFile.get('config/gameplay/c.xml')], ['third', 'wolf'])
 })
 test('config staging rejects changed files and preserves camp additions', async () => {
   const path = 'config/misc/gulag_escape.ltx',

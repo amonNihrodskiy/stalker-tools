@@ -246,6 +246,7 @@ async function logicInfos() {
   const task = (async () => {
     const sources = new Set(),
       ids = new Map(),
+      byFile = new Map(),
       missing = []
     try {
       const sys = await logicRead('config/system.ltx')
@@ -274,15 +275,19 @@ async function logicInfos() {
     for (const path of sources) {
       try {
         const xml = (await logicRead(path)).replace(/<!--[\s\S]*?-->/g, '')
-        for (const m of xml.matchAll(/<info_portion\b[^>]*?\bid\s*=\s*["']([^"']+)["']/gi))
-          ids.set(m[1], path.split('/').pop())
+        const own = new Set()
+        byFile.set(path, own)
+        for (const m of xml.matchAll(/<info_portion\b[^>]*?\bid\s*=\s*["']([^"']+)["']/gi)) {
+          own.add(m[1])
+          if (!ids.has(m[1])) ids.set(m[1], path)
+        }
         for (const m of xml.matchAll(/^\s*#include\s*["<]([^">]+\.xml)[">]/gim))
           sources.add(logicPath(path, m[1]))
       } catch {
         missing.push(path)
       }
     }
-    return { ids, missing }
+    return { ids, byFile, missing }
   })()
   logicInfoCache.set(cat, task)
   return task

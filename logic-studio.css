@@ -578,3 +578,165 @@ dialog.logicStudio {
 .lvHost .lvBar.lvHeading > button {
   font-size: 13px;
 }
+.meetExplain {
+  display: block;
+  margin: 5px 0 0;
+  color: var(--accent);
+  font-weight: 600;
+}
+.lvPopup.infoBrowser {
+  width: min(960px, 95vw);
+  padding: 0;
+  border-radius: 9px;
+  box-shadow: 0 18px 80px #0009;
+}
+.infoBrowser > .lvBar {
+  margin: 0;
+  padding: 14px 20px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 12%, var(--card)), var(--card));
+  font-size: 18px;
+}
+.infoLayout {
+  display: grid;
+  grid-template-columns: 34% 1fr;
+  border-block: 1px solid var(--line);
+}
+.infoLayout section {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 17px;
+  background: var(--card);
+}
+.infoLayout section:first-child {
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+}
+.infoLayout strong {
+  font-size: 15px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.infoLayout input {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.infoLayout input:focus {
+  outline: 1px solid var(--accent);
+}
+.infoSources,
+.infoLayout .lvInfo {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  height: clamp(160px, 52vh, 520px);
+  gap: 5px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-right: 4px;
+}
+.infoLayout button {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  text-align: left;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 14px;
+}
+.infoLayout button span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.infoLayout button small {
+  font: 12px monospace;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+.infoSources button small {
+  background: var(--card);
+  border-radius: 5px;
+  padding: 3px 6px;
+}
+.infoSources button:first-child {
+  margin-bottom: 5px;
+}
+.infoSources button span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.infoSources button span::before {
+  content: '';
+  width: 13px;
+  height: 16px;
+  flex: none;
+  background:
+    linear-gradient(currentColor, currentColor) center 55%/7px 1px no-repeat,
+    linear-gradient(currentColor, currentColor) center 78%/7px 1px no-repeat;
+  border: 1px solid currentColor;
+  border-radius: 2px 5px 2px 2px;
+  opacity: 0.75;
+}
+.infoSources button:first-child span::before {
+  height: 11px;
+  width: 16px;
+  border-radius: 2px;
+  background: none;
+  box-shadow: -2px -3px 0 -1px currentColor;
+}
+.infoLayout .lvInfo button {
+  background: var(--well, var(--bg));
+  border-color: var(--line);
+  flex-wrap: wrap;
+}
+.infoLayout .lvInfo button span {
+  font-weight: 600;
+}
+.infoLayout button:hover,
+.infoLayout button:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.infoLayout button[aria-pressed='true'] {
+  background: var(--active);
+  box-shadow: inset 3px 0 var(--accent);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+.infoLayout .lvInfo .infoMore {
+  justify-content: center;
+  color: var(--accent);
+}
+.infoFooter {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 20px;
+  color: var(--dim);
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .infoLayout {
+    grid-template-columns: 1fr;
+  }
+  .infoLayout section {
+    padding: 10px;
+    gap: 6px;
+  }
+  .infoSources {
+    height: 110px;
+  }
+  .infoLayout .lvInfo {
+    height: 31vh;
+  }
+}

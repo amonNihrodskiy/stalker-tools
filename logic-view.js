@@ -30,45 +30,92 @@ function logicPopup(title) {
 }
 async function pickInfo(value, done) {
   const d = logicPopup('Инфопорции игры')
-  const search = lv(d, 'input')
-  search.type = 'search'
-  search.placeholder = 'Название или файл…'
-  search.autofocus = true
+  d.classList.add('infoBrowser')
+  const layout = lv(d, 'div', '', 'infoLayout')
+  const left = lv(layout, 'section'),
+    right = lv(layout, 'section')
+  lv(left, 'strong', 'Файлы игры')
+  const heading = lv(right, 'strong', 'Все файлы')
+  function query(box, label) {
+    const field = lv(box, 'input')
+    field.type = 'search'
+    field.placeholder = label
+    field.setAttribute('aria-label', label)
+    return field
+  }
+  const filter = query(left, 'Найти XML-файл…'),
+    search = query(right, 'Найти инфопорцию…')
+  const sources = lv(left, 'div', '', 'infoSources')
+  const list = lv(right, 'div', '', 'lvInfo')
+  const note = lv(d, 'div', 'Чтение config/gameplay…', 'infoFooter')
+  note.setAttribute('aria-live', 'polite')
   search.focus()
-  const note = lv(d, 'small', 'Чтение config/gameplay…'),
-    list = lv(d, 'div', '', 'lvInfo')
   try {
-    const { ids, missing } = await logicInfos()
+    const { ids, byFile, missing } = await logicInfos()
     if (!d.open) return
-    const entries = [...ids].sort(([a], [b]) => a.localeCompare(b))
+    const files = [...byFile.keys()].sort((a, b) => a.localeCompare(b, 'ru', { numeric: true }))
+    const short = (path) => path.replace(/^config\/gameplay\//, '')
+    let selected = ''
+    const buttons = new Map()
+    function source(path, label, count) {
+      const b = lvButton(sources, '', () => {
+        selected = path
+        draw()
+      })
+      b.title = path || 'Искать во всех доступных файлах'
+      lv(b, 'span', label)
+      lv(b, 'small', String(count))
+      buttons.set(path, b)
+    }
+    source('', 'Все файлы', ids.size)
+    for (const file of files) source(file, short(file), byFile.get(file).size)
+    const none = lv(sources, 'small', 'Файл не найден')
+    none.hidden = true
+    filter.oninput = () => {
+      const q = filter.value.toLowerCase().trim()
+      for (const [file, b] of buttons) b.hidden = !!file && !short(file).toLowerCase().includes(q)
+      none.hidden = !q || files.some((file) => !buttons.get(file).hidden)
+    }
     function draw() {
+      for (const [file, b] of buttons) b.setAttribute('aria-pressed', file === selected)
+      heading.textContent = selected ? short(selected) : 'Все файлы'
       const q = search.value.trim().toLowerCase()
-      const matches = entries.filter(([id, file]) => (id + ' ' + file).toLowerCase().includes(q))
-      note.textContent =
-        'Найдено ' +
-        matches.length +
-        ' из ' +
-        ids.size +
-        (missing.length ? ' · Недоступно файлов ' + missing.length : '') +
-        (!ids.size ? ' · Проверьте config/gameplay' : '')
-      note.title = missing.join('\n')
+      const pool = selected ? byFile.get(selected) : ids
+      const matches = [...pool.keys()].filter((id) => id.toLowerCase().includes(q)).sort()
       list.replaceChildren()
+      list.scrollTop = 0
+      note.replaceChildren()
+      lv(note, 'span', 'Найдено ' + matches.length + ' из ' + pool.size)
+      if (missing.length)
+        lv(note, 'small', 'Недоступно файлов · ' + missing.length).title = missing.join('\n')
+      if (!matches.length)
+        lv(
+          list,
+          'p',
+          !ids.size
+            ? 'Проверьте файлы в config/gameplay.'
+            : q
+              ? 'Совпадений нет. Измените запрос или выберите другой файл.'
+              : 'В этом файле нет своих инфопорций.',
+        )
       let count = 0
       function more() {
-        for (const [id, file] of matches.slice(count, count + 100)) {
-          const b = lvButton(list, id, () => {
+        for (const id of matches.slice(count, count + 100)) {
+          const b = lvButton(list, '', () => {
             done(id)
             d.close()
           })
-          lv(b, 'small', file)
+          lv(b, 'span', id)
+          if (!selected) lv(b, 'small', short(ids.get(id)))
           b.setAttribute('aria-pressed', id === value)
         }
         count += 100
         if (count < matches.length) {
-          const b = lvButton(list, 'Показать ещё', () => {
-            b.remove()
+          const next = lvButton(list, 'Показать ещё', () => {
+            next.remove()
             more()
           })
+          next.className = 'infoMore'
         }
       }
       more()
@@ -301,6 +348,16 @@ const lvNames = {
   on_hit: 'Попадание',
   anim: 'Анимация',
   meet: 'Встреча',
+  meet_state: 'Реакция, если оружие убрано',
+  meet_state_wpn: 'Реакция на оружие',
+  victim: 'Взгляд, если оружие убрано',
+  victim_wpn: 'Взгляд при виде оружия',
+  use: 'Диалог без оружия',
+  use_wpn: 'Диалог с оружием',
+  meet_dialog: 'Начало диалога',
+  synpairs: 'Анимация и голос',
+  abuse: 'Раздражение',
+  zone: 'Реакция в зоне',
   combat_ignore_cond: 'Игнорировать бой',
   cfg: 'Файл сценария',
   cond: 'Когда действует',
@@ -377,6 +434,21 @@ const lvHelp = {
   radius: 'Расстояние от центра в метрах.',
   anim: 'Имя анимации, которую должна поддерживать модель.',
   meet: 'Правила общения персонажа с игроком.',
+  meet_state:
+    'Как персонаж реагирует, когда игрок убрал оружие. Слева от | указано расстояние в метрах, справа — анимация и звуковая тема через @.',
+  meet_state_wpn:
+    'Как персонаж реагирует, если игрок держит оружие в руках. Можно задать другую анимацию и реплику для каждой дистанции.',
+  victim:
+    'Куда смотрит персонаж, когда игрок убрал оружие. После расстояния укажите actor для игрока, nil для отсутствия цели или сюжетный ID другого персонажа.',
+  victim_wpn:
+    'Куда смотрит персонаж, если игрок держит оружие. Например, 3|actor направляет взгляд на игрока в пределах 3 м.',
+  use: 'Может ли игрок заговорить с персонажем, убрав оружие.',
+  use_wpn: 'Можно ли начать разговор с оружием в руках. Если запретить, игроку придётся убрать оружие.',
+  meet_dialog: 'Идентификатор диалога, с которого начинается разговор.',
+  synpairs: 'Какие движения и реплики нужно синхронизировать. Укажите пары анимация@звуковая_тема через |.',
+  abuse: 'Может ли персонаж раздражаться, если игрок пытается заговорить в неподходящий момент.',
+  zone: 'Как отреагирует персонаж, заметив игрока в указанной зоне. Сначала задайте имя зоны, затем через | анимацию и звук.',
+
   combat_ignore_cond: 'Пока условия выполнены, персонаж игнорирует бой.',
   code: 'Цифры, которые нужно ввести на панели.',
 }
@@ -408,7 +480,14 @@ function logicEditField(parent, field, change, sections, camp, section) {
     change()
   }
   const val = field.value
-  if (/^(true|false)$/i.test(val)) {
+  if ((key === 'use' || key === 'use_wpn') && /^(true|false|self)$/.test(val)) {
+    lvSelect(
+      area,
+      { true: 'Игрок может заговорить', false: 'Разговор запрещён', self: 'Персонаж заговорит первым' },
+      val,
+      set,
+    )
+  } else if (/^(true|false)$/i.test(val)) {
     const pair = lv(area, 'div', '', 'lvPair')
     pair.setAttribute('role', 'group')
     pair.setAttribute('aria-label', name)
@@ -596,7 +675,37 @@ function logicEditField(parent, field, change, sections, camp, section) {
     if (/info(por(t?ion)?)?$/.test(field.key)) infoControl(input)
     if (field.key === 'cfg') input.readOnly = true
   }
-  if (hint) lv(row, 'small', hint, 'lvHint')
+  if (hint) {
+    const help = lv(row, 'small', hint, 'lvHint')
+    if (/^(meet_state|victim)(_wpn)?$/.test(key)) {
+      const input = area.querySelector('input')
+      const describe = () => {
+        help.textContent = hint
+        const parts = input.value.split('|')
+        if (parts.length % 2 || /[{}%]/.test(input.value)) return
+        const lines = []
+        for (let i = 0; i < parts.length; i += 2) {
+          const distance = parts[i].trim(),
+            action = parts[i + 1].trim()
+          if (!/^\d+(?:\.\d+)?$/.test(distance) || !action) return
+          const [anim, sound] = action.split('@')
+          const meaning = key.startsWith('victim')
+            ? action === 'actor'
+              ? 'смотрит на игрока'
+              : action === 'nil'
+                ? 'нет цели для взгляда'
+                : 'цель с сюжетным ID ' + action
+            : 'анимация ' + anim + (sound ? ' · звук ' + sound : '')
+          lines.push('До ' + distance + ' м — ' + meaning)
+        }
+        for (const line of lines) lv(help, 'span', line, 'meetExplain')
+      }
+      if (input) {
+        input.addEventListener('input', describe)
+        describe()
+      }
+    }
+  }
   if (field.key !== 'cfg')
     lvButton(row, '×', () => {
       field.remove = true
