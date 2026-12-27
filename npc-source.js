@@ -7,6 +7,7 @@ class NpcSource {
     this.paths = new Map()
     this.docs = new Map()
     this.dialogs = new Map()
+    this.dialogFiles = new Map()
     this.voices = new Map()
     this.images = new Map()
     this.errors = []
@@ -167,6 +168,33 @@ class NpcSource {
     }
     await Promise.all(Array.from({ length: 6 }, worker))
   }
+  readDialogs(path, text, external = false) {
+    const xml = new DOMParser().parseFromString(
+      '<root>' +
+        text
+          .replace(/<!--[\s\S]*?-->|<\?xml[^>]*>/gi, '')
+          .replace(/&(?!#\d+;|amp;|lt;|gt;|quot;|apos;)/g, '&amp;') +
+        '</root>',
+      'application/xml',
+    )
+    const nodes = [...xml.querySelectorAll('dialog[id]')]
+    if (external && (xml.querySelector('parsererror') || !nodes.length))
+      throw Error('Нужен XML с диалогами и списками реплик.')
+    const ids = new Set()
+    for (const node of nodes) {
+      const id = node.getAttribute('id').trim()
+      if (!id) continue
+      if (external && (this.dialogs.has(id) || ids.has(id)))
+        throw Error('Диалог с таким идентификатором уже загружен. Выберите его в списке файлов.')
+      ids.add(id)
+    }
+    for (const node of nodes) {
+      const id = node.getAttribute('id').trim()
+      if (!id) continue
+      this.dialogs.set(id,node)
+      this.dialogFiles.set(id,path)
+    }
+  }
   async resources() {
     await this.scanConfig?.()
     const paths = [...this.paths.keys()].filter((k) =>
@@ -192,15 +220,7 @@ class NpcSource {
       if (path === 'config/text/rus/stable_bio_name.xml') this.russian = text
       if (path.endsWith('.ltx')) readLtx(this.cat, text)
       else if (path.includes('/gameplay/')) {
-        const xml = new DOMParser().parseFromString(
-          '<root>' +
-            text
-              .replace(/<!--[\s\S]*?-->|<\?xml[^>]*>/gi, '')
-              .replace(/&(?!#\d+;|amp;|lt;|gt;|quot;|apos;)/g, '&amp;') +
-            '</root>',
-          'application/xml',
-        )
-        for (const d of xml.querySelectorAll('dialog[id]')) this.dialogs.set(d.getAttribute('id'), d)
+        this.readDialogs(path,text)
       } else readXml(this.cat, path, text)
     }
     if (this.cat.standardPortraits) fillOutfitIcons(this.cat)

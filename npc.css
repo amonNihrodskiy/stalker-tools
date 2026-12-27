@@ -595,3 +595,15 @@ main:has(#npc:not([hidden])) {
   .npTalkHead .npcPortrait,.npTalkHead small {display:none}
   .npHistory{padding:10px}
 }
+.npDialogFiles {display:flex;align-items:center;gap:10px}
+.npDialogFiles select {flex:1;min-width:0;padding:9px}
+.npBranchTitle {display:block;color:var(--accent);padding:12px;background:var(--well)}
+#npc .npVariations button[aria-pressed=true] {
+  background:var(--active);box-shadow:inset 3px 0 var(--gold);
+}
+#npc .npVariations button small {
+  padding-left:48px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
+}
+#npc .npVariations button > span > span {-webkit-line-clamp:unset}
+#npc .npTalkHead {flex-wrap:wrap}
+.npTalkHead .npcPortrait + div {min-width:130px}
