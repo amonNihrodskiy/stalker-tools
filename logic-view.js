@@ -1590,8 +1590,9 @@ async function mountLogic(host, it) {
     const switchMode = () => {
       if (!wizard.hidden) {
         wizard.hidden = true
+        technical.hidden = false
         pane.hidden = false
-        template.textContent = 'Новый сценарий'
+        template.textContent = camp ? 'Создать лагерь' : 'Новый сценарий'
         return
       }
       if (!$('propForm').querySelector(':scope > .row button.primary').disabled) {
@@ -1600,7 +1601,8 @@ async function mountLogic(host, it) {
       }
       wizard.hidden = false
       pane.hidden = true
-      template.textContent = 'К состояниям'
+      technical.hidden = camp
+      template.textContent = camp ? 'Ручная настройка' : 'К состояниям'
       if (!wizard.childElementCount) openLogicStudio(it, wizard, seed)
     }
     templateAction = switchMode

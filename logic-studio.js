@@ -26,7 +26,7 @@ function openLogicStudio(it, dlg, seed) {
     graphical && imageMap
       ? Promise.resolve({ image: imageMap, rect: terrainRect || bounds })
       : terrainFor(nav, config?.rect, config?.texture, level, nav.bounds)
-  dlg.className = 'logicStudio'
+  dlg.className = camp ? 'logicStudio campSetup' : 'logicStudio'
   dlg.onkeydown = (e) => {
     if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault()
   }
@@ -66,14 +66,25 @@ function openLogicStudio(it, dlg, seed) {
     input.onchange = () => change(input.value)
     return input
   }
-  function page(title, help, map = false) {
+  function page(title, help, map = false, stage = 1) {
+    if (camp) {
+      header.replaceChildren()
+      header.hidden = false
+      for (const [i, name] of ['Участники', 'Роли', 'Точки', 'Проверка'].entries()) {
+        const part = el(header, 'span')
+        el(part, 'b', i < stage ? '✓' : String(i + 1))
+        el(part, 'span', name)
+        if (i === stage) part.setAttribute('aria-current', 'step')
+        if (i < stage) part.className = 'complete'
+      }
+    }
     body.replaceChildren()
     foot.replaceChildren()
     error.textContent = ''
     body.className = map ? 'lsMap' : ''
     const side = el(body, 'article')
-    el(side, 'h2', title)
-    el(side, 'p', help)
+    if (title) el(side, 'h2', title)
+    if (help) el(side, 'p', help)
     return side
   }
   const available = camp
@@ -101,10 +112,11 @@ function openLogicStudio(it, dlg, seed) {
     cx = it.xyz[0],
     cz = it.xyz[2],
     zoom = 9
+  let highlighted
   function map(side, pick) {
     const canvas = el(body, 'canvas'),
       g = canvas.getContext('2d')
-    let drag, terrain
+    let drag, terrain, cursor
     background
       .then((bg) => {
         terrain = bg
@@ -138,11 +150,12 @@ function openLogicStudio(it, dlg, seed) {
           g.lineWidth = 1
         }
       }
-      dot(it, '#ffbd43', it.name)
-      if (!pick)
+      dot(it, '#ffbd43', camp ? 'Лагерь' : it.name)
+      if (!pick) {
         for (const o of available)
-          dot(o, selectedNpc.has(o.r) ? '#87ff83' : '#addefa', zoom > 15 ? o.name : '')
-      else
+          if (!o.card?.hidden) dot(o, selectedNpc.has(o.r) ? '#87ff83' : '#addefa', '')
+        if (highlighted && !highlighted.card.hidden) dot(highlighted, '#fff', highlighted.caption)
+      } else
         for (const [i, p] of plan.paths.entries()) {
           g.beginPath()
           for (const pt of p.points) g.lineTo(X(pt.xyz[0]), Y(pt.xyz[2]))
@@ -150,6 +163,23 @@ function openLogicStudio(it, dlg, seed) {
           g.stroke()
           p.points.forEach((pt, j) => dot(pt, i === index ? '#9dff71' : '#b2d6fc', String(j + 1)))
         }
+      if (cursor) dot(cursor, cursor.color, cursor.title)
+    }
+    function hintCursor(e) {
+      if (!camp || !pick || !nav.lookup) return
+      const path = plan.paths[index]
+      if (path.look || path.field === 'center_point') return
+      const xyz = [
+        cx + (e.offsetX - canvas.width / 2) / zoom,
+        it.xyz[1],
+        cz - (e.offsetY - canvas.height / 2) / zoom,
+      ]
+      const valid = nav.lookup(xyz)
+      cursor = {
+        xyz,
+        color: valid ? '#9dff71' : '#ff8466',
+        title: valid ? 'Можно поставить' : 'Нет AI-сетки',
+      }
     }
     canvas.onwheel = (e) => {
       e.preventDefault()
@@ -157,16 +187,41 @@ function openLogicStudio(it, dlg, seed) {
       zoom = Math.min(150, Math.max(0.2, zoom * Math.exp(-e.deltaY * 0.002)))
       cx += (e.offsetX - canvas.width / 2) * (1 / old - 1 / zoom)
       cz -= (e.offsetY - canvas.height / 2) * (1 / old - 1 / zoom)
+      hintCursor(e)
       drawMap()
     }
     canvas.onpointerdown = (e) => {
+      cursor = null
       canvas.setPointerCapture(e.pointerId)
       drag = { x: e.offsetX, y: e.offsetY, cx, cz }
     }
     canvas.onpointermove = (e) => {
-      if (!drag) return
+      if (!drag) {
+        if (pick) {
+          hintCursor(e)
+          if (cursor) drawMap()
+        } else {
+          const o = nearest(e)
+          if (o !== highlighted) {
+            highlighted = o
+            drawMap()
+          }
+        }
+        return
+      }
       cx = drag.cx - (e.offsetX - drag.x) / zoom
       cz = drag.cz + (e.offsetY - drag.y) / zoom
+      drawMap()
+    }
+    function nearest(e) {
+      const distance = (o) => Math.hypot(X(o.xyz[0]) - e.offsetX, Y(o.xyz[2]) - e.offsetY)
+      return available
+        .filter((o) => !o.card.hidden && distance(o) <= 12)
+        .sort((a, b) => distance(a) - distance(b))[0]
+    }
+    canvas.onpointerleave = () => {
+      highlighted = null
+      cursor = null
       drawMap()
     }
     canvas.onpointerup = (e) => {
@@ -177,9 +232,11 @@ function openLogicStudio(it, dlg, seed) {
         if (pick)
           pick(cx + (e.offsetX - canvas.width / 2) / zoom, cz - (e.offsetY - canvas.height / 2) / zoom)
         else {
-          const distance = (o) => Math.hypot(X(o.xyz[0]) - e.offsetX, Y(o.xyz[2]) - e.offsetY)
-          const o = available.filter((o) => distance(o) <= 12).sort((a, b) => distance(a) - distance(b))[0]
-          if (o) o.input.click()
+          const o = nearest(e)
+          if (o) {
+            o.input.click()
+            if (!o.card.hidden) o.card.scrollIntoView({ block: 'nearest' })
+          }
         }
         drawMap()
       })()
@@ -190,43 +247,105 @@ function openLogicStudio(it, dlg, seed) {
       else drawMap()
     })
     resize.observe(canvas)
-    el(side, 'small', 'Колесо — масштаб · Потяните карту для перемещения')
+    if (camp) {
+      const controls = el(body, 'div', '', 'campZoom')
+      btn(controls, '+', () => {
+        zoom = Math.min(150, zoom * 1.5)
+        drawMap()
+      }).title = 'Приблизить'
+      btn(controls, '−', () => {
+        zoom = Math.max(0.2, zoom / 1.5)
+        drawMap()
+      }).title = 'Отдалить'
+      btn(controls, '⌖', () => {
+        cx = it.xyz[0]
+        cz = it.xyz[2]
+        zoom = 9
+        drawMap()
+      }).title = 'Вернуться к лагерю'
+    } else el(side, 'small', 'Колесо — масштаб · Потяните карту для перемещения')
     return drawMap
   }
+  function person(parent, o) {
+    const portrait = el(parent, 'span', '', 'campPortrait')
+    portrait.dataset.fallback = '♙'
+    if (o.meta.sprite) placeIcon(o.meta.sprite, portrait)
+    const text = el(parent, 'span', '', 'campName')
+    el(text, 'strong', o.caption)
+    el(text, 'small', o.caption === o.name ? o.v.character_profile : o.name)
+    parent.title = o.name + ' · ' + o.v.character_profile + ' · #' + o.r.id
+  }
   function members() {
+    highlighted = null
     const side = page(
-      '01   Участники',
-      'Отметьте сталкеров на карте или в списке. Ближайшие показаны первыми.',
+      'Кто будет в лагере?',
+      'Выберите сталкеров на карте или в списке. Ближайшие идут первыми.',
       true,
+      0,
     )
-    const redraw = map(side),
-      list = el(side, 'div', '', 'lsMembers')
-    const next = btn(
-      foot,
-      'Назначить роли',
-      () => {
-        check(selectedNpc.size, 'Выберите хотя бы одного сталкера')
-        roles()
-      },
-      true,
-    )
+    side.className = 'campPeople'
+    const search = el(side, 'input')
+    search.type = 'search'
+    search.placeholder = 'Имя, профиль или ID'
+    const tabs = el(side, 'div', '', 'campTabs')
+    let only = false
+    const all = btn(tabs, 'Все', () => {
+      only = false
+      sync()
+    })
+    const chosen = btn(tabs, 'Выбраны', () => {
+      only = true
+      sync()
+    })
+    const redraw = map(side)
+    const list = el(side, 'div', '', 'lsMembers')
+    const empty = el(list, 'p')
+    const count = el(foot, 'span', '', 'campCount')
+    const next = btn(foot, 'Назначить роли →', roles, true)
     function sync() {
-      next.textContent = 'Назначить роли · ' + selectedNpc.size
+      count.textContent = 'Выбрано · ' + selectedNpc.size
+      next.disabled = !selectedNpc.size
+      chosen.textContent = 'Выбраны · ' + selectedNpc.size
+      all.textContent = 'Все · ' + available.length
+      all.setAttribute('aria-pressed', String(!only))
+      chosen.setAttribute('aria-pressed', String(only))
+      const q = search.value.trim().toLowerCase()
+      let matches = 0
+      for (const o of available) {
+        o.card.hidden = (only && !o.input.checked) || !o.search.includes(q)
+        if (!o.card.hidden) matches++
+      }
+      empty.hidden = !!matches
+      empty.textContent = !available.length
+        ? 'На локации нет живых сталкеров. Сначала добавьте их в спавн.'
+        : only && !selectedNpc.size
+          ? 'Вернитесь в «Все» и выберите участников.'
+          : 'Совпадений нет'
       redraw()
     }
     for (const o of available) {
-      const label = el(list, 'label'),
-        input = (o.input = el(label, 'input'))
+      const label = (o.card = el(list, 'label'))
+      const input = (o.input = el(label, 'input'))
       input.type = 'checkbox'
       input.checked = selectedNpc.has(o.r)
-      el(label, 'span', o.name + ' · ' + Math.round(dist(o)) + ' м')
-      el(label, 'small', o.v.character_profile)
+      person(label, o)
+      label.onmouseenter = () => {
+        highlighted = o
+        redraw()
+      }
+      label.onmouseleave = () => {
+        highlighted = null
+        redraw()
+      }
+      o.search = (label.title + ' ' + o.caption).toLowerCase()
+      el(label, 'span', Math.round(dist(o)) + ' м', 'campDist')
       input.onchange = () => {
         if (input.checked) selectedNpc.set(o.r, role(o))
         else selectedNpc.delete(o.r)
         sync()
       }
     }
+    search.oninput = sync
     sync()
   }
   const opts = camp || human || monster ? {} : localOptions(it)
@@ -450,7 +569,7 @@ function openLogicStudio(it, dlg, seed) {
   }
   function roles() {
     const side = page(
-      camp ? '02   Распорядок лагеря' : 'Поведение объекта',
+      camp ? 'Чем займутся сталкеры?' : 'Поведение объекта',
       byInfo
         ? 'Укажите существующую инфопорцию и поведение до и после её получения.'
         : selectedNpc.size
@@ -481,6 +600,33 @@ function openLogicStudio(it, dlg, seed) {
       }
       for (const r of selectedNpc.values()) {
         const line = el(side, 'div', '', 'lsRole')
+        if (camp) {
+          const who = el(line, 'div', '', 'campWho')
+          person(who, r.o)
+          const help = {
+            guard: 'Охраняет пост и смотрит в указанную сторону.',
+            ward: 'Стоит на посту лидера.',
+            sit: 'Сидит на выбранном месте.',
+            fire: 'Отдыхает у существующего костра.',
+            patrol: 'Обходит маршрут. На остановках можно задать действие.',
+            sleep: 'Спит в выбранном месте.',
+            binocular: 'Осматривает местность в бинокль.',
+            wait: 'Ждёт на месте.',
+            same: 'Продолжает дневное занятие.',
+          }
+          for (const shift of ['day', 'night']) {
+            const block = el(line, 'div', '', 'campShift')
+            const day = shift === 'day'
+            el(block, 'strong', day ? '☀  День · 06–21' : '☾  Ночь · 21–06')
+            const control = select(block, day ? opts : { same: 'Как днём', ...opts }, r[shift], (v) => {
+              r[shift] = v
+              note.textContent = help[v]
+            })
+            control.setAttribute('aria-label', r.name + (day ? ' · День' : ' · Ночь'))
+            const note = el(block, 'small', help[r[shift]])
+          }
+          continue
+        }
         el(line, 'strong', r.name)
         if (monster) {
           el(line, 'span', 'Замкнутый маршрут мутанта')
@@ -596,8 +742,22 @@ function openLogicStudio(it, dlg, seed) {
       index++
       return step()
     }
-    const side = page('Точка ' + (index + 1) + ' / ' + plan.paths.length, p.title, true)
-    el(side, 'strong', p.field)
+    const side = page((camp ? 'Шаг ' : 'Точка ') + (index + 1) + ' / ' + plan.paths.length, p.title, true, 2)
+    el(
+      side,
+      'strong',
+      camp
+        ? p.look
+          ? 'Куда смотреть'
+          : p.multi
+            ? 'Путь патруля'
+            : p.field === 'center_point'
+              ? 'Центр костра'
+              : p.field === 'path_main'
+                ? 'Место для сна'
+                : 'Место сталкера'
+        : p.field,
+    ).title = p.field
     el(
       side,
       'p',
@@ -721,10 +881,12 @@ function openLogicStudio(it, dlg, seed) {
   }
   function preview() {
     const side = page(
-      'Проверка',
+      camp ? 'Всё готово?' : 'Проверка',
       !selectedNpc.size
         ? 'Проверьте изменения перед применением. Для записи в игру скомпилируйте all.spawn.'
         : 'Изменения попадут в игру после компиляции all.spawn. Существующая логика и привязка выбранных сталкеров будут заменены. Инвентарь сохранится.',
+      false,
+      3,
     )
     const empty = plan.paths.filter((p) => !p.points.length)
     const omit = (text) =>
@@ -772,25 +934,33 @@ function openLogicStudio(it, dlg, seed) {
       el(side, 'p', 'Будет заменена логика двери · ' + door.v.name + ' (#' + door.r.id + ')')
     }
     if (human || monster) set(it, 'smart_terrains', '[smart_terrains]\nnone = true')
-    for (const [r, value] of updates) {
-      const summary = el(side, 'div', '', 'lsRole')
-      el(summary, 'strong', values(r).name)
-      el(
-        summary,
-        'span',
-        logicDocument(value)
-          .sections.map((s) => lvNames[s.name.split('@')[0]] || s.name)
-          .join(' · '),
-      )
-    }
-    if (camp) {
-      el(side, 'strong', plan.module + '.script и ' + plan.module + '.ltx · ' + plan.jobs.length + ' смен')
-      for (const j of plan.jobs)
+    if (!camp)
+      for (const [r, value] of updates) {
+        const summary = el(side, 'div', '', 'lsRole')
+        el(summary, 'strong', values(r).name)
         el(
-          side,
-          'p',
-          j.npc + ' · ' + (j.states === '0' ? 'День' : j.states === '1' ? 'Ночь' : 'Круглосуточно'),
+          summary,
+          'span',
+          logicDocument(value)
+            .sections.map((s) => lvNames[s.name.split('@')[0]] || s.name)
+            .join(' · '),
         )
+      }
+    if (camp) {
+      for (const r of selectedNpc.values()) {
+        const row = el(side, 'div', '', 'campReview')
+        person(row, r.o)
+        el(
+          row,
+          'span',
+          r.night === 'same'
+            ? 'Круглосуточно · ' + logicKinds[r.day]
+            : '☀ ' + logicKinds[r.day] + '  ·  ☾ ' + logicKinds[r.night],
+        )
+      }
+      const files = el(side, 'details')
+      el(files, 'summary', 'Какие файлы изменятся?')
+      el(files, 'p', 'all.spawn · ' + plan.module + '.script · ' + plan.module + '.ltx')
     }
     el(side, 'p', 'Новых маршрутов · ' + paths.length)
     btn(foot, 'Назад', back)

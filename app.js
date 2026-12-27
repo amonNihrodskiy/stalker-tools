@@ -497,6 +497,14 @@ $('build').onclick = async () => {
     updateBuildState()
   }
 }
+for (const button of document.querySelectorAll('aside [data-planned]')) {
+  button.title = 'В планах'
+  button.onclick = () => {
+    const popup = logicPopup(button.lastChild.textContent.trim())
+    lv(popup, 'strong', 'Раздел в планах')
+    lv(popup, 'p', button.dataset.planned)
+  }
+}
 $('settings').onclick = () => settings(true)
 $('work').onclick = () => settings(false)
 $('dark').onclick = () => theme(false)
