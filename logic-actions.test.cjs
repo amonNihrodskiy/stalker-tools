@@ -74,3 +74,11 @@ test('SoC info portions write the engine tags for dialogs, removal and Lua actio
   const xml = insertPortions(base, [{ id: 'esc_alarm', fields }])
   for (const [tag, value] of fields) assert.ok(xml.includes('<' + tag + '>' + value + '</' + tag + '>'))
 })
+test('XR item actions require a selection and keep ordered section IDs', () => {
+  for (const name of ['give_item', 'give_items', 'drop_npc_item', 'drop_npc_items', 'actor_has_item']) {
+    assert.throws(() => xrValue('=', name, ['']), /Выберите предмет/)
+  }
+  assert.throws(() => xrValue('=', 'give_items', ['medkit', '']), /Выберите предмет/)
+  assert.equal(xrValue('=', 'drop_npc_items', ['medkit', 'bandage']), '=drop_npc_items(medkit:bandage)')
+  assert.equal(xrValue('!', 'actor_has_item', ['bandage']), '!actor_has_item(bandage)')
+})

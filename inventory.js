@@ -241,6 +241,49 @@ function compactGrid(grid) {
   }
 }
 
+const inventoryCategories = [
+  ['Артефакты', /^af_/],
+  ['Боеприпасы', /^ammo_/],
+  ['Гранаты', /^grenade_/],
+  ['Оружие', /^wpn_/],
+  ['Броня', /outfit/],
+  ['Медицина', /^(medkit|bandage|antirad)/],
+  ['Еда и напитки', /^(bread|kolbasa|conserva|vodka|energy_drink|drink_)/],
+  ['Прочее', /.*/],
+]
+function inventoryOptions(itemsOnly = false) {
+  const known = projectOptions().sections
+  const keys = new Set([...catalog.sections.keys(), ...known.keys()])
+  const options = []
+  for (const cls of keys) {
+    if (
+      !/^[\w.-]+$/.test(cls) ||
+      /_(base|hud|immunities|bones|protection|animation|animations|sounds|params|particles)(_|$)/.test(cls)
+    )
+      continue
+    const kind = known.get(cls)?.kind
+    if (
+      itemsOnly &&
+      ((!['weapon', 'shotgun', 'ammo', 'item', 'outfit'].includes(kind) &&
+        !/^(grenade_|wpn_addon)/.test(cls)) ||
+        /^(attachable_item|new_attachable_item|custom_script_object)$/.test(cls))
+    )
+      continue
+    const { title, sprite, description } = metadata({ cls, fields: new Map() })
+    if (!sprite && !settingsFor(catalog, cls).inv_name && !known.has(cls)) continue
+    if (!sprite && !title && !/^(af_|ammo_|grenade_|wpn_|outfit_)|_outfit$/.test(cls)) continue
+    options.push({
+      cls,
+      title,
+      sprite,
+      description,
+      kind,
+      category: inventoryCategories.find(([, re]) => re.test(cls))[0],
+    })
+  }
+  options.sort((a, b) => (a.title || a.cls).localeCompare(b.title || b.cls, 'ru'))
+  return options
+}
 function inventoryPicker(insert) {
   const picker = document.createElement('div')
   picker.className = 'itemPicker'
@@ -250,16 +293,8 @@ function inventoryPicker(insert) {
   const [search, count] = picker.querySelectorAll('input'),
     select = picker.querySelector('select'),
     list = picker.lastChild
-  const categories = [
-    ['Артефакты', /^af_/],
-    ['Боеприпасы', /^ammo_/],
-    ['Гранаты', /^grenade_/],
-    ['Оружие', /^wpn_/],
-    ['Броня', /outfit/],
-    ['Прочее', /.*/],
-  ]
   select.add(new Option('Все категории', ''))
-  for (const [name] of categories) select.add(new Option(name, name))
+  for (const [name] of inventoryCategories) select.add(new Option(name, name))
   picker.querySelector('button').onclick = () => {
     picker.hidden = true
   }
@@ -303,21 +338,7 @@ function inventoryPicker(insert) {
     }
   }
   picker.openList = () => {
-    const known = projectOptions().sections
-    const keys = new Set([...catalog.sections.keys(), ...known.keys()])
-    options = []
-    for (const cls of keys) {
-      if (
-        !/^[\w.-]+$/.test(cls) ||
-        /_(base|hud|immunities|bones|protection|animation|animations|sounds|params|particles)(_|$)/.test(cls)
-      )
-        continue
-      const { title, sprite } = metadata({ cls, fields: new Map() })
-      if (!sprite && !settingsFor(catalog, cls).inv_name && !known.has(cls)) continue
-      if (!sprite && !title && !/^(af_|ammo_|grenade_|wpn_|outfit_)|_outfit$/.test(cls)) continue
-      options.push({ cls, title, sprite, category: categories.find(([, re]) => re.test(cls))[0] })
-    }
-    options.sort((a, b) => (a.title || a.cls).localeCompare(b.title || b.cls, 'ru'))
+    options = inventoryOptions()
     search.value = select.value = ''
     count.value = '1'
     picker.hidden = false

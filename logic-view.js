@@ -938,6 +938,23 @@ function logicEditField(parent, field, change, sections, camp, section, origin) 
                         update()
                       }),
                     )
+                  } else if (xrLabels[call.name]?.[1] === 'item') {
+                    const many = ['give_items', 'drop_npc_items'].includes(call.name)
+                    const button = lvButton(
+                      line,
+                      '',
+                      many
+                        ? edit
+                        : () =>
+                            xrChoose('item', call.args[0], (id) => {
+                              items[j] = xrValue(call.sign, call.name, [id, ...call.args.slice(1)])
+                              update()
+                            }),
+                    )
+                    const first = call.args[0]
+                    const record = first ? xrItemRecord(first) : { title: 'Выбрать предмет' }
+                    if (call.args.length > 1) record.subtitle = 'Ещё ' + (call.args.length - 1)
+                    xrTile(button, record)
                   } else if (call.args.length) lvButton(line, call.args.join(' · '), edit)
                   else pick.classList.add('xrWide')
                 } else {

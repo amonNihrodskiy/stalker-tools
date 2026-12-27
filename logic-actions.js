@@ -325,6 +325,7 @@ const xrLabels = {
   drop_actor_inventory: ['Выбросить инвентарь игрока'],
   drop_npc_inventory: ['Выбросить инвентарь персонажа'],
   drop_npc_item: ['Выбросить предмет персонажа', 'item'],
+  drop_npc_items: ['Выбросить несколько предметов персонажа', 'item'],
   dist_to_actor_le: ['Игрок не дальше', 'Расстояние в метрах'],
   dist_to_actor_ge: ['Игрок не ближе', 'Расстояние в метрах'],
   health_le: ['Здоровье персонажа ниже', 'Доля здоровья от 0 до 1'],
@@ -368,7 +369,7 @@ const xrLabels = {
 }
 const xrDefaults = {
   effects:
-    'play_snd play_snd_from_obj play_snd_now teleport_actor give_item give_items drop_actor_inventory drop_npc_inventory drop_npc_item actor_enemy actor_friend actor_neutral inc_counter dec_counter send_tip disable_ui enable_ui run_tutorial run_cam_effector turn_on turn_off killactor',
+    'play_snd play_snd_from_obj play_snd_now teleport_actor give_item give_items drop_actor_inventory drop_npc_inventory drop_npc_item drop_npc_items actor_enemy actor_friend actor_neutral inc_counter dec_counter send_tip disable_ui enable_ui run_tutorial run_cam_effector turn_on turn_off killactor',
   conditions:
     'actor_in_zone actor_out_zone obj_in_zone actor_has_item dist_to_actor_le dist_to_actor_ge health_le is_alive is_dead see_npc actor_alive actor_dead actor_has_weapon actor_enemy is_day is_wounded is_actor_sleeping has_enemy see_enemy see_actor talking trading hit_by_actor killed_by_actor npc_profile npc_community npc_rank counter_greater gulag_state gulag_empty gulag_population_le gulag_population_ge',
 }
@@ -420,10 +421,163 @@ function xrValue(sign, name, args) {
   )
   if (['play_snd', 'play_snd_from_obj'].includes(name))
     check(parts[name === 'play_snd' ? 0 : 1], 'Выберите звук')
+  if (Object.hasOwn(xrItemHelp, name))
+    check(parts.length && parts.length === args.length, 'Выберите предмет в каждой строке')
   return sign + name + (parts.length ? '(' + parts.join(':') + ')' : '')
 }
+const xrItemHelp = {
+  drop_npc_item: 'Персонаж выбросит предмет на землю, если он есть в его инвентаре.',
+  drop_npc_items: 'Персонаж выбросит все выбранные предметы, которые есть у него в инвентаре.',
+  give_item: 'Игра создаст предмет в инвентаре персонажа.',
+  give_items: 'Игра создаст каждый выбранный предмет в инвентаре персонажа.',
+  actor_has_item: 'Проверяет, есть ли этот предмет в инвентаре игрока.',
+}
+function xrItemMeta(cls) {
+  return metadata({ cls, fields: new Map() })
+}
+function xrTile(button, record) {
+  button.classList.add('xrTile')
+  button.replaceChildren()
+  const icon = lv(button, 'span', '', 'xrIcon')
+  icon.dataset.fallback = record.symbol || '◇'
+  if (record.sprite) placeIcon(record.sprite, icon)
+  const text = lv(button, 'span')
+  lv(text, 'strong', record.title || record.id)
+  if (record.subtitle) lv(text, 'small', record.subtitle)
+  button.title = record.description || record.subtitle || record.title
+}
+function xrItemRecord(cls, meta = xrItemMeta(cls)) {
+  return {
+    id: cls,
+    title: meta.title || cls,
+    subtitle: meta.title && meta.title !== cls ? cls : meta.category,
+    sprite: meta.sprite,
+    description: meta.description,
+    category: meta.category,
+  }
+}
+function xrTargets(kind) {
+  const rows = []
+  for (const r of entries('alife')) {
+    if (
+      (kind === 'camp' && r.cls !== 'smart_terrain') ||
+      (kind === 'zone' && !/^(space_restrictor|script_zone)$/.test(r.cls))
+    )
+      continue
+    const v = values(r)
+    if (kind === 'story' && (!/^\d+$/.test(v.story_id) || Number(v.story_id) >= 4294967295)) continue
+    const meta = metadata(r, v),
+      id = kind === 'story' ? v.story_id : v.name
+    if (!id) continue
+    const xyz = nums(v.position || '')
+    rows.push({
+      id,
+      title: meta.title && meta.title !== v.name ? meta.title + ' · ' + v.name : v.name,
+      subtitle:
+        (kind === 'story' ? 'Сюжетный ID ' + id : '№ ' + r.id) +
+        (xyz.length === 3 ? ' · X ' + Math.round(xyz[0]) + '  Z ' + Math.round(xyz[2]) : ''),
+      sprite: meta.sprite,
+      symbol: kind === 'camp' ? '⌂' : kind === 'zone' ? '◎' : '#',
+      category: r.cls,
+    })
+  }
+  return rows
+}
+function xrChoose(kind, current, done) {
+  const item = kind === 'item'
+  const d = logicPopup(
+    {
+      item: 'Выберите предмет',
+      zone: 'Выберите зону',
+      camp: 'Выберите лагерь',
+      story: 'Выберите сюжетный объект',
+    }[kind],
+  )
+  d.classList.add('xrCatalog')
+  const rows = item ? inventoryOptions(true).map((o) => xrItemRecord(o.cls, o)) : xrTargets(kind)
+  const search = lv(d, 'input')
+  search.type = 'search'
+  search.placeholder = item
+    ? 'Название или секция, например «Бинт» или bandage'
+    : 'Название, класс или ID объекта'
+  const tabs = lv(d, 'div', '', 'xrCategories')
+  const count = lv(d, 'small')
+  const list = lv(d, 'div', '', 'xrCards')
+  let category = ''
+  if (item) {
+    for (const name of ['', ...new Set(rows.map((r) => r.category))]) {
+      const b = lvButton(tabs, name || 'Все', () => {
+        category = name
+        draw()
+      })
+      b.value = name
+    }
+  }
+  function draw() {
+    for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.value === category))
+    list.replaceChildren()
+    const q = search.value.trim().toLowerCase().replaceAll('ё', 'е')
+    const matches = rows.filter(
+      (r) =>
+        (!category || r.category === category) &&
+        [r.title, r.id, r.subtitle, r.category].join(' ').toLowerCase().replaceAll('ё', 'е').includes(q),
+    )
+    count.textContent = 'Найдено ' + matches.length + ' из ' + rows.length
+    for (const record of matches) {
+      const b = lvButton(list, '', () => {
+        done(record.id)
+        d.close()
+      })
+      b.dataset.id = record.id
+      b.setAttribute('aria-pressed', String(record.id === current))
+      xrTile(b, record)
+    }
+    if (!matches.length)
+      lv(
+        list,
+        'p',
+        rows.length
+          ? 'Попробуйте другое название или категорию.'
+          : item
+            ? 'В конфигурации игры нет доступных предметов.'
+            : 'На этой локации подходящих объектов нет.',
+      )
+    list.scrollTop = 0
+    list.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
+  }
+  search.oninput = draw
+  draw()
+  search.focus()
+}
+function xrResourceField(parent, kind, value, set) {
+  const button = lvButton(parent, '', () =>
+    xrChoose(kind, value, (id) => {
+      value = id
+      set(id)
+      paint()
+    }),
+  )
+  function paint() {
+    const record =
+      value && (kind === 'item' ? xrItemRecord(value) : xrTargets(kind).find((r) => r.id === value))
+    xrTile(
+      button,
+      record || {
+        title:
+          value ||
+          { item: 'Выбрать предмет', story: 'Выбрать объект', camp: 'Выбрать лагерь', zone: 'Выбрать зону' }[
+            kind
+          ],
+        subtitle: value ? 'Нет в списке этой локации' : 'Открыть каталог',
+        symbol: '+',
+      },
+    )
+  }
+  paint()
+}
+
 function xrArgument(parent, kind, value, set) {
-  const label = lv(parent, 'label', '', 'xrArg')
+  const label = lv(parent, 'div', '', 'xrArg')
   const names = {
     sound: 'Звуковой файл',
     zone: 'Зона',
@@ -438,29 +592,15 @@ function xrArgument(parent, kind, value, set) {
     routePickerButton(label, '', kind === 'look' ? 'path_look' : 'path_walk', value || '', null, set)
     return
   }
+  if (['item', 'story', 'camp', 'zone'].includes(kind)) {
+    xrResourceField(label, kind, value, set)
+    return
+  }
   const input = lv(label, 'input')
   input.value = value || ''
   input.oninput = () => set(input.value)
   if (kind === 'sound' || kind === 'Тема персонажа')
     soundInput(input, kind === 'Тема персонажа' ? 'npc' : false)
-  else if (names[kind]) {
-    const list = lv(label, 'datalist')
-    list.id = 'xr' + Math.random().toString(36).slice(2)
-    input.setAttribute('list', list.id)
-    if (kind === 'item') {
-      for (const key of catalog.sections.keys()) list.append(new Option(key, key))
-    } else
-      for (const r of entries('alife')) {
-        if (
-          (kind === 'camp' && r.cls !== 'smart_terrain') ||
-          (kind === 'zone' && !/^(space_restrictor|script_zone)$/.test(r.cls))
-        )
-          continue
-        const v = values(r)
-        if (kind === 'story' && !(+v.story_id < 4294967295)) continue
-        list.append(new Option(v.name, kind === 'story' ? v.story_id : v.name))
-      }
-  }
 }
 async function pickLogicFunction(effect, done, initial = '') {
   const kind = effect ? 'effects' : 'conditions',
@@ -503,6 +643,9 @@ async function pickLogicFunction(effect, done, initial = '') {
       meta = functions.get(name)
     lv(right, 'strong', effect && name === 'actor_enemy' ? 'Сделать игрока врагом' : spec[0])
     lv(right, 'small', 'xr_' + kind + '.script · ' + name)
+    const isItem = spec[1] === 'item'
+    const multi = name === 'give_items' || name === 'drop_npc_items'
+    if (isItem) lv(right, 'p', xrItemHelp[name], 'xrHelp')
     if (!xrLabels[name] && meta.comment) lv(right, 'p', meta.comment)
     let sign = effect ? '=' : current?.sign || '='
     if (!effect)
@@ -519,17 +662,40 @@ async function pickLogicFunction(effect, done, initial = '') {
       xrArgument(
         fields,
         spec[i + 1] ||
-          (/^(obj_in_zone|is_(alive|dead)_(all|one)|give_items)$/.test(name)
+          (/^(obj_in_zone|is_(alive|dead)_(all|one)|give_items|drop_npc_items)$/.test(name)
             ? spec[1]
             : 'Параметр ' + (i + 1)),
         args[i],
         (v) => (args[i] = v),
       )
     }
-    for (let i = 0; i < Math.max(args.length, meta.count, spec.length - 1); i++) add()
-    if (!fields.children.length)
-      lv(right, 'small', 'Если функция не требует параметров, просто примените её.')
-    lvButton(right, '+ Параметр', add)
+
+    if (multi) {
+      const refresh = () => {
+        fields.replaceChildren()
+        for (let i = 0; i < args.length; i++) {
+          add()
+          const row = fields.lastChild
+          row.classList.add('xrMultiple')
+          lvButton(row, '×', () => {
+            args.splice(i, 1)
+            if (!args.length) args.push('')
+            refresh()
+          }).title = 'Убрать предмет'
+        }
+      }
+      if (!args.length) args.push('')
+      refresh()
+      lvButton(right, '+ Добавить предмет', () => {
+        args.push('')
+        refresh()
+      })
+    } else {
+      for (let i = 0; i < Math.max(args.length, meta.count, spec.length - 1); i++) add()
+      if (!fields.children.length)
+        lv(right, 'small', 'Если функция не требует параметров, просто примените её.')
+      if (!isItem) lvButton(right, '+ Параметр', add)
+    }
     const error = lv(right, 'p', '', 'lvWarn')
     lvButton(right, 'Применить', () => {
       try {
