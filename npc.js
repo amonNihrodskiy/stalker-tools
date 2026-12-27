@@ -25,8 +25,9 @@
     b.onclick = fn
     return b
   }
+  const pendingKeep = new Set()
   const dirty = () =>
-    !!person && (copyId !== undefined || JSON.stringify(v) !== JSON.stringify(person.values))
+    !!person && (pendingKeep.size > 0 || copyId !== undefined || JSON.stringify(v) !== JSON.stringify(person.values))
   const leave = () => !dirty() || compassPrompt('Отменить несохранённые изменения НПС?')
   const message = (e) => (status.textContent = e.message || String(e))
   const all = () => [...src.docs.values()].flatMap((d) => d.people)
@@ -44,7 +45,7 @@
     $('npcNew').disabled = !doc || dirty()
     $('npcClone').disabled = !person || dirty()
     $('npcSave').textContent =
-      (src?.root.kind === 'directory' ? 'Сохранить XML' : 'Скачать XML') + (dirty() ? ' •' : '')
+      (src?.root.kind === 'directory' ? 'Сохранить ' : 'Скачать ') + (pendingKeep.size ? 'XML + LTX' : 'XML') + (dirty() ? ' •' : '')
   }
   function change(k, value) {
     v[k] = value
@@ -89,6 +90,7 @@
     reset() {
       loading++
       generation++
+      pendingKeep.clear()
       release?.()
       release = src = doc = person = v = copyId = undefined
       page = 0
@@ -146,7 +148,7 @@
           controls()
           hint.remove()
           list()
-          if (page === 0 || (!dirty() && !body.contains(document.activeElement) && !body.querySelector('.npcChat strong')))
+          if (page === 0 || page === 2 || (!dirty() && !body.contains(document.activeElement) && !body.querySelector('.npcChat strong')))
             render()
         })
         .catch((e) => {
@@ -175,6 +177,7 @@
     else file.value = [...src.docs].find(([, d]) => d === doc)[0]
   }
   function select(p) {
+    pendingKeep.clear()
     person = p
     v = p && structuredClone(p.values)
     copyId = undefined
@@ -248,14 +251,15 @@
           ? NpcXml.create(doc, person, values, copyId)
           : NpcXml.build(doc, person, values, copyId)
       })
-      await src.save(file.value, result)
+      const extra = pendingKeep.size ? ' + ' + src.death.path : ''
+      await src.save(file.value, result, pendingKeep)
       doc = result
       publishNpc(file.value, doc.people[i], src)
       file.selectedOptions[0].textContent = file.value.split('/').at(-1) + ' · ' + doc.people.length
       $('npcSearch').value = ''
       select(doc.people[i])
       message(
-        (src.root.kind === 'directory' ? 'Записан и проверен ' : 'Подготовлен для скачивания ') + file.value,
+        (src.root.kind === 'directory' ? 'Записан и проверен ' : 'Подготовлен для скачивания ') + file.value + extra,
       )
     } catch (e) {
       message(e)
@@ -344,12 +348,9 @@
     'Портрет': 'Изображение в КПК и диалогах. Выберите лист DDS и одну из областей, описанных в XML интерфейса.',
     'Голос': 'Набор реплик для разных ситуаций. Прослушайте примеры и выберите папку целиком. Сюжетные диалоги настраиваются отдельно.',
     'Модель': 'Выберите внешность персонажа в галерее и нажмите «Применить». Портрет в КПК меняется отдельно на вкладке «Основное».',
-    'Предмет · ID секции': 'Предмет, с которым персонаж появится в игре. Список берётся из конфигурации предметов.',
-    'Количество': 'Сколько экземпляров выбранного предмета добавить в инвентарь.',
     'Начальный диалог': 'Разговор, с которого НПС начинает общение с игроком.',
     'Добавить диалог': 'Добавляет доступную игроку тему разговора. Условия диалога могут скрывать её в игре.',
     'Поиск в контактах': 'Фильтрует список контактов. Не изменяет профиль.',
-    'Снаряжение': 'Исходная запись выдачи предметов при спавне. Если не знакомы с синтаксисом, используйте карточки предметов.',
   }
   function help(parent, title) {
     const b = btn(parent, '?', (e) => {
@@ -895,127 +896,260 @@
     else note.textContent = 'Выберите модель, чтобы увидеть её в 3D.'
   }
   function inventory() {
-    const cat = src.cat
-    const split = el(body, 'div', undefined, 'npcSplit')
-    const left = el(split, 'div'),
-      right = el(split, 'div')
-    const grid = el(left, 'div', undefined, 'npcBag')
-    const catalogIds = () =>
-      [...cat.sections.keys()].filter((k) => settingsFor(cat, k).inv_grid_x !== undefined).sort()
-    const item = suggest(right, 'Предмет · ID секции', catalogIds())
-    for (const opt of item.list.options) {
-      const cfg = settingsFor(cat, opt.value)
-      opt.label = cat.strings.get(cfg.inv_name) || fallbackNames[opt.value] || opt.value
-    }
-    const count = suggest(right, 'Количество', null, '1')
-    count.type = 'number'
-    count.min = 1
-    const card = el(left, 'div', undefined, 'npcCard')
-    const raw = el(body, 'details')
-    el(raw, 'summary', 'Содержимое <supplies>')
-    help(raw.querySelector('summary'), 'Снаряжение')
-    lock(body, 'supplies')
-    const area = el(raw, 'textarea')
-    area.value = v.supplies
+    if (!src.ready) return void el(body, 'p', 'Чтение предметов…')
+    const source = src, cat = src.cat, api = NpcSupplies
     const locked = person.locked.has('supplies')
-    area.disabled = locked
-    area.oninput = () => {
-      change('supplies', area.value)
-      refresh()
-    }
-    const insert = btn(right, '＋ Выдать', () => {
-      const id = item.value.trim().toLowerCase()
-      if (!/^[\w.-]+$/.test(id) || !Number.isSafeInteger(+count.value) || +count.value < 1)
-        return message('Проверьте предмет и количество')
-      update(id, +count.value)
+    const pack = el(body, 'div', undefined, 'npPack')
+    const top = el(pack, 'div', undefined, 'npPackTop')
+    el(top, 'strong', 'Рюкзак НПС')
+    const give = btn(top, '＋ Выдать', picker)
+    give.className = 'primary'
+    give.disabled = locked
+    lock(pack, 'supplies')
+    const scroll = el(pack, 'div', undefined, 'npPackScroll')
+    const grid = el(scroll, 'div', undefined, 'npcBag')
+    const sets = el(pack, 'div', undefined, 'npSets')
+    const foot = el(pack, 'div', undefined, 'npPackFoot')
+    const summary = el(foot, 'small')
+    const bundles = source.supplyFiles ??= source.bundles()
+    if (!source.itemFiles) source.itemFiles = source.extraItems().catch(e => {
+      if (source === src) message(e)
     })
-    function update(id, n) {
-      const text = v.supplies
-      const block = text.match(/(?:^|\n)[ \t]*\[spawn\][^\n]*(?:\n(?![ \t]*\[)[^\n]*)*/i)
-      if (!block && text) return message('Нет отдельной секции [spawn]. Проверьте supplies.')
-      const old = block?.[0] || '[spawn] \\n'
-      const lines = old.split('\n')
-      const head = lines.shift()
-      if (
-        !/^\s*\[spawn\]\s*(?:\\n)?\s*$/i.test(head) ||
-        lines.some((l) => (l.match(/\\n/g) || []).length > 1)
-      )
-        return message('Нестандартная запись. Используйте поле supplies.')
-      const line = '\t\t\t' + id + (n > 1 ? ' = ' + n : '') + ' \\n'
-      if (n) lines.push(line)
-      else
-        for (let i = lines.length - 1; i >= 0; i--) {
-          const s = lines[i].replace(/\\n/g, '')
-          if (inventoryItems('spawn', s).has(id)) {
-            const comment = s.match(/(;|\/\/).*/)?.[0]
-            if (comment) lines[i] = comment
-            else lines.splice(i, 1)
-          }
-        }
-      const updated = [head, ...lines].join('\n')
-      area.value = block ? text.replace(block[0], () => updated) : updated
-      change('supplies', area.value)
-      refresh()
+    const names = {character_food:'Еда и напитки', character_drugs:'Медицина', character_items:'Личные вещи'}
+    const setTitle = path => {
+      const file = path.split('/').pop().replace(/\.xml$/i,'')
+      return names[file] || file.replaceAll('_',' ')
     }
-    function refresh() {
-      grid.replaceChildren()
-      card.replaceChildren()
-      const lines = v.supplies.replace(/\\n/g, '\n').split('\n')
-      const start = lines.findIndex((l) => l.trim().toLowerCase() === '[spawn]')
-      const content = []
-      if (start >= 0)
-        for (const l of lines.slice(start + 1)) {
-          if (/^\s*\[/.test(l)) break
-          content.push(l)
-        }
-      const stacks = inventoryItems('spawn', content.join('\n'))
-      for (const [id, n] of stacks) {
-        const cfg = settingsFor(cat, id)
-        const title = cat.strings.get(cfg.inv_name) || fallbackNames[id] || id
-        const w = Math.min(6, Math.max(1, +cfg.inv_grid_width || 1)),
-          h = Math.min(5, Math.max(1, +cfg.inv_grid_height || 1))
-        const b = btn(grid, '', describe)
-        b.title = title
-        b.style.gridColumn = 'span ' + w
-        b.style.gridRow = 'span ' + h
-        const icon = el(b, 'span', id)
-        if (cfg.inv_grid_x !== undefined)
-          drawSprite(icon, {
-            name: cfg.icons_texture || 'ui/ui_icon_equipment',
-            rect: [+cfg.inv_grid_x * 50, +cfg.inv_grid_y * 50, w * 50, h * 50],
-          })
-        if (n > 1) el(b, 'b', '×' + n)
-        b.onmouseenter = b.onfocus = describe
-        function describe() {
-          card.replaceChildren()
-          el(card, 'strong', title + ' ×' + n)
-          el(
-            card,
-            'p',
-            [id, cfg.cost && cfg.cost + ' ₽', cfg.inv_weight && cfg.inv_weight + ' кг']
-              .filter(Boolean)
-              .join(' · '),
-          )
-          el(card, 'p', cat.strings.get(cfg.description) || '')
-          for (const [k, label, max] of [
-            ['hit_power', 'Урон', 1],
-            ['rpm', 'Выстрелов в минуту', 1000],
-            ['fire_dispersion_base', 'Разброс, °', 5],
-          ]) {
-            const value = parseFloat(cfg[k])
-            if (!Number.isFinite(value)) continue
-            const row = el(card, 'label', label + ' · ' + value)
-            const bar = el(row, 'progress')
-            bar.max = Math.max(value, max)
-            bar.value = value
-          }
-          if (!locked) btn(card, 'Убрать все копии', () => update(id, 0))
+    function item(id) {
+      const cfg = settingsFor(cat,id)
+      const title = cat.strings.get(cfg.inv_name) || fallbackNames[id] || cfg.inv_name || id
+      const w = Math.max(1, parseInt(cfg.inv_grid_width) || 1)
+      const h = Math.max(1, parseInt(cfg.inv_grid_height) || 1)
+      const quest = /^(true|1|yes|on)$/i.test(cfg.quest_item) || /quest|document|flash|_pda\b/.test(id)
+      const category = quest ? 'Квестовые' : inventoryCategories.find(([,re]) => re.test(id))[0]
+      return {id,cfg,title,w,h,category}
+    }
+    function picture(parent, it) {
+      const {cfg,w,h,title} = it
+      const icon = el(parent,'span',title,'npObjectIcon')
+      if (cfg.inv_grid_x !== undefined && cfg.inv_grid_y !== undefined)
+        drawSprite(icon, {name:cfg.icons_texture || 'ui/ui_icon_equipment',
+          rect:[Number(cfg.inv_grid_x)*50,Number(cfg.inv_grid_y)*50,w*50,h*50]})
+    }
+    function update(id, amount, include = false) {
+      if (locked) return false
+      try {
+        const text = api.edit(v.supplies, id, amount, include)
+        if (!include && !api.parse(text).items.has(id)) pendingKeep.delete(id)
+        change('supplies', text)
+        refresh()
+        return true
+      } catch (e) { message(e); return false }
+    }
+    function keepSwitch(parent, id) {
+      const label = el(parent,'label',undefined,'npKeep')
+      const input = el(label,'input')
+      input.type = 'checkbox'
+      const saved = source.death?.enabled.has(id)
+      input.checked = saved || pendingKeep.has(id)
+      input.disabled = locked || saved || !source.death
+      el(label,'strong','Оставлять в трупе')
+      el(label,'small', !source.death ? 'В gamedata не найден death_generic.ltx с секцией [keep_items].'
+        : saved ? 'Уже включено в настройках добычи для всех НПС.'
+        : 'После сохранения этот предмет останется в рюкзаке после смерти у всех НПС, у которых он есть.')
+      return input
+    }
+    function dropMenu(event, it, n) {
+      event.preventDefault()
+      if (locked) return
+      const d = el(panel,'dialog',undefined,'npDrop')
+      d.setAttribute('aria-label',it.title)
+      const drop = amount => { d.close(); update(it.id,amount) }
+      btn(d,'Выбросить',()=>drop(-1))
+      btn(d,'Выбросить всё · ' + n,()=>drop(0))
+      d.onclose = () => d.remove()
+      d.onpointerdown = e => { if (e.target === d) d.close() }
+      d.oncontextmenu = e => { e.preventDefault(); d.close() }
+      d.showModal()
+      d.style.left = Math.max(4,Math.min(event.clientX,innerWidth-d.offsetWidth-6)) + 'px'
+      d.style.top = Math.max(4,Math.min(event.clientY,innerHeight-d.offsetHeight-6)) + 'px'
+    }
+    function describe(it, rows, adding = false) {
+      const {id,cfg,title} = it
+      const d = popup(title, true)
+      d.classList.add('npDescription')
+      const view = el(d,'div',undefined,'npItemDetails')
+      picture(view,it)
+      const values = []
+      if (cfg.inv_weight) values.push(cfg.inv_weight + ' кг')
+      if (cfg.cost) values.push(Number(cfg.cost).toLocaleString('ru') + ' ₽')
+      if (!adding) values.push('В рюкзаке ×' + api.count(rows))
+      el(view,'strong',values.join('   ·   '))
+      const ammo = settingsFor(cat,(cfg.ammo_class || '').split(',')[0].trim().toLowerCase())
+      const stats = api.stats(cfg, ammo)
+      if (stats.length) {
+        const gauges = el(view,'div',undefined,'npGauges')
+        for (const stat of stats) {
+          const row = el(gauges,'div')
+          row.title = stat.tip
+          el(row,'span',stat.title)
+          el(row,'b',stat.value)
+          const bar = el(row,'progress')
+          bar.max = 100
+          bar.value = stat.value
+          bar.setAttribute('aria-label',stat.title)
         }
       }
+      const description = cat.strings.get(cfg.description) || (/[а-яё]/i.test(cfg.description) ? cfg.description : '')
+      if (description) el(view,'p',description)
+      for (const row of rows)
+        if (row.prob < 1) el(view,'small','Шанс появления ×' + row.n + ' · ' + Math.round(row.prob*100) + '%')
+      const check = keepSwitch(view,id)
+      if (adding) {
+        const controls = el(d,'div',undefined,'npGive')
+        controls.setAttribute('aria-label','Количество и выдача')
+        const count = el(controls,'input')
+        count.type = 'number'
+        count.min = 1
+        count.max = 9999
+        count.value = 1
+        count.setAttribute('aria-label','Количество')
+        const minus = btn(controls,'−',()=>count.stepDown())
+        controls.prepend(minus)
+        btn(controls,'+',()=>count.stepUp())
+        const ok = btn(controls,'Выдать',()=>{
+          if (!count.value || !count.reportValidity()) return
+          if (!update(id,Number(count.value))) return
+          if (check.checked && !check.disabled) pendingKeep.add(id)
+          controlsChanged()
+          d.close('added')
+        })
+        ok.className = 'primary'
+        count.required = true
+        count.onkeydown = e => { if (e.key === 'Enter') ok.click() }
+      } else {
+        check.onchange = () => {
+          if (check.checked) pendingKeep.add(id)
+          else pendingKeep.delete(id)
+          controlsChanged()
+        }
+        if (!locked) btn(d,'Убрать все копии',()=>{d.close();update(id,0)}).className = 'danger'
+      }
+      function controlsChanged() {
+        controls()
+        refresh()
+      }
+      return d
     }
-    insert.disabled = locked
-    if (locked) el(right, 'p', 'Сложная разметка supplies · только чтение')
-    else el(right, 'p', 'Выберите предмет в сетке, чтобы увидеть описание или убрать его.')
+    function setDetails(path, items, attached) {
+      const d = popup(setTitle(path), true)
+      d.classList.add('npDescription')
+      el(d,'small',path)
+      const list = el(d,'div',undefined,'npItemDetails')
+      if (!items) el(list,'p','Файл не найден или содержит нестандартные правила.')
+      else for (const [id, rows] of items) {
+        const it = item(id)
+        for (const row of rows) {
+          const line = el(list,'div',undefined,'npBundleLine')
+          picture(line,it)
+          el(line,'span',it.title + (row.n > 1 ? ' ×' + row.n : ''))
+          el(line,'strong',Math.round(row.prob*100) + '%')
+        }
+      }
+      if (!locked) btn(d,attached ? 'Убрать набор' : 'Добавить набор',()=>{
+        if (update(path,attached ? 0 : 1,true)) d.close('added')
+      }).className = attached ? 'danger' : 'primary'
+      return d
+    }
+    async function picker() {
+      const d = popup('Выдать в рюкзак')
+      const loading = el(d,'p','Собираю список предметов…')
+      await source.itemFiles
+      if (!d.open || src !== source) return
+      loading.remove()
+      d.classList.add('npSupplyPicker')
+      const bar = el(d,'div',undefined,'npTabs')
+      const search = el(d,'input')
+      search.type = 'search'
+      search.placeholder = 'Название или секция предмета'
+      const tabs = el(d,'div',undefined,'npTabs')
+      const list = el(d,'div',undefined,'npGrid npGoods')
+      const options = [...cat.sections.keys()].filter(id => /^[\w.-]+$/.test(id))
+        .map(item).filter(({cfg,id}) => (cfg.inv_grid_x !== undefined || cfg.inv_name) &&
+          !/_(base|hud|immunities|bones|protection|animations?|sounds|params|particles)(_|$)/.test(id))
+        .sort((a,b)=>a.title.localeCompare(b.title,'ru'))
+      let category = 'Все', mode = false, files
+      const goods = btn(bar,'Предметы',()=>switchMode(false))
+      const include = btn(bar,'Наборы из файлов',()=>switchMode(true))
+      for (const name of ['Все',...new Set(options.map(o=>o.category))])
+        btn(tabs,name,()=>{category=name;show()})
+      function switchMode(next) {
+        mode = next
+        search.value = ''
+        search.placeholder = next ? 'Название набора или файл' : 'Название или секция предмета'
+        show()
+      }
+      function follow(child) {
+        child.addEventListener('close',()=>{if (child.returnValue === 'added') d.close()})
+      }
+      function show() {
+        list.replaceChildren()
+        list.scrollTop = 0
+        const q = search.value.toLowerCase().trim()
+        goods.classList.toggle('on',!mode)
+        include.classList.toggle('on',mode)
+        tabs.hidden = mode
+        for (const b of tabs.children) b.classList.toggle('on',b.textContent === category)
+        if (mode) {
+          if (!files) return void el(list,'p','Чтение наборов…')
+          const active = api.parse(v.supplies).includes
+          for (const [path,items] of files) {
+            if (!(path + ' ' + setTitle(path)).toLowerCase().includes(q)) continue
+            const b = btn(list,'',()=>follow(setDetails(path,items,active.has(path))))
+            const icons = el(b,'span',undefined,'npBundleIcons')
+            for (const id of [...items.keys()].slice(0,3)) picture(icons,item(id))
+            el(b,'strong',setTitle(path))
+            el(b,'small',active.has(path) ? 'Уже добавлен' : path)
+          }
+        } else for (const it of options) {
+          if (category !== 'Все' && it.category !== category) continue
+          if (!(it.id + ' ' + it.title).toLowerCase().includes(q)) continue
+          const b = btn(list,'',()=>follow(describe(it,[],true)))
+          picture(b,it)
+          const name = el(b,'span')
+          el(name,'strong',it.title)
+          el(name,'small',it.id)
+        }
+        if (!list.children.length) el(list,'p',mode ? 'Подходящих наборов в config/gameplay нет' : 'Совпадений нет')
+      }
+      bundles.then(data=>{files=data;if(d.open && mode)show()})
+      search.oninput = show
+      show()
+      search.focus()
+    }
+    function refresh() {
+      const {items, includes} = api.parse(v.supplies)
+      grid.replaceChildren()
+      sets.replaceChildren()
+      let total = 0
+      for (const [id,rows] of items) {
+        const it = item(id), n = api.count(rows)
+        total += n
+        const tile = btn(grid,'',()=>describe(it,rows))
+        tile.title = it.title + (n > 1 ? ' ×' + n : '')
+        tile.setAttribute('aria-label',tile.title)
+        tile.style.gridColumn = 'span ' + Math.min(7,it.w)
+        tile.style.gridRow = 'span ' + Math.min(8,it.h)
+        tile.oncontextmenu = e => dropMenu(e,it,n)
+        picture(tile,it)
+        if (n > 1) el(tile,'b','×' + n)
+        if (pendingKeep.has(id) || source.death?.enabled.has(id)) el(tile,'i','◆').title = 'Остаётся после смерти'
+      }
+      for (const path of includes.keys())
+        btn(sets,setTitle(path),async()=>setDetails(path,(await bundles).get(path),true))
+      sets.hidden = !includes.size
+      summary.textContent = total ? 'Предметов · ' + total + '   /   ЛКМ — описание   /   ПКМ — выбросить' : 'Выдайте предмет или набор из файла'
+    }
     refresh()
   }
   function dialogs() {

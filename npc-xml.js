@@ -163,13 +163,15 @@ const NpcXml = (() => {
       if (!changed(k)) continue
       const v = values[k]
       if (['rank', 'reputation'].includes(k) && v) assert(/^-?\d+$/.test(v), 'Ожидается целое число')
+      // X-Ray expands #include before the XML reader resolves entities.
+      const content = k === 'supplies' ? safe(v).replaceAll('&quot;', '"') : safe(v)
       const s = p.fields[k]
       if (!s) {
-        if (v) add.push('<' + k + '>' + safe(v) + '</' + k + '>')
+        if (v) add.push('<' + k + '>' + content + '</' + k + '>')
       } else if (s.node.single)
-        edits.push([s.node.start, s.node.end, '<' + k + '>' + safe(v) + '</' + k + '>'])
+        edits.push([s.node.start, s.node.end, '<' + k + '>' + content + '</' + k + '>'])
       else if (!v) edits.push([s.node.start, s.node.end, ''])
-      else write(s, v)
+      else edits.push([s.start, s.end, content])
     }
     const money = ['min', 'max', 'infinitive']
     if (money.some(changed)) {

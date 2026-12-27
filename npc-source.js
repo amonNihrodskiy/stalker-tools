@@ -70,6 +70,8 @@ class NpcSource {
         'gameplay/character_desc_',
         'escape general garbage agroprom bar darkvalley yantar military radar pripyat aes aes2 dar deadcity sarcofag simulation bandit dolg ecolog killer monolit soldier stalker svoboda zombied kishka',
       )
+      paths('gameplay/', 'character_food character_drugs character_items')
+      paths('misc/', 'death_generic', '.ltx')
       paths('gameplay/dialogs_', 'escape bar darkvalley military yantar repair alchemy faction_change')
       paths(
         'text/' + (this.cat.standardPortraits ? 'eng' : 'rus') + '/',
@@ -98,6 +100,14 @@ class NpcSource {
       this.scanConfig = () => Promise.all(['text','ui','weapons','misc','mods'].map(async folder => {
         try { await walk(await child(config, folder, true), 'config/' + folder) } catch {}
       }))
+      this.scanExtraItems = async () => {
+        for await (const [name, entry] of config.entries()) {
+          if (this.signal?.aborted) return
+          if (/^(text|ui|weapons|misc|mods|gameplay)$/i.test(name)) continue
+          if (entry.kind === 'directory') await walk(entry, 'config/' + name)
+          else if (name.endsWith('.ltx')) add('config/' + name)
+        }
+      }
       const scan = (top, folder) => async () => {
         try {
           await walk(await child(await child(this.root, top, true), folder, true), top + '/' + folder)
@@ -167,7 +177,13 @@ class NpcSource {
     const texts = new Map()
     await this.pool(paths, async (path) => {
       try {
-        texts.set(path, decodeConfig(await this.read(path)))
+        const data = await this.read(path)
+        if (/\/death_(generic|deneric)\.ltx$/i.test(path)) {
+          const bytes = new Uint8Array(data)
+          const {enabled} = NpcSupplies.keep(bytes)
+          if (!this.death || path.endsWith('/death_generic.ltx')) this.death = {path, bytes, enabled}
+        }
+        texts.set(path, decodeConfig(data))
       } catch {}
     })
     for (const path of paths.sort((a, b) => Number(a.includes('/rus/')) - Number(b.includes('/rus/')))) {
@@ -217,7 +233,48 @@ class NpcSource {
     }
     return profile
   }
-  async save(path, result) {
+  async extraItems() {
+    await this.scanExtraItems?.()
+    const paths = [...this.paths.keys()].filter(path =>
+      /^config\/(?!(?:weapons|misc|mods)\/).*\.ltx$/.test(path))
+    const extra = new Map()
+    await this.pool(paths, async path => {
+      try {
+        const text = decodeConfig(await this.read(path))
+        if (/^\s*(?:inv_(?:name|grid_x)|\[[^\]]+\]\s*:)/im.test(text)) extra.set(path, text)
+      } catch {}
+    })
+    for (const path of paths.sort()) if (extra.has(path)) readLtx(this.cat, extra.get(path))
+  }
+  async bundles() {
+    const paths = new Set([...this.paths.keys()].filter(p =>
+      /^config\/gameplay\/(?!character_desc|dialog|npc_profile|storyline|info_|tasks_|encyclopedia).*\.xml$/.test(p)))
+    for (const doc of this.docs.values())
+      for (const p of doc.people)
+        for (const key of NpcSupplies.parse(p.values.supplies).includes.keys()) paths.add('config/' + key)
+    const result = new Map()
+    await this.pool([...paths], async path => {
+      try {
+        const raw = decodeConfig(await this.read(path)).replace(/<!--[\s\S]*?-->/g,'').trim()
+        if (!raw || raw.includes('<') || /^\s*\[/m.test(raw)) return
+        const {items} = NpcSupplies.parse(raw, true)
+        if (items.size && (/\\n/.test(raw) || [...items.keys()].some(id => this.cat.sections.has(id))))
+          result.set(path.slice(7), items)
+      } catch {}
+    })
+    return result
+  }
+  download(path, bytes, type) {
+    const link = document.createElement('a')
+    link.download = this.paths.get(path).split('/').at(-1)
+    link.href = URL.createObjectURL(new Blob([bytes], { type }))
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+  }
+  async save(path, result, keep = new Set()) {
+    const death = keep.size ? this.death : null
+    if (keep.size && !death) throw Error('Нет файла с секцией [keep_items]')
+    const patch = death && NpcSupplies.keep(death.bytes, keep)
     const old = this.docs.get(path)
     if (!old || !this.paths.has(path)) throw Error('Файл не выбран')
     if (this.root.kind === 'directory') {
@@ -227,14 +284,29 @@ class NpcSource {
       for (const part of parts.slice(0, -1)) dir = await child(dir, part, true)
       const handle = await child(dir, parts.at(-1))
       await verify(handle, old.bytes, 'XML изменён другой программой. Запись отменена. Перечитайте папку.')
-      await writeChecked(handle, result.bytes)
+      let target
+      if (death) {
+        const parts = this.paths.get(death.path).split('/')
+        target = this.root
+        for (const part of parts.slice(0,-1)) target = await child(target, part, true)
+        target = await child(target, parts.at(-1))
+        await verify(target, death.bytes, 'Файл добычи изменён. Перечитайте НПС.')
+        await writeChecked(target, patch.bytes)
+      }
+      try {
+        await writeChecked(handle, result.bytes)
+      } catch (error) {
+        if (target) {
+          await verify(target, patch.bytes, 'Не удалось отменить изменение файла добычи. Проверьте его вручную.')
+          await writeChecked(target, death.bytes)
+        }
+        throw error
+      }
     } else {
-      const link = document.createElement('a')
-      link.download = this.paths.get(path).split('/').at(-1)
-      link.href = URL.createObjectURL(new Blob([result.bytes], { type: 'application/xml' }))
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+      this.download(path, result.bytes, 'application/xml')
+      if (death) this.download(death.path, patch.bytes, 'application/octet-stream')
     }
+    if (death) Object.assign(death, patch)
     this.docs.set(path, result)
   }
 }
