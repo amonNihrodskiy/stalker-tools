@@ -549,9 +549,11 @@ if (typeof document !== 'undefined') (() => {
   const soundPath=s=>s.trim().replaceAll('\\','/').replace(/^sounds\//i,'').replace(/\.ogg$/i,'').toLowerCase()
   const isSound=f=>/^sound_|^voice_|_sound$/i.test(f.id) && !/(delay|threshold|range|volume|distance|period|interval|factor|radius|time|count)$/i.test(f.id) &&
     (!value(f) || /[\\/]/.test(value(f)) || /^[a-z_]\w*$/i.test(value(f)))
-  let player,objectUrl,playTicket=0
+  let player,objectUrl,clearPreview,playTicket=0
   function silence() {
     playTicket++
+    clearPreview?.()
+    clearPreview=null
     if (player) {
       player.pause()
       player.removeAttribute('src')
@@ -576,7 +578,7 @@ if (typeof document !== 'undefined') (() => {
     return bank
   }
   async function listen(source,path,audio,message) {
-    silence()
+    if (message!==status) silence()
     const ticket=playTicket
     if (message!==status) message.textContent='Загрузка…'
     try {
@@ -588,7 +590,10 @@ if (typeof document !== 'undefined') (() => {
       await audio.play()
       if (ticket===playTicket && message!==status) message.textContent=''
     } catch {
-      if (ticket===playTicket) message.textContent='Не удалось воспроизвести '+path.split('/').pop()
+      if (ticket===playTicket) {
+        silence()
+        message.textContent='Не удалось воспроизвести '+path.split('/').pop()
+      }
     }
   }
   function soundField(label,f) {
@@ -602,13 +607,61 @@ if (typeof document !== 'undefined') (() => {
     play.setAttribute('aria-label','Прослушать · '+f.label)
     play.disabled=!id
     const bank=()=>src.soundBank ??= soundBank(src)
+    const seek=el(bar,'input')
+    seek.type='range'
+    seek.className='mutSeek'
+    seek.hidden=true
+    seek.min=0
+    seek.step='any'
+    seek.setAttribute('aria-label','Позиция · '+f.label)
+    const audio=new Audio()
+    function state(symbol,title) {
+      play.classList.toggle('isPlaying',symbol==='pause')
+      play.textContent=symbol==='pause'?'':symbol
+      play.title=title
+      play.setAttribute('aria-label',title+' · '+f.label)
+    }
+    function progress() {
+      if (player!==audio || !Number.isFinite(audio.duration) || !audio.duration) return
+      seek.hidden=false
+      seek.max=audio.duration
+      seek.value=audio.currentTime
+      seek.style.setProperty('--fill',100*audio.currentTime/audio.duration+'%')
+      seek.setAttribute('aria-valuetext',audio.currentTime.toFixed(1)+' из '+audio.duration.toFixed(1)+' с')
+    }
+    seek.oninput=()=>{audio.currentTime=seek.valueAsNumber;progress()}
+    audio.ontimeupdate=audio.ondurationchange=progress
+    audio.onplaying=()=>{
+      if (player!==audio) return
+      state('pause','Пауза')
+      progress()
+    }
+    audio.onpause=()=>{
+      if (player===audio && !audio.ended) state('▶︎','Продолжить')
+    }
+    audio.onended=()=>{if (player===audio) silence()}
     play.onclick=async()=>{
-      if (player && player.dataset.key===id && !player.paused) return silence()
-      const matches=(await bank()).get(id)
-      if (!play.isConnected) return
-      const audio=new Audio()
-      audio.dataset.key=id
-      listen(src,matches?.[0] || 'sounds/'+id+'.ogg',audio,status)
+      if (player===audio) {
+        if (!audio.paused) return audio.pause()
+        try { await audio.play() } catch {
+          if (player===audio) { silence(); status.textContent='Не удалось продолжить воспроизведение' }
+        }
+        return
+      }
+      silence()
+      const ticket=playTicket
+      state('…','Загрузка')
+      clearPreview=()=>{
+        seek.hidden=true
+        state('▶︎','Прослушать')
+      }
+      try {
+        const matches=(await bank()).get(id)
+        if (ticket!==playTicket || !play.isConnected) return
+        await listen(src,matches?.[0] || 'sounds/'+id+'.ogg',audio,status)
+      } catch {
+        if (ticket===playTicket) { silence(); status.textContent='Не удалось прочитать папку звуков' }
+      }
     }
     b.onclick=async()=>{
       silence()
@@ -913,11 +966,43 @@ if (typeof document !== 'undefined') (() => {
           if (type==='bones') bones.set(key.toLowerCase(),list)
         } else if (type==='bones' && list && /^\s*[\w.-]+\s*(;.*)?$/.test(line)) list.push(line.split(';')[0].trim())
       }
+      function boneSummary(key) {
+        const parts=bones.get(key.toLowerCase())
+        if (!parts) return 'Секция не найдена в этом файле. Проверьте подключённые конфиги.'
+        if (!parts.length) return 'Список пуст. В этой секции нет костей для попаданий.'
+        const groups=[
+          [/head|neck|jaw|ponytail|eye|ear/i,'голова и шея'],
+          [/pelvis|spine|chest/i,'корпус'],
+          [/thigh|calf|foot|toe|leg|horselink/i,'ноги'],
+          [/arm|hand|finger|clavicle/i,'передние конечности'],
+          [/tail/i,'хвост']
+        ]
+        const zones=new Set()
+        let unknown=0
+        for (const part of parts) {
+          const group=groups.find(([pattern])=>pattern.test(part))
+          if (group) zones.add(group[1])
+          else unknown++
+        }
+        if (unknown) zones.add('без понятного названия — '+unknown)
+        return 'Костей в списке: '+parts.length+'. По названиям: '+[...zones].join(', ')+'.'
+      }
+      function attackSummary(entries) {
+        if (!entries.length) return 'В этом файле не найдены параметры ударов.'
+        const number=n=>Number(n).toLocaleString('ru-RU',{maximumFractionDigits:5})
+        return entries.map((item,i)=>{
+          const [time,power,,,,,,,,,distance]=value(item).split(',').map(Number)
+          const label=/stand/i.test(item.id)?'С места':/jump/i.test(item.id)?'В прыжке':/run/i.test(item.id)?'На бегу':'Удар'
+          return label+' №'+(i+1)+([time,power,distance].every(Number.isFinite)?
+            '  ·  сила '+number(power)+'  ·  до '+number(distance)+' м  ·  попадание на '+number(time*100)+' % анимации':'  ·  нестандартные параметры')
+        }).join('\n')
+      }
       function preview(key) {
         if (type==='anim') return current.fields.filter(i=>i.id.startsWith('critical_wound_anim_') && value(i)===key)
           .map(i=>region[i.id.split('_').at(-1)]).filter(Boolean).filter((p,i,a)=>a.indexOf(p)===i).join(', ')
-        if (type==='bones') return bones.get(key.toLowerCase())?.join(' · ')
+        if (type==='bones') return boneSummary(key)
         const entries=[...resolve(key).values()]
+        if (type==='attack_params') return attackSummary(entries)
         if (type==='immunities_sect') return entries.filter(i=>i.id.endsWith('_immunity') && Number.isFinite(+value(i)))
           .map(i=>i.label+' '+Number((+value(i)*100).toFixed(2))+' %').join(' · ')
         if (type==='attack_effector') return entries.filter(i=>i.id==='time_attack'||i.id==='time_release'||i.id==='time')
@@ -930,7 +1015,17 @@ if (typeof document !== 'undefined') (() => {
         if (key && !unique.has(key.toLowerCase())) unique.set(key.toLowerCase(),key)
       }
       const keys=[...unique.values()]
-      el(d,'small',type==='anim'?'Реакции из конфигурации этого мутанта. Проверьте совместимость с моделью.':
+      const explained=type==='bones' || type==='attack_params'
+      if (explained) {
+        const zone=region[f.id.split('_').at(-1)] || f.label
+        const intro=type==='bones'
+          ? 'Какие попадания могут вызвать реакцию «'+zone+'»? Выберите список костей модели. Например, если в списке есть шея, попадание в шею тоже учитывается для этой реакции.'
+          : 'Выберите, как мутант наносит удары. Набор задаёт силу, дальность и момент попадания для каждой анимации.'
+        el(d,'div',intro).className='mutRefIntro'
+        if (keys.length===1) el(d,'small',type==='attack_params'
+          ? 'В файле один набор. Чтобы изменить его, закройте окно и перейдите к разделу «Удары по анимациям».'
+          : 'В этом файле доступен только один список.')
+      } else el(d,'small',type==='anim'?'Реакции из конфигурации этого мутанта. Проверьте совместимость с моделью.':
         type==='immunities_sect'?'Показана доля получаемого урона. 100 % — полный урон.':'Варианты из файла '+current.file)
       const search=keys.length>5?el(d,'input'):null
       const grid=el(d,'div')
@@ -941,11 +1036,18 @@ if (typeof document !== 'undefined') (() => {
         body.scrollTop=top
       }
       for (const key of keys) {
-        const b=el(grid,'button')
+        const wrap=explained?el(grid,'div'):grid
+        const b=el(wrap,'button')
         b.disabled=!writable(current)
         b.classList.toggle('on',key===selected)
         el(b,'strong',(key===selected?'✓ ':'')+describe(key))
-        el(b,'small',key)
+        if (explained) {
+          const details=el(wrap,'details')
+          el(details,'summary',type==='bones'?'Названия костей и секции':'Анимации и секция')
+          el(details,'small',key)
+          const names=type==='bones'?bones.get(key.toLowerCase()):[...resolve(key).values()].map((i,n)=>(n+1)+'. '+i.key)
+          if (names?.length) el(details,'small',names.join(' · '))
+        } else el(b,'small',key)
         const info=preview(key)
         if (info) el(b,'span',info)
         b.onclick=()=>apply(key)
@@ -955,7 +1057,9 @@ if (typeof document !== 'undefined') (() => {
         search.oninput=()=>{for (const b of grid.children) b.hidden=!b.textContent.toLowerCase().includes(search.value.trim().toLowerCase())}
       }
       if (!writable(current)) return
-      const row=el(d,'div')
+      const custom=explained?el(d,'details'):d
+      if (explained) el(custom,'summary','Указать секцию вручную')
+      const row=el(custom,'div')
       row.className='mutRefCustom'
       const input=el(row,'input')
       input.placeholder=type==='anim'?'Своё имя анимации':'Своё имя секции'
