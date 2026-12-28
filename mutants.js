@@ -69,7 +69,11 @@ if (typeof document !== 'undefined') (() => {
     return node
   }
   const names = {
-    scheduled:'Симуляция ALife',human:'Человек',groupcontrolsection:'Управление группой',
+    sound_bkgnd:'Фоновый звук',sound_distant_idle:'Звук вдали',sound_gravi_attack:'Гравитационная атака',
+    sound_tele_attack:'Телекинетическая атака',sound_gravi_wave:'Гравитационная волна',
+    idle_sound_delay:'Пауза в покое',eat_sound_delay:'Пауза при поедании',attack_sound_delay:'Пауза при атаке',
+    distant_idle_sound_delay:'Пауза между дальними звуками',distant_idle_sound_range:'Дальность звука',
+    soundthreshold:'Порог слышимости',scheduled:'Симуляция ALife',human:'Человек',groupcontrolsection:'Управление группой',
     spacerestrictionsection:'Ограничения перемещения',going_speed:'Скорость перехода',search_speed:'Скорость поиска',
     velocity_stand:'Стойка',velocity_walkfwdnormal:'Ходьба',velocity_walkfwddamaged:'Ходьба при ранении',
     velocity_runfwdnormal:'Бег',velocity_runfwddamaged:'Бег при ранении',velocity_drag:'Перетаскивание',
@@ -97,6 +101,7 @@ if (typeof document !== 'undefined') (() => {
   const value = f => current.edits.get(f.index) ?? f.value
   const writable = doc => doc?.src.root.kind === 'directory'
   function dispose() {
+    silence()
     release?.()
     release = null
   }
@@ -245,8 +250,8 @@ if (typeof document !== 'undefined') (() => {
       }
       d.button.classList.toggle('on',d===doc)
     }
-    section.replaceChildren(new Option('Все секции',''))
-    for (const key of doc.sections.keys()) section.add(new Option(key,key))
+    section.value=''
+    section.textContent='Все секции'
     filter.value = ''
     page = doc.variant ? 0 : 2
     status.textContent = writable(doc) ? '' : 'Только просмотр. Для записи подключите папку gamedata.'
@@ -256,7 +261,7 @@ if (typeof document !== 'undefined') (() => {
   search.oninput = () => {
     for (const d of docs) d.button.hidden = !(d.title+' '+d.file).toLowerCase().includes(search.value.toLowerCase())
   }
-  section.onchange = filter.oninput = render
+  filter.oninput = () => {group='';render()}
   tabs.forEach((b,i)=>b.onclick=()=>{page=i;render()})
   const tips = {
     minattackdist:'Ближняя граница дистанции атаки в метрах. Если цель ближе, мутант может отойти, чтобы начать атаку.',
@@ -483,7 +488,190 @@ if (typeof document !== 'undefined') (() => {
     wound:'Рана',strike:'Удар',fire_wound:'Пулевое ранение',burn:'Ожог',shock:'Электричество',
     radiation:'Радиация',telepatic:'Пси-воздействие',chemical_burn:'Химический ожог',explosion:'Взрыв'
   }
-  function combatField(label,f) {
+  const damageIcons={
+    wound:'M12 2C10 7 5 11 5 15a7 7 0 0 0 14 0C19 11 14 7 12 2ZM8 15q0 3 3 4',
+    strike:'M4 12V6a2 2 0 0 1 4 0v4-6a2 2 0 0 1 4 0v6-5a2 2 0 0 1 4 0v6-4a2 2 0 0 1 4 0v8l-3 6H8l-5-7q-2-5 3-3l4 3h5',
+    fire_wound:'M8 16V9q0-4 4-7 4 3 4 7v7ZM8 19h8v3H8ZM8 10h8',
+    burn:'M11 2c2 7-9 9-5 16a7 7 0 0 0 13-4l-2-6-2 4q0-7-4-10ZM12 14q-5 7 0 7t0-7Z',
+    shock:'M14 2 4 14h7l-1 8 10-13h-7Z',
+    radiation:'M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 12H2q0-5 5-9l3 5ZM16 12h6q0-5-5-9l-3 5ZM10 16l-3 5q5 2 10 0l-3-5Z',
+    telepatic:'M2 12Q12-2 22 12 12 26 2 12ZM8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
+    chemical_burn:'M8 3h8M10 3v7L4 20q0 1 2 1h12q2 0 2-1L14 10V3M8 14h8M11 17h1',
+    explosion:'M11 2l3 7 7-5-4 8 5 4-8-1-3 7-2-7-7 2 5-6-4-6 7 4Z'
+  }
+  function damageChoice(row,raw,update) {
+    row.className='mutDamage'
+    const caption=el(row.parentNode.firstChild,'output')
+    const choices=new Map(Object.entries(hitTypes))
+    for (const doc of docs) for (const f of doc.fields)
+      if (f.id==='hit_type' && f.value && !choices.has(f.value)) choices.set(f.value,f.value)
+    if (raw && !choices.has(raw)) choices.set(raw,raw)
+    function mark(id) {
+      caption.textContent=choices.get(id)||'Не задано'
+      for (const b of row.children) b.setAttribute('aria-pressed',String(b.value===id))
+    }
+    for (const [id,name] of choices) {
+      const b=el(row,'button')
+      b.value=id
+      b.title=name
+      b.disabled=!writable(current)
+      b.setAttribute('aria-label',name)
+      const path=Object.hasOwn(damageIcons,id) && damageIcons[id]
+      if (path) {
+        const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+        svg.setAttribute('viewBox','0 0 24 24')
+        const icon=document.createElementNS(svg.namespaceURI,'path')
+        icon.setAttribute('d',path)
+        svg.append(icon)
+        b.append(svg)
+      } else b.textContent=id.slice(0,2)
+      b.onclick=()=>{update(id);mark(id)}
+    }
+    mark(raw)
+  }
+
+  section.onclick=()=>{
+    const d=popup('Секции конфигурации')
+    d.classList.add('mutChoices')
+    const grid=el(d,'div')
+    grid.className='mutTiles'
+    for (const key of ['',...current.sections.keys()]) {
+      const b=el(grid,'button',key || 'Все секции')
+      b.classList.toggle('on',section.value===key)
+      b.onclick=()=>{
+        section.value=key
+        section.textContent=b.textContent
+        group=''
+        d.close()
+        render()
+      }
+    }
+  }
+  const soundPath=s=>s.trim().replaceAll('\\','/').replace(/^sounds\//i,'').replace(/\.ogg$/i,'').toLowerCase()
+  const isSound=f=>/^sound_|^voice_|_sound$/i.test(f.id) && !/(delay|threshold|range|volume|distance|period|interval|factor|radius|time|count)$/i.test(f.id) &&
+    (!value(f) || /[\\/]/.test(value(f)) || /^[a-z_]\w*$/i.test(value(f)))
+  let player,objectUrl,playTicket=0
+  function silence() {
+    playTicket++
+    if (player) {
+      player.pause()
+      player.removeAttribute('src')
+      player.load()
+      player=null
+    }
+    if (objectUrl) URL.revokeObjectURL(objectUrl)
+    objectUrl=null
+  }
+  async function soundBank(source) {
+    const paths=await pathsUnder(source,'sounds','.ogg')
+    const bank=new Map()
+    for (const path of paths.sort((a,b)=>a.localeCompare(b,'ru',{numeric:true}))) {
+      const key=soundPath(path)
+      const prefix=key.replace(/\d+$/,'')
+      for (const id of new Set([key,prefix])) {
+        if (!id) continue
+        if (!bank.has(id)) bank.set(id,[])
+        bank.get(id).push(path)
+      }
+    }
+    return bank
+  }
+  async function listen(source,path,audio,message) {
+    silence()
+    const ticket=playTicket
+    message.textContent='Загрузка…'
+    try {
+      const data=await source.read(path)
+      if (ticket!==playTicket || !message.isConnected) return
+      player=audio
+      objectUrl=URL.createObjectURL(new Blob([data],{type:'audio/ogg'}))
+      audio.src=objectUrl
+      await audio.play()
+      if (ticket===playTicket) message.textContent=path.split('/').pop()
+    } catch {
+      if (ticket===playTicket) message.textContent='Не удалось воспроизвести '+path.split('/').pop()
+    }
+  }
+  function soundField(label,f) {
+    const src=current.src, raw=value(f), id=soundPath(raw)
+    const bar=el(label,'div')
+    bar.className='mutSound'
+    const b=el(bar,'button',id.split('/').pop() || 'Выбрать звук')
+    b.title=raw || 'Выбрать звук'
+    const play=el(bar,'button','▶︎')
+    play.title='Прослушать'
+    play.setAttribute('aria-label','Прослушать · '+f.label)
+    play.disabled=!id
+    const bank=()=>src.soundBank ??= soundBank(src)
+    play.onclick=async()=>{
+      if (player && player.dataset.key===id && !player.paused) return silence()
+      const matches=(await bank()).get(id)
+      if (!play.isConnected) return
+      const audio=new Audio()
+      audio.dataset.key=id
+      const note=el(bar,'small')
+      bar.querySelectorAll('small').forEach(n=>{if(n!==note)n.remove()})
+      listen(src,matches?.[0] || 'sounds/'+id+'.ogg',audio,note)
+    }
+    b.onclick=async()=>{
+      silence()
+      const d=popup('Выбор звука · '+f.label)
+      d.addEventListener('close',silence)
+      const search=el(d,'input')
+      search.type='search'
+      search.placeholder='Поиск по папке или названию'
+      const note=el(d,'small','Чтение папки sounds…')
+      const audio=el(d,'audio')
+      audio.controls=true
+      const grid=el(d,'div')
+      grid.className='mutAudioList'
+      const sounds=await bank()
+      if (!d.open) return
+      const folder=id.slice(0,id.lastIndexOf('/')+1)
+      const score=k=>k===id?0:folder && k.startsWith(folder)?1:k.startsWith('monsters/')?2:3
+      const keys=[...sounds.keys()].sort((a,b)=>score(a)-score(b))
+      note.textContent=keys.length?'Выберите запись для прослушивания.':'Звуковые файлы не найдены в sounds.'
+      function draw() {
+        const query=soundPath(search.value)
+        grid.replaceChildren()
+        const matches=keys.filter(k=>k.includes(query))
+        let count=0
+        function more() {
+          for (const key of matches.slice(count,count+60)) {
+            count++
+            const files=sounds.get(key)
+            const row=el(grid,'div')
+            row.classList.toggle('selected',key===id)
+            const info=el(row,'div')
+            el(info,'strong',key.split('/').pop())
+            el(info,'small',key.slice(0,key.lastIndexOf('/')+1))
+            let index=0
+            const test=el(row,'button',files.length>1?'▶︎ 1 / '+files.length:'▶︎')
+            test.title='Прослушать'
+            test.onclick=()=>{
+              listen(src,files[index],audio,note)
+              if (files.length>1) {
+                index=(index+1)%files.length
+                test.textContent='▶︎ '+(index+1)+' / '+files.length
+              }
+            }
+            const apply=el(row,'button',key===id?'Выбран':'Выбрать')
+            apply.disabled=!writable(current)||key===id
+            apply.onclick=()=>choose(f,key.replaceAll('/','\\'),d)
+          }
+          if (count<matches.length) {
+            const next=el(grid,'button','Показать ещё')
+            next.onclick=()=>{next.remove();more()}
+          }
+        }
+        if (!matches.length) el(grid,'p','Нет подходящих записей')
+        more()
+      }
+      search.oninput=draw
+      draw()
+    }
+  }
+  function combatField(label,f,advanced=false) {
     const factor=f.id.endsWith('_immunity')
     const raw=value(f)
     const row=el(label,'div')
@@ -495,34 +683,26 @@ if (typeof document !== 'undefined') (() => {
       status.textContent=''
       controls()
     }
-    if (f.id==='hit_type') {
-      const select=el(row,'select')
-      const choices=new Map(Object.entries(hitTypes))
-      for (const doc of docs) for (const field of doc.fields)
-        if (field.id==='hit_type' && !choices.has(field.value)) choices.set(field.value,field.value)
-      if (!choices.has(raw)) choices.set(raw,raw || 'Не задано')
-      for (const [key,name] of choices) select.add(new Option(name,key))
-      select.value=raw
-      select.setAttribute('aria-label',f.label)
-      select.disabled=!writable(current)
-      select.onchange=()=>update(select.value)
-      return
-    }
-    const delay=f.id==='jump_delay'
-    const speed=f.id.includes('speed')
-    const unit=delay?'мс':speed?'м/с':'м'
+    if (f.id==='hit_type') return damageChoice(row,raw,update)
+    const delay=/_delay$/.test(f.id)
+    const speed=/speed$/.test(f.id)
+    const angle=/eye_fov|_angle$/.test(f.id)
+    const distance=/dist$|distance$|_range$/.test(f.id)
+    const ratio=/_probability$|^panic_threshold$/.test(f.id)
+    const unit=delay?'мс':speed?'м/с':angle?'°':distance?'м':f.id==='ph_mass'?'кг':''
+    const ceiling=ratio?1:factor?2:delay?120000:angle?360:speed?15:distance?10:Math.max(1,Math.ceil(Math.abs(Number(f.value))*2))
     const slider=el(row,'input')
     slider.type='range'
-    slider.min=Math.min(0,Number(raw))
-    slider.max=Math.max(factor?2:delay?10000:speed?15:10,Number(raw))
-    slider.step=factor?'0.001':delay?'1':'0.01'
+    slider.min=Math.min(0,Number(raw),Number(f.value))
+    slider.max=Math.max(advanced ? ceiling : delay?10000:ceiling,Number(raw),Number(f.value))
+    slider.step=factor || ratio?'0.001':delay?'1':advanced?String(Math.min(0.01,ceiling/1000)):'0.01'
     slider.setAttribute('aria-label',f.label)
     slider.disabled=!writable(current)
     slider.value=raw
-    const output=el(row,'output')
+    const output=el(label.firstChild,'output')
     const format=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:8})
     function sync(n) {
-      output.textContent=factor ? format.format(n*100)+' %' : format.format(n)+' '+unit
+      output.textContent=factor || ratio ? format.format(n*100)+' %' : format.format(n)+' '+unit
       if (factor) output.className=n>1?'vulnerable':n<1?'resistant':''
       slider.setAttribute('aria-valuetext',output.textContent)
       slider.style.setProperty('--fill',100*(n-slider.min)/(slider.max-slider.min)+'%')
@@ -542,7 +722,11 @@ if (typeof document !== 'undefined') (() => {
     if (!advanced && f.id==='spawn_inventory_item_section') return partButton(label,f)
     const note = f.suffix.replace(/^\s*;+/,'').trim()
     if (advanced) label.title = [f.key,note].filter(Boolean).join(' · ')
-    if (advanced && (note || f.label!==f.key)) el(label,'small',label.title)
+    if (advanced && isSound(f)) return soundField(label,f)
+    if (advanced && (f.id==='hit_type' || (value(f).trim() && Number.isFinite(Number(value(f))) &&
+        /_immunity$|_delay$|speed$|_probability$|^panic_threshold$|^eye_fov$|^eye_range$|^ph_mass$|^maxhealthvalue$|^health$|attackdist$|^jump_.*_dist$|^soundthreshold$/.test(f.id))))
+      return combatField(label,f,true)
+    if (advanced && note) el(label,'small',note)
     if (f.value.split(',').length>4) label.classList.add('vector')
     const pair = [['true','false'],['on','off'],['yes','no']].find(p=>p.includes(f.value.toLowerCase()))
     const input = el(label,pair?'select':'input')
@@ -624,14 +808,18 @@ if (typeof document !== 'undefined') (() => {
       const fields=available.filter(f=>(!section.value || section.value===f.section) &&
           [f.section,f.label,f.key,f.suffix,value(f)].join(' ').toLowerCase().includes(query))
       const category=f=>categories.find(([,re])=>re.test(f.id))[0]
-      for (const key of ['',...categories.map(c=>c[0]),'Не задано','Изменённые']) {
-        const button=el(bar,'button',key || 'Все')
+      const counts=new Map()
+      for (const f of fields) counts.set(category(f),(counts.get(category(f))||0)+1)
+      if (!group) group=categories.find(([k])=>counts.has(k))?.[0] || 'Звуки'
+      for (const key of [...categories.map(c=>c[0]),'Не задано']) {
+        const button=el(bar,'button',key)
         button.classList.toggle('on',group===key)
+        if (key!=='Не задано') button.disabled=!counts.has(key)
         button.onclick=()=>{group=key;render()}
       }
       let last,grid
       for (const f of fields) {
-        if (group==='Не задано' ? !f.custom || current.edits.has(f.index) : group==='Изменённые' ? !current.edits.has(f.index) : group && category(f)!==group) continue
+        if (group==='Не задано' ? !f.custom || current.edits.has(f.index) : category(f)!==group) continue
         if (last!==f.section) {
           last=f.section
           el(body,'h3',last)
@@ -640,7 +828,7 @@ if (typeof document !== 'undefined') (() => {
         }
         field(grid,f,true)
       }
-      if (!last) el(body,'p',group==='Изменённые'?'Нет несохранённых изменений в выборке':'Нет подходящих параметров')
+      if (!last) el(body,'p','Нет подходящих параметров')
       return
     }
     const head = el(body,'div')
