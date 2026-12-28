@@ -967,11 +967,11 @@ main:has(#mut:not([hidden])) {display:block}
 .mutRefList span {font-weight:400;line-height:1.45}
 .mutRefCustom {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 
-#npc .npAction {display:grid;place-items:center;width:36px;height:34px;padding:0;flex:none}
-#npc .npAction svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#npc .npAction.primary svg {color:#30200d}
-#npc .npAction:disabled svg {opacity:.55}
-#npc .npAction:enabled:hover {border-color:var(--gold)}
+:is(#npc,#mut) .npAction {display:grid;place-items:center;width:36px;height:34px;padding:0;flex:none}
+:is(#npc,#mut) .npAction svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:is(#npc,#mut) .npAction.primary svg {color:#30200d}
+:is(#npc,#mut) .npAction:disabled svg {opacity:.55}
+:is(#npc,#mut) .npAction:enabled:hover {border-color:var(--gold)}
 #npc .npMain > div {display:flex;flex-direction:column;min-width:0}
 #npc .npMain .npCard:last-child {margin-bottom:0}
 #npc .npMain > div:first-child > .npCard:first-child,
@@ -1021,9 +1021,16 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 .mutSeek::-webkit-slider-thumb {appearance:none;width:10px;height:10px;background:var(--gold);border-radius:50%}
 #mut .mutSound button:last-of-type {width:36px}
 .mutRefIntro {font-size:14px;line-height:1.45}
-#mut .mutRefList > div > button {width:100%;text-align:left;justify-items:start;justify-content:stretch}
+#mut .mutRefList > div > button {width:100%;text-align:left;justify-items:stretch;justify-content:stretch}
 .mutRefList span {white-space:pre-line;text-align:left}
 .mutRefDialog summary {cursor:pointer;color:var(--accent);font-size:13px;padding:5px 2px}
 .mutRefDialog details small {overflow-wrap:anywhere}
 .mutRefDialog .mutRefList {display:flex;flex-direction:column}
 #mut .mutSound .isPlaying::before {content:'';display:block;width:4px;height:13px;border-inline:4px solid currentColor;box-sizing:content-box}
+#mutBody .mutSound .mutSeek:disabled {opacity:1;cursor:default}
+#mut .mutRefList .mutOption {display:grid;gap:6px;padding:10px 12px;border-radius:5px;text-align:left}
+#mut .mutRefList div.mutOption {background:var(--active);border:1px solid var(--gold)}
+.mutStrikeLine {display:grid;grid-template-columns:minmax(0,1.5fr) 1fr 1fr;gap:8px;padding-block:4px;border-top:1px solid var(--line)}
+#mut .mutRefList .mutJump {margin-top:6px;justify-content:center}
+.mutRefDialog > details {overflow:auto;max-height:28vh;flex-shrink:0}
+.mutRefDialog .mutRefCustom {margin-top:8px}

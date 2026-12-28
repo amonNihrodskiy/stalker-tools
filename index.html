@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="flight.css?v=8" />
   <link rel="stylesheet" href="style.css" /><link rel="stylesheet" href="zone.css" /><link
     rel="stylesheet"
-    href="npc.css?v=edit17"
+    href="npc.css?v=edit18"
   />
   <link rel="stylesheet" href="properties.css" />
   <link rel="stylesheet" href="logic-studio.css" />
@@ -55,10 +55,18 @@
       <section id="mut" hidden>
         <div class="row projectBar">
           <h1>Редактор мутантов</h1>
-          <button disabled title="В разработке">＋ Новый мутант</button>
-          <button id="mutReload">Перечитать</button>
-          <button id="mutReset" disabled>Сбросить</button>
-          <button id="mutSave" class="primary" disabled>Сохранить</button>
+          <button id="mutNew" class="npAction" title="Новый мутант · в разработке" aria-label="Новый мутант · в разработке" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button id="mutReload" class="npAction" title="Перечитать файлы мутантов" aria-label="Перечитать файлы мутантов">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 4v6h-6M4 20v-6h6M20 10a8 8 0 0 0-15-2M4 14a8 8 0 0 0 15 2"/></svg>
+          </button>
+          <button id="mutReset" class="npAction" title="Сбросить изменения" aria-label="Сбросить изменения" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a8.5 8.5 0 1 1 1 7"/></svg>
+          </button>
+          <button id="mutSave" class="npAction primary" title="Сохранить" aria-label="Сохранить" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h12l5 5v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM8 3v6h7V3M7 21v-8h10v8"/></svg>
+          </button>
         </div>
         <div id="mutStatus" role="status"></div>
         <div class="npcLayout">
@@ -572,7 +580,7 @@
   <script src="npc-supplies.js"></script>
   <script src="npc-source.js?v=edit14"></script>
   <script src="npc.js?v=edit16"></script>
-  <script src="mutants.js?v=edit17"></script>
+  <script src="mutants.js?v=edit18"></script>
   <script src="level-import.js"></script>
   <script src="level-resources.js"></script>
   <script src="level-remove.js"></script>

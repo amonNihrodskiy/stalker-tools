@@ -610,7 +610,13 @@ if (typeof document !== 'undefined') (() => {
     const seek=el(bar,'input')
     seek.type='range'
     seek.className='mutSeek'
-    seek.hidden=true
+    function resetSeek() {
+      seek.disabled=true
+      seek.value=0
+      seek.style.setProperty('--fill','0%')
+      seek.removeAttribute('aria-valuetext')
+    }
+    resetSeek()
     seek.min=0
     seek.step='any'
     seek.setAttribute('aria-label','Позиция · '+f.label)
@@ -623,7 +629,7 @@ if (typeof document !== 'undefined') (() => {
     }
     function progress() {
       if (player!==audio || !Number.isFinite(audio.duration) || !audio.duration) return
-      seek.hidden=false
+      seek.disabled=false
       seek.max=audio.duration
       seek.value=audio.currentTime
       seek.style.setProperty('--fill',100*audio.currentTime/audio.duration+'%')
@@ -652,7 +658,7 @@ if (typeof document !== 'undefined') (() => {
       const ticket=playTicket
       state('…','Загрузка')
       clearPreview=()=>{
-        seek.hidden=true
+        resetSeek()
         state('▶︎','Прослушать')
       }
       try {
@@ -909,14 +915,14 @@ if (typeof document !== 'undefined') (() => {
     gravi_impulse_to_enemy:['Импульс противнику','Сила отбрасывания цели волной.',1000],
     gravi_hit_power:['Урон волны','Сила попадания гравитационной волны.',5],
     attack_effector:['Эффект атаки','Секция с настройками эффекта при атаке.'],
-    attack_params:['Набор атак','Секция с параметрами ударов для каждой анимации.'],
+    attack_params:['Набор атак','Какие удары доступны мутанту, как далеко он достаёт и сколько урона наносит.'],
     damage:['Урон по частям тела','Секция с коэффициентами урона для костей модели.'],
     immunities_sect:['Профиль защиты','Секция сопротивлений. Коэффициенты меняются на основной вкладке «Бой и защита».'],
     squad_attack_algorithm:['Тактика стаи','Номер алгоритма групповой атаки. Допустимые значения зависят от движка.']
   }
   for (const [id,part] of Object.entries({head:'голова',torso:'корпус',legs:'ноги'})) {
     battle['critical_wound_anim_'+id]=['Анимация · '+part,'Название анимации при критическом попадании в эту область.']
-    battle['critical_wound_bones_'+id]=['Кости · '+part,'Секция со списком костей модели для этой области.']
+    battle['critical_wound_bones_'+id]=['Зоны попадания · '+part,'Определяет, куда нужно попасть для этой реакции. Если список пуст, попадания в эту группу не засчитываются.']
   }
   for (const [key,[name]] of Object.entries(battle)) names[key]=name
 
@@ -944,32 +950,35 @@ if (typeof document !== 'undefined') (() => {
       const kind=words.find(w=>Object.hasOwn(labels,w))
       return kind?title+' · '+labels[kind]:title
     }
-    const trigger=el(card,'button',describe(selected))
+    const bones=new Map()
+    let list
+    if (type==='bones') for (const line of current.lines) {
+      const header=line.match(/^\s*\[([^\]]+)\]/)
+      if (header) {
+        const key=header[1].trim()
+        list=[]
+        bones.set(key.toLowerCase(),list)
+      } else if (list && /^\s*[\w.-]+\s*(;.*)?$/.test(line)) list.push(line.split(';')[0].trim())
+    }
+    const emptyZone=bones.get(selected.toLowerCase())?.length===0
+    const trigger=el(card,'button',emptyZone?'Без реакции':describe(selected))
     trigger.className='mutRef'
     trigger.setAttribute('aria-haspopup','dialog')
     trigger.setAttribute('aria-label',f.label+' · '+describe(selected))
-    if (selected) el(trigger,'small',selected)
+    trigger.title=selected
+    if (type==='attack_params' && selected) trigger.firstChild.textContent='Посмотреть и настроить удары'
     trigger.onclick=()=>{
       const d=popup(f.label)
       d.classList.add('mutChoices','mutRefDialog')
       const ids=new Set([selected,f.value])
       for (const item of current.fields)
         if (item.id===f.id || item.id.startsWith('critical_wound_'+type+'_')) ids.add(value(item))
-      const bones=new Map()
-      let list
-      if (pattern) for (const line of current.lines) {
-        const header=line.match(/^\s*\[([^\]]+)\]/)
-        if (header) {
-          const key=header[1].trim()
-          if (pattern.test(key.toLowerCase())) ids.add(key)
-          list=[]
-          if (type==='bones') bones.set(key.toLowerCase(),list)
-        } else if (type==='bones' && list && /^\s*[\w.-]+\s*(;.*)?$/.test(line)) list.push(line.split(';')[0].trim())
-      }
+      if (pattern) for (const key of type==='bones'?bones.keys():current.sections.keys())
+        if (pattern.test(key.toLowerCase())) ids.add(key)
       function boneSummary(key) {
         const parts=bones.get(key.toLowerCase())
-        if (!parts) return 'Секция не найдена в этом файле. Проверьте подключённые конфиги.'
-        if (!parts.length) return 'Список пуст. В этой секции нет костей для попаданий.'
+        if (!parts) return 'Зоны не удалось определить по этому файлу.'
+        if (!parts.length) return 'Ни одна часть тела не привязана к этой реакции.'
         const groups=[
           [/head|neck|jaw|ponytail|eye|ear/i,'голова и шея'],
           [/pelvis|spine|chest/i,'корпус'],
@@ -984,30 +993,22 @@ if (typeof document !== 'undefined') (() => {
           if (group) zones.add(group[1])
           else unknown++
         }
-        if (unknown) zones.add('без понятного названия — '+unknown)
-        return 'Костей в списке: '+parts.length+'. По названиям: '+[...zones].join(', ')+'.'
-      }
-      function attackSummary(entries) {
-        if (!entries.length) return 'В этом файле не найдены параметры ударов.'
-        const number=n=>Number(n).toLocaleString('ru-RU',{maximumFractionDigits:5})
-        return entries.map((item,i)=>{
-          const [time,power,,,,,,,,,distance]=value(item).split(',').map(Number)
-          const label=/stand/i.test(item.id)?'С места':/jump/i.test(item.id)?'В прыжке':/run/i.test(item.id)?'На бегу':'Удар'
-          return label+' №'+(i+1)+([time,power,distance].every(Number.isFinite)?
-            '  ·  сила '+number(power)+'  ·  до '+number(distance)+' м  ·  попадание на '+number(time*100)+' % анимации':'  ·  нестандартные параметры')
-        }).join('\n')
+        if (!zones.size) return 'Части тела не удалось распознать по названиям.'
+        return 'Учитываются: '+[...zones].join(', ')+(unknown?' и другие участки модели.':'.')
       }
       function preview(key) {
         if (type==='anim') return current.fields.filter(i=>i.id.startsWith('critical_wound_anim_') && value(i)===key)
           .map(i=>region[i.id.split('_').at(-1)]).filter(Boolean).filter((p,i,a)=>a.indexOf(p)===i).join(', ')
         if (type==='bones') return boneSummary(key)
         const entries=[...resolve(key).values()]
-        if (type==='attack_params') return attackSummary(entries)
+        if (type==='attack_params') return 'В этом файле не найдены параметры ударов.'
         if (type==='immunities_sect') return entries.filter(i=>i.id.endsWith('_immunity') && Number.isFinite(+value(i)))
           .map(i=>i.label+' '+Number((+value(i)*100).toFixed(2))+' %').join(' · ')
         if (type==='attack_effector') return entries.filter(i=>i.id==='time_attack'||i.id==='time_release'||i.id==='time')
           .map(i=>({time_attack:'Нарастание',time_release:'Затухание',time:'Длительность'})[i.id]+' '+value(i)+' с').join(' · ')
-        return entries.length?(type==='damage'?'Зон':'Атак')+' · '+entries.length+' — '+entries.slice(0,3).map(i=>i.key).join(', '):''
+        const areas={default:'Обычное попадание',bip01_head:'Голова',bip01_neck:'Шея',bip01_spine:'Корпус',bip01_pelvis:'Таз'}
+        return entries.filter(i=>Object.hasOwn(areas,i.id) && Number.isFinite(+value(i).split(',')[0]))
+          .map(i=>areas[i.id]+' '+(+value(i).split(',')[0]*100).toLocaleString('ru-RU')+' %').join(' · ') || 'Нет данных по основным зонам'
       }
       const unique=new Map()
       for (const id of ids) {
@@ -1015,18 +1016,17 @@ if (typeof document !== 'undefined') (() => {
         if (key && !unique.has(key.toLowerCase())) unique.set(key.toLowerCase(),key)
       }
       const keys=[...unique.values()]
-      const explained=type==='bones' || type==='attack_params'
-      if (explained) {
-        const zone=region[f.id.split('_').at(-1)] || f.label
-        const intro=type==='bones'
-          ? 'Какие попадания могут вызвать реакцию «'+zone+'»? Выберите список костей модели. Например, если в списке есть шея, попадание в шею тоже учитывается для этой реакции.'
-          : 'Выберите, как мутант наносит удары. Набор задаёт силу, дальность и момент попадания для каждой анимации.'
-        el(d,'div',intro).className='mutRefIntro'
-        if (keys.length===1) el(d,'small',type==='attack_params'
-          ? 'В файле один набор. Чтобы изменить его, закройте окно и перейдите к разделу «Удары по анимациям».'
-          : 'В этом файле доступен только один список.')
-      } else el(d,'small',type==='anim'?'Реакции из конфигурации этого мутанта. Проверьте совместимость с моделью.':
-        type==='immunities_sect'?'Показана доля получаемого урона. 100 % — полный урон.':'Варианты из файла '+current.file)
+      const zone=region[f.id.split('_').at(-1)] || f.label
+      const injury={head:'головы',torso:'корпуса',legs:'ног'}[f.id.split('_').at(-1)] || zone
+      const hints={
+        bones:'Выберите, какие попадания могут вызвать реакцию на ранение '+injury+'. Ориентируйтесь на перечисленные части тела. Название списка в игре может отличаться от его содержимого.',
+        anim:'Как мутант двигается при критическом ранении '+injury+'? Например, для ног можно использовать ту же реакцию, что для корпуса.',
+        attack_params:keys.length===1?'У мутанта один набор ударов. Можно изменить силу удара и расстояние, с которого он достаёт до цели.':'Выберите набор ударов. Чем выше сила, тем больше урон. Дальность показывает, на каком расстоянии удар достанет до цели.',
+        damage:'От места попадания зависит урон. Например, при 200 % попадание нанесёт вдвое больше обычного урона.',
+        immunities_sect:'Сколько урона получает мутант? 0 % — полная защита, 50 % — половина урона, 100 % — весь урон.',
+        attack_effector:'Как меняется изображение при атаке мутанта? Выберите эффект по его длительности. Сила удара останется прежней.'
+      }
+      el(d,'div',hints[type]).className='mutRefIntro'
       const search=keys.length>5?el(d,'input'):null
       const grid=el(d,'div')
       grid.className='mutRefList'
@@ -1035,30 +1035,64 @@ if (typeof document !== 'undefined') (() => {
         choose(f,key,d)
         body.scrollTop=top
       }
-      for (const key of keys) {
-        const wrap=explained?el(grid,'div'):grid
-        const b=el(wrap,'button')
-        b.disabled=!writable(current)
-        b.classList.toggle('on',key===selected)
-        el(b,'strong',(key===selected?'✓ ':'')+describe(key))
-        if (explained) {
-          const details=el(wrap,'details')
-          el(details,'summary',type==='bones'?'Названия костей и секции':'Анимации и секция')
-          el(details,'small',key)
-          const names=type==='bones'?bones.get(key.toLowerCase()):[...resolve(key).values()].map((i,n)=>(n+1)+'. '+i.key)
-          if (names?.length) el(details,'small',names.join(' · '))
-        } else el(b,'small',key)
-        const info=preview(key)
-        if (info) el(b,'span',info)
-        b.onclick=()=>apply(key)
+      const custom=el(d,'details')
+      el(custom,'summary','Для опытных пользователей')
+      for (const [index,key] of keys.entries()) {
+        const active=key===selected
+        const entries=[...resolve(key).values()]
+        const parts=bones.get(key.toLowerCase())
+        const empty=type==='bones' && parts?.length===0
+        const attack=type==='attack_params'
+        const wrap=el(grid,'div')
+        const b=el(wrap,active?'div':'button')
+        b.className='mutOption'
+        const name=attack && describe(key)===title?'Основные удары':describe(key)
+        const label=empty?'Без реакции · '+describe(key):name===title && keys.length>1?name+' №'+(index+1):name
+        el(b,'strong',(active?'✓ Сейчас выбрано · ':'')+label)
+        if (attack && entries.length) {
+          for (const item of entries) {
+            const line=el(b,'span')
+            line.className='mutStrikeLine'
+            el(line,'b',strikeName(item))
+            const values=value(item).split(',').map(Number)
+            if (values.length===11 && [values[1],values[10]].every(Number.isFinite)) {
+              el(line,'span','Сила '+values[1].toLocaleString('ru-RU'))
+              el(line,'span','До '+values[10].toLocaleString('ru-RU')+' м')
+            }
+          }
+        } else {
+          const info=preview(key)
+          if (info) el(b,'span',info)
+        }
+        if (!active) {
+          b.disabled=!writable(current)
+          b.onclick=()=>apply(key)
+        }
+        if (active && attack) {
+          const target=entries.map(i=>body.querySelector('[data-strike="'+i.index+'"]')).find(Boolean)
+          if (target) {
+            const edit=el(wrap,'button','Настроить удары')
+            edit.className='primary mutJump'
+            edit.onclick=()=>{
+              d.close()
+              target.querySelector('input')?.focus({preventScroll:true})
+              target.scrollIntoView({block:'center'})
+            }
+          }
+        }
+        const raw=parts || entries.map(i=>i.key)
+        el(custom,'small',label+' · '+key+(raw.length?' — '+raw.join(', '):''))
+        wrap.dataset.key=key.toLowerCase()
       }
       if (search) {
-        search.placeholder='Поиск по названию или параметрам'
-        search.oninput=()=>{for (const b of grid.children) b.hidden=!b.textContent.toLowerCase().includes(search.value.trim().toLowerCase())}
+        search.placeholder='Найти вариант'
+        search.oninput=()=>{
+          const query=search.value.trim().toLowerCase()
+          for (const row of grid.children) row.hidden=!row.textContent.toLowerCase().includes(query) && !row.dataset.key.includes(query)
+        }
       }
       if (!writable(current)) return
-      const custom=explained?el(d,'details'):d
-      if (explained) el(custom,'summary','Указать секцию вручную')
+      el(custom,'small',type==='anim'?'Имя анимации из модели':'Имя секции из файла настроек')
       const row=el(custom,'div')
       row.className='mutRefCustom'
       const input=el(row,'input')
@@ -1089,10 +1123,16 @@ if (typeof document !== 'undefined') (() => {
     ...['Слева','Справа','Сверху','Снизу'].map(side=>[side,'Граница области проверки попадания относительно направления атаки.',5,'',-5]),
     ['Дальность','Предельная дистанция проверки попадания.',10,'м']
   ]
+  function strikeName(item) {
+    const kind=/stand/i.test(item.id)?'Удар с места':/jump/i.test(item.id)?'В прыжке':/run/i.test(item.id)?'На бегу':'Удар'
+    const n=item.id.match(/(\d+)$/)
+    return kind+(n?' №'+(+n[1]+1):'')
+  }
   function strikeCard(card,caption,f) {
     const parts=value(f).split(','), original=f.value.split(',')
     if (parts.length!==strikes.length || original.length!==parts.length || parts.some(s=>!s.trim() || !Number.isFinite(+s))) return false
-    caption.textContent='Удар · '+f.key
+    card.dataset.strike=f.index
+    caption.textContent=strikeName(f)
     help(caption,f.id,f.key,'Параметры одной анимации. Изменения затронут все разновидности с этим набором атак.')
     card.classList.add('vector')
     const grid=el(card,'div')
