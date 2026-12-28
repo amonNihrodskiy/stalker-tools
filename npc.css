@@ -307,7 +307,7 @@ main:has(#npc:not([hidden])) {
   color:var(--accent);
   box-shadow:inset 3px 0 var(--gold);
 }
-#npc .npcPicker {
+#mut .mutPicker, #npc .npcPicker {
   margin:auto;
   width:min(880px,94vw);
   height:min(630px,90vh);
@@ -777,16 +777,16 @@ main:has(#mut:not([hidden])) {display:block}
 #mutBody {padding:0 14px 14px}
 #mutBody h3 {margin:16px 0 10px;overflow-wrap:anywhere}
 #mutBody .mutGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:9px}
-#mutBody label {
+#mutBody .mutField {
   display:flex;flex-direction:column;min-width:0;padding:10px;
   border:1px solid var(--line);border-radius:5px;overflow-wrap:anywhere;
   background:var(--well);color:var(--ink);font:13px system-ui;
 }
-#mutBody label.changed {border-color:var(--gold)}
-#mutBody label.vector {grid-column:1/-1}
-#mutBody label small {margin-bottom:5px}
-#mutBody label strong {margin-bottom:4px}
-#mutBody label :is(input,select) {width:100%;margin-top:auto;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+#mutBody .mutField.changed {border-color:var(--gold)}
+#mutBody .mutField.vector {grid-column:1/-1}
+#mutBody .mutField small {margin-bottom:5px}
+#mutBody .mutField strong {margin-bottom:4px}
+#mutBody .mutField :is(input,select) {width:100%;margin-top:auto;background:var(--card);color:var(--ink);border:1px solid var(--line)}
 #mutStatus:empty {display:none}
 #mutTabs {display:flex;background:var(--bg);border-bottom:1px solid var(--line)}
 #mutTabs button {
@@ -802,8 +802,8 @@ main:has(#mut:not([hidden])) {display:block}
 .mutOverview:has(.mutStage) {grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
 #mutBody .mutOverview .mutGrid {grid-template-columns:repeat(2,minmax(0,1fr))}
 #mutBody .mutOverview h3:first-child {margin-top:0}
-#mutBody .mutOverview label {padding:8px 10px}
-#mutBody .mutOverview label strong {font-weight:500;color:var(--dim)}
+#mutBody .mutOverview .mutField {padding:8px 10px}
+#mutBody .mutOverview .mutField strong {font-weight:500;color:var(--dim)}
 #mutBody .mutOverview input {font-weight:600}
 .mutStage {
   background:radial-gradient(ellipse at 50% 54%,#31423c,#131c19);
@@ -818,4 +818,30 @@ main:has(#mut:not([hidden])) {display:block}
 @container (max-width:640px) {
   .mutOverview:has(.mutStage) {grid-template-columns:1fr}
   .mutStage {position:relative;top:0;height:260px}
+}
+.mutModel {position:sticky;top:8px;align-self:start;min-width:0}
+.mutModel .mutStage {position:relative;top:0;height:clamp(250px,44vh,530px)}
+.mutModel > div:last-child:not(.mutStage),#mutBody .mutField strong,.mutHead h3 {
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap
+}
+.mutModel > div:last-child:not(.mutStage) {margin-top:10px}
+.mutModel > div:last-child button:first-child {flex:1;color:var(--accent)}
+#mut button.mutHelp {
+  display:inline-grid;place-items:center;flex:none;width:18px;height:18px;min-height:0;
+  border-radius:50%;font:600 12px system-ui;padding:0;color:var(--accent)
+}
+#mut .mutHint {width:min(400px,94vw);height:auto}
+.mutHint p {line-height:1.5;margin:0}
+.mutPicker .npBar {justify-content:space-between}
+.mutTiles {display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;overflow:auto}
+#mut .mutTiles button {display:grid;justify-items:center;align-content:center;gap:6px;overflow-wrap:anywhere}
+.mutTiles button span:first-child,.mutPart span:first-child {display:grid;place-items:center;height:65px;color:var(--dim)}
+.mutTiles.models button span:first-child {height:112px}
+.mutTiles canvas,.mutPart canvas {width:100%;height:100%;min-height:0;object-fit:contain}
+#mut .mutPart {padding:5px;display:flex;align-items:center;gap:7px;margin-top:auto;text-align:left;overflow-wrap:anywhere}
+.mutPart span:first-child {flex:0 0 38px;height:36px;min-width:0}
+#mutBody .mutField output {color:var(--accent);margin-left:auto;font-weight:bold}
+#mutBody .mutField input[type=range] {accent-color:var(--gold);cursor:pointer;padding:0;background:none;border:0;min-height:36px}
+@container (max-width:640px) {
+  .mutModel {position:static}
 }

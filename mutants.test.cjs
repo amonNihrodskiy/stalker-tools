@@ -22,3 +22,12 @@ test('a variant override leaves the shared health and other variants unchanged',
   assert.equal(build(doc,new Map([[f.index,'80']])),text.replace('dog\r\n','dog\r\nHealth = 80\r\n'))
   assert.equal(build(doc,new Map()),text)
 })
+test('automatic discovery excludes human factions and phantom placeholders', () => {
+  const {isMutant} = require('./mutants.js')
+  for (const stem of ['army','bandit','fraction','person','phantom','stalker','stalker_monolith','stalker_zombied'])
+    assert.equal(isMutant(parse('[npc]:monster_base\nclass=AI_STL_S'),stem,false),false)
+  assert.equal(isMutant(parse('[other]\nvisual=actors\\soldier\\soldier'),'other',false),false)
+  assert.equal(isMutant(parse('[custom]\nvisual=monsters\\mod\\test'),'custom',false),true)
+  assert.equal(isMutant(parse('[custom]:monster_base\nHealth=100'),'custom',false),true)
+  assert.equal(isMutant(parse('[custom]\nclass=SM_DOG_S'),'custom',false),true)
+})

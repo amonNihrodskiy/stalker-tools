@@ -35,7 +35,17 @@ const MutantLtx = (() => {
     }
     return lines.join('')
   }
-  return {parse,build}
+  function isMutant(doc,stem,known) {
+    if (/^(army|bandit|fraction|person|phantom|stalker|actor|trader|human)(_|$)/i.test(stem)) return false
+    return doc.fields.some(f=>{
+      const key=f.key.toLowerCase()
+      if (key==='visual' && /^"?monsters[\\/]/i.test(f.value)) return true
+      if (key==='class' && /^SM_(?!STALK|ACTOR|TRADER|PHANT)/i.test(f.value)) return true
+      if (/(^|,\s*)monster_base\b/i.test(f.parents)) return true
+      return known && ['class','visual','health'].includes(key)
+    })
+  }
+  return {parse,build,isMutant}
 })()
 if (typeof module !== 'undefined') module.exports = MutantLtx
 if (typeof document !== 'undefined') (() => {
@@ -182,7 +192,7 @@ if (typeof document !== 'undefined') (() => {
           try { text = new TextDecoder(encoding,{fatal:true,ignoreBOM:true}).decode(data) }
           catch { encoding = "windows-1251"; text = new TextDecoder(encoding).decode(data) }
           const doc = MutantLtx.parse(text)
-          if (!doc.fields.length) return
+          if (!doc.fields.length || (!files && !MutantLtx.isMutant(doc,stem,!!species))) return
           Object.assign(doc,{src,path,file,title:species || (stem==='monsters'?'Общие настройки':stem),
             encoding,bytes:new Uint8Array(data),edits:new Map(),handle:handles?.get(path)})
           index(doc)
@@ -249,21 +259,229 @@ if (typeof document !== 'undefined') (() => {
   }
   section.onchange = filter.oninput = render
   tabs.forEach((b,i)=>b.onclick=()=>{page=i;render()})
+  const tips = {
+    health:'Начальное здоровье в симуляции ALife. Может отличаться от максимума здоровья в бою.',
+    maxhealthvalue:'Максимальный запас здоровья активного мутанта.',
+    ph_mass:'Масса тела в килограммах. Влияет на реакцию на столкновения и импульсы.',
+    panic_threshold:'Порог, при котором мутант может запаниковать. Реакция зависит от логики вида.',
+    eye_range:'Базовая дальность зрения в метрах. На обнаружение влияют также освещение и движение цели.',
+    eye_fov:'Угол обзора в градусах. Чем больше угол, тем шире поле зрения.',
+    spawn_inventory_item_section:'Часть мутанта, которую можно найти при обыске. Выберите предмет по картинке.',
+    spawn_inventory_item_probability:'Шанс появления выбранной части. При 0 % она не появится, при 100 % будет выдана всегда.',
+    visual:'Внешний вид живого мутанта. Выбирайте модель с совместимым скелетом и анимациями. Модель трупа задаётся отдельно.',
+    variant:'Выберите разновидность. Изменения базовых параметров наследуют разновидности без своих значений.'
+  }
+  function popup(title) {
+    const dialog=el(panel,'dialog')
+    dialog.className='npcPicker mutPicker'
+    const bar=el(dialog,'div')
+    bar.className='npBar'
+    el(bar,'strong',title)
+    el(bar,'button','Закрыть ×').onclick=()=>dialog.close()
+    dialog.setAttribute('aria-label',title)
+    dialog.onclose=()=>dialog.remove()
+    dialog.showModal()
+    return dialog
+  }
+  function help(parent,key,title) {
+    const b=el(parent,'button','?')
+    b.className='mutHelp'
+    b.setAttribute('aria-label','Справка · '+title)
+    b.onclick=()=>{
+      const d=popup(title)
+      d.classList.add('mutHint')
+      el(d,'p',tips[key])
+    }
+  }
+  async function pathsUnder(source,folder,ext) {
+    if (source.root instanceof Map)
+      return [...source.root.keys()].filter(p=>p.startsWith(folder+'/') && p.endsWith(ext))
+    if (source.root.kind!=='directory') return []
+    const paths=[]
+    async function visit(dir,base) {
+      for await (const [name,entry] of dir.entries()) {
+        source.signal?.throwIfAborted()
+        const path=base+'/'+name.toLowerCase()
+        if (entry.kind==='directory') await visit(entry,path)
+        else if (path.endsWith(ext)) paths.push(path)
+      }
+    }
+    try {
+      let dir=source.root
+      for (const k of folder.split('/')) dir=await child(dir,k,true)
+      await visit(dir,folder)
+    } catch {}
+    return paths
+  }
+  function library(doc) {
+    if (!doc.handle || !gamedata.root) return doc.src
+    return doc.src.resourcesSource ??= new NpcSource(gamedata.root)
+  }
+  const partNames = {
+    mutant_boar_leg:'Копыто кабана',mutant_dog_tail:'Хвост слепой собаки',mutant_flesh_eye:'Глаз плоти',
+    mutant_psevdodog_tail:'Хвост псевдособаки',mutant_burer_hand:'Рука бюрера',
+    mutant_krovosos_jaw:'Щупальца кровососа',mutant_snork_leg:'Стопа снорка',
+    mutant_controller_hand:'Рука контролёра',mutant_chimera_kogot:'Коготь химеры'
+  }
+  async function loadParts(source) {
+    const cat=makeCatalog()
+    const online=typeof source.root==='string'
+    const paths=online ? ['config/misc/items.ltx','config/misc/monster_items.ltx','config/misc/monster_parts.ltx',
+      'config/misc/quest_items.ltx','config/text/rus/string_table_enc_equipment.xml','config/text/rus/string_table_enc_mutants.xml']
+      : [...await pathsUnder(source,'config/misc','.ltx'),...await pathsUnder(source,'config/text/rus','.xml')]
+    await source.pool(paths,async path=>{
+      try {
+        const text=decodeConfig(await source.read(path))
+        if (path.endsWith('.ltx')) readLtx(cat,text)
+        else if (/mutant|monster|част[ьи] мутант|хвост|копыто|бюрер|кровосос/i.test(text)) readXml(cat,path,text)
+      } catch {}
+    })
+    return cat
+  }
+  function partTile(button,id,cat,source) {
+    const cfg=settingsFor(cat,id)
+    const title=cat.strings.get(cfg.inv_name) || partNames[id] || cfg.inv_name || id
+    const icon=el(button,'span','◇')
+    el(button,'span',title)
+    if (cfg.inv_grid_x==null || cfg.inv_grid_y==null) return
+    source.image(cfg.icons_texture || 'ui/ui_icon_equipment').then(image=>{
+      if (!image || !button.isConnected) return
+      const x=Number(cfg.inv_grid_x)*50,y=Number(cfg.inv_grid_y)*50
+      const w=(Number(cfg.inv_grid_width)||1)*50,h=(Number(cfg.inv_grid_height)||1)*50
+      if (!(x>=0 && y>=0 && w>0 && h>0 && x+w<=image.width && y+h<=image.height)) return
+      const c=document.createElement('canvas')
+      c.width=w;c.height=h
+      c.getContext('2d').drawImage(image,x,y,w,h,0,0,w,h)
+      icon.replaceChildren(c)
+    })
+  }
+  function choose(f,next,d) {
+    if (next===f.value) current.edits.delete(f.index)
+    else current.edits.set(f.index,next)
+    d.close()
+    status.textContent=''
+    controls()
+    render()
+  }
+  function partButton(parent,f) {
+    const source=library(current)
+    const id=value(f).trim().toLowerCase()
+    const b=el(parent,'button',partNames[id] || 'Выбрать часть')
+    b.className='mutPart'
+    b.disabled=!writable(current)
+    const ready=source.mutParts ??= loadParts(source)
+    ready.then(cat=>{
+      if (!b.isConnected || !id) return
+      b.replaceChildren()
+      partTile(b,id,cat,source)
+    })
+    b.onclick=async()=>{
+      const d=popup('Части мутантов')
+      const grid=el(d,'div','Загрузка предметов…')
+      grid.className='mutTiles'
+      const cat=await ready
+      if (!d.open) return
+      grid.replaceChildren()
+      const ids=new Set([...cat.sections.keys()].filter(k=>{
+        if (!/^mutant_/.test(k)) return false
+        const cfg=settingsFor(cat,k)
+        return cfg.inv_name || cfg.inv_grid_x!=null
+      }))
+      for (const doc of docs) for (const field of doc.fields)
+        if (field.id==='spawn_inventory_item_section' && /^mutant_\w+$/i.test(field.value)) ids.add(field.value.toLowerCase())
+      if (!ids.size) grid.textContent='В подключённой gamedata нет частей мутантов.'
+      for (const key of [...ids].sort()) {
+        const tile=el(grid,'button')
+        tile.classList.toggle('on',key===id)
+        partTile(tile,key,cat,source)
+        tile.onclick=()=>choose(f,key,d)
+      }
+    }
+  }
+  async function chooseModel(f) {
+    const source=library(current)
+    const d=popup('Модели мутантов')
+    const search=el(d,'input')
+    search.placeholder='Найти модель'
+    const grid=el(d,'div','Чтение папки моделей…')
+    grid.className='mutTiles models'
+    const selected=modelKey(value(f))
+    const paths=new Set([selected])
+    for (const doc of docs) for (const field of doc.fields)
+      if (field.id==='visual' && field.value) paths.add(modelKey(field.value))
+    for (const path of await (source.mutPaths ??= pathsUnder(source,'meshes/monsters','.ogf')))
+      paths.add(modelKey(path.slice(7)))
+    if (!d.open) return
+    grid.replaceChildren()
+    const images=Object.create(source)
+    images.images=new Map()
+    const pending=new Set()
+    let active=0
+    function pump() {
+      while (d.open && active<2 && pending.size) {
+        const tile=pending.values().next().value
+        pending.delete(tile)
+        observer.unobserve(tile)
+        active++
+        npcModelParts(source,tile.value,images).then(parts=>{
+          if (!d.open) return
+          const canvas=modelThumbnail(parts)
+          if (!canvas) throw Error()
+          tile.firstChild.replaceChildren(canvas)
+          tile.disabled=false
+        }).catch(()=>tile.firstChild.textContent='Нет модели').finally(()=>{
+          while(images.images.size>12) images.images.delete(images.images.keys().next().value)
+          active--
+          pump()
+        })
+      }
+    }
+    const observer=new IntersectionObserver(entries=>{
+      for (const entry of entries) {
+        if (entry.isIntersecting) pending.add(entry.target)
+        else pending.delete(entry.target)
+      }
+      pump()
+    },{root:grid})
+    d.addEventListener('close',()=>observer.disconnect())
+    const family=selected.split('/').slice(0,-1).join('/')+'/'
+    for (const path of [...paths].filter(Boolean).sort((a,b)=>Number(b.startsWith(family))-Number(a.startsWith(family)))) {
+      const tile=el(grid,'button')
+      tile.value=path
+      tile.disabled=true
+      tile.classList.toggle('on',path===selected)
+      el(tile,'span','…')
+      el(tile,'span',path.split('/').pop().replaceAll('_',' '))
+      tile.title=path
+      tile.onclick=()=>choose(f,path===selected?value(f):path.replaceAll('/','\\'),d)
+      observer.observe(tile)
+    }
+    search.oninput=()=>{
+      for (const tile of grid.children) tile.hidden=!tile.value.replaceAll('_',' ').includes(search.value.trim().toLowerCase().replaceAll('_',' '))
+    }
+  }
   function field(grid,f,advanced=false) {
-    const label = el(grid,'label')
+    const label = el(grid,'div')
+    label.className='mutField'
     const chance = !advanced && f.id==='spawn_inventory_item_probability' && Number.isFinite(Number(value(f)))
-    el(label,'strong',f.label+(chance?' · %':''))
+    const caption=el(label,'strong',chance?'Шанс выпадения':f.label)
+    if (!advanced && tips[f.id]) help(caption,f.id,f.label)
+    label.classList.toggle('changed',current.edits.has(f.index))
+    if (!advanced && f.id==='spawn_inventory_item_section') return partButton(label,f)
     const note = f.suffix.replace(/^\s*;+/,'').trim()
-    label.title = [f.key,note].filter(Boolean).join(' · ')
+    if (advanced) label.title = [f.key,note].filter(Boolean).join(' · ')
     if (advanced && (note || f.label!==f.key)) el(label,'small',label.title)
     if (f.value.split(',').length>4) label.classList.add('vector')
     const pair = [['true','false'],['on','off'],['yes','no']].find(p=>p.includes(f.value.toLowerCase()))
     const input = el(label,pair?'select':'input')
     if (pair) pair.forEach((k,i)=>input.add(new Option(i?'Нет':'Да',k===f.value.toLowerCase()?f.value:k)))
-    if (chance) { input.type='number';input.min=0;input.max=100;input.step='any' }
+    input.setAttribute('aria-label',f.label)
+    const percent=chance && el(caption,'output')
+    if (chance) { input.type='range';input.min=0;input.max=100;input.step=0.1 }
     input.value = chance ? +(Number(value(f))*100).toFixed(8) : value(f)
-    label.classList.toggle('changed',current.edits.has(f.index))
+    if (chance) percent.textContent=input.value+' %'
     input.oninput = () => {
+      if (chance) percent.textContent=input.value+' %'
       const next = chance ? (input.value && input.validity.valid ? String(Number(input.value)/100) : '') : input.value
       if (next===f.value || (chance && next && Number(next)===Number(f.value))) current.edits.delete(f.index)
       else current.edits.set(f.index,next)
@@ -279,7 +497,7 @@ if (typeof document !== 'undefined') (() => {
     const note = el(stage,'span','Загрузка модели…')
     if (!path) { note.textContent='Модель не указана';return }
     try {
-      const source = current.handle && gamedata.root ? new NpcSource(gamedata.root) : current.src
+      const source = library(current)
       const parts = await npcModelParts(source,path.trim().replace(/^"|"$/g,''))
       if (!stage.isConnected || panel.hidden) return
       const canvas = el(stage,'canvas')
@@ -320,7 +538,7 @@ if (typeof document !== 'undefined') (() => {
     }
     const head = el(body,'div')
     head.className = 'mutHead'
-    el(head,'h3',current.title)
+    help(el(head,'h3',current.title),'variant','Разновидность')
     const picker = el(head,'select')
     picker.setAttribute('aria-label','Разновидность')
     const titles = {weak:'Слабый',normal:'Обычный',strong:'Сильный',arena:'Арена',black:'Чёрный',red:'Рыжий',white:'Белый'}
@@ -332,9 +550,23 @@ if (typeof document !== 'undefined') (() => {
     picker.value=current.variant
     picker.onchange=()=>{current.variant=picker.value;render()}
     const params=resolve(current.variant)
+    // Allow a model to be set even if the parent lives in another LTX.
+    if (!params.has('visual')) params.set('visual',{key:'visual',id:'visual',value:'',suffix:''})
     const wrap=el(body,'section')
     wrap.className='mutOverview'
-    if (!page) preview(wrap,params.has('visual')?value(params.get('visual')):'')
+    if (!page) {
+      const model=el(wrap,'div')
+      model.className='mutModel'
+      const visual=params.has('visual') && localField(params.get('visual'))
+      preview(model,visual?value(visual):'')
+      if (visual) {
+        const bar=el(model,'div')
+        const change=el(bar,'button','Сменить модель')
+        change.disabled=!writable(current)
+        change.onclick=()=>chooseModel(visual)
+        help(bar,'visual','Модель')
+      }
+    }
     const info=el(wrap,'div')
     function block(title,keys) {
       const items=keys.split(' ').filter(k=>params.has(k))
