@@ -4,11 +4,11 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <link rel="icon" href="compass.svg?v=2" type="image/svg+xml" />
-  <title>COMPASS / Инструменты S.T.A.L.K.E.R.</title>
+  <title>COMPASS</title>
   <link rel="stylesheet" href="flight.css?v=8" />
   <link rel="stylesheet" href="style.css?v=edit19" /><link rel="stylesheet" href="zone.css?v=edit19" /><link
     rel="stylesheet"
-    href="npc.css?v=edit28"
+    href="npc.css?v=edit30"
   />
   <link rel="stylesheet" href="properties.css" />
   <link rel="stylesheet" href="logic-studio.css" />
@@ -18,7 +18,6 @@
     </button>
     <div class="brand">
       <img src="compass.svg?v=2" width="46" height="46" alt="" />COMPASS
-      <small>S.T.A.L.K.E.R. &nbsp; / &nbsp; MOD TOOLS</small>
     </div>
     <button id="bugReport" disabled title="Составить баг-репорт · в разработке" aria-label="Составить баг-репорт">
       <svg viewBox="0 0 24 24"><path d="M7 9a5 5 0 0 1 10 0v7a5 5 0 0 1-10 0zM7 9h10M12 13v8M9 5 7 2m8 3 2-3M3 6l4 4m10 0 4-4M2 13h5m10 0h5M3 20l4-4m10 0 4 4"/></svg>
@@ -34,7 +33,7 @@
   <div class="shell">
     <aside id="toolMenu" aria-label="Инструменты">
       <small>Мир и персонажи</small>
-      <button id="work" class="on"><b>⬡</b> Работа с all.spawn</button>
+      <button id="work" class="on"><b>⬡</b> Мини-SDK</button>
       <button id="npcTool"><b>♙</b> Редактор НПС</button>
       <button id="mutTool"><b>☣</b> Редактор мутантов</button>
       <button id="facTool"><b>⚑</b> Редактор группировок</button>
@@ -57,7 +56,8 @@
           <h1>Редактор группировок</h1>
           <button class="npAction" id="facAdd" title="Создать группировку" aria-label="Создать группировку"><svg viewBox="0 0 24 24"><path d="M4 22V3h12l-2 4 2 4H4M17 14v8m-4-4h8"/></svg></button>
           <button class="npAction" id="facEdit" title="Изменить группировку" aria-label="Изменить группировку"><svg viewBox="0 0 24 24"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg></button>
-          <button class="npAction primary" id="facSave" title="Сохранить в game_relations.ltx" aria-label="Сохранить в game_relations.ltx"><svg viewBox="0 0 24 24"><path d="M3 3h14l4 4v14H3zM8 3v6h8V3M7 21v-8h10v8"/></svg></button>
+          <button class="npAction npDelete" id="facDelete" title="Удалить группировку" aria-label="Удалить группировку"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button>
+          <button class="npAction primary" id="facSave" title="Сохранить" aria-label="Сохранить"><svg viewBox="0 0 24 24"><path d="M3 3h14l4 4v14H3zM8 3v6h8V3M7 21v-8h10v8"/></svg></button>
         </div>
         <div class="editorIntro" id="facIntro">
           <img class="editorScene" src="factions.webp" alt="">
@@ -177,7 +177,7 @@
       </section>
       <section id="workspace">
         <div class="row projectBar">
-          <h1>Работа с all.spawn</h1>
+          <h1>Мини-SDK</h1>
           <button id="spawnJournal" class="npAction" hidden popovertarget="projectLog" title="Журнал операций" aria-label="Журнал операций">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h15v16H5zM3 8h4m-4 4h4m-4 4h4M10 9h6m-6 5h6"/></svg>
           </button>
@@ -193,7 +193,7 @@
         </div>
         <div id="intro" class="editorIntro">
           <img src="compass.svg?v=2" width="90" height="90" alt="Артефакт Компас" />
-          <h2>Редактор спавна</h2>
+          <h2>Мини-SDK</h2>
           <p>
             Откройте all.spawn, чтобы выбрать локацию и работать с объектами и маршрутами прямо в браузере.
           </p>
@@ -616,11 +616,11 @@
   <script src="session.js"></script>
   <script src="npc-xml.js?v=edit27"></script>
   <script src="npc-supplies.js"></script>
-  <script src="npc-source.js?v=edit21"></script>
-  <script src="npc.js?v=edit23"></script>
-  <script src="faction-files.js?v=1"></script>
-  <script src="factions.js?v=5"></script>
-  <script src="mutants.js?v=edit23"></script>
+  <script src="npc-source.js?v=edit30"></script>
+  <script src="npc.js?v=edit30"></script>
+  <script src="faction-files.js?v=2"></script>
+  <script src="factions.js?v=edit30"></script>
+  <script src="mutants.js?v=edit30"></script>
   <script src="level-import.js"></script>
   <script src="level-resources.js"></script>
   <script src="level-remove.js"></script>

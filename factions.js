@@ -1,8 +1,10 @@
 // Matrix indices follow the communities list, not team IDs.
 ;(() => {
   const panel=$('fac'), body=$('facBody'), status=$('facStatus')
-  const labels=new Map([...communityLabels,['actor_dolg','Герой · Долг'],['actor_freedom','Герой · Свобода'],
+  const labels=new Map([...communityLabels,['actor_dolg','Долг'],['actor_freedom','Свобода'],
     ['arena_enemy','Противники на арене'],['stranger','Чужаки']])
+  const display=g=>communityTitle(g.id,g.name)
+  let items
   let data, saved, root, bytes, encoding, text, busy=false, selected=0
   const xmlPath='config/text/rus/string_table_general.xml'
   let xml, names, repair=false, extras={}, originals={}
@@ -54,7 +56,7 @@
   async function load() {
     if (busy || data) return
     busy=true
-    $('facAdd').disabled=$('facSave').disabled=$('facEdit').disabled=true
+    $('facAdd').disabled=$('facSave').disabled=$('facDelete').disabled=$('facEdit').disabled=true
     status.textContent='Чтение game_relations.ltx…'
     try {
       root=gamedata.root
@@ -69,6 +71,7 @@
       catch (e) {
         if (e.name!=='NotFoundError' && root.kind==='directory') throw Error(xmlPath+' · '+e.message)
       }
+      items=source
       names=xml?NpcXml.stringValues(xml):new Map()
       extras={}
       originals={}
@@ -97,24 +100,30 @@
   }
   function controls(message) {
     const writable=root.kind==='directory'
-    $('facAdd').disabled=$('facEdit').disabled=busy||!writable
+    $('facAdd').disabled=$('facDelete').disabled=$('facEdit').disabled=busy||!writable
     $('facSave').disabled=busy||!writable||!dirty()
     status.textContent=message || (writable?dirty()?'Есть несохранённые изменения':'':'Только просмотр. Для записи подключите папку gamedata.')
   }
 
   // Keep the original section order, comments, unrelated rows and line endings.
-  function cleanTable(groups) {
+  function cleanTable(groups,previous=groups) {
     const nl=text.includes('\r\n')?'\r\n':'\n'
     const lines=text.split(nl)
-    let inside=false, header=false
+    const retained=new Set(groups.map(g=>g.id))
+    const removed=new Set(previous.filter(g=>!retained.has(g.id)).map(g=>g.id))
+    let section='', header=false
     const output=[]
     for (let line of lines) {
-      if (/^\s*\[/.test(line)) inside=/^\s*\[communities_relations\]/i.test(line)
+      const title=line.match(/^\s*\[([^\]]+)\]/)
+      if (title) section=title[1].toLowerCase()
+      const inside=section==='communities_relations'
+      if ((inside || section==='communities_sympathy') && removed.has(line.match(/^\s*(\w+)\s*=/)?.[1]?.toLowerCase())) continue
       if (/^; COMPASS name \w+ = /.test(line)) continue
       if (inside && !header && /^\s*;\s*\|.*\|\s*$/.test(line)) {
         header=true
-        const count=line.split('|').length-2
-        if (count<groups.length) line=line.trimEnd()+groups.slice(count).map(g=>g.id+'|').join('')
+        const [prefix,...cells]=line.split('|')
+        const old=new Map(previous.map((g,i)=>[g.id,cells[i]?.trim()?cells[i]:g.id]))
+        line=prefix+'|'+groups.map(g=>old.get(g.id)||g.id).join('|')+'|'
       }
       output.push(line)
     }
@@ -124,7 +133,8 @@
     const before=JSON.parse(saved)
     const {groups,scores}=data
     const nl=text.includes('\r\n')?'\r\n':'\n'
-    const lines=cleanTable(groups).split(nl)
+    const lines=cleanTable(groups,before.groups).split(nl)
+    const removed=new Set(before.groups.filter(g=>!groups.some(item=>item.id===g.id)).map(g=>g.id))
     const edits=Object.create(null)
     const legacy=new Set([...text.matchAll(/^; COMPASS name (\w+) = /gm)].map(m=>m[1]))
     function put(section,id,value) {
@@ -141,18 +151,28 @@
       while (i>start+1 && /^(\s*;|\s*$)/.test(lines[i-1])) i--
       lines.splice(i,0,id+' = '+value)
     }
-    if (groups.some((g,i)=>g.team!==before.groups[i]?.team))
+    if (removed.size || groups.some((g,i)=>g.id!==before.groups[i]?.id || g.team!==before.groups[i]?.team))
       put('game_relations','communities',groups.map(g=>g.id+', '+g.team).join(', '))
     groups.forEach(({id,name,sympathy},i)=>{
-      const prev=before.groups[i]
-      if (scores[i].join()!==before.scores[i]?.join()) put('communities_relations',id,scores[i].join(', '))
+      const oldIndex=before.groups.findIndex(g=>g.id===id)
+      const prev=before.groups[oldIndex]
+      if (scores[i].join()!==before.scores[oldIndex]?.join()) put('communities_relations',id,scores[i].join(', '))
       if (prev?.sympathy!==sympathy) put('communities_sympathy',id,String(sympathy))
       if (prev?.name!==name || (!names.get(id) && legacy.has(id))) edits[id]=name
     })
     let updated=xml
+    if (xml && removed.size) {
+      const rows=xml.roots.find(n=>['string_table','xml'].includes(n.name))?.children||xml.roots
+      let content=xml.text
+      for (const row of [...rows].reverse()) {
+        if (row.name!=='string' || !removed.has(row.tag.match(/\sid\s*=\s*["']([^"']+)/)?.[1])) continue
+        content=content.slice(0,row.start)+content.slice(row.end)
+      }
+      if (content!==xml.text) updated=NpcXml.open(NpcXml.encode(content,xml.encoding))
+    }
     if (Object.keys(edits).length) {
       if (!xml) throw Error('Не найден '+xmlPath)
-      updated=NpcXml.translations(xml,null,edits).result
+      updated=NpcXml.translations(updated,null,edits).result
     }
     const result=lines.join(nl)
     const strings=updated===xml?names:NpcXml.stringValues(updated)
@@ -207,13 +227,14 @@
         file.text=extras[type]
         file.bytes=NpcXml.encode(file.text,file.encoding)
       }
-      message='Сохранено · '+writes.map(w=>w.handle.name).join(', ')
+      message='Сохранено'
       xml=updated
       names=strings
       repair=false
       bytes=encoded
       text=next
       saved=JSON.stringify(data)
+      window.dispatchEvent(new CustomEvent('factions-saved',{detail:{root,text,xml,names}}))
     } catch(e) { message=e.message }
     finally { busy=false; body.inert=false; controls(message) }
   }
@@ -254,6 +275,45 @@
     input.oninput=()=>input.setCustomValidity('')
     return input
   }
+  async function lootCatalog(source) {
+    const paths=['config/misc/items.ltx','config/misc/artefacts.ltx','config/misc/outfit.ltx',
+      'config/misc/unique_items.ltx','config/text/rus/string_table_items.xml']
+    if (source.root.kind==='directory') {
+      const config=await child(source.root,'config',true)
+      for (const folder of ['misc','weapons','mods','text/rus']) {
+        try {
+          let dir=config
+          for (const part of folder.split('/')) dir=await child(dir,part,true)
+          for await (const name of dir.keys())
+            if (folder==='text/rus'?/item|weapon|outfit/i.test(name):/\.ltx$/i.test(name))
+              paths.push('config/'+folder+'/'+name)
+        } catch {}
+      }
+    }
+    const files=[...new Set(paths)], cache=new Map()
+    await source.pool(files,async path=>{
+      try {cache.set(path,decodeConfig(await source.read(path)))} catch {}
+    })
+    for (const [path,raw] of cache) {
+      if (path.endsWith('.xml')) readXml(source.cat,path,raw)
+      else readLtx(source.cat,raw)
+    }
+  }
+  function lootPicture(card,key) {
+    const source=items
+    const picture=add(card,'span',null,'npObjectIcon')
+    picture.innerHTML='<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3 9 13-6 13 6v14l-13 6-13-6ZM3 9l13 6 13-6M16 15v14M10 6l13 6v5"/></svg>'
+    const title=add(card,'span',fallbackNames[key]||names.get(key)||key,'facItemName')
+    source.lootReady??=lootCatalog(source)
+    source.lootReady.then(()=>{
+      if (!card.isConnected) return
+      const cfg=settingsFor(source.cat,key)
+      title.textContent=source.cat.strings.get(cfg.inv_name)||title.textContent
+      if (cfg.inv_grid_x==null || cfg.inv_grid_y==null) return
+      source.drawSprite(picture,{name:cfg.icons_texture||'ui/ui_icon_equipment',
+        rect:[Number(cfg.inv_grid_x)*50,Number(cfg.inv_grid_y)*50,(Number(cfg.inv_grid_width)||1)*50,(Number(cfg.inv_grid_height)||1)*50]})
+    })
+  }
   function gameOptions(form,group) {
     const info=FactionFiles.inspect(extras,group?.id||'')
     form.classList.add('facProfile')
@@ -261,7 +321,9 @@
     const readers=[]
     function option(title,exists,setup) {
       const block=add(form,'details',null,'facOption')
-      add(block,'summary',title)
+      block.name='fac-settings'
+      const summary=add(block,'summary',title)
+      add(summary,'span',title==='Респавн бойцов'?'Лимиты по рангам':title==='Статистика убийств'?'Очки по рангам':'Предметы и шансы')
       const content=add(block,'div',null,'facContent')
       let enable
       if (group && !exists) {
@@ -302,36 +364,62 @@
       option('Добыча после гибели',info.death && info.loot,box=>{
         const parent=info.loot?.parent??(info.sections.has('stalker')?'stalker':'')
         const title=names.get(parent)||labels.get(parent)||parent
-        if (parent) add(box,'small','Базовый набор — '+title+'. Укажите свои шансы выпадения в процентах. Ноль исключает предмет.')
+        if (parent) add(box,'small','Базовый набор — «'+title+'». Шанс 0 % исключает предмет.')
         if (!extras.loot) return changes=>{changes.death=true}
         const grid=add(box,'div',null,'facLoot')
         const inputs=new Map()
         const itemName=k=>fallbackNames[k]||names.get(k)||k
         function item(k,value) {
-          const input=field(grid,itemName(k)+' · %',Number((value*100).toFixed(8)),'number')
+          const card=add(grid,'label',null,'facDrop')
+          lootPicture(card,k)
+          const amount=add(card,'span',null,'facPercent')
+          const input=add(amount,'input')
+          input.type='number'
           input.min=0
           input.max=100
           input.step='any'
-          input.defaultValue=input.value
+          input.required=true
+          input.defaultValue=Number((value*100).toFixed(8))
+          input.setAttribute('aria-label','Шанс выпадения · '+itemName(k))
+          add(amount,'span','%')
+          const show=()=>card.style.setProperty('--chance',Math.min(100,Math.max(0,Number(input.value)))+'%')
+          input.oninput=show
+          show()
           inputs.set(k,input)
         }
         const initial=info.loot?new Map([...info.loot.items].map(([k,v])=>[k,v.value])):
           new Map([['bread',0],['kolbasa',0],['vodka',0],['energy_drink',0.3]])
         for (const [k,v] of initial) item(k,v)
         const options=new Set([...info.sections.values()].flatMap(s=>[...s.items.keys()]))
-        const select=add(box,'select')
-        select.setAttribute('aria-label','Добавить предмет')
-        select.add(new Option('＋ Добавить предмет',''))
-        for (const k of [...options].sort((a,b)=>itemName(a).localeCompare(itemName(b),'ru')))
-          if (!inputs.has(k)) select.add(new Option(itemName(k),k))
-        select.onchange=()=>{
-          const key=select.value
-          if (!key) return
-          item(key,info.sections.get(parent)?.items.get(key)?.value??0)
-          select.remove(select.selectedIndex)
-          select.selectedIndex=0
-          inputs.get(key).focus()
-        }
+        button(box,'＋ Добавить предмет',()=>{
+          const picker=add(panel,'dialog',null,'facItems')
+          const top=add(picker,'div',null,'facBtns')
+          const search=add(top,'input')
+          search.type='search'
+          search.placeholder='Название или код предмета'
+          button(top,'Закрыть ×',()=>picker.close())
+          const cards=add(picker,'div',null,'facLoot')
+          for (const key of [...options].sort((a,b)=>itemName(a).localeCompare(itemName(b),'ru'))) {
+            if (inputs.has(key)) continue
+            const b=button(cards,null,()=>{
+              item(key,info.sections.get(parent)?.items.get(key)?.value??0)
+              picker.close()
+              inputs.get(key).focus()
+              inputs.get(key).select()
+            },'facDrop')
+            b.dataset.key=key
+            lootPicture(b,key)
+          }
+          const empty=add(picker,'p','Нет доступных предметов')
+          search.oninput=()=>{
+            const q=search.value.trim().toLowerCase()
+            for (const b of cards.children) b.hidden=!(b.dataset.key+' '+b.textContent).toLowerCase().includes(q)
+            empty.hidden=!!cards.querySelector('button:not([hidden])')
+          }
+          search.oninput()
+          picker.onclose=()=>picker.remove()
+          picker.showModal()
+        })
         return (changes,create)=>{
           if (create && info.death===false) changes.death=true
           const items=new Map()
@@ -365,11 +453,11 @@
       id.readOnly=!!group
       id.placeholder='rangers'
       id.pattern='[a-z][a-z0-9_]*'
-      add(form,'small',group?'Название в русской версии игры.':'Для кода используйте строчные латинские буквы, цифры и подчёркивание. Начните с буквы.')
+      if (!group) add(form,'small','Код начинается с латинской буквы. Допустимы строчные буквы, цифры и подчёркивание.')
       const box=add(form,'div',null,'facInset')
       const sympathy=field(box,'Симпатия к игроку',group?.sympathy??0,'number')
       sympathy.step='any'
-      add(box,'small','При 0 изменится только отношение персонажа. При 0,5 половина изменения передастся группировке.')
+      add(box,'small','При 0,5 группировка перенимает половину изменения отношения бойца к игроку.')
       const readOptions=gameOptions(form,group)
       if (!group) add(form,'small','Начальные отношения с другими группировками — нейтральные.')
       return ()=>{
@@ -395,11 +483,31 @@
       }
     },group?'Применить':'Создать')
   }
-  $('facEdit').onclick=()=>{
+  async function removeGroup(index) {
+    const group=data.groups[index]
+    if (data.groups.length===1) return compassPrompt('В таблице должна остаться хотя бы одна группировка.',null)
+    let next
+    try { next=FactionFiles.remove(extras,group.id) }
+    catch(e) { return compassPrompt(e.message,null) }
+    const missing=Object.keys(FactionFiles.paths).filter(k=>!extras[k]).map(k=>FactionFiles.paths[k])
+    const note=missing.length?' Недоступны для очистки: '+missing.join(', ')+'.':''
+    const accepted=await compassPrompt('Удалить «'+display(group)+'» ('+group.id+')? При сохранении будут удалены её отношения, название, добыча, лимиты респавна и статистика. Ссылки у НПС и в других скриптах останутся и могут вызвать ошибки в игре.'+note,'Удалить группировку')
+    if (!accepted || data?.groups[index]!==group) return
+    extras=next
+    data.groups.splice(index,1)
+    data.scores.splice(index,1)
+    for (const row of data.scores) row.splice(index,1)
+    selected=Math.min(index,data.groups.length-1)
+    render()
+    controls('Группировка удалена из таблицы. Для записи нажмите «Сохранить».')
+  }
+  $('facEdit').onclick=()=>pickGroup(false)
+  $('facDelete').onclick=()=>pickGroup(true)
+  function pickGroup(deleting) {
     const d=add(panel,'dialog')
-    add(d,'h3','Изменить группировку')
+    add(d,'h3',deleting?'Удалить группировку':'Изменить группировку')
     const list=add(d,'div',null,'facPicker')
-    data.groups.forEach((g,i)=>button(list,g.name,()=>{d.close();edit(i)}))
+    data.groups.forEach((g,i)=>button(list,display(g),()=>{d.close();deleting?removeGroup(i):edit(i)}))
     button(d,'Отмена',()=>d.close())
     d.onclose=()=>d.remove()
     d.showModal()
@@ -411,7 +519,7 @@
   const signed=n=>n>0?'+'+n:String(n)
   function relation(i,j) {
     const {groups,scores}=data
-    dialog(groups[i].name+' ↔ '+groups[j].name,form=>{
+    dialog(display(groups[i])+' ↔ '+display(groups[j]),form=>{
       const bar=add(form,'div',null,'facBtns')
       const box=add(form,'div',null,'facInset')
       const output=add(box,'strong')
@@ -462,9 +570,9 @@
       const th=add(row,'th')
       th.scope=row===head?'col':'row'
       const b=button(th,null,()=>edit(i))
-      add(b,'span',g.name)
+      add(b,'span',display(g))
       b.disabled=root.kind!=='directory'
-      b.setAttribute('aria-label','Изменить · '+g.name)
+      b.setAttribute('aria-label','Изменить · '+display(g))
       return th
     }
     const columns=groups.map((g,i)=>header(head,g,i))
@@ -483,7 +591,7 @@
         b.disabled=root.kind!=='directory'
         b.onpointerenter=b.onfocus=()=>highlight(label,columns[j])
         b.onpointerleave=b.onblur=()=>highlight()
-        b.setAttribute('aria-label',g.name+' → '+groups[j].name+' · '+titles[kind(n)]+' '+n)
+        b.setAttribute('aria-label',display(g)+' → '+display(groups[j])+' · '+titles[kind(n)]+' '+n)
       })
     })
     function jump(i) {

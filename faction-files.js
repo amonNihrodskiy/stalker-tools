@@ -123,6 +123,54 @@ const FactionFiles=(()=>{
     for (const type of ['spawn','kills']) if (changes[type]) result[type]=ranks(files[type],type,id,changes[type])
     return result
   }
-  return {paths,inspect,apply}
+  function removeBranch(text,id) {
+    const code=mask(text)
+    const test=new RegExp('^(\\s*)(if|elseif)\\s+npc:character_community\\(\\)\\s*==\\s*["\']'+id+'["\']\\s*then\\b','gm')
+    const matches=[...code.matchAll(test)]
+    if (!matches.length) return text
+    const m=matches[0],start=m.index+m[1].length
+    const tail=code.slice(m.index+m[0].length)
+    const body=tail.match(/^\s*community\s*=\s*["']\w+["']\s*(elseif|else|end)\b/)
+    if (!body || matches.length!==1 || (m[2]==='if' && body[1]==='else'))
+      throw Error('Нестандартная проверка группировки в xr_statistic.script. Удаление отменено.')
+    let end=m.index+m[0].length+body[0].length
+    if (m[2]==='elseif') end-=body[1].length
+    else if (body[1]==='elseif') end-=2 // promote the next elseif to if
+    return text.slice(0,start)+text.slice(end)
+  }
+  function remove(files,id) {
+    if (!/^\w+$/.test(id)) throw Error('Проверьте код группировки.')
+    const out={...files}
+    if (files.loot) {
+      const sections=lootSections(files.loot)
+      for (const [key,s] of sections)
+        if (s.parent.split(/\s*,\s*/).includes(id)) throw Error('Группировка «'+key+'» наследует добычу «'+id+'». Сначала смените базовый набор в '+paths.loot+'.')
+      const section=sections.get(id)
+      if (section) {
+        const lines=files.loot.split(/\r?\n/)
+        let end=section.index+1
+        while (end<lines.length && !/^\s*\[/.test(lines[end])) end++
+        lines.splice(section.index,end-section.index)
+        out.loot=lines.join(nl(files.loot))
+      }
+    }
+    for (const type of ['death','spawn','kills']) {
+      const text=files[type]
+      if (!text) continue
+      const {body,at}=table(text,type)
+      const entry=type==='death'?'["\']'+id+'["\']':
+        '\\b'+id+(type==='kills'?'(?:_stalker)?':'')+'_(?:novice|regular|experienced|veteran|master)\\s*=\\s*-?\\d+'
+      const pattern=new RegExp(entry+'[ \\t]*(?:[,;]|(?=\\s*$))','g')
+      let updated=text
+      for (const match of [...body.matchAll(pattern)].reverse()) {
+        const start=at+match.index
+        updated=updated.slice(0,start)+updated.slice(start+match[0].length)
+      }
+      if (type==='kills') updated=removeBranch(updated,id)
+      out[type]=updated
+    }
+    return out
+  }
+  return {paths,inspect,apply,remove}
 })()
 if (typeof module!=='undefined') module.exports=FactionFiles

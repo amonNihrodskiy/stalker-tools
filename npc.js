@@ -46,9 +46,14 @@ async function npcModelParts(source, path, images = source) {
     if (/^GENERATE_NAME_/i.test(key)) return 'Случайное имя · ' + generatorTitle(key)
     return src.cat.strings.get(key) || key || 'Без имени'
   }
-  const group = (a) => communityLabels.get(a.community) ||
-    ({arena_enemy:'Бойцы арены', actor_dolg:'Герой · Долг', actor_freedom:'Герой · Свобода'})[a.community] ||
-    a.community?.replaceAll('_',' ') || 'Без группировки'
+  const group = ({community:id})=>communityTitle(id,src?.groupNames?.get(id) || src?.cat.strings.get(id))
+  window.addEventListener('factions-saved',event=>{
+    if (!src || src.root!==event.detail.root) return
+    src.latestFactions=event.detail
+    src.syncFactions(event.detail)
+    list()
+    if (page===0 || page===4) render()
+  })
   $('npcDelete').onclick = deleteNpc
   function controls() {
     const remove = $('npcDelete')
@@ -150,6 +155,7 @@ async function npcModelParts(source, path, images = source) {
         .resources()
         .then(() => {
           if (next !== src) return
+          if (next.latestFactions) next.syncFactions(next.latestFactions)
           next.ready = true
           controls()
           hint.remove()
@@ -159,6 +165,7 @@ async function npcModelParts(source, path, images = source) {
         })
         .catch((e) => {
           if (next !== src) return
+          if (next.latestFactions) next.syncFactions(next.latestFactions)
           next.ready = true
           controls()
           if (person && !dirty()) render()
@@ -289,7 +296,7 @@ async function npcModelParts(source, path, images = source) {
       $('npcSearch').value = ''
       select(doc.people[i])
       message(
-        (src.root.kind === 'directory' ? 'Записан и проверен ' : 'Подготовлен для скачивания ') + file.value + extra,
+        src.root.kind === 'directory' ? 'Сохранено' : 'Подготовлен для скачивания ' + file.value + extra,
       )
     } catch (e) {
       message(e)
@@ -687,13 +694,10 @@ async function npcModelParts(source, path, images = source) {
       const d = popup('Группировка')
       d.classList.add('npShort')
       const grid = el(d, 'div', undefined, 'npGrid files')
-      const counts = new Map()
-      for (const p of all()) {
-        const k = p.values.community
-        if (k) counts.set(k, (counts.get(k) || 0) + 1)
-      }
-      if (v.community && !counts.has(v.community)) counts.set(v.community, 0)
-      for (const [key, count] of [...counts].sort((a,b) => b[1] - a[1])) {
+      const registry=settingsFor(src.cat,'game_relations').communities
+      const keys=registry?registry.split(',').filter((_,i)=>i%2===0).map(k=>k.trim().toLowerCase()):
+        all().map(p=>p.values.community)
+      for (const key of new Set(keys.filter(Boolean))) {
         const b = btn(grid, '', () => {
           change('community', key)
           faction.textContent = group(v)
@@ -1561,6 +1565,6 @@ async function npcModelParts(source, path, images = source) {
     card('Седьмое Марта','Монолит','Отлично','Друг','Легенда','march')
     card('Кирилл Левшин','Одиночка','Очень хорошо','Нейтрал','Мастер','kirill')
     const stats = contactStats()
-    card(name(v),v.community === 'stalker' ? 'Одиночка' : group(v),stats.reputation,stats.relation,stats.rank,null,stats.approximate)
+    card(name(v),group(v),stats.reputation,stats.relation,stats.rank,null,stats.approximate)
   }
 })()

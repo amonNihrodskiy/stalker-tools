@@ -1,3 +1,11 @@
+function communityTitle(id, title) {
+  if (!id) return 'Без группировки'
+  const hero=id.startsWith('actor_')
+  const base=hero?id.slice(6):id
+  const name=title || communityLabels.get(base) || ({arena_enemy:'Бойцы арены', stranger:'Чужаки'})[base] || base.replaceAll('_',' ')
+  return hero && !/\(гг\)$/i.test(name)?name+' (ГГ)':name
+}
+
 // A snapshot of the selected source. No dependency on a loaded spawn or its caches.
 class NpcSource {
   constructor(root) {
@@ -41,6 +49,12 @@ class NpcSource {
       return file.arrayBuffer()
     }
     return (await localFile(this.root, key)).arrayBuffer()
+  }
+  syncFactions({text,xml,names}) {
+    for (const key of ['game_relations','communities_relations','communities_sympathy']) this.cat.sections.delete(key)
+    readLtx(this.cat,text)
+    this.groupNames=names
+    if (xml) this.russian.set('config/text/rus/string_table_general.xml',{text:xml.text,ids:new Set(names.keys())})
   }
   drawSprite(parent, sprite, button) {
     if (!sprite) return
@@ -223,6 +237,9 @@ class NpcSource {
     await this.pool(paths, async (path) => {
       try {
         const data = await this.read(path)
+        if (path==='config/text/rus/string_table_general.xml') {
+          try { this.groupNames=NpcXml.stringValues(NpcXml.open(data)) } catch {}
+        }
         if (/\/death_(generic|deneric)\.ltx$/i.test(path)) {
           const bytes = new Uint8Array(data)
           const {enabled} = NpcSupplies.keep(bytes)

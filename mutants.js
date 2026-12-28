@@ -2035,7 +2035,7 @@ if (typeof document !== 'undefined') (() => {
       doc.edits.clear()
       index(doc)
       if (doc.variants.includes(variant)) doc.variant=variant
-      status.textContent='Сохранено · '+doc.file
+      status.textContent='Сохранено'
       render()
     } catch(e) {status.textContent=e.message}
     finally {
