@@ -46,3 +46,13 @@ test('absent loot is only written when edited and can be disabled on a child', (
     ['base','400'],['base','mutant_burer_hand'],['base','0.65'],['weak','150'],['weak','0']
   ])
 })
+test('velocity editing keeps spacing, remaining coefficients and comments', () => {
+  const {velocity} = require('./mutants.js')
+  const doc=parse('[dog]\r\nVelocity_RunFwdNormal = 5.0,  2.5,\t2.50, 0.2, 1 ; run\r\n')
+  const f=doc.fields[0]
+  const parts=velocity(f.value)
+  assert.equal(parts.join(','),f.value)
+  parts[0]='6.1'
+  assert.equal(build(doc,new Map([[f.index,parts.join(',')]])),doc.lines.join('').replace('5.0','6.1'))
+  for (const raw of ['1,2,3','1,2,,4,5','1,2,3,4,foo','1,2,3,4,5,6']) assert.equal(velocity(raw),null)
+})

@@ -54,7 +54,11 @@ const MutantLtx = (() => {
       return known && ['class','visual','health'].includes(key)
     })
   }
-  return {parse,build,isMutant}
+  function velocity(raw) {
+    const parts=raw.split(',')
+    return parts.length===5 && parts.every(p=>p.trim() && Number.isFinite(Number(p))) ? parts : null
+  }
+  return {parse,build,isMutant,velocity}
 })()
 if (typeof module !== 'undefined') module.exports = MutantLtx
 if (typeof document !== 'undefined') (() => {
@@ -69,6 +73,14 @@ if (typeof document !== 'undefined') (() => {
     return node
   }
   const names = {
+    current_level_going_speed:'Переход на текущей локации',velocity_runattack:'Атака на бегу',
+    velocity_walksmelling:'Поиск по запаху',velocity_walkgrowl:'Ходьба с рычанием',velocity_invisible:'Движение в невидимости',
+    jump_trace_dist:'Проверка препятствий',ph_crash_speed_min:'Нижний порог столкновения',
+    ph_crash_speed_max:'Верхний порог столкновения',ph_after_death_velocity_factor:'Передача скорости после смерти',
+    morale_take_heart_speed:'Рост боевого духа',morale_despondent_speed:'Падение боевого духа',
+    morale_stable_speed:'Восстановление боевого духа',gravi_speed:'Скорость гравитационной волны',
+    gravi_step:'Шаг гравитационной волны',scan_velocity_threshold:'Порог обнаружения движения',
+    velocity_factor:'Влияние движения на заметность',step_params:'Настройки шагов',as_step:'Шаг атаки',
     sound_bkgnd:'Фоновый звук',sound_distant_idle:'Звук вдали',sound_gravi_attack:'Гравитационная атака',
     sound_tele_attack:'Телекинетическая атака',sound_gravi_wave:'Гравитационная волна',
     idle_sound_delay:'Пауза в покое',eat_sound_delay:'Пауза при поедании',attack_sound_delay:'Пауза при атаке',
@@ -264,6 +276,14 @@ if (typeof document !== 'undefined') (() => {
   filter.oninput = () => {group='';render()}
   tabs.forEach((b,i)=>b.onclick=()=>{page=i;render()})
   const tips = {
+    distant_idle_sound_range:'Если игрок дальше этого расстояния, мутант в покое использует дальний звук вместо обычного. Это порог переключения, а не предел слышимости.',
+    current_level_going_speed:'Скорость перехода между точками на текущей локации в симуляции ALife.',
+    accel_generic:'Общий параметр разгона. Некоторые версии движка используют только ускорение в спокойном состоянии и в бою.',
+    accel_calm:'Разгон при спокойном перемещении. При низком значении переход к ходьбе становится плавнее.',
+    accel_aggressive:'Разгон при агрессии. Чем выше значение, тем быстрее мутант выходит на скорость преследования.',
+    jump_factor:'Коэффициент силы прыжка. Проверяйте изменения на открытом месте и рядом с препятствиями.',
+    jump_max_angle:'Допустимое отклонение направления прыжка от цели в радианах. Чем меньше значение, тем точнее мутант должен повернуться к цели.',
+    jump_trace_dist:'Дистанция проверки пути перед прыжком, в метрах.',
     minattackdist:'Ближняя граница дистанции атаки в метрах. Если цель ближе, мутант может отойти, чтобы начать атаку.',
     maxattackdist:'Наибольшая дистанция в метрах, с которой мутант может начать атаку. Дальность попадания также зависит от анимации.',
     hit_type:'Тип урона, который наносит мутант. От него зависит, какую защиту цели учтёт игра.',
@@ -297,14 +317,14 @@ if (typeof document !== 'undefined') (() => {
     dialog.showModal()
     return dialog
   }
-  function help(parent,key,title) {
+  function help(parent,key,title,description) {
     const b=el(parent,'button','?')
     b.className='mutHelp'
     b.setAttribute('aria-label','Справка · '+title)
     b.onclick=()=>{
       const d=popup(title)
       d.classList.add('mutHint')
-      el(d,'p',tips[key] || 'Множитель входящего урона для этого типа. При 0 урона нет, при 0,5 мутант получает половину, при 1 — полный урон, при 1,5 — в полтора раза больше. Процент справа показывает долю получаемого урона.')
+      el(d,'p',description || tips[key] || 'Множитель входящего урона для этого типа. При 0 урона нет, при 0,5 мутант получает половину, при 1 — полный урон, при 1,5 — в полтора раза больше. Процент справа показывает долю получаемого урона.')
     }
   }
   async function pathsUnder(source,folder,ext) {
@@ -685,17 +705,19 @@ if (typeof document !== 'undefined') (() => {
     }
     if (f.id==='hit_type') return damageChoice(row,raw,update)
     const delay=/_delay$/.test(f.id)
-    const speed=/speed$/.test(f.id)
+    const speed=/speed$/.test(f.id) && !f.id.startsWith('morale_')
     const angle=/eye_fov|_angle$/.test(f.id)
     const distance=/dist$|distance$|_range$/.test(f.id)
     const ratio=/_probability$|^panic_threshold$/.test(f.id)
-    const unit=delay?'мс':speed?'м/с':angle?'°':distance?'м':f.id==='ph_mass'?'кг':''
-    const ceiling=ratio?1:factor?2:delay?120000:angle?360:speed?15:distance?10:Math.max(1,Math.ceil(Math.abs(Number(f.value))*2))
+    const accel=f.id.startsWith('accel_')
+    const unit=accel?'м/с²':f.id==='jump_max_angle'?'рад':delay?'мс':speed?'м/с':angle?'°':distance?'м':f.id==='ph_mass'?'кг':''
+    const ceiling=f.id==='distant_idle_sound_range'?Math.max(500,Math.abs(Number(f.value))*2):
+      accel?Math.max(20,Math.abs(Number(f.value))*2):f.id==='jump_max_angle'?Math.PI:ratio?1:factor?2:delay?120000:angle?360:speed?15:distance?10:Math.max(1,Math.ceil(Math.abs(Number(f.value))*2))
     const slider=el(row,'input')
     slider.type='range'
     slider.min=Math.min(0,Number(raw),Number(f.value))
     slider.max=Math.max(advanced ? ceiling : delay?10000:ceiling,Number(raw),Number(f.value))
-    slider.step=factor || ratio?'0.001':delay?'1':advanced?String(Math.min(0.01,ceiling/1000)):'0.01'
+    slider.step=f.id==='distant_idle_sound_range'?'1':factor || ratio?'0.001':delay?'1':advanced?String(Math.min(0.01,ceiling/1000)):'0.01'
     slider.setAttribute('aria-label',f.label)
     slider.disabled=!writable(current)
     slider.value=raw
@@ -711,6 +733,91 @@ if (typeof document !== 'undefined') (() => {
     sync(Number(raw))
     if (!raw) {output.textContent='—';slider.setAttribute('aria-valuetext','Не задано')}
   }
+  const motionGroups=[
+    ['Ходьба и бег','Чтобы мутант быстрее догонял игрока, увеличьте скорость бега. Для раненого мутанта есть отдельные настройки.',/^velocity_/],
+    ['Разгон','Чем выше ускорение, тем быстрее мутант набирает скорость.',/^accel_/],
+    ['Прыжок','Условия и параметры прыжка для видов, которые умеют прыгать.',/^jump_/],
+    ['Перемещение и поиск','Общие ограничения и перемещение в симуляции ALife. Скорость конкретной анимации меняется выше.',/.*/]
+  ]
+  function movementPanel(fields) {
+    for (const [title,note,pattern] of motionGroups) {
+      const items=fields.filter(f=>pattern.test(f.id))
+      fields=fields.filter(f=>!pattern.test(f.id))
+      if (!items.length) continue
+      const heading=el(body,'h3',title)
+      heading.className='mutMotionHeading'
+      el(body,'small',note)
+      const grid=el(body,'div')
+      grid.className='mutGrid mutMotions'
+      for (const f of items) {
+        field(grid,f,true)
+        const card=grid.lastChild
+        if (!section.value && f.section!==current.variants[0]) el(card.firstChild,'small',f.section)
+      }
+    }
+    if (!body.children.length) el(body,'p','Нет подходящих параметров')
+  }
+  const velocityParts=[
+    ['Скорость','м/с',15,'Сколько метров мутант проходит за секунду в этом режиме. Для стойки обычно оставляют 0.'],
+    ['Поворот тела','рад/с',10,'Как быстро мутант разворачивается. При 3,14 рад/с поворот на 180° занимает примерно секунду.'],
+    ['Поворот на маршруте','рад/с',10,'Скорость поворота, которую движок учитывает при расчёте пути. Обычно её согласуют с поворотом тела.'],
+    ['Нижний множитель','×',3,'Умножьте скорость на это число, чтобы получить нижнюю границу подбора анимации. Например, при 5 м/с и 0,2 получится 1 м/с.'],
+    ['Верхний множитель','×',3,'Верхняя граница подбора анимации равна скорости, умноженной на это число. Значение 1 соответствует указанной скорости.']
+  ]
+  function velocityCard(label,f) {
+    const initial=MutantLtx.velocity(f.value)
+    const parts=MutantLtx.velocity(value(f))
+    if (!parts || !initial) return false
+    label.classList.add('mutMotion')
+    const details=el(label,'details')
+    el(details,'summary','Повороты и анимация')
+    const summary=el(details,'small')
+    const format=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:4})
+    function refresh() {
+      const [speed,,,min,max]=parts.map(Number)
+      summary.textContent=speed===0?'При нулевой скорости множители не влияют на диапазон.':
+        'Диапазон · '+format.format(speed*min)+'–'+format.format(speed*max)+' м/с'
+    }
+    velocityParts.forEach(([name,unit,limit,hint],i)=>{
+      const holder=i?el(details,'div'):label
+      const caption=i?el(holder,'strong',name):label.firstChild
+      help(caption,f.id,i?name:f.label,hint)
+      const row=el(holder,'div')
+      row.className='mutAdjust'
+      if (!i) label.insertBefore(row,details)
+      const slider=el(row,'input')
+      slider.type='range'
+      slider.min=Math.min(0,Number(initial[i]),Number(parts[i]))
+      slider.max=Math.max(limit,Number(initial[i]),Number(parts[i]))
+      slider.step='0.01'
+      slider.disabled=!writable(current)
+      slider.setAttribute('aria-label',f.label+' · '+name)
+      const output=el(caption,'output')
+      function display() {
+        const n=Number(parts[i])
+        slider.value=n
+        slider.style.setProperty('--fill',100*(n-slider.min)/(slider.max-slider.min)+'%')
+        output.textContent=format.format(n)+' '+unit
+        slider.setAttribute('aria-valuetext',output.textContent)
+      }
+      slider.oninput=()=>{
+        const next=i===3 ? Math.min(slider.valueAsNumber,Number(parts[4])) :
+          i===4 ? Math.max(slider.valueAsNumber,Number(parts[3])) : slider.valueAsNumber
+        parts[i]=next===Number(initial[i])?initial[i]:parts[i].replace(/\S+/,String(next))
+        const result=parts.join(',')
+        if (result===f.value) current.edits.delete(f.index)
+        else current.edits.set(f.index,result)
+        label.classList.toggle('changed',current.edits.has(f.index))
+        status.textContent=''
+        display()
+        refresh()
+        controls()
+      }
+      display()
+    })
+    refresh()
+    return true
+  }
   function field(grid,f,advanced=false) {
     const label = el(grid,'div')
     label.className='mutField'
@@ -722,9 +829,11 @@ if (typeof document !== 'undefined') (() => {
     if (!advanced && f.id==='spawn_inventory_item_section') return partButton(label,f)
     const note = f.suffix.replace(/^\s*;+/,'').trim()
     if (advanced) label.title = [f.key,note].filter(Boolean).join(' · ')
+    if (advanced && f.id.startsWith('velocity_') && velocityCard(label,f)) return
+    if (advanced && tips[f.id]) help(caption,f.id,f.label)
     if (advanced && isSound(f)) return soundField(label,f)
     if (advanced && (f.id==='hit_type' || (value(f).trim() && Number.isFinite(Number(value(f))) &&
-        /_immunity$|_delay$|speed$|_probability$|^panic_threshold$|^eye_fov$|^eye_range$|^ph_mass$|^maxhealthvalue$|^health$|attackdist$|^jump_.*_dist$|^soundthreshold$/.test(f.id))))
+        /^distant_idle_sound_range$|^accel_|^jump_(factor|max_angle)$|_immunity$|_delay$|speed$|_probability$|^panic_threshold$|^eye_fov$|^eye_range$|^ph_mass$|^maxhealthvalue$|^health$|attackdist$|^jump_.*_dist$|^soundthreshold$/.test(f.id))))
       return combatField(label,f,true)
     if (advanced && note) el(label,'small',note)
     if (f.value.split(',').length>4) label.classList.add('vector')
@@ -774,9 +883,9 @@ if (typeof document !== 'undefined') (() => {
     }
   }
   const categories = [
-    ['Звуки',/sound|voice/],['Движение',/velocity|accel|speed|step|jump/],
-    ['Поведение',/morale|panic|satiety|eat_|sleep|aggress|terrain|vision|eye_|view|hear/],
-    ['Бой и защита',/attack|immun|damage|wound|hit_|health/],
+    ['Звуки',/sound|voice/],['Движение',/^(?:velocity_(?!factor$)|accel_|jump_|(?:minspeed|maxspeed|going_speed|current_level_going_speed|search_speed)$)/],
+    ['Поведение',/scan_velocity|velocity_factor|morale|panic|satiety|eat_|sleep|aggress|terrain|vision|eye_|view|hear/],
+    ['Бой и защита',/^gravi_|^as_step|attack|immun|damage|wound|hit_|health/],
     ['Физика',/^ph_|bone|collision|restrictor/],['Прочее',/.*/]
   ]
   let group=''
@@ -817,6 +926,7 @@ if (typeof document !== 'undefined') (() => {
         if (key!=='Не задано') button.disabled=!counts.has(key)
         button.onclick=()=>{group=key;render()}
       }
+      if (group==='Движение') return movementPanel(fields.filter(f=>category(f)===group))
       let last,grid
       for (const f of fields) {
         if (group==='Не задано' ? !f.custom || current.edits.has(f.index) : category(f)!==group) continue
