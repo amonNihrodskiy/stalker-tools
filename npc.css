@@ -1257,9 +1257,7 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #gear button.gearHelp:hover {border-color:var(--gold)}
 #gear .gearHelpBox {width:min(450px,94vw)}
 #gear .gearHelpBox p {line-height:1.6;margin-bottom:0}
-#gear .gearTabs,#gear .atlasTools {display:flex;gap:10px;align-items:center;margin:10px 0}
-#gear .gearTabs button {flex:1}
-#gear .gearTabs [aria-pressed=true] {color:var(--accent);background:var(--active);border-color:var(--gold)}
+#gear .atlasTools {display:flex;gap:10px;align-items:center;margin:10px 0}
 #gear .gearAtlas select:last-child {max-width:108px}
 #gear .atlasView {overflow:auto;height:clamp(190px,48vh,600px);background:#181b18;border:1px solid var(--line);border-radius:4px}
 #gear .atlasView canvas {display:block;max-width:none;touch-action:none;cursor:crosshair}

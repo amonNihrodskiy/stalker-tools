@@ -57,3 +57,21 @@ test('Mutant parts are distinct from supplies and multiplayer',()=>{
   assert.equal(type('mutant_boar_leg',{}),'Части мутантов')
   assert.equal(type('mp_mutant_boar_leg',{}),'Мультиплеер')
 })
+test('Generic inherited immunities do not give ordinary items outfit wear',()=>{
+  const {damageSection}=require('./gear')
+  for(const id of ['mutant_boar_leg','bread','wpn_ak74','ammo_9x18'])
+    assert.equal(damageSection(id,{immunities_sect:'sect_identity_immunities'}),null)
+  const raw='[identity_immunities]\nimmunities_sect = common\n[common]\nburn_immunity = 1\n[mutant_boar_leg]:identity_immunities\ninv_name = hoof'
+  const out=create(raw,'mutant_boar_leg','new_hoof',{},definitions(raw))
+  assert.doesNotMatch(out,/new_hoof_immunities/)
+})
+test('Outfit wear and artefact protection use different sections',()=>{
+  const {damageSection}=require('./gear')
+  assert.equal(damageSection('novice_outfit',{immunities_sect:'wear'}),'immunities_sect')
+  assert.equal(damageSection('mp_novice_outfit',{quest_item:'true'}),'immunities_sect')
+  assert.equal(damageSection('af_test',{immunities_sect:'common',hit_absorbation_sect:'protect'}),'hit_absorbation_sect')
+  const raw='[novice_outfit]\nimmunities_sect = wear\n[wear]\nburn_immunity = 0.04'
+  const out=create(raw,'novice_outfit','new_suit',{},definitions(raw),{immunities_sect:{burn_immunity:'0.01'}})
+  assert.match(out,/\[new_suit_immunities\]\nburn_immunity = 0.01/)
+  assert.ok(out.startsWith(raw))
+})

@@ -72,7 +72,9 @@ const GearLtx=(()=>{
       if (main) {
         const spawn=values.get('$spawn')?.value
         if (spawn) edits.$spawn='"'+spawn.replaceAll('"','').replace(/[^\\/]+$/,target)+'"'
+        const damage=damageSection(origin,Object.fromEntries([...values].map(([k,v])=>[k,v.value])))
         for (const [field,suffix] of Object.entries(companions)) {
+          if (field!=='hud' && field!==damage) continue
           const ref=values.get(field)?.value.replaceAll('"','').toLowerCase()
           if (!ref || !defs.has(ref)) continue
           const next=target+'_'+suffix
@@ -163,7 +165,14 @@ const GearLtx=(()=>{
     if (cfg.eat_satiety!=null||/food|bottle/i.test(cls)) return 'Еда и напитки'
     return 'Другие предметы'
   }
-  return {patch,type,create,definitions,remove,ranks,companions,spawnZone}
+  function damageSection(id,cfg) {
+    const base=id.replace(/^mp_/,'')
+    const kind=type(base,{...cfg,quest_item:false})
+    if (kind==='Артефакты'||cfg.hit_absorbation_sect) return 'hit_absorbation_sect'
+    if (kind==='Броня') return 'immunities_sect'
+    return null
+  }
+  return {patch,damageSection,type,create,definitions,remove,ranks,companions,spawnZone}
 })()
 if (typeof module!=='undefined') module.exports=GearLtx
 if (typeof document!=='undefined') (()=>{
@@ -445,6 +454,26 @@ if (typeof document!=='undefined') (()=>{
     return input
   }
   const hints={
+    cam_relax_speed:'Скорость возврата прицела после выстрела. Чем больше значение, тем быстрее прицел возвращается.',
+    cam_dispersion:'На сколько градусов подбрасывает прицел при выстреле.',
+    cam_dispersion_inc:'Прибавка к подбросу с каждым следующим выстрелом в очереди.',
+    cam_dispertion_frac:'Доля предсказуемого подброса. При 1 вертикальный шаг постоянный, при меньших значениях он сильнее меняется от выстрела к выстрелу.',
+    cam_max_angle:'Предельный угол подъёма прицела при непрерывной стрельбе.',
+    cam_max_angle_horz:'Предельное отклонение прицела влево или вправо.',
+    cam_step_angle_horz:'Максимальный горизонтальный сдвиг прицела за один выстрел в градусах.',
+    misfire_probability:'Базовая вероятность осечки. Значение 0,003 соответствует 0,3 % до поправки на состояние оружия.',
+    misfire_condition_k:'Чем выше коэффициент, тем сильнее растёт вероятность осечки при износе.',
+    fire_dispersion_condition_factor:'Насколько увеличивается разброс по мере износа оружия. При 0 износ не влияет на кучность.',
+    silencer_hit_power:'Сила попадания при стрельбе с установленным глушителем по уровням сложности.',
+    silencer_hit_impulse:'Сила физического толчка при попадании с глушителем.',
+    silencer_fire_distance:'Максимальная дальность полёта пули с глушителем в метрах.',
+    silencer_bullet_speed:'Начальная скорость пули с глушителем в метрах в секунду.',
+    time_to_aim:'Время подготовки точного выстрела в секундах при включённом режиме use_aim_bullet.',
+    scope_zoom_factor:'Угол обзора при прицеливании в Тени Чернобыля. Меньший угол даёт большее приближение.',
+    k_disp:'Во сколько раз патрон меняет разброс. При 0,8 разброс уменьшается на 20 %.',
+    k_impulse:'Множитель физического импульса пули. При 1 импульс не меняется.',
+    k_dist:'Множитель дальности полёта пули. При 1 дальность не меняется.',
+    k_pierce:'Коэффициент пробивного действия патрона. Чем больше значение, тем легче пуля проходит препятствия.',
     ammo_mag_size:'Сколько патронов помещается в полный магазин. Для двустволки обычно указывают 2.',
     ammo_elapsed:'Сколько патронов уже заряжено при появлении оружия. Для пустого магазина укажите 0. Это число не должно превышать вместимость магазина.',
     rpm:'Темп стрельбы. При 600 выстрелах в минуту между выстрелами проходит 0,1 секунды без учёта перезарядки.',
@@ -491,10 +520,23 @@ if (typeof document!=='undefined') (()=>{
     b.setAttribute('aria-label','Справка · '+label)
   }
   const sections=[
-    ['Оружие и боеприпасы',{ammo_mag_size:'Вместимость магазина',ammo_elapsed:'Патроны при появлении',rpm:'Выстрелов в минуту',bullet_speed:'Скорость пули, м/с',fire_distance:'Дальность, м',fire_dispersion_base:'Разброс',hit_power:'Урон по уровням сложности',hit_impulse:'Импульс попадания',condition_shot_dec:'Износ за выстрел',box_size:'Патронов в пачке',k_hit:'Множитель урона',blast:'Сила взрыва',blast_r:'Радиус взрыва, м'}],
-    ['Защита',{burn_protection:'Огонь',shock_protection:'Электричество',strike_protection:'Удары',wound_protection:'Раны',radiation_protection:'Радиация',telepatic_protection:'Пси-воздействие',chemical_burn_protection:'Химический ожог',explosion_protection:'Взрыв',fire_wound_protection:'Пули',additional_inventory_weight:'Дополнительный вес, кг',additional_inventory_weight2:'Предел перегруза, кг'}],
+    ['Оружие и боеприпасы',{ammo_mag_size:'Вместимость магазина',ammo_elapsed:'Патроны при появлении',rpm:'Выстрелов в минуту',bullet_speed:'Скорость пули, м/с',fire_distance:'Дальность, м',fire_dispersion_base:'Разброс',hit_power:'Урон по уровням сложности',hit_impulse:'Импульс попадания',box_size:'Патронов в пачке',k_hit:'Множитель урона',blast:'Сила взрыва',blast_r:'Радиус взрыва, м'}],
+    ['Отдача',{cam_dispersion:'Подброс, °',cam_dispersion_inc:'Прирост в очереди, °',cam_dispertion_frac:'Постоянная доля',cam_relax_speed:'Скорость возврата',cam_max_angle:'Предел по вертикали, °',cam_max_angle_horz:'Предел по горизонтали, °',cam_step_angle_horz:'Шаг по горизонтали, °'}],
+    ['Надёжность',{condition_shot_dec:'Износ за выстрел',misfire_probability:'Вероятность осечки',misfire_condition_k:'Влияние износа на осечки',fire_dispersion_condition_factor:'Влияние износа на разброс'}],
+    ['Прицеливание',{time_to_aim:'Время прицеливания, с',scope_zoom_factor:'Угол обзора, °'}],
+    ['С глушителем',{silencer_hit_power:'Урон с глушителем',silencer_hit_impulse:'Импульс попадания',silencer_fire_distance:'Дальность, м',silencer_bullet_speed:'Скорость пули, м/с'}],
+    ['Свойства патрона',{k_disp:'Разброс',k_impulse:'Импульс',k_dist:'Дальность',k_pierce:'Пробивное действие'}],
+    ['Защита владельца',{burn_protection:'Огонь',shock_protection:'Электричество',strike_protection:'Удары',wound_protection:'Раны',radiation_protection:'Радиация',telepatic_protection:'Пси-воздействие',chemical_burn_protection:'Химический ожог',explosion_protection:'Взрыв',fire_wound_protection:'Пули',additional_inventory_weight:'Дополнительный вес, кг',additional_inventory_weight2:'Предел перегруза, кг'}],
     ['Эффекты',{health_restore_speed:'Восстановление здоровья',radiation_restore_speed:'Изменение радиации',power_restore_speed:'Восстановление сил',bleeding_restore_speed:'Заживление ран',satiety_restore_speed:'Восстановление сытости',eat_health:'Здоровье',eat_satiety:'Сытость',eat_power:'Запас сил',eat_radiation:'Радиация',eat_alcohol:'Опьянение',wounds_heal_perc:'Заживление ран',eat_portions_num:'Количество порций'}]
   ]
+  function sharedSection(key) {
+    const ref=current.cfg[key].toLowerCase()
+    if (!defs.get(current.id).values.has(key)) return true
+    for (const [id,row] of defs) {
+      if (id!==current.id && row.values.get(key)?.value.replaceAll('"','').toLowerCase()===ref) return true
+    }
+    return false
+  }
   function render() {
     body.replaceChildren()
     body.scrollTop=0
@@ -542,7 +584,9 @@ if (typeof document!=='undefined') (()=>{
       line.className='gearHint'
     }
     if (cfg.ammo_class) ammoPicker(form,cfg.ammo_class)
+    const damage=GearLtx.damageSection(current.id,cfg)
     for (const [heading,labels] of sections) {
+      if (heading==='Защита владельца' && damage!=='immunities_sect') continue
       const keys=Object.keys(labels).filter(k=>cfg[k]!=null)
       if (!keys.length) continue
       const card=add(form,'div',null,'gearCard gearStats')
@@ -558,24 +602,26 @@ if (typeof document!=='undefined') (()=>{
         } else field(grid,labels[k],k,cfg[k],Number.isFinite(Number(cfg[k]))?'number':'text')
       }
     }
-    for (const key of ['hit_absorbation_sect','immunities_sect']) {
+    for (const key of damage?[damage]:[]) {
       const ref=cfg[key]?.toLowerCase()
-      if (!ref || !owners.get(ref)) continue
+      if (!ref || /^(sect_)?identity_immunities$/i.test(ref) || !owners.get(ref)) continue
       const source=settingsFor(src.cat,ref)
       const names={burn:'Огонь',strike:'Удары',shock:'Электричество',wound:'Раны',radiation:'Радиация',telepatic:'Пси-воздействие',chemical_burn:'Химический ожог',explosion:'Взрыв',fire_wound:'Пули'}
       const types=Object.keys(names).filter(k=>source[k+'_immunity']!=null)
       if (!types.length) continue
       const card=add(form,'div',null,'gearCard gearStats')
       const protect=key==='hit_absorbation_sect'
-      add(card,'h3',protect?'Урон с артефактом':'Износ от повреждений')
-      const shared=!draft.create && rows.some(r=>r!==current&&r.cfg[key]===cfg[key])
-      add(card,'small',shared?'Эту секцию используют несколько предметов. Для своих значений создайте копию.':
-        protect?'1 — обычный урон, 0,5 — половина урона, 0 — полная защита.':'Чем меньше значение, тем медленнее портится предмет.')
+      add(card,'h3',protect?'Защита и уязвимости от артефакта':'Износ костюма')
+      add(card,'small',protect?'Множитель входящего урона при ношении артефакта. При 1 урон обычный, при 0,8 он ниже на 20 %, при 1,2 — выше на 20 %.':
+        'Как быстро повреждается сам костюм. Чем меньше коэффициент, тем меньше износ. При 0 костюм от этого воздействия не портится.')
+      if (!draft.create && sharedSection(key))
+        add(card,'small','При изменении редактор создаст отдельную секцию для этого предмета.')
+      if (!draft.create && rows.some(r=>r!==current && r.cfg[key]===cfg[key] && defs.get(r.id).parents.includes(current.id) && !defs.get(r.id).values.has(key)))
+        add(card,'small','Изменения также получат варианты, наследующие настройки этого предмета.')
       const grid=add(card,'div',null,'gearFields')
       for (const k of types) {
         const prop=k+'_immunity'
         const input=field(grid,names[k],prop,draft.special[key]?.[prop]??source[prop],'number')
-        input.disabled=shared
         input.required=true
         input.oninput=()=>{
           const edits=draft.special[key]??={}
@@ -728,41 +774,9 @@ if (typeof document!=='undefined') (()=>{
     const head=add(d,'div',null,'gearHeading')
     add(head,'h3','Значок предмета')
     button(head,'Закрыть ×',()=>d.close())
-    const tabs=add(d,'div',null,'gearTabs')
-    const known=button(tabs,'По предмету',()=>show(false))
-    const sheet=button(tabs,'Из файла DDS',()=>show(true))
-    const presets=add(d,'div')
-    const find=add(presets,'input')
-    find.type='search'
-    find.placeholder='Найти значок по предмету'
-    const grid=add(presets,'div',null,'gearTiles')
-    find.oninput=()=>{
-      grid.replaceChildren()
-      const seen=new Set()
-      for (const r of rows) {
-        if (!(r.id+' '+r.name).toLowerCase().includes(find.value.toLowerCase())) continue
-        const s=sprite(r.cfg),key=JSON.stringify(s)
-        if (!s||seen.has(key)) continue
-        seen.add(key)
-        const b=button(grid,null,()=>applyIcon(d,r.cfg,s.name))
-        icon(b,r.cfg)
-        add(b,'span',r.name)
-      }
-      if (!seen.size) add(grid,'p','Нет подходящих значков')
-    }
-    add(presets,'small','Размер значка определяет, сколько места предмет занимает в рюкзаке.')
     d.onclose=()=>d.remove()
     d.showModal()
-    function show(file) {
-      presets.hidden=file
-      known.setAttribute('aria-pressed',!file)
-      sheet.setAttribute('aria-pressed',file)
-      const box=d.querySelector('.gearAtlas')
-      if (box) box.hidden=!file
-      else if (file) atlas(d)
-      if (!file&&!grid.childElementCount) find.oninput()
-    }
-    show(false)
+    atlas(d)
   }
   async function plan(path,before,after) {
     let dir=src.root
@@ -916,7 +930,14 @@ if (typeof document!=='undefined') (()=>{
       if (!draft.create) for (const [key,edits] of Object.entries(draft.special)) {
         const ref=current.cfg[key].toLowerCase(),source=owners.get(ref)
         if (!source) throw Error('Проверьте секцию '+ref)
-        if (source===path) text=GearLtx.patch(text,ref,edits)
+        if (sharedSection(key)) {
+          const base=id+'_'+GearLtx.companions[key]
+          let next=base,n=2
+          while (defs.has(next)) next=base+'_'+n++
+          text=GearLtx.create(text,ref,next,edits,defs)
+          changes[key]=next
+          text=GearLtx.patch(text,id,{[key]:next})
+        } else if (source===path) text=GearLtx.patch(text,ref,edits)
         else updates.set(source,GearLtx.patch(updates.get(source)||files.get(source).text,ref,edits))
       }
       const next=Object.keys(words).length?NpcXml.translations(strings,null,words).result:strings
