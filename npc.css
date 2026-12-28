@@ -1122,17 +1122,11 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #fac .facTicks span:first-child {transform:translateX(-8px)}
 #fac .facTicks span:last-child {transform:translateX(calc(-100% + 8px))}
 #fac .facBtns button[aria-pressed=true] {outline:2px solid var(--gold)}
-#fac .facTools {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#fac .facTools h3 {margin-right:auto}
-#fac .facTools input {width:205px;padding:7px 10px}
-#fac .facTools small:empty {display:none}
-#fac .facTools button[aria-pressed=true] {background:var(--active);border-color:var(--gold);color:var(--accent)}
 #fac th button {position:absolute;inset:0;display:grid;align-items:center;padding:4px;min-width:0;grid-template-columns:minmax(0,1fr)}
 #fac th button span {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:15px;overflow-wrap:normal;word-break:normal;text-overflow:ellipsis}
 #fac thead th {height:46px}
 #fac tbody th button {padding:0 9px}
 #fac tbody th span {-webkit-line-clamp:1}
-#fac th.facMatch {box-shadow:inset 0 -3px var(--gold)}
 #fac .facCompact thead th:not(:first-child) {height:130px}
 #fac .facCompact thead button {display:flex;justify-content:center}
 #fac .facCompact thead span {writing-mode:vertical-rl;transform:rotate(180deg);max-height:116px}

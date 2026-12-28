@@ -4,7 +4,9 @@
   const labels=new Map([...communityLabels,['actor_dolg','Герой · Долг'],['actor_freedom','Герой · Свобода'],
     ['arena_enemy','Противники на арене'],['stranger','Чужаки']])
   let data, saved, root, bytes, encoding, text, busy=false, selected=0
-  const dirty=()=>!!data && JSON.stringify(data)!==saved
+  const xmlPath='config/text/rus/string_table_general.xml'
+  let xml, names, repair=false
+  const dirty=()=>!!data && (repair || JSON.stringify(data)!==saved)
   function reset() {
     data=null
     selected=0
@@ -24,7 +26,7 @@
   },true)
   $('facTool').onclick=editorLanding('fac',load,editor)
 
-  function parse(text) {
+  function parse(text,strings=names) {
     const cat=makeCatalog()
     readLtx(cat,text)
     const cfg=settingsFor(cat,'game_relations'), rows=settingsFor(cat,'communities_relations')
@@ -39,7 +41,7 @@
       const row=(rows[id]||"").split(',').map(s=>s.trim()?Number(s):NaN)
       if (!Number.isInteger(team) || row.length!==pairs.length/2 || !row.every(Number.isInteger)) throw Error()
       if (!id || groups.some(g=>g.id===id)) throw Error()
-      groups.push({id,team,name:custom.get(id)||labels.get(id)||id,sympathy:Number(sympathy[id]||0)})
+      groups.push({id,team,name:strings.get(id)||custom.get(id)||labels.get(id)||id,sympathy:Number(sympathy[id]||0)})
       scores.push(row)
     }
     const neutral=Number(cfg.attitude_neutal_threshold??cfg.attitude_neutral_threshold??-400)
@@ -61,7 +63,15 @@
       encoding='utf-8'
       try { text=new TextDecoder(encoding,{fatal:true,ignoreBOM:true}).decode(bytes) }
       catch { encoding='windows-1251'; text=new TextDecoder(encoding).decode(bytes) }
+      const source=new NpcSource(root)
+      xml=null
+      try { xml=NpcXml.open(await source.read(xmlPath)) }
+      catch (e) {
+        if (e.name!=='NotFoundError' && root.kind==='directory') throw Error(xmlPath+' · '+e.message)
+      }
+      names=xml?NpcXml.stringValues(xml):new Map()
       data=parse(text)
+      repair=root.kind==='directory' && cleanTable(data.groups)!==text
       saved=JSON.stringify(data)
       render()
     } catch (e) {
@@ -79,11 +89,30 @@
   }
 
   // Keep the original section order, comments, unrelated rows and line endings.
+  function cleanTable(groups) {
+    const nl=text.includes('\r\n')?'\r\n':'\n'
+    const lines=text.split(nl)
+    let inside=false, header=false
+    const output=[]
+    for (let line of lines) {
+      if (/^\s*\[/.test(line)) inside=/^\s*\[communities_relations\]/i.test(line)
+      if (/^; COMPASS name \w+ = /.test(line)) continue
+      if (inside && !header && /^\s*;\s*\|.*\|\s*$/.test(line)) {
+        header=true
+        const count=line.split('|').length-2
+        if (count<groups.length) line=line.trimEnd()+groups.slice(count).map(g=>g.id+'|').join('')
+      }
+      output.push(line)
+    }
+    return output.join(nl)
+  }
   function build() {
     const before=JSON.parse(saved)
     const {groups,scores}=data
     const nl=text.includes('\r\n')?'\r\n':'\n'
-    const lines=text.split(nl)
+    const lines=cleanTable(groups).split(nl)
+    const edits=Object.create(null)
+    const legacy=new Set([...text.matchAll(/^; COMPASS name (\w+) = /gm)].map(m=>m[1]))
     function put(section,id,value) {
       const start=lines.findIndex(s=>s.trim().toLowerCase().startsWith('['+section+']'))
       if (start<0) throw Error('Нет секции ['+section+']')
@@ -104,34 +133,56 @@
       const prev=before.groups[i]
       if (scores[i].join()!==before.scores[i]?.join()) put('communities_relations',id,scores[i].join(', '))
       if (prev?.sympathy!==sympathy) put('communities_sympathy',id,String(sympathy))
-      if (prev?.name!==name) {
-        const prefix='; COMPASS name '+id+' = '
-        const pos=lines.findIndex(line=>line.startsWith(prefix))
-        if (pos>=0) lines[pos]=prefix+name
-        else lines.splice(lines.findIndex(line=>line.trim().toLowerCase().startsWith('[communities_relations]'))+1,0,prefix+name)
-      }
+      if (prev?.name!==name || (!names.get(id) && legacy.has(id))) edits[id]=name
     })
+    let updated=xml
+    if (Object.keys(edits).length) {
+      if (!xml) throw Error('Не найден '+xmlPath)
+      updated=NpcXml.translations(xml,null,edits).result
+    }
     const result=lines.join(nl)
-    if (JSON.stringify(parse(result))!==JSON.stringify(data)) throw Error('Не удалось проверить новую таблицу. Запись отменена.')
-    return result
+    const strings=updated===xml?names:NpcXml.stringValues(updated)
+    if (JSON.stringify(parse(result,strings))!==JSON.stringify(data)) throw Error('Не удалось проверить новую таблицу. Запись отменена.')
+    return {next:result,updated,strings}
   }
   $('facSave').onclick=async()=>{
     if (busy||!dirty()) return
     busy=true
     body.inert=true
-    controls('Запись game_relations.ltx…')
+    controls('Сохранение группировок…')
     let message
     try {
-      const next=build(), encoded=NpcXml.encode(next,encoding)
+      const {next,updated,strings}=build(), encoded=NpcXml.encode(next,encoding)
       await allow(root,'readwrite')
       const dir=await child(await child(root,'config',true),'creatures',true)
       const handle=await child(dir,'game_relations.ltx')
       await verify(handle,bytes,'Файл изменился на диске. Закройте редактор и откройте заново.')
-      await writeChecked(handle,encoded)
+      let translation
+      if (updated!==xml) {
+        const rus=await child(await child(await child(root,'config',true),'text',true),'rus',true)
+        translation=await child(rus,'string_table_general.xml')
+        await verify(translation,xml.bytes,'Изменился '+xmlPath+'. Откройте редактор заново.')
+        await writeChecked(translation,updated.bytes)
+      }
+      try {
+        if (next!==text) {
+          if (translation) await verify(handle,bytes,'Файл изменился на диске.')
+          await writeChecked(handle,encoded)
+        }
+      } catch(error) {
+        if (translation) {
+          await verify(translation,updated.bytes,'Не удалось отменить изменения в '+xmlPath)
+          await writeChecked(translation,xml.bytes)
+        }
+        throw error
+      }
+      message=translation?(next===text?'Сохранено в '+xmlPath:'Сохранены game_relations.ltx и string_table_general.xml'):'Сохранено в config/creatures/game_relations.ltx'
+      xml=updated
+      names=strings
+      repair=false
       bytes=encoded
       text=next
       saved=JSON.stringify(data)
-      message='Сохранено в config/creatures/game_relations.ltx'
     } catch(e) { message=e.message }
     finally { busy=false; body.inert=false; controls(message) }
   }
@@ -188,7 +239,7 @@
       id.readOnly=!!group
       id.placeholder='rangers'
       id.pattern='[a-z][a-z0-9_]*'
-      add(form,'small',group?'Название видно в редакторе. В игре оно берётся из локализации.':'Для кода используйте строчные латинские буквы, цифры и подчёркивание. Начните с буквы.')
+      add(form,'small',group?'Название в русской версии игры.':'Для кода используйте строчные латинские буквы, цифры и подчёркивание. Начните с буквы.')
       const box=add(form,'div',null,'facInset')
       const sympathy=field(box,'Симпатия к игроку',group?.sympathy??0,'number')
       sympathy.step='any'
@@ -259,38 +310,17 @@
     })
   }
   function render() {
-    const query=body.querySelector('input[type=search]')?.value||''
-    const compact=body.querySelector('.facCompact')!==null
     const prior=body.querySelector('tr.current')?.sectionRowIndex
     const old=body.querySelector('.facScroll')
     const left=old?.scrollLeft, top=old?.scrollTop
     const {groups,scores}=data
     controls()
     body.replaceChildren()
-    const tools=add(body,'div',null,'facTools')
-    add(tools,'h3','Отношения между группировками')
-    const search=add(tools,'input')
-    search.type='search'
-    search.placeholder='Найти группировку'
-    search.setAttribute('aria-label',search.placeholder)
-    search.value=query
-    const count=add(tools,'small')
-    count.setAttribute('role','status')
-    const mode=button(tools,'Компактно',()=>{
-      const x=scroll.scrollLeft/(columns[0].offsetWidth+2)
-      const y=scroll.scrollTop/(rows.rows[0].offsetHeight+2)
-      setMode(!table.classList.contains('facCompact'))
-      scroll.scrollTo(x*(columns[0].offsetWidth+2),y*(rows.rows[0].offsetHeight+2))
-      if (search.value.trim()) find(0,true,match)
-    })
-    function setMode(on) {
-      table.classList.toggle('facCompact',on)
-      mode.setAttribute('aria-pressed',on)
-      table.style.minWidth=(176+groups.length*(on?58:112))+'px'
-    }
+    add(body,'h3','Отношения между группировками')
     const scroll=add(body,'div',null,'facScroll')
     const table=add(scroll,'table'), head=add(add(table,'thead'),'tr')
-    setMode(compact)
+    table.className='facCompact'
+    table.style.minWidth=(176+groups.length*58)+'px'
     const corner=add(head,'th','Группировки · '+groups.length)
     corner.scope='col'
     function header(row,g,i) {
@@ -327,30 +357,7 @@
       scroll.scrollBy(box.left-frame.left-(scroll.clientWidth+corner.offsetWidth-box.width)/2,
         box.top-frame.top-(scroll.clientHeight+head.offsetHeight-box.height)/2)
     }
-    let match=0
-    function find(step=0,move=true,start=0) {
-      const term=search.value.trim().toLowerCase()
-      const hits=[]
-      groups.forEach((g,i)=>{
-        const hit=!!term && (g.name.toLowerCase().includes(term)||g.id.includes(term))
-        if (hit) hits.push(i)
-        columns[i].classList.toggle('facMatch',hit)
-        rows.rows[i].cells[0].classList.toggle('facMatch',hit)
-      })
-      if (!hits.length) {
-        count.textContent=term?'Не найдено':''
-        return
-      }
-      match=step?(match+step+hits.length)%hits.length:start
-      count.textContent=(match+1)+' / '+hits.length
-      if (move) jump(hits[match])
-    }
-    search.oninput=()=>find()
-    search.onkeydown=e=>{
-      if (e.key==='Enter') {e.preventDefault();find(e.shiftKey?-1:1)}
-    }
     if (old) scroll.scrollTo(left,top)
-    if (query) find(0,false)
     if (prior!==undefined && prior!==selected) jump(selected)
   }
 })()

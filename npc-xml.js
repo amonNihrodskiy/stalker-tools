@@ -329,6 +329,17 @@ const NpcXml = (() => {
     assert(result.people.length===doc.people.length-1,'Не удалось проверить удаление')
     return result
   }
+  function stringValues(doc) {
+    const root=doc.roots.find(r=>r.name==='string_table' || r.name==='xml')
+    const values=new Map()
+    for (const row of root?.children || doc.roots) {
+      if (row.name!=='string') continue
+      const key=row.tag.match(/\sid\s*=\s*["']([^"']+)/)?.[1]
+      const node=row.children.find(n=>n.name==='text')
+      if (key && node) values.set(key,decode(doc.text.slice(node.body,node.close).trim()))
+    }
+    return values
+  }
   function translations(doc, id, edits) {
     const root=doc.roots.find(r=>r.name==='string_table' || r.name==='xml')
     assert(!root || !root.single,'Пустой самозакрывающийся корневой тег таблицы')
@@ -338,9 +349,10 @@ const NpcXml = (() => {
     let extra=''
     for (const [field,value] of Object.entries(edits)) {
       if (!value) { keys[field]=''; continue }
-      assert(/^[\w.-]+$/.test(id) && ['name','bio'].includes(field),'Проверьте ID персонажа')
+      if (id===null) assert(/^[\w.-]+$/.test(field),'Проверьте ID группировки')
+      else assert(/^[\w.-]+$/.test(id) && ['name','bio'].includes(field),'Проверьте ID персонажа')
       assert(!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value),'Недопустимый символ в тексте')
-      const key=keys[field]=id+'_'+field
+      const key=keys[field]=id===null?field:id+'_'+field
       const content=escape(value).replace(/\r?\n/g,'\\n')
       const matches=rows.filter(n=>n.name==='string' && n.tag.match(/\sid\s*=\s*["']([^"']+)/)?.[1]===key)
       assert(matches.length<=1,'Дубликат строки '+key)
@@ -356,6 +368,6 @@ const NpcXml = (() => {
     for (const [a,b,v] of changes.sort((a,b)=>b[0]-a[0])) text=text.slice(0,a)+v+text.slice(b)
     return {keys,result:text===doc.text?doc:open(encode(text,doc.encoding))}
   }
-  return { open, build, encode, blank, create, remove, translations }
+  return { open, build, encode, blank, create, remove, translations, stringValues }
 })()
 if (typeof module !== 'undefined') module.exports = NpcXml

@@ -197,3 +197,14 @@ test('failed NPC write rolls back separate Russian name and biography files', as
   for(const [k,v] of files) assert.equal(v.toString(),initial[k])
   assert.equal(src.cat.strings.size,0)
 })
+
+test('Faction names use bare IDs, preserve CP1251 and escape XML', () => {
+  const original='<?xml version="1.0" encoding="windows-1251"?>\r\n<string_table>\r\n<string id="dolg"><text>Долг</text></string>\r\n</string_table>'
+  const doc=xml.open(xml.encode(original,'windows-1251'))
+  const updated=xml.translations(doc,null,{dolg:'Долг & мир',osoznanie:'О-Сознание'}).result
+  assert.equal(updated.encoding,'windows-1251')
+  assert.equal(xml.stringValues(updated).get('dolg'),'Долг & мир')
+  assert.equal(xml.stringValues(updated).get('osoznanie'),'О-Сознание')
+  assert.ok(updated.text.includes('Долг &amp; мир'))
+  assert.equal(updated.text.match(/<string id=/g).length,2)
+})
