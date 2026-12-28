@@ -73,6 +73,7 @@ class NpcSource {
       )
       paths('gameplay/', 'dialogs character_food character_drugs character_items')
       paths('misc/', 'death_generic', '.ltx')
+      paths('creatures/', 'game_relations', '.ltx')
       paths('gameplay/dialogs_', 'escape bar darkvalley military yantar repair alchemy faction_change')
       paths(
         'text/' + (this.cat.standardPortraits ? 'eng' : 'rus') + '/',
@@ -98,6 +99,7 @@ class NpcSource {
       const config = await child(this.root, 'config', true)
       await walk(await child(config, 'gameplay', true), 'config/gameplay')
       add('config/system.ltx')
+      add('config/creatures/game_relations.ltx')
       this.scanConfig = () => Promise.all(['text','ui','weapons','misc','mods'].map(async folder => {
         try { await walk(await child(config, folder, true), 'config/' + folder) } catch {}
       }))
@@ -198,7 +200,7 @@ class NpcSource {
   async resources() {
     await this.scanConfig?.()
     const paths = [...this.paths.keys()].filter((k) =>
-      /^config\/(text\/(rus|eng)\/.*\.xml|ui\/.*\.xml|gameplay\/.*dialog.*\.xml|(?:weapons|misc|mods)\/.*\.ltx)$/.test(
+      /^config\/(text\/(rus|eng)\/.*\.xml|ui\/.*\.xml|gameplay\/.*dialog.*\.xml|creatures\/game_relations\.ltx|(?:weapons|misc|mods)\/.*\.ltx)$/.test(
         k,
       ),
     )

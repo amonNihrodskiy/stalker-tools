@@ -148,7 +148,7 @@
           controls()
           hint.remove()
           list()
-          if (page === 0 || page === 2 || page === 3 || (!dirty() && !body.contains(document.activeElement)))
+          if (page === 0 || page === 2 || page === 3 || page === 4 || (!dirty() && !body.contains(document.activeElement)))
             render()
         })
         .catch((e) => {
@@ -1494,27 +1494,95 @@
     }
     restart()
   }
-  function contacts() {
-    const search = suggest(body, 'Поиск в контактах')
-    const box = el(body, 'div')
-    function show() {
-      box.replaceChildren()
-      const records = [
-        { id: copyId ?? person.id, values: v },
-        ...doc.people.filter((p) => p !== person || copyId !== undefined),
-      ]
-      for (const p of records) {
-        const a = p.values
-        if (![name(a), p.id, group(a)].join(' ').toLowerCase().includes(search.value.toLowerCase())) continue
-        const tile = el(box, 'div', undefined, 'npcContact')
-        portrait(tile, a)
-        const info = el(tile, 'div')
-        el(info, 'strong', name(a))
-        el(info, 'p', group(a) + ' · Ранг ' + (a.rank || '—') + ' · Репутация ' + (a.reputation || '—'))
-        el(info, 'small', p.id)
+  function contactStats() {
+    const cfg = settingsFor(src.cat, 'game_relations')
+    const labels = {
+      novice:'Новичок', experienced:'Опытный', veteran:'Ветеран', master:'Мастер', legend:'Легенда',
+      terrible:'Ужасно', very_bad:'Очень плохо', bad:'Плохо', neutral:'Нейтрально',
+      good:'Хорошо', very_good:'Очень хорошо', excellent:'Отлично'
+    }
+    function grade(value, scale, fallback) {
+      if (value == null || value === '') return '—'
+      const levels = (scale || fallback).split(/\s*,\s*/)
+      let i = 0
+      while (i + 2 < levels.length && Number(value) >= Number(levels[i+1])) i += 2
+      const key = Number.isFinite(Number(value)) ? levels[i] : value
+      return src.cat.strings.get(key) || labels[key] || key
+    }
+    const actor = (person.id === 'actor' && !copyId ? v : all().find(p => p.id === 'actor')?.values)
+    const target = (actor?.community || 'actor').toLowerCase()
+    const column = (cfg.communities || 'actor,0').toLowerCase().split(/\s*,\s*/).filter((_,i) => i%2 === 0).indexOf(target)
+    const community = v.community.toLowerCase()
+    const row = settingsFor(src.cat, 'communities_relations')[community]
+    const score = Number(row?.split(',')[column])
+    const relation = Number.isFinite(score)
+      ? score < Number(cfg.attitude_neutal_threshold ?? cfg.attitude_neutral_threshold ?? -400) ? 'Враг'
+        : score >= Number(cfg.attitude_friend_threshold ?? 500) ? 'Друг' : 'Нейтрал'
+      : target === 'actor' && ['monolith','military','killer','bandit','zombied','arena_enemy'].includes(community)
+        ? 'Враг' : 'Нейтрал'
+    return {
+      reputation:grade(v.reputation, cfg.reputation_names || cfg.reputation,
+        'terrible,-1000,very_bad,-150,bad,-50,neutral,50,good,150,very_good,1000,excellent'),
+      rank:grade(v.rank, cfg.rating_names || cfg.rating, 'novice,300,experienced,600,veteran,900,master'),
+      relation, approximate:!Number.isFinite(score)
+    }
+  }
+
+  function samplePortrait(tile, key, title) {
+    const picker = el(tile,'input')
+    picker.type = 'file'
+    picker.hidden = true
+    picker.accept = 'image/jpeg,image/png,image/webp'
+    const button = btn(tile,'',() => picker.click())
+    button.className = 'npSample'
+    button.title = 'Выбрать портрет для предпросмотра · ' + title
+    const storageKey = 'npc.contact.' + key
+    function display(url) {
+      button.replaceChildren()
+      if (url) {
+        const img = el(button,'img')
+        img.alt = title
+        img.src = url
+      } else {
+        el(button,'strong',title.split(' ').map(word => word[0]).join(''))
+        el(button,'span','Выбрать портрет')
       }
     }
-    search.oninput = show
-    show()
+    display(null)
+    try { display(localStorage.getItem(storageKey)) } catch {}
+    picker.onchange = () => {
+      if (!picker.files.length) return
+      const reader = new FileReader()
+      reader.onload = () => {
+        display(reader.result)
+        try { localStorage.setItem(storageKey,reader.result) }
+        catch { message('Не удалось сохранить портрет в браузере. Выберите файл меньшего размера.') }
+      }
+      reader.readAsDataURL(picker.files[0])
+    }
+  }
+
+  function contacts() {
+    const screen = el(body,'div',undefined,'npcPda')
+    function card(title, faction, reputation, relation, rank, key, approximate) {
+      const tile = el(screen,'div',undefined,'npContactRow')
+      const info = el(tile,'div')
+      el(info,'h3',title)
+      const list = el(info,'dl')
+      for (const [label,value] of [['Группа',faction],['Репутация',reputation],['Отношение',relation],['Ранг',rank]]) {
+        el(list,'dt',label)
+        const field = el(list,'dd',value)
+        if (label === 'Отношение') {
+          field.dataset.relation = relation
+          if (approximate) field.title = 'Оценка по умолчанию. В конфигурации нет данных для этой пары группировок.'
+        }
+      }
+      if (key) samplePortrait(tile,key,title)
+      else portrait(tile,v)
+    }
+    card('Седьмое Марта','Монолит','Отлично','Друг','Легенда','march')
+    card('Кирилл Левшин','Одиночка','Очень хорошо','Нейтрал','Мастер','kirill')
+    const stats = contactStats()
+    card(name(v),v.community === 'stalker' ? 'Одиночка' : group(v),stats.reputation,stats.relation,stats.rank,null,stats.approximate)
   }
 })()
