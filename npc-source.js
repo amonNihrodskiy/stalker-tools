@@ -71,7 +71,7 @@ class NpcSource {
         'gameplay/character_desc_',
         'escape general garbage agroprom bar darkvalley yantar military radar pripyat aes aes2 dar deadcity sarcofag simulation bandit dolg ecolog killer monolit soldier stalker svoboda zombied kishka',
       )
-      paths('gameplay/', 'character_food character_drugs character_items')
+      paths('gameplay/', 'dialogs character_food character_drugs character_items')
       paths('misc/', 'death_generic', '.ltx')
       paths('gameplay/dialogs_', 'escape bar darkvalley military yantar repair alchemy faction_change')
       paths(

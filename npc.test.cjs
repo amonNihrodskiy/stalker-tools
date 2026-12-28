@@ -119,3 +119,13 @@ test('new profile leaves the original body byte-identical and inherits no NPC qu
   assert.deepEqual(result.people.at(-1).values.actor_dialog, [])
   assert.equal(result.people.at(-1).id, 'new_wolf')
 })
+
+test('append a start dialog without replacing other dialogs or comments', () => {
+  const doc = xml.open(xml.encode(raw.replace('<rank> 434', '<start_dialog>welcome</start_dialog><!-- hint --><start_dialog>hello</start_dialog><rank> 434'), 'windows-1251'))
+  const p = doc.people[0]
+  assert.deepEqual(p.values.start_dialog, ['welcome','hello'])
+  const saved = xml.build(doc,p,{...p.values,start_dialog:[...p.values.start_dialog,'good_day']})
+  assert.deepEqual(saved.people[0].values.start_dialog,['welcome','hello','good_day'])
+  assert.deepEqual(saved.people[0].values.actor_dialog,['a','b'])
+  assert.ok(saved.text.includes('<!-- hint -->'))
+})

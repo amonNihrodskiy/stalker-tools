@@ -55,8 +55,9 @@ const NpcXml = (() => {
         ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" })[k] ??
         String.fromCodePoint(Number(k.slice(1).replace(/^x/, '0x'))),
     )
+  const dialogs = ['start_dialog', 'actor_dialog']
   const scalar =
-    'name icon bio class community visual rank reputation supplies start_dialog snd_config'.split(' ')
+    'name icon bio class community visual rank reputation supplies snd_config'.split(' ')
   function parse(text) {
     const people = [],
       stack = [],
@@ -107,14 +108,14 @@ const NpcXml = (() => {
       p.id = attr(p, 'id').value
       p.fields = {}
       p.locked = new Set()
-      p.values = { actor_dialog: [] }
-      for (const k of [...scalar, 'actor_dialog']) {
+      p.values = {}
+      for (const k of [...scalar, ...dialogs]) {
         const nodes = p.children.filter((n) => n.name === k)
         const spans = nodes.map((n) => {
           const raw = text.slice(n.body, n.close)
           if (
             (!n.single && n.tag.trim() !== '<' + k + '>') ||
-            (n.single && k === 'actor_dialog') ||
+            (n.single && dialogs.includes(k)) ||
             (n.single && n.tag !== '<' + k + '/>') ||
             raw.includes('<') ||
             /&(?!(?:amp|lt|gt|apos|quot|#\d+|#x[\da-f]+);)/i.test(raw)
@@ -128,7 +129,7 @@ const NpcXml = (() => {
             value: decode(raw.trim()).replace(/\r\n?/g, '\n'),
           }
         })
-        if (k === 'actor_dialog') {
+        if (dialogs.includes(k)) {
           p.fields[k] = spans
           p.values[k] = spans.map((s) => s.value)
         } else {
@@ -191,18 +192,19 @@ const NpcXml = (() => {
         edits.push([at, at, ' ' + attrs.join(' ')])
       }
     }
-    if (changed('actor_dialog')) {
-      const ids = values.actor_dialog
+    for (const key of dialogs) {
+      if (!changed(key)) continue
+      const ids = values[key]
       assert(
         ids.every((id) => /^[\w.:-]+$/.test(id)),
         'Проверьте ID диалога',
       )
-      const spans = p.fields.actor_dialog
+      const spans = p.fields[key]
       spans.forEach((s, i) => {
         if (i >= ids.length) edits.push([s.node.start, s.node.end, ''])
         else if (ids[i] !== s.value) write(s, ids[i])
       })
-      for (const id of ids.slice(spans.length)) add.push('<actor_dialog>' + id + '</actor_dialog>')
+      for (const id of ids.slice(spans.length)) add.push('<' + key + '>' + id + '</' + key + '>')
     }
     const indent = doc.text.slice(0, p.start).match(/[ \t]*$/)[0]
     const pad = nl + indent + '\t'

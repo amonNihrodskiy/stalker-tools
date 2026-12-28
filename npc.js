@@ -335,7 +335,7 @@
     return d
   }
   const tips = {
-    'Тип диалога': 'Старт · <start_dialog> — разговор начинает НПС, когда игрок обращается к нему. В профиле одно такое место.\n\nАктор · <actor_dialog> — разговор начинает игрок, выбирая реплику. Можно подключить несколько таких диалогов.\n\nВ игре доступность реплик зависит от условий и скриптов. Здесь они не выполняются.',
+    'Тип диалога': 'Старт · <start_dialog> — разговор начинает НПС, когда игрок обращается к нему. В профиль можно добавить несколько стартовых диалогов.\n\nАктор · <actor_dialog> — разговор начинает игрок, выбирая реплику. Можно подключить несколько таких диалогов.\n\nВ игре доступность реплик зависит от условий и скриптов. Здесь они не выполняются.',
 
     'ID персонажа': 'Уникальный код профиля для спавна и скриптов. Задаётся при создании или копировании. У готового НПС он закреплён, чтобы ссылки продолжали работать.',
     'Имя': 'Введите своё имя или нажмите «Случайное». Игра подберёт имя из выбранного набора при создании НПС. Звание в генераторе не меняет ранг и группировку.',
@@ -366,7 +366,7 @@
   function lock(parent, key) {
     if (!person.locked.has(key)) return false
     const nodes = person.children.filter(n => n.name === (['min','max','infinitive'].includes(key) ? 'money' : key))
-    const reason = nodes.length > 1 && key !== 'actor_dialog' ? 'тег повторяется' :
+    const reason = nodes.length > 1 && !['start_dialog','actor_dialog'].includes(key) ? 'тег повторяется' :
       nodes.some(n => n.children.length) ? 'внутри есть другие теги' :
       nodes.some(n => doc.text.slice(n.body, n.close).includes('<')) ? 'внутри есть комментарий или блок XML' :
       'у тега особые атрибуты или формат записи'
@@ -1163,13 +1163,38 @@
     const identity = el(header, 'div')
     el(identity, 'strong', speaker)
     el(identity, 'small', 'Просмотр без проверки условий и запуска скриптов')
-    const attached = () => [...new Set([v[start], ...v[topics]].filter(Boolean))]
+    const attached = () => [...new Set([...v[start], ...v[topics]].filter(Boolean))]
     let current = attached()[0]
     const selectDialog = btn(header, '', chooseDialog)
     const again = btn(header, 'Сначала', restart)
     btn(header, '＋ Добавить диалог', library).className = 'primary'
     const play = reader(view,chooseDialog)
     const clean = s => s.replace(/%c\[[^\]]*\]/gi, '').trim()
+    const standard = new Map([
+      ['dm_hello_dialog', {
+        title: 'Приветствие НПС', mode: start,
+        description: 'Персонаж начинает разговор. Текст приветствия подбирает игра.',
+      }],
+      ['dm_help_wounded_medkit_dialog', {
+        title: 'Помощь раненому · аптечка', mode: topics,
+        description: 'Игрок может предложить раненому персонажу аптечку. Доступность помощи зависит от игровых условий.',
+      }],
+      ['dm_cool_info_dialog', {
+        title: 'Расспросить о новостях', mode: topics,
+        description: 'Игрок расспрашивает персонажа. Содержание ответа определяет игра.',
+      }],
+    ])
+    function scriptInfo(id,xml) {
+      const fn = xml?.querySelector('init_func')?.textContent.trim()
+      const known = standard.get(id) || (fn === 'dialog_manager.init_intro_dialog' && standard.get('dm_hello_dialog'))
+      if (!fn && !known) return null
+      return {
+        title: known?.title || 'Скриптовый диалог · ' + fn.split('.').pop().replaceAll('_',' '),
+        description: known?.description || 'Реплики создаёт игровой скрипт при запуске разговора.',
+        mode: known?.mode,
+        fn,
+      }
+    }
     function graph(id) {
       if (graphs.has(id)) return graphs.get(id)
       const xml = src.dialogs.get(id)
@@ -1199,13 +1224,13 @@
         return found
       }
       const first = nodes.has('0') ? '0' : nodes.keys().next().value
-      const result = { expand, begin:npc => expand([first],npc), xml }
+      const result = { expand, begin:npc => expand([first],npc), xml, script:scriptInfo(id,xml) }
       graphs.set(id,result)
       return result
     }
     function excerpt(id) {
       const g = graph(id)
-      return g.begin(false)[0]?.line || (g.xml ? 'Нет готовых реплик' : 'Диалог не найден в файлах')
+      return g.script?.title || g.begin(false)[0]?.line || (g.xml ? 'Нет готовых реплик' : 'Диалог не найден в файлах')
     }
     function reader(parent, choose) {
       const history = el(parent,'div',undefined,'npHistory')
@@ -1260,6 +1285,16 @@
         const g = graph(id)
         const first = g.begin(npcFirst)
         if (first.length) return advance(g,first)
+        if (g.script) {
+          const info = g.script
+          el(history,'strong',info.title,'npScriptTitle')
+          el(history,'p',info.description)
+          if (!g.xml) el(history,'p','В профиле есть ссылка, но XML этого диалога не найден в текущей gamedata.')
+          if (info.fn) el(history,'small',info.fn)
+          choices('Скриптовый диалог')
+          el(options,'small','Реплики можно увидеть в игре. Просмотрщик не запускает игровые скрипты.')
+          return
+        }
         el(history,'p',excerpt(id))
         choices('Просмотр недоступен')
       }
@@ -1268,17 +1303,18 @@
       const ids = attached()
       selectDialog.textContent = 'Диалоги НПС · ' + ids.length
       selectDialog.disabled = again.disabled = !ids.length
-      play(current,current === v[start])
+      play(current,v[start].includes(current))
     }
     function badges(parent,id) {
-      if (v[start] === id) el(parent,'em','Старт','npStartTag')
+      if (graph(id).script) el(parent,'em','Скрипт','npScriptTag')
+      if (v[start].includes(id)) el(parent,'em','Старт','npStartTag')
       if (v[topics].includes(id)) el(parent,'em','Актор','npActorTag')
     }
     function chooseDialog() {
       const d = popup('Диалоги НПС')
       d.classList.add('npShort')
       const list = el(d,'div',undefined,'npTopicList')
-      help(d.querySelector('.npBar'),'Тип диалога')
+      help(d.querySelector('.npBar strong'),'Тип диалога')
       attached().forEach((id,index) => {
         const row = el(list,'div',undefined,'npAssigned')
         const button = btn(row,'',()=>{
@@ -1300,16 +1336,21 @@
       d.classList.add('npDialogLibrary')
       const split = el(d,'div',undefined,'npDialogSplit')
       const side = el(split,'div',undefined,'npDialogSide')
-      const files = el(side,'select')
+      const files = btn(side,'',chooseFileDialog)
+      files.className = 'npFileChoice'
       files.setAttribute('aria-label','Файл диалогов')
       const upload = el(side,'input')
       upload.type = 'file'
       upload.accept = '.xml'
       upload.hidden = true
       btn(side,'Открыть XML…',()=>upload.click())
+      const filter = el(side,'label',undefined,'npScriptFilter')
+      const scripts = el(filter,'input')
+      scripts.type = 'checkbox'
+      el(filter,'span','Только скриптовые')
       const find = el(side,'input')
       find.type = 'search'
-      find.placeholder = 'Поиск по репликам'
+      find.placeholder = 'Реплика или назначение диалога'
       const list = el(side,'div',undefined,'npDialogIndex')
       const pane = el(split,'div',undefined,'npDialogSide')
       const preview = el(pane,'div',undefined,'npTalk npRead')
@@ -1318,10 +1359,11 @@
       const actor = btn(footer,'Актор · начинает игрок',()=>setMode(topics))
       const npc = btn(footer,'Старт · начинает НПС',()=>setMode(start))
       help(footer,'Тип диалога')
-      const notice = el(pane,'small')
-      const save = btn(pane,'Добавить',()=>{
+      const notice = el(pane,'small', '', 'npDialogNotice')
+      notice.setAttribute('role','status')
+      const save = btn(pane,'Добавить в профиль',()=>{
         if (!selected || save.disabled) return
-        change(mode,mode === start ? selected : [...v[topics],selected])
+        change(mode,[...v[mode],selected])
         current = selected
         d.close()
         restart()
@@ -1334,18 +1376,16 @@
         actor.setAttribute('aria-pressed',String(!greeting))
         npc.setAttribute('aria-pressed',String(greeting))
         read(selected,greeting)
-        const duplicate = greeting ? selected === v[start] : v[topics].includes(selected)
-        const replace = greeting && !!v[start] && !duplicate
+        const duplicate = v[key].includes(selected)
         save.disabled = !selected || duplicate || person.locked.has(key)
-        save.textContent = replace ? 'Заменить стартовый диалог' : 'Добавить в профиль'
         const notes = []
         if (person.locked.has(key)) notes.push('Поле доступно только для чтения из-за разметки XML.')
         else if (duplicate) notes.push('Уже подключён с этим типом.')
-        else if (selected && replace) notes.push('Будет заменён стартовый диалог «' + excerpt(v[start]).slice(0,95) + '».')
+        else if (selected && graph(selected).script?.mode && graph(selected).script.mode !== key)
+          notes.push('Обычно этот диалог подключают как «' + (greeting ? 'Актор' : 'Старт') + '».')
         if (src.dialogFiles.get(selected)?.startsWith('Внешний файл'))
           notes.push('В профиль попадёт ссылка. Для игры подключите этот XML в gamedata.')
         notice.textContent = notes.join(' ')
-        notice.hidden = !notes.length
       }
       const texts = new Map()
       function show() {
@@ -1356,16 +1396,18 @@
         for (const [id,xml] of src.dialogs) {
           const path = src.dialogFiles.get(id)
           if (files.value && files.value !== path) continue
-          if (q && !texts.has(id)) texts.set(id,[...xml.querySelectorAll('phrase text')].map(n=>{
+          const info = scriptInfo(id,xml)
+          if (scripts.checked && !info) continue
+          if (q && !texts.has(id)) texts.set(id,[id,info?.title,info?.fn,info?.description,...[...xml.querySelectorAll('phrase text')].map(n=>{
             const s = n.textContent.trim()
             return src.cat.strings.get(s) || s
-          }).join(' ').toLowerCase())
+          })].join(' ').toLowerCase())
           if (q && !texts.get(id).includes(q)) continue
           const tile = btn(list,'',()=>{
             list.querySelector('.on')?.classList.remove('on')
             tile.classList.add('on')
             selected = id
-            setMode(mode)
+            setMode(info?.mode || topics)
           })
           const line = excerpt(id)
           el(tile,'span',line)
@@ -1381,11 +1423,53 @@
           el(list,'small','Нет подходящих диалогов')
         }
       }
+      function fileLabel(path) {
+        if (!path) return 'Все файлы'
+        const key = path.split('/').pop().replace(/\.xml$/i,'').replace(/^dialogs[ _]?/i,'')
+        const base = key.replace(/_\d+$/,'')
+        const suffix = key.slice(base.length).replace('_',' · ')
+        const title = {old:'Архив',test:'Тестовые',labx18:'Лаборатория X-18',
+          repair:'Ремонт',alchemy:'Преобразование артефактов',faction_change:'Смена группировки'}[base]
+        return (title || (base ? fileTitle(base).replaceAll('_',' ') : 'Общие диалоги')) + suffix
+      }
+      function chooseFileDialog() {
+        const chooser = popup('Файлы диалогов')
+        chooser.classList.add('npShort')
+        const search = el(chooser,'input')
+        search.type = 'search'
+        search.placeholder = 'Локация или название файла'
+        const grid = el(chooser,'div',undefined,'npGrid npDialogCards')
+        const totals = new Map([['',src.dialogFiles.size]])
+        for (const path of src.dialogFiles.values()) totals.set(path,(totals.get(path) || 0)+1)
+        const paths = [...totals.keys()].sort((a,b)=> !a ? -1 : !b ? 1 :
+          fileLabel(a).localeCompare(fileLabel(b),'ru',{numeric:true}))
+        function draw() {
+          grid.replaceChildren()
+          const query = search.value.trim().toLowerCase()
+          for (const path of paths) {
+            const title = fileLabel(path)
+            if (!(title + ' ' + path).toLowerCase().includes(query)) continue
+            const card = btn(grid,'',()=>{
+              chooser.close()
+              if (files.value !== path) populate(path)
+            })
+            card.setAttribute('aria-pressed',String(path === files.value))
+            el(card,'strong',title)
+            el(card,'b',totals.get(path))
+            el(card,'small',path ? path.split('/').pop() : 'Вся библиотека')
+          }
+          if (!grid.children.length) el(grid,'p','Нет совпадений')
+        }
+        search.oninput = draw
+        draw()
+        search.focus()
+        grid.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+      }
       function populate(path = '') {
-        files.replaceChildren(new Option('Все файлы',''))
-        for (const file of [...new Set(src.dialogFiles.values())].sort())
-          files.add(new Option(file.replace('config/gameplay/',''),file))
         files.value = path
+        files.replaceChildren()
+        el(files,'strong',fileLabel(path))
+        el(files,'span','Сменить')
         find.value = ''
         show()
       }
@@ -1401,11 +1485,10 @@
           graphs.clear()
           populate(path)
         } catch (e) {
-          notice.hidden = false
           notice.textContent = e.message
         }
       }
-      files.onchange = () => {find.value = '';show()}
+      scripts.onchange = show
       find.oninput = show
       populate()
     }
