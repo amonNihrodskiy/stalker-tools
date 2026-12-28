@@ -760,3 +760,33 @@ main:has(#npc:not([hidden])) {
 .light #npc .npAnswers button:is(:hover,:focus-visible) {background:var(--active);color:var(--accent)}
 .light .npStartTag {background:var(--active);color:var(--accent)}
 .light .npActorTag {background:#dcead0;color:#335a26}
+
+main:has(#mut:not([hidden])) {display:block}
+#mut {display:flex;flex-direction:column;height:100%;min-height:430px;gap:10px}
+#mut button,#mut input,#mut select {font-size:13px;padding:8px 10px;min-width:0}
+#mutStatus,#mut small {color:var(--dim);font:12px/1.4 system-ui;overflow-wrap:anywhere}
+#mutStatus:empty {display:none}
+#mutList,#mutBody {overflow:auto;min-height:0;scrollbar-width:thin}
+#mutList button {width:100%;text-align:left;display:block;margin-bottom:5px}
+#mutList strong,#mutBody h3 {font:15px Russo,sans-serif;color:var(--accent)}
+#mut small {display:block;margin-top:4px}
+#mut .on {background:var(--active);color:var(--accent);border-color:var(--gold)}
+#mutList .on {box-shadow:inset 3px 0 var(--gold)}
+#mutList .changed strong:after {content:' •'}
+#mut .mutTools {padding:12px;gap:10px}
+.mutTools > * {flex:1;width:0}
+#mutGroups {display:flex;flex-wrap:wrap;gap:5px;padding:0 12px 12px;border-bottom:1px solid var(--line)}
+#mutGroups button {padding:6px 9px;font-size:12px}
+#mutBody {padding:0 14px 14px}
+#mutBody h3 {margin:16px 0 10px;overflow-wrap:anywhere}
+#mutBody > div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:9px}
+#mutBody label {
+  display:flex;flex-direction:column;min-width:0;padding:10px;
+  border:1px solid var(--line);border-radius:5px;overflow-wrap:anywhere;
+  background:var(--well);color:var(--ink);font:13px system-ui;
+}
+#mutBody label.changed {border-color:var(--gold)}
+#mutBody label.vector {grid-column:1/-1}
+#mutBody label small {margin-bottom:5px}
+#mutBody label strong {margin-bottom:4px}
+#mutBody label :is(input,select) {width:100%;margin-top:auto;background:var(--card);color:var(--ink);border:1px solid var(--line)}

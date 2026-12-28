@@ -44,8 +44,7 @@
     $('npcSave').disabled = !dirty() || !src?.ready
     $('npcNew').disabled = !doc || dirty()
     $('npcClone').disabled = !person || dirty()
-    $('npcSave').textContent =
-      (src?.root.kind === 'directory' ? 'Сохранить ' : 'Скачать ') + (pendingKeep.size ? 'XML + LTX' : 'XML') + (dirty() ? ' •' : '')
+    $('npcSave').textContent = 'Сохранить'
   }
   function change(k, value) {
     v[k] = value
@@ -61,7 +60,7 @@
     if (!src && !dirty() && !panel.querySelector('.npcLayout').inert) configured()
   }
   $('npcTool').onclick = open
-  for (const id of ['settings', 'work'])
+  for (const id of ['settings', 'work', 'mutTool'])
     $(id).addEventListener(
       'click',
       () => {

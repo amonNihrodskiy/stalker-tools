@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="flight.css?v=8" />
   <link rel="stylesheet" href="style.css" /><link rel="stylesheet" href="zone.css" /><link
     rel="stylesheet"
-    href="npc.css?v=light-npc1"
+    href="npc.css?v=mut1"
   />
   <link rel="stylesheet" href="properties.css" />
   <link rel="stylesheet" href="logic-studio.css" />
@@ -28,7 +28,7 @@
       <small>ИНСТРУМЕНТЫ</small>
       <button id="work" class="on"><b>⬡</b> Работа с all.spawn</button>
       <button id="npcTool"><b>♙</b> Редактор НПС</button>
-      <button disabled title="В разработке"><b>☣</b> Редактор мутантов</button>
+      <button id="mutTool"><b>☣</b> Редактор мутантов</button>
       <button disabled title="В разработке"><b>⚑</b> Редактор группировок</button>
       <button disabled><b>☷</b> Редактор квестов</button>
       <button disabled title="В разработке"><b>◫</b> Редактор диалогов</button>
@@ -42,13 +42,38 @@
       <button id="settings"><b>⚙</b> Настройки</button>
     </aside>
     <main>
+      <section id="mut" hidden>
+        <div class="row projectBar">
+          <h1>Редактор мутантов</h1>
+          <input id="mutFiles" type="file" accept=".ltx" multiple hidden>
+          <button id="mutOpen">Открыть LTX</button>
+          <button id="mutReload">Перечитать</button>
+          <button id="mutReset" disabled>Сбросить</button>
+          <button id="mutSave" class="primary" disabled>Скачать LTX</button>
+        </div>
+        <div id="mutStatus" role="status"></div>
+        <div class="npcLayout">
+          <div class="npcBrowser">
+            <input id="mutSearch" type="search" placeholder="Найти мутанта или файл">
+            <div id="mutList"></div>
+          </div>
+          <div class="npcWork">
+            <div class="row mutTools">
+              <select id="mutSection" aria-label="Секция конфигурации"></select>
+              <input id="mutFilter" type="search" placeholder="Поиск по всем параметрам">
+            </div>
+            <div id="mutGroups"></div>
+            <div id="mutBody"></div>
+          </div>
+        </div>
+      </section>
       <section id="npc" hidden>
         <div class="row projectBar">
           <h1>Редактор НПС</h1>
           <button id="npcReload">Перечитать НПС</button><button id="npcNew" disabled>＋ Новый НПС</button
           ><button id="npcClone" disabled>Создать копию</button>
           <button id="npcReset" disabled>Сбросить</button
-          ><button id="npcSave" class="primary" disabled>Сохранить XML</button>
+          ><button id="npcSave" class="primary" disabled>Сохранить</button>
         </div>
         <div id="npcSource"></div>
         <div id="npcStatus" role="status"></div>
@@ -527,7 +552,8 @@
   <script src="npc-xml.js"></script>
   <script src="npc-supplies.js"></script>
   <script src="npc-source.js"></script>
-  <script src="npc.js?v=contacts3"></script>
+  <script src="npc.js?v=save1"></script>
+  <script src="mutants.js"></script>
   <script src="level-import.js"></script>
   <script src="level-resources.js"></script>
   <script src="level-remove.js"></script>
