@@ -49,7 +49,12 @@ async function npcModelParts(source, path, images = source) {
   const group = (a) => communityLabels.get(a.community) ||
     ({arena_enemy:'Бойцы арены', actor_dolg:'Герой · Долг', actor_freedom:'Герой · Свобода'})[a.community] ||
     a.community?.replaceAll('_',' ') || 'Без группировки'
+  $('npcDelete').onclick = deleteNpc
   function controls() {
+    const remove = $('npcDelete')
+    remove.disabled = !person || copyId !== undefined || !src?.ready || src.root.kind !== 'directory'
+    remove.title = copyId !== undefined ? 'Сначала сохраните НПС' :
+      src && src.root.kind !== 'directory' ? 'Для удаления подключите папку gamedata' : 'Удалить НПС'
     $('npcReset').disabled = !dirty()
     $('npcSave').disabled = !dirty() || !src?.ready
     $('npcNew').disabled = !doc || dirty()
@@ -734,7 +739,9 @@ async function npcModelParts(source, path, images = source) {
     const face = caption(card, 'Портрет')
     portrait(face, v)
     btn(face, 'Сменить портрет', portraits).disabled = lock(face, 'icon')
-    const voice = caption(card, 'Голос')
+    const voice = section(right, 'Голос')
+    voice.classList.add('npVoiceCard')
+    help(voice.firstChild, 'Голос')
     el(voice, 'small', v.snd_config.replace(/^characters_voice[\\/]/i, '') || 'Не назначен')
     btn(voice, '♫  Выбрать и прослушать', voices).disabled = lock(voice, 'snd_config')
     const money = section(right, 'Торговля')
@@ -761,11 +768,6 @@ async function npcModelParts(source, path, images = source) {
         change(k, '0')
       }
     }
-    const remove = btn(right, 'Удалить НПС', deleteNpc)
-    remove.className = 'npDelete'
-    remove.disabled = copyId !== undefined || !src.ready || src.root.kind !== 'directory'
-    if (copyId !== undefined) remove.title = 'Сначала сохраните НПС'
-    else if (src.root.kind !== 'directory') remove.title = 'Для удаления подключите папку gamedata'
   }
   async function chooseModel(barOwner, current, onSelect) {
     const source = src

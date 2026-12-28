@@ -297,7 +297,7 @@ main:has(#npc:not([hidden])) {
   border:1px solid var(--line);
   border-radius:4px;
 }
-#npc .npCard .npcPortrait {margin:8px auto;max-width:300px}
+#npc .npCard .npcPortrait {width:100%;margin:8px auto;max-width:300px}
 #npc .npField > button {margin-top:7px;width:100%}
 #npc .npTabs {margin-top:6px}
 #npc .npTabs button {flex:auto;padding:7px;font-size:12px}
@@ -977,7 +977,12 @@ main:has(#mut:not([hidden])) {display:block}
 #npc .npMain > div:first-child > .npCard:first-child,
 #npc .npMain .npField:has(#npc_bio) {display:flex;flex-direction:column;flex:auto}
 #npc_bio {flex:auto}
-#npc .npDelete {width:100%;margin:auto 0 0;color:light-dark(#932c21,#ffab93);border-color:#ab503f}
+#npc .npVoiceCard {display:grid;gap:7px;overflow-wrap:anywhere}
+#npc .npVoiceCard > strong {display:flex;align-items:center;gap:6px}
+#npc .npVoiceCard > button {min-height:36px}
+#npc .npMain > div:last-child > .npCard:first-child {flex:auto;display:flex;flex-direction:column}
+#npc .npMain > div:last-child > .npCard:first-child > .npField {flex:auto;display:flex;flex-direction:column;justify-content:space-between}
+#npc .npDelete {color:#ffab93;border-color:#ab503f}
 #npc .npDelete:enabled:hover {background:#853326;color:white}
 .light #npc .npDelete:not(:enabled:hover) {color:#92291c}
 #mutStatus,#npcStatus {display:none}
