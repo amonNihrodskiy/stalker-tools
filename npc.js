@@ -1,3 +1,13 @@
+async function npcModelParts(source, path, images = source) {
+    const data = await source.read('meshes/' + modelKey(path) + '.ogf')
+    const parts = ogf(data).filter(p => !ghostPart(p))
+    if (!parts.length) throw Error('Нет видимой геометрии')
+    await Promise.all(parts.map(async p => {
+      if (p.texture) p.image = await images.image(p.texture)
+    }))
+    return parts
+  }
+
 ;(() => {
   const panel = $('npc'),
     body = $('npcBody'),
@@ -729,15 +739,6 @@
         change(k, '0')
       }
     }
-  }
-  async function npcModelParts(source, path, images = source) {
-    const data = await source.read('meshes/' + modelKey(path) + '.ogf')
-    const parts = ogf(data).filter(p => !ghostPart(p))
-    if (!parts.length) throw Error('Нет видимой геометрии')
-    await Promise.all(parts.map(async p => {
-      if (p.texture) p.image = await images.image(p.texture)
-    }))
-    return parts
   }
   async function chooseModel(barOwner, current, onSelect) {
     const source = src

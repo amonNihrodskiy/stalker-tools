@@ -26,6 +26,13 @@ const MutantLtx = (() => {
         throw Error('Проверьте кавычки и разделители в ' + f.key)
       lines[f.index] = f.prefix + value + f.suffix
     }
+    const nl = lines.find(s=>/^[\r\n]+$/.test(s)) || '\r\n'
+    for (const f of doc.overrides?.values() || []) {
+      if (!edits.has(f.index)) continue
+      const value = edits.get(f.index)
+      if (/[;\r\n]/.test(value)) throw Error('Некорректное значение ' + f.key)
+      lines[f.after] += nl + f.key + ' = ' + value
+    }
     return lines.join('')
   }
   return {parse,build}
@@ -34,7 +41,7 @@ if (typeof module !== 'undefined') module.exports = MutantLtx
 if (typeof document !== 'undefined') (() => {
   const panel = $('mut'), list = $('mutList'), body = $('mutBody'), status = $('mutStatus')
   const section = $('mutSection'), filter = $('mutFilter'), search = $('mutSearch')
-  let docs = [], current, category = '', ticket = 0
+  let docs = [], current, page = 0, ticket = 0, busy = false, release
   const dirty = () => docs.some(d => d.edits.size)
   const el = (parent,tag,text='') => {
     const node = document.createElement(tag)
@@ -58,7 +65,7 @@ if (typeof document !== 'undefined') (() => {
     maxspeed:'Максимальная скорость',minattackdist:'Минимальная дистанция атаки',
     maxattackdist:'Максимальная дистанция атаки',hit_type:'Тип урона',jump_delay:'Пауза между прыжками',
     jump_min_dist:'Минимальная дистанция прыжка',jump_max_dist:'Максимальная дистанция прыжка',
-    spawn_inventory_item_section:'Добыча',spawn_inventory_item_probability:'Вероятность выпадения',
+    spawn_inventory_item_section:'Предмет',spawn_inventory_item_probability:'Вероятность выпадения',
     eye_range:'Дальность зрения',eye_fov:'Поле зрения',sound_idle:'Звук в покое',sound_die:'Звук смерти',
     fire_wound_immunity:'Пулевой урон',explosion_immunity:'Взрыв',burn_immunity:'Огонь',
     shock_immunity:'Электричество',strike_immunity:'Удар',wound_immunity:'Раны',
@@ -66,29 +73,65 @@ if (typeof document !== 'undefined') (() => {
     bleeding_v:'Кровотечение',wound_incarnation_v:'Заживление ран',satiety_v:'Сытость',
     script_binding:'Скрипт',class:'Класс',immunities_sect:'Секция иммунитетов'
   }
-  const groups = [
-    ['Основное',/^(health|maxhealthvalue|visual|corpse_visual|icon|class|ph_mass|spawn_inventory.*|script_binding)$/],
-    ['Звуки',/sound|voice/],['Защита',/immun|damage|wound|bone/],
-    ['Бой',/attack|jump|hit|melee|weapon|critical/],['Движение',/speed|velocity|accel|step|walk|run/],
-    ['Восприятие',/vision|eye|hear|view|visibility|memory|sense/],
-    ['Поведение',/morale|panic|eat_|sleep|satiety|terrain|aggress|fear|health|radiation|bleeding/],
-    ['Физика',/^ph_|collision|restrictor/],['Прочее',/.*/]
-  ]
+  const tabs = [...$('mutTabs').children]
+  const tools = panel.querySelector('.mutTools')
+  const value = f => current.edits.get(f.index) ?? f.value
+  const writable = doc => doc?.handle || doc?.src.root.kind === 'directory'
+  function dispose() {
+    release?.()
+    release = null
+  }
+  function index(doc) {
+    doc.sections = new Map()
+    doc.overrides = new Map()
+    for (const f of doc.fields) {
+      f.id = f.key.toLowerCase()
+      f.label = names[f.id] || f.key
+      if (!doc.sections.has(f.section)) doc.sections.set(f.section,[])
+      doc.sections.get(f.section).push(f)
+    }
+    doc.variants = [...doc.sections].filter(([,fields])=>fields.some(f=>['visual','health','class'].includes(f.id))).map(([key])=>key)
+    for (const [key,fields] of doc.sections)
+      if (!doc.variants.includes(key) && doc.variants.some(v=>fields[0].parents.toLowerCase().split(/\s*,\s*/).includes(v.toLowerCase()))) doc.variants.push(key)
+    doc.variant = doc.variants[0]
+  }
+  function resolve(key,seen=new Set()) {
+    const name = [...current.sections.keys()].find(k=>k.toLowerCase()===key.toLowerCase())
+    const fields = current.sections.get(name)
+    const result = new Map()
+    if (!fields || seen.has(name)) return result
+    seen.add(name)
+    for (const parent of fields[0].parents.split(/\s*,\s*/).filter(Boolean))
+      for (const [id,f] of resolve(parent,seen)) result.set(id,f)
+    for (const f of fields) result.set(f.id,f)
+    for (const f of current.overrides.values())
+      if (f.section===name && current.edits.has(f.index)) result.set(f.id,f)
+    return result
+  }
+  function localField(f) {
+    if (f.section===current.variant) return f
+    const index = current.variant+'|'+f.id
+    const copy = {...f,section:current.variant,index,after:current.sections.get(current.variant).at(-1).index,value:value(f)}
+    current.overrides.set(index,copy)
+    return copy
+  }
   function reset() {
     panel.querySelector(".npcLayout").inert = false
+    dispose()
     ticket++
     docs = []
     current = undefined
     search.value = filter.value = status.textContent = ''
-    for (const node of [section,list,body,$('mutGroups')]) node.replaceChildren()
+    for (const node of [section,list,body]) node.replaceChildren()
     controls()
   }
-  gamedata.register({name:'Редактор мутантов',dirty,reset})
+  gamedata.register({name:'Редактор мутантов',dirty,reset,busy:()=>busy})
   window.addEventListener('beforeunload',e => {
     if (dirty()) { e.preventDefault(); e.returnValue = true }
   })
   panel.onkeydown = e => e.stopPropagation()
   for (const id of ['settings','work','npcTool']) $(id).addEventListener('click',() => {
+    dispose()
     panel.hidden = true
     $('mutTool').classList.remove('on')
   },true)
@@ -99,13 +142,17 @@ if (typeof document !== 'undefined') (() => {
     $('mutTool').classList.add('on')
     panel.hidden = false
     if (!docs.length) load()
+    else if (!busy) render()
   }
   const folder = 'config/creatures/'
-  async function load(files) {
+  async function load(files,handles) {
+    if (busy) return
     if (dirty() && !await compassPrompt('Сбросить несохранённые изменения во всех файлах мутантов?')) return
     const root = files || gamedata.root
     if (!root) { status.textContent = 'Подключите gamedata в настройках или откройте файлы LTX.'; return }
     const id = ++ticket
+    busy = true
+    controls()
     panel.querySelector('.npcLayout').inert = true
     status.textContent = 'Чтение конфигураций…'
     try {
@@ -136,14 +183,10 @@ if (typeof document !== 'undefined') (() => {
           catch { encoding = "windows-1251"; text = new TextDecoder(encoding).decode(data) }
           const doc = MutantLtx.parse(text)
           if (!doc.fields.length) return
-          for (const f of doc.fields) {
-            const k = f.key.toLowerCase()
-            f.label = names[k] || f.key
-            f.group = groups.find(([,re])=>re.test(k))[0]
-          }
-          src.paths.set(path,path)
-          found.push({...doc,src,path,file,title:species || (stem==='monsters'?'Общие настройки':stem),
-            encoding,edits:new Map()})
+          Object.assign(doc,{src,path,file,title:species || (stem==='monsters'?'Общие настройки':stem),
+            encoding,bytes:new Uint8Array(data),edits:new Map(),handle:handles?.get(path)})
+          index(doc)
+          found.push(doc)
         } catch { failed++ }
       })
       if (id !== ticket) return
@@ -151,20 +194,35 @@ if (typeof document !== 'undefined') (() => {
       reset()
       docs = found.sort((a,b)=>a.title.localeCompare(b.title,'ru'))
       select(docs[0])
-      status.textContent = 'Файлов · '+docs.length+'   /   Скачивается копия выбранного файла'+(failed?'   /   Недоступно · '+failed:'')
+      if (failed && typeof root !== 'string') status.textContent = 'Не удалось прочитать файлов · '+failed
     } catch(e) { if (id===ticket) status.textContent = e.message }
-    finally { if (id===ticket) panel.querySelector('.npcLayout').inert = false }
+    finally { busy = false; controls(); if (id===ticket) panel.querySelector('.npcLayout').inert = false }
   }
   $('mutReload').onclick = () => load()
-  $('mutOpen').onclick = () => $('mutFiles').click()
+  $('mutOpen').onclick = async () => {
+    if (!window.showOpenFilePicker) return $('mutFiles').click()
+    try {
+      const handles = await showOpenFilePicker({multiple:true,types:[{description:'Конфигурации',accept:{'text/plain':['.ltx']}}]})
+      const files = new Map(), targets = new Map()
+      for (const h of handles) {
+        const path = h.name.toLowerCase()
+        if (files.has(path)) throw Error('Выберите файлы с разными именами.')
+        files.set(path,await h.getFile())
+        targets.set(path,h)
+      }
+      await load(files,targets)
+    } catch(e) { if (e.name!=='AbortError') status.textContent = e.message }
+  }
   $('mutFiles').onchange = e => {
     const files = new Map(Array.from(e.target.files,f=>[f.name.toLowerCase(),f]))
     if (files.size) load(files)
     e.target.value = ''
   }
   function controls() {
-    $('mutReset').disabled = $('mutSave').disabled = !current?.edits.size
-    if (current) current.button.classList.toggle('changed',!!current.edits.size)
+    $('mutOpen').disabled = $('mutReload').disabled = busy
+    $('mutReset').disabled = busy || !current?.edits.size
+    $('mutSave').disabled = busy || !current?.edits.size || !writable(current)
+    if (current?.button) current.button.classList.toggle('changed',!!current.edits.size)
   }
   function select(doc) {
     current = doc
@@ -172,92 +230,186 @@ if (typeof document !== 'undefined') (() => {
       if (!d.button) {
         d.button = el(list,'button')
         el(d.button,'strong',d.title)
-        el(d.button,'small',d.file)
+        el(d.button,'small',d.variants.length ? 'Разновидностей · '+d.variants.length : d.file)
+        d.button.title = d.file
         d.button.onclick = () => select(d)
       }
       d.button.classList.toggle('on',d===doc)
     }
     section.replaceChildren(new Option('Все секции',''))
-    for (const key of new Set(doc.fields.map(f=>f.section))) section.add(new Option(key,key))
+    for (const key of doc.sections.keys()) section.add(new Option(key,key))
     filter.value = ''
-    category = doc.fields.some(f=>f.group==='Основное') ? 'Основное' : ''
+    page = doc.variant ? 0 : 2
+    status.textContent = writable(doc) ? '' : 'Только просмотр. Для записи подключите папку gamedata или откройте файл с доступом на запись.'
     render()
     controls()
   }
   search.oninput = () => {
     for (const d of docs) d.button.hidden = !(d.title+' '+d.file).toLowerCase().includes(search.value.toLowerCase())
   }
-  section.onchange = filter.oninput = () => { category = ''; render() }
+  section.onchange = filter.oninput = render
+  tabs.forEach((b,i)=>b.onclick=()=>{page=i;render()})
+  function field(grid,f,advanced=false) {
+    const label = el(grid,'label')
+    const chance = !advanced && f.id==='spawn_inventory_item_probability' && Number.isFinite(Number(value(f)))
+    el(label,'strong',f.label+(chance?' · %':''))
+    const note = f.suffix.replace(/^\s*;+/,'').trim()
+    label.title = [f.key,note].filter(Boolean).join(' · ')
+    if (advanced && (note || f.label!==f.key)) el(label,'small',label.title)
+    if (f.value.split(',').length>4) label.classList.add('vector')
+    const pair = [['true','false'],['on','off'],['yes','no']].find(p=>p.includes(f.value.toLowerCase()))
+    const input = el(label,pair?'select':'input')
+    if (pair) pair.forEach((k,i)=>input.add(new Option(i?'Нет':'Да',k===f.value.toLowerCase()?f.value:k)))
+    if (chance) { input.type='number';input.min=0;input.max=100;input.step='any' }
+    input.value = chance ? +(Number(value(f))*100).toFixed(8) : value(f)
+    label.classList.toggle('changed',current.edits.has(f.index))
+    input.oninput = () => {
+      const next = chance ? (input.value && input.validity.valid ? String(Number(input.value)/100) : '') : input.value
+      if (next===f.value || (chance && next && Number(next)===Number(f.value))) current.edits.delete(f.index)
+      else current.edits.set(f.index,next)
+      label.classList.toggle('changed',current.edits.has(f.index))
+      status.textContent = ''
+      controls()
+    }
+    input.disabled = !writable(current)
+  }
+  async function preview(parent,path) {
+    const stage = el(parent,'div')
+    stage.className = 'mutStage'
+    const note = el(stage,'span','Загрузка модели…')
+    if (!path) { note.textContent='Модель не указана';return }
+    try {
+      const source = current.handle && gamedata.root ? new NpcSource(gamedata.root) : current.src
+      const parts = await npcModelParts(source,path.trim().replace(/^"|"$/g,''))
+      if (!stage.isConnected || panel.hidden) return
+      const canvas = el(stage,'canvas')
+      canvas.width = 900
+      canvas.height = Math.round(900*stage.clientHeight/Math.max(1,stage.clientWidth))
+      release = renderMesh(canvas,parts,false,true)
+      note.textContent = 'Перетащите для вращения · Колесо для масштаба'
+    } catch(e) {
+      stage.querySelector('canvas')?.remove()
+      note.textContent = 'Модель недоступна. Проверьте папку meshes в gamedata.'
+      note.title = e.message
+    }
+  }
   function render() {
     if (!current) return
-    const targets = new Set(Array.from(section.options,o=>o.value))
-    const query = filter.value.trim().toLowerCase()
-    const fields = current.fields.filter(f=>(!section.value || section.value===f.section) &&
-      [f.section,f.label,f.key,f.suffix,current.edits.get(f.index)??f.value].join(' ').toLowerCase().includes(query))
-    const tabs = $('mutGroups')
-    tabs.replaceChildren()
-    for (const name of ['',...groups.map(g=>g[0])]) {
-      const count = name ? fields.filter(f=>f.group===name).length : fields.length
-      if (!count) continue
-      const b = el(tabs,'button',(name||'Все')+' · '+count)
-      b.classList.toggle('on',category===name)
-      b.onclick = () => {category=name;render()}
-    }
+    dispose()
+    tabs.forEach((b,i)=>{b.classList.toggle('on',page===i); b.disabled=!current.variant && i!==2})
+    tools.hidden = page!==2
     body.replaceChildren()
     body.scrollTop = 0
-    if (!fields.length) el(body,'p','Нет подходящих параметров')
-    let last,grid
-    for (const f of fields) {
-      if (category && f.group!==category) continue
-      if (last!==f.section) {
-        last = f.section
-        const heading = el(body,'h3',last)
-        if (f.parents) el(heading,'small','Наследует от '+f.parents)
-        grid = el(body,'div')
+    if (page===2) {
+      const query = filter.value.trim().toLowerCase()
+      const fields = [...current.fields,...[...current.overrides.values()].filter(f=>current.edits.has(f.index))]
+      let last,grid
+      for (const f of fields) {
+        if (section.value && section.value!==f.section) continue
+        if (![f.section,f.label,f.key,f.suffix,value(f)].join(' ').toLowerCase().includes(query)) continue
+        if (last!==f.section) {
+          last=f.section
+          el(body,'h3',last)
+          grid=el(body,'div')
+          grid.className='mutGrid'
+        }
+        field(grid,f,true)
       }
-      const label = el(grid,'label')
-      if (f.value.split(',').length > 4) label.classList.add('vector')
-      el(label,'strong',f.label)
-      const note = f.suffix.replace(/^\s*;+/,'').trim()
-      const tip = [f.key!==f.label?f.key:'',note,/_immunity$/i.test(f.key)?'Множитель получаемого урона. 0 — полная защита, 1 — полный урон.':''].filter(Boolean).join(' · ')
-      if (tip) el(label,'small',tip)
-      if (/_sect$|_params$/i.test(f.key) && f.value && targets.has(f.value)) {
-        const link = el(label,'button','Перейти к секции ↗')
-        link.onclick = () => { section.value = f.value; filter.value = ''; section.onchange() }
-      }
-      const pair = [['true','false'],['on','off'],['yes','no']].find(p=>p.includes(f.value.toLowerCase()))
-      const input = el(label,pair?'select':'input')
-      if (input.tagName==='SELECT') {
-        for (const [key,text] of [[pair[0],'Да'],[pair[1],'Нет']]) input.add(new Option(text,key===f.value.toLowerCase()?f.value:key))
-      }
-      input.value = current.edits.get(f.index) ?? f.value
-      label.classList.toggle('changed',current.edits.has(f.index))
-      input.oninput = () => {
-        if (input.value===f.value) current.edits.delete(f.index)
-        else current.edits.set(f.index,input.value)
-        label.classList.toggle('changed',current.edits.has(f.index))
-        controls()
+      if (!last) el(body,'p','Нет подходящих параметров')
+      return
+    }
+    const head = el(body,'div')
+    head.className = 'mutHead'
+    el(head,'h3',current.title)
+    const picker = el(head,'select')
+    picker.setAttribute('aria-label','Разновидность')
+    const titles = {weak:'Слабый',normal:'Обычный',strong:'Сильный',arena:'Арена',black:'Чёрный',red:'Рыжий',white:'Белый'}
+    for (const key of current.variants) {
+      const words = key.toLowerCase().split('_').map(w=>titles[w]).filter(Boolean)
+      const label = words.length ? words.join(' · ') : key===current.variants[0]?'Базовый':key
+      picker.add(new Option([...picker.options].some(o=>o.text===label)?key:label,key))
+    }
+    picker.value=current.variant
+    picker.onchange=()=>{current.variant=picker.value;render()}
+    const params=resolve(current.variant)
+    const wrap=el(body,'section')
+    wrap.className='mutOverview'
+    if (!page) preview(wrap,params.has('visual')?value(params.get('visual')):'')
+    const info=el(wrap,'div')
+    function block(title,keys) {
+      const items=keys.split(' ').filter(k=>params.has(k))
+      if (!items.length) return
+      el(info,'h3',title)
+      const grid=el(info,'div')
+      grid.className='mutGrid'
+      for (const key of items) field(grid,localField(params.get(key)))
+    }
+    if (page===0) {
+      block('Характеристики','health maxhealthvalue ph_mass panic_threshold')
+      block('Восприятие','eye_range eye_fov')
+      block('Добыча','spawn_inventory_item_section spawn_inventory_item_probability')
+    } else {
+      block('Атака','minattackdist maxattackdist hit_type jump_min_dist jump_max_dist jump_delay')
+      block('Передвижение','minspeed maxspeed going_speed search_speed')
+      const immunity=params.get('immunities_sect')
+      const values=immunity ? resolve(value(immunity)) : params
+      const factors=[...values.values()].filter(f=>f.id.endsWith('_immunity'))
+      if (factors.length) {
+        el(info,'h3','Получаемый урон')
+        el(info,'small','0 — полная защита, 1 — полный урон.'+(immunity?' Общая секция '+value(immunity)+'.':''))
+        const grid=el(info,'div')
+        grid.className='mutGrid'
+        for (const f of factors) field(grid,f)
       }
     }
+    if (!info.children.length) el(info,'p','Другие параметры доступны во вкладке «Дополнительно».')
   }
   $('mutReset').onclick = async () => {
     const doc = current
     if (await compassPrompt('Сбросить правки в '+doc.file+'?')) {
       doc.edits.clear()
+      doc.overrides.clear()
       render()
       controls()
     }
   }
-  $('mutSave').onclick = () => {
+  $('mutSave').onclick = async () => {
+    const doc = current
+    if (busy || !writable(doc) || !doc.edits.size) return
+    busy=true
+    panel.querySelector('.npcLayout').inert=true
+    controls()
     try {
-      const text = MutantLtx.build(current,current.edits)
-      current.src.download(current.path,NpcXml.encode(text,current.encoding),'application/octet-stream')
-      current.lines = text.split(/(\r\n|\n|\r)/)
-      for (const f of current.fields) f.value = current.edits.get(f.index) ?? f.value
-      current.edits.clear()
-      status.textContent = 'Копия '+current.file+' отправлена на скачивание. Исходный файл не изменён.'
-      controls()
+      for (const f of [...doc.fields,...doc.overrides.values()]) {
+        if (!doc.edits.has(f.index)) continue
+        const n=value(f).trim()
+        if (f.id==='spawn_inventory_item_probability' && !(n && Number(n)>=0 && Number(n)<=1))
+          throw Error('Вероятность выпадения должна быть от 0 до 100 %.')
+        if (f.value.trim() && Number.isFinite(Number(f.value)) && (!n || !Number.isFinite(Number(n))))
+          throw Error('Введите число в поле «'+f.label+'»')
+      }
+      const text=MutantLtx.build(doc,doc.edits)
+      const bytes=NpcXml.encode(text,doc.encoding)
+      await allow(doc.handle || doc.src.root,'readwrite')
+      let handle=doc.handle
+      if (!handle) {
+        const dir=await child(await child(doc.src.root,'config',true),'creatures',true)
+        handle=await child(dir,doc.file)
+      }
+      await verify(handle,doc.bytes,'Файл изменился на диске. Запись отменена. Перечитайте конфигурации.')
+      await writeChecked(handle,bytes)
+      const variant=doc.variant
+      Object.assign(doc,MutantLtx.parse(text),{bytes})
+      doc.edits.clear()
+      index(doc)
+      if (doc.variants.includes(variant)) doc.variant=variant
+      status.textContent='Сохранено · '+doc.file
       render()
-    } catch(e) { status.textContent = e.message }
+    } catch(e) {status.textContent=e.message}
+    finally {
+      busy=false
+      panel.querySelector('.npcLayout').inert=false
+      controls()
+    }
   }
 })()

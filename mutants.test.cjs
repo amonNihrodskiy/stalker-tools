@@ -14,3 +14,11 @@ test('LTX edits cannot inject a section or overwrite a comment', () => {
   const doc = parse('[dog]\nHealth=100; test')
   for (const value of ['1\n[x]','1;bad']) assert.throws(()=>build(doc,new Map([[2,value]])))
 })
+test('a variant override leaves the shared health and other variants unchanged', () => {
+  const text = '[base]\r\nHealth = 100 ; shared\r\n[weak]:base\r\nvisual = dog\r\n[strong]:base\r\nvisual = dog2'
+  const doc = parse(text)
+  const f = {index:'weak|health',after:doc.fields[1].index,key:'Health'}
+  doc.overrides = new Map([[f.index,f]])
+  assert.equal(build(doc,new Map([[f.index,'80']])),text.replace('dog\r\n','dog\r\nHealth = 80\r\n'))
+  assert.equal(build(doc,new Map()),text)
+})

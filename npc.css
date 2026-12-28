@@ -765,7 +765,6 @@ main:has(#mut:not([hidden])) {display:block}
 #mut {display:flex;flex-direction:column;height:100%;min-height:430px;gap:10px}
 #mut button,#mut input,#mut select {font-size:13px;padding:8px 10px;min-width:0}
 #mutStatus,#mut small {color:var(--dim);font:12px/1.4 system-ui;overflow-wrap:anywhere}
-#mutStatus:empty {display:none}
 #mutList,#mutBody {overflow:auto;min-height:0;scrollbar-width:thin}
 #mutList button {width:100%;text-align:left;display:block;margin-bottom:5px}
 #mutList strong,#mutBody h3 {font:15px Russo,sans-serif;color:var(--accent)}
@@ -775,11 +774,9 @@ main:has(#mut:not([hidden])) {display:block}
 #mutList .changed strong:after {content:' •'}
 #mut .mutTools {padding:12px;gap:10px}
 .mutTools > * {flex:1;width:0}
-#mutGroups {display:flex;flex-wrap:wrap;gap:5px;padding:0 12px 12px;border-bottom:1px solid var(--line)}
-#mutGroups button {padding:6px 9px;font-size:12px}
 #mutBody {padding:0 14px 14px}
 #mutBody h3 {margin:16px 0 10px;overflow-wrap:anywhere}
-#mutBody > div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:9px}
+#mutBody .mutGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:9px}
 #mutBody label {
   display:flex;flex-direction:column;min-width:0;padding:10px;
   border:1px solid var(--line);border-radius:5px;overflow-wrap:anywhere;
@@ -790,3 +787,35 @@ main:has(#mut:not([hidden])) {display:block}
 #mutBody label small {margin-bottom:5px}
 #mutBody label strong {margin-bottom:4px}
 #mutBody label :is(input,select) {width:100%;margin-top:auto;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+#mutStatus:empty {display:none}
+#mutTabs {display:flex;background:var(--bg);border-bottom:1px solid var(--line)}
+#mutTabs button {
+  flex:1;border:0;border-bottom:3px solid transparent;border-radius:0;
+  padding:13px 4px;font:13px Russo,sans-serif;text-transform:uppercase;box-shadow:none;
+}
+#mutTabs button.on {border-bottom-color:var(--gold)}
+#mutBody {flex:1;container-type:inline-size}
+.mutHead {display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0}
+#mutBody .mutHead h3 {margin:0;font-size:19px}
+.mutHead select {max-width:52%;min-width:145px}
+.mutOverview {display:grid;gap:18px}
+.mutOverview:has(.mutStage) {grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+#mutBody .mutOverview .mutGrid {grid-template-columns:repeat(2,minmax(0,1fr))}
+#mutBody .mutOverview h3:first-child {margin-top:0}
+#mutBody .mutOverview label {padding:8px 10px}
+#mutBody .mutOverview label strong {font-weight:500;color:var(--dim)}
+#mutBody .mutOverview input {font-weight:600}
+.mutStage {
+  background:radial-gradient(ellipse at 50% 54%,#31423c,#131c19);
+  position:sticky;top:10px;align-self:start;height:clamp(285px,49vh,570px);
+  overflow:hidden;border:1px solid var(--line);border-radius:6px;
+  display:grid;place-items:center;
+}
+.light .mutStage {background:radial-gradient(ellipse,#fffef6,#d5dacb)}
+.mutStage canvas {position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+.mutStage span {text-align:center;color:var(--dim);font:12px/1.5 system-ui;padding:10px}
+.mutStage canvas + span {position:absolute;bottom:0;pointer-events:none;background:var(--well);width:100%}
+@container (max-width:640px) {
+  .mutOverview:has(.mutStage) {grid-template-columns:1fr}
+  .mutStage {position:relative;top:0;height:260px}
+}
