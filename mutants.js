@@ -170,7 +170,8 @@ if (typeof document !== 'undefined') (() => {
     for (const node of [list,body]) node.replaceChildren()
     controls()
   }
-  gamedata.register({name:'Редактор мутантов',dirty,reset,busy:()=>busy})
+  const editor={name:'Редактор мутантов',dirty,reset,busy:()=>busy}
+  gamedata.register(editor)
   window.addEventListener('beforeunload',e => {
     if (dirty()) { e.preventDefault(); e.returnValue = true }
   })
@@ -183,7 +184,7 @@ if (typeof document !== 'undefined') (() => {
   $('mutTool').onclick = editorLanding('mut', () => {
     if (!docs.length) load()
     else if (!busy) render()
-  })
+  }, editor)
   const folder = 'config/creatures/'
   async function load() {
     if (busy) return
@@ -383,6 +384,89 @@ if (typeof document !== 'undefined') (() => {
     status.textContent=''
     controls()
     render()
+  }
+  async function monsterPortraits(source) {
+    const paths=typeof source.root==='string'
+      ? ['ui_npc_monster','ui_npc_monsters','ui_iconstotal','ui_icons_npc','ui_npc_unique'].map(k=>'config/ui/'+k+'.xml')
+      : await pathsUnder(source,'config/ui','.xml')
+    await source.pool(paths,async path=>{
+      try {
+        const text=decodeConfig(await source.read(path))
+        if (/<texture\s/i.test(text)) readXml(source.cat,path,text)
+      } catch {}
+    })
+    return source.cat.sprites
+  }
+  function portraitName(id) {
+    const stem=id.toLowerCase().replace(/^ui_npc_monster_|^ui_npc_/,'').replace(/^mutant_/,'')
+    const kind=mutantTypes.find(([re])=>re.test(stem))
+    if (!kind) return stem.replaceAll('_',' ')
+    const suffix=stem.replace(kind[0],'').replaceAll('_',' ').trim()
+    return kind[1]+(suffix?' · '+suffix:'')
+  }
+  function monsterPortrait(card,f,update) {
+    const source=current.src
+    const ready=source.mutPortraits ??= monsterPortraits(source)
+    const pick=el(card,'button')
+    pick.className='mutPortraitButton'
+    pick.disabled=!writable(current)
+    function show() {
+      const key=value(f)
+      pick.replaceChildren()
+      pick.title=key
+      const face=el(pick,'span','…')
+      face.className='npcPortrait'
+      el(pick,'span','Сменить портрет')
+      ready.then(sprites=>{
+        if (face.isConnected) {
+          face.textContent='Нет портрета'
+          source.drawSprite(face,sprites.get(key.toLowerCase()))
+        }
+      })
+    }
+    show()
+    pick.onclick=async()=>{
+      const d=popup('Портрет мутанта')
+      d.classList.add('mutChoices','mutPortraitPicker')
+      const search=el(d,'input')
+      search.placeholder='Найти мутанта или портрет'
+      search.type='search'
+      const grid=el(d,'div','Загрузка портретов…')
+      grid.className='npGrid portraits'
+      const sprites=await ready
+      if (!d.open) return
+      grid.replaceChildren()
+      const ids=new Map()
+      for (const doc of docs) for (const item of doc.fields) {
+        if (item.id==='icon' && item.value) ids.set(item.value.toLowerCase(),item.value)
+      }
+      for (const [key,sprite] of sprites)
+        if (/monster|mutant/i.test(key+' '+sprite.name) && !ids.has(key)) ids.set(key,key)
+      ids.set(value(f).toLowerCase(),value(f))
+      const active=value(f).toLowerCase()
+      const tiles=[]
+      for (const [id,key] of ids) {
+        if (!key) continue
+        const b=el(grid,'button')
+        tiles.push(b)
+        b.classList.toggle('on',id===active)
+        b.title=key
+        const face=el(b,'div','Нет портрета')
+        face.className='npcPortrait'
+        source.drawSprite(face,sprites.get(id))
+        el(b,'span',portraitName(id))
+        b.onclick=()=>{update(key);show();d.close()}
+      }
+      const empty=el(d,'small','Совпадений нет')
+      search.oninput=()=>{
+        const query=search.value.trim().toLowerCase()
+        for (const b of tiles) b.hidden=!(b.title+' '+b.textContent).toLowerCase().includes(query)
+        empty.hidden=tiles.some(b=>!b.hidden)
+      }
+      search.oninput()
+      grid.querySelector('.on')?.scrollIntoView({block:'nearest'})
+      search.focus()
+    }
   }
   function partButton(parent,f) {
     const source=current.src
@@ -1159,6 +1243,22 @@ if (typeof document !== 'undefined') (() => {
   }
 
   const extraOptions={
+    tele_max_handled_objects:['Лимит предметов','Сколько предметов мутант может одновременно поднять телекинезом.',20,'шт.'],
+    tele_time_to_hold:['Время удержания','Как долго мутант держит поднятый предмет перед броском. 1000 мс — одна секунда.',5000,'мс'],
+    tele_object_min_mass:['Минимальная масса','Более лёгкие предметы мутант пропускает. Уменьшите значение, чтобы он мог поднимать мелкие предметы.',200,'кг'],
+    tele_object_max_mass:['Максимальная масса','Самый тяжёлый предмет, который мутант может поднять. Увеличьте значение, чтобы разрешить бросать более тяжёлые объекты.',3000,'кг'],
+    tele_find_radius:['Радиус поиска предметов','На каком расстоянии от себя мутант ищет предметы для броска.',50,'м'],
+    scan_radius:['Радиус поиска игрока','В пределах этого расстояния мутант проверяет движение игрока.',200,'м'],
+    scan_critical_value:['Порог обнаружения','Сколько признаков движения нужно накопить для обнаружения игрока. Чем ниже порог, тем легче заметить цель.',100],
+    scan_decrease_value:['Спад подозрения','Сколько накопленных очков обнаружения теряется за секунду. При большем значении легче скрыться, остановившись.',10,'очк./с'],
+    scan_trace_time_freq:['Частота проверок','Параметр частоты проверок движения игрока. Это внутреннее значение движка, а не число секунд.',20,'',1],
+    scan_effector_section:['Эффект сканирования','Какой набор экранных эффектов используется, когда мутант ищет игрока. На дальность поиска не влияет.'],
+    particle_tele_object:['Поднятый предмет','Визуальный эффект на предмете, который мутант удерживает в воздухе.'],
+    particle_gravi_wave:['Гравитационная волна','Как выглядит летящая волна. Урон и скорость задаются в разделе «Бой и защита».'],
+    particle_gravi_prepare:['Подготовка волны','Какой эффект предупреждает игрока о подготовке гравитационной атаки.'],
+    particle_shield:['Защитный щит','Как выглядит щит мутанта. Смена эффекта не меняет защиту от урона.'],
+    monster_type:['Среда обитания','Тип окружения для поведения мутанта. Место появления на карте задаётся отдельно.'],
+    selector_approach:['Выбор пути к цели','Набор коэффициентов, по которым движок выбирает позицию при сближении. Порядок значений зависит от версии игры. Если не знаете их назначения, оставьте исходные настройки.'],
     ph_crash_speed_min:['Начало урона','При столкновении медленнее этого порога мутант не получает урон от скорости.',50,'м/с'],
     ph_crash_speed_max:['Максимальный урон','Скорость, при которой урон от столкновения достигает максимума.',100,'м/с'],
     ph_collision_damage_factor:['Урон от столкновений','Доля урона от удара о препятствие. При 50 % мутант получает половину.',2,'%'],
@@ -1185,7 +1285,7 @@ if (typeof document !== 'undefined') (() => {
     dynamicobjectscount:['Динамические объекты','Число динамических объектов в настройках симуляции.',128,'шт.'],
     corpse_visual:['Модель после гибели','Как выглядит тело мёртвого мутанта. Выберите модель с совместимым скелетом.'],
     destroyed_vis_name:['Останки','Модель, которая появляется после разрушения тела.'],
-    icon:['Значок','Имя изображения мутанта в интерфейсе игры.'],
+    icon:['Портрет','Изображение этой разновидности в интерфейсе игры. Смена портрета не влияет на модель.'],
     as_min_dist:['Минимальная дистанция','Минимальное расстояние для расчёта атаки.',10,'м'],
     melee_rotation_factor:['Поворот в ближнем бою','Насколько быстро мутант разворачивается во время ближнего боя.',5,'×'],
     radiation_v:['Выведение радиации','Скорость снижения накопленного облучения.',0.001],
@@ -1229,6 +1329,10 @@ if (typeof document !== 'undefined') (() => {
     ['Другие параметры',/.*/]
   ]
   const miscGroups=[
+    ['Телекинез',/^tele_/],
+    ['Поиск игрока',/^scan_/],
+    ['Внешний вид способностей',/^particle_/],
+    ['Окружение и выбор пути',/^monster_type$|^selector_/],
     ['Внешний вид',/visual|vis_name|icon/],
     ['Распорядок и состояние',/^daytime|corpse|radiation|bleeding|killer/],
     ['Ближний бой',/^as_|melee|weapon_usage/],
@@ -1240,11 +1344,12 @@ if (typeof document !== 'undefined') (() => {
     ['Другие параметры',/.*/]
   ]
   function detailedVector(card,caption,f) {
-    const gait=f.id.match(/^stand_(walk_fwd|walk_dmg|run_dmg|run|steal|drag)_(\d+)$/)
+    const gait=f.id.match(/^stand_(walk_fwd|walk_dmg|run_dmg|run_fwd|run|steal|drag)_(\d+)$/)
     const damage=/^(default$|bip\d+_)/.test(f.id) && /damage/i.test(f.section)
     if (!gait && !damage) return false
     const parts=value(f).split(','), initial=f.value.split(',')
-    if (parts.length!==initial.length || parts.some(s=>!s.trim() || !Number.isFinite(+s))) return false
+    const count=parts.length-Number(!parts.at(-1).trim())
+    if (parts.length!==initial.length || parts.slice(0,count).some(s=>!s.trim() || !Number.isFinite(+s))) return false
     function component(parent,index,spec) {
       const cell=el(parent,'div')
       cell.className='mutVectorValue'
@@ -1261,8 +1366,8 @@ if (typeof document !== 'undefined') (() => {
       component(card,2,['Размер раны','',3,'%'])
       return true
     }
-    if (!gait || parts.length<3 || parts.length%2!==1) return false
-    const title={walk_fwd:'Ходьба',walk_dmg:'Ходьба при ранении',run:'Бег',run_dmg:'Бег при ранении',steal:'Подкрадывание',drag:'Перетаскивание'}[gait[1]]+(+gait[2]?' №'+(+gait[2]+1):'')
+    if (!gait || count<3 || count%2!==1) return false
+    const title={walk_fwd:'Ходьба',walk_dmg:'Ходьба при ранении',run_fwd:'Бег вперёд',run:'Бег',run_dmg:'Бег при ранении',steal:'Подкрадывание',drag:'Перетаскивание'}[gait[1]]+(+gait[2]?' №'+(+gait[2]+1):'')
     caption.textContent=title
     help(caption,f.id,title,'Моменты и сила шагов во время этой анимации. Скорость перемещения меняется во вкладке «Движение».')
     const button=el(card,'button','Настроить шаги')
@@ -1273,7 +1378,7 @@ if (typeof document !== 'undefined') (() => {
       const grid=el(d,'div')
       grid.className='mutStepGrid'
       component(grid,0,['Циклов','',8,'шт.',1])
-      for (let i=1;i<parts.length;i+=2) {
+      for (let i=1;i<count;i+=2) {
         const row=el(grid,'div')
         el(row,'strong','Шаг '+((i+1)/2))
         component(row,i,['Момент','',1,'%'])
@@ -1315,6 +1420,72 @@ if (typeof document !== 'undefined') (() => {
       owner.classList.toggle('changed',current.edits.has(f.index))
       status.textContent=''
       controls()
+    }
+    if (f.id==='icon') { monsterPortrait(card,f,update); return true }
+    if (f.id==='monster_type') {
+      const choices=new Map([['indoor','В помещении'],['outdoor','На открытом воздухе']])
+      const select=el(card,'select')
+      select.disabled=!writable(current)
+      select.setAttribute('aria-label',name)
+      if (!choices.has(f.value)) choices.set(f.value,f.value)
+      for (const [key,title] of choices) select.add(new Option(title,key))
+      select.value=raw
+      select.onchange=()=>update(select.value)
+      return true
+    }
+    if (f.id.startsWith('particle_') || f.id==='scan_effector_section' || f.id==='selector_approach') {
+      const visuals={
+        fire_distort:'Искажение воздуха',burer_wave:'Волна бюрера',
+        burer_prepare:'Заряд волны',burer_shield_01:'Щит бюрера'
+      }
+      const path=f.id.startsWith('particle_')
+      const title=key=>{
+        const base=key.split(/[\\/]/).pop()
+        if (!path && key===f.value) return 'По умолчанию'
+        if (f.id==='selector_approach') return 'Свои настройки'
+        return Object.hasOwn(visuals,base)?visuals[base]:base.replaceAll('_',' ')
+      }
+      const b=el(card,'button',title(raw))
+      b.title=raw
+      b.onclick=()=>{
+        const d=popup(name)
+        d.classList.add('mutChoices','mutRefDialog')
+        el(d,'div',hint).className='mutRefIntro'
+        const options=new Set([f.value,raw])
+        if (path) for (const field of current.fields) {
+          if (field.id.startsWith('particle_') && field.value) options.add(field.value)
+        }
+        const list=el(d,'div')
+        list.className='mutRefList'
+        for (const key of options) {
+          const option=el(list,'button',key===f.value && path?'По умолчанию · '+title(key):title(key))
+          option.classList.toggle('on',key===value(f))
+          option.disabled=!writable(current)
+          if (path) el(option,'small',key)
+          option.onclick=()=>{update(key);b.textContent=title(key);b.title=key;d.close()}
+        }
+        if (!writable(current)) return
+        const input=el(d,'input')
+        input.setAttribute('aria-label',path?'Путь к эффекту':name)
+        input.value=value(f)
+        const save=el(d,'button','Применить')
+        save.className='primary'
+        input.oninput=()=>{
+          const next=input.value.trim()
+          const valid=f.id!=='selector_approach'||(next.split(',').length===f.value.split(',').length &&
+            next.replace(/,\s*$/,'').split(',').every(part=>part.trim() && Number.isFinite(+part)))
+          save.disabled=!valid || !next || /[;\r\n]/.test(next)
+        }
+        input.oninput()
+        save.onclick=()=>{
+          const key=input.value.trim()
+          update(key)
+          b.textContent=f.id==='selector_approach' && key!==f.value?'Свои настройки':title(key)
+          b.title=key
+          d.close()
+        }
+      }
+      return true
     }
     if (f.id==='corpse_visual' || f.id==='destroyed_vis_name') {
       const b=el(card,'button',raw.split(/[\\/]/).pop() || 'Выбрать модель')
@@ -1420,7 +1591,7 @@ if (typeof document !== 'undefined') (() => {
     const switchable=f.id==='satiety_critical' && (+raw===-1 || +raw>=0)
     slider.min=switchable ? -0.001 : Math.min(low,+raw,+initial)
     slider.max=Math.max(limit,+raw,+initial)
-    slider.step=['шт.','ч','очк.','кадр/с'].includes(unit)?1:limit<1?limit/1000:unit==='%' || limit<=3?0.001:unit==='мс'?1:limit>=100?0.1:0.01
+    slider.step=f.id==='scan_trace_time_freq'?1:['шт.','ч','очк.','кадр/с'].includes(unit)?1:limit<1?limit/1000:unit==='%' || limit<=3?0.001:unit==='мс'?1:limit>=100?0.1:0.01
     slider.disabled=!writable(current)
     slider.setAttribute('aria-label',name)
     const output=el(caption,'output')
@@ -1467,7 +1638,12 @@ if (typeof document !== 'undefined') (() => {
       grid.className=items.every(f=>/^ph_box/.test(f.id))?'mutGrid mutBoxes':'mutGrid'
       for (const f of items) {
         field(grid,f,true)
-        if (f.section!==current.variants[0]) el(grid.lastChild,'small',f.section)
+        if (f.section!==current.variants[0]) {
+          const variants={arena:'Арена',indoor:'В помещении',outdoor:'На открытом воздухе',normal:'Обычный',black:'Чёрный',strong:'Сильный',weak:'Слабый',red:'Рыжий',white:'Белый'}
+          const words=f.section.toLowerCase().split('_').filter(w=>Object.hasOwn(variants,w))
+          const label=current.variants.includes(f.section) && words.length ? 'Разновидность · '+words.map(w=>variants[w]).join(' · ') : f.section
+          el(grid.lastChild,'small',label).title=f.section
+        }
       }
     }
     if (!body.children.length) el(body,'p','Нет подходящих параметров')

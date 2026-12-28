@@ -42,6 +42,20 @@ class NpcSource {
     }
     return (await localFile(this.root, key)).arrayBuffer()
   }
+  drawSprite(parent, sprite, button) {
+    if (!sprite) return
+    this.image(sprite.name).then((image) => {
+      if (!image || !parent.isConnected) return
+      const [x, y, w, h] = sprite.rect
+      if (x < 0 || y < 0 || !(w > 0 && h > 0) || x + w > image.width || y + h > image.height) return
+      const canvas = document.createElement('canvas')
+      canvas.width = w
+      canvas.height = h
+      canvas.getContext('2d').drawImage(image, x, y, w, h, 0, 0, w, h)
+      parent.replaceChildren(canvas)
+      if (button) button.disabled = false
+    })
+  }
   image(name) {
     const path = 'textures/' + modelKey(name).replace(/\.dds$/, '') + '.dds'
     if (!this.images.has(path))

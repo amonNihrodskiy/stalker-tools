@@ -35,8 +35,18 @@ function theme(light) {
   $('light').setAttribute('aria-pressed', String(light))
   preference('theme', light ? 'light' : 'dark')
 }
-function editorLanding(id, start) {
+function editorLanding(id, start, editor) {
   const intro = $(id+'Intro')
+  const close = $('closeProject').cloneNode(true)
+  close.id = id+'Close'
+  $(id).querySelector('.projectBar').append(close)
+  close.onclick = async () => {
+    if (editor.busy()) return operation('Дождитесь завершения операции')
+    if (editor.dirty() && !await compassPrompt('Закрыть редактор и потерять несохранённые изменения?', 'Закрыть редактор')) return
+    editor.reset()
+    intro.hidden = false
+    $(id+'Open').focus()
+  }
   $(id+'Open').onclick = () => {
     intro.hidden = true
     start()
@@ -123,24 +133,7 @@ function updateBuildState() {
     buildNotice('Не забудьте сохранить перед закрытием', 'reminder')
 }
 function summary() {
-  const source = local
-    ? directory?.name || files.values().next().value?.webkitRelativePath.split('/')[0] || 'Выберите папку'
-    : sourceUrl.replace(/^https?:\/\/(github.com\/)?/, '')
-  $('info').textContent =
-    source +
-    ' / spawns / all.spawn' +
-    (project
-      ? '   ·   Объекты ' +
-        (project.objects + project.added.length - project.deleted.size) +
-        '   ·   Маршруты ' +
-        (project.paths + project.copies.length - removedRoutes(project).size)
-      : '')
-  $('info').hidden = !project
   $('spawnJournal').hidden = !project
-  const load = $('load')
-  load.classList.toggle('primary', !project)
-  if (project) $('closeProject').before(load)
-  else $('intro').append(load)
   $('panel').hidden = $('build').hidden = !project
   updateBuildState()
   $('folderButton').textContent = directory || files.size ? 'Сменить папку' : 'Выбрать папку игры'

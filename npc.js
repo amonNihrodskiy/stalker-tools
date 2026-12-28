@@ -65,9 +65,6 @@ async function npcModelParts(source, path, images = source) {
     status.textContent = ''
     controls()
   }
-  $('npcTool').onclick = editorLanding('npc', () => {
-    if (!src && !dirty() && !panel.querySelector('.npcLayout').inert) configured()
-  })
   for (const id of ['settings', 'work', 'mutTool'])
     $(id).addEventListener(
       'click',
@@ -117,6 +114,9 @@ async function npcModelParts(source, path, images = source) {
       controls()
     },
   }
+  $('npcTool').onclick = editorLanding('npc', () => {
+    if (!src && !dirty() && !panel.querySelector('.npcLayout').inert) configured()
+  }, editor)
   gamedata.register(editor)
   async function load(root) {
     if (busy || !(await leave())) return
@@ -335,24 +335,9 @@ async function npcModelParts(source, path, images = source) {
     input.oninput = () => change(key, input.value)
     return input
   }
-  function drawSprite(parent, sprite, button) {
-    if (!sprite) return
-    const source = src
-    source.image(sprite.name).then((image) => {
-      if (!image || !parent.isConnected || source !== src) return
-      const [x, y, w, h] = sprite.rect
-      if (x < 0 || y < 0 || !(w > 0 && h > 0) || x + w > image.width || y + h > image.height) return
-      const canvas = document.createElement('canvas')
-      canvas.width = w
-      canvas.height = h
-      canvas.getContext('2d').drawImage(image, x, y, w, h, 0, 0, w, h)
-      parent.replaceChildren(canvas)
-      if (button) button.disabled = false
-    })
-  }
   function portrait(parent, a) {
     const sprite = portraitSprite(src.cat, a.icon.toLowerCase())
-    drawSprite(el(parent, 'div', 'Нет портрета', 'npcPortrait'), sprite)
+    src.drawSprite(el(parent, 'div', 'Нет портрета', 'npcPortrait'), sprite)
   }
   function popup(title, small = false) {
     const d = el(panel, 'dialog', undefined, 'npcPicker' + (small ? ' compact' : ''))
@@ -474,7 +459,7 @@ async function npcModelParts(source, path, images = source) {
         })
         b.classList.toggle('on', key === v.icon.toLowerCase())
         b.disabled = true
-        drawSprite(el(b, 'div', 'Нет DDS', 'npcPortrait'), sprite, b)
+        src.drawSprite(el(b, 'div', 'Нет DDS', 'npcPortrait'), sprite, b)
         b.setAttribute('aria-label', 'Портрет ' + grid.children.length)
       }
       if (!grid.children.length) el(grid, 'p', 'Не найдены портреты в XML интерфейса.')
@@ -957,7 +942,7 @@ async function npcModelParts(source, path, images = source) {
       const {cfg,w,h,title} = it
       const icon = el(parent,'span',title,'npObjectIcon')
       if (cfg.inv_grid_x !== undefined && cfg.inv_grid_y !== undefined)
-        drawSprite(icon, {name:cfg.icons_texture || 'ui/ui_icon_equipment',
+        src.drawSprite(icon, {name:cfg.icons_texture || 'ui/ui_icon_equipment',
           rect:[Number(cfg.inv_grid_x)*50,Number(cfg.inv_grid_y)*50,w*50,h*50]})
     }
     function update(id, amount, include = false) {

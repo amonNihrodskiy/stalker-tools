@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="flight.css?v=8" />
   <link rel="stylesheet" href="style.css?v=edit19" /><link rel="stylesheet" href="zone.css?v=edit19" /><link
     rel="stylesheet"
-    href="npc.css?v=edit20"
+    href="npc.css?v=edit21"
   />
   <link rel="stylesheet" href="properties.css" />
   <link rel="stylesheet" href="logic-studio.css" />
@@ -161,11 +161,18 @@
       <section id="workspace">
         <div class="row projectBar">
           <h1>Работа с all.spawn</h1>
-          <span id="info"></span>
-          <button id="spawnJournal" hidden popovertarget="projectLog" title="Журнал операций" aria-label="Журнал операций">☷ Журнал</button>
-          <button id="reconnect" hidden>Разрешить чтение ресурсов</button>
-          <button id="closeProject">Закрыть проект</button>
-          <button id="build" class="primary" hidden disabled>Скомпилировать all.spawn</button>
+          <button id="spawnJournal" class="npAction" hidden popovertarget="projectLog" title="Журнал операций" aria-label="Журнал операций">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h15v16H5zM3 8h4m-4 4h4m-4 4h4M10 9h6m-6 5h6"/></svg>
+          </button>
+          <button id="reconnect" class="npAction" hidden title="Разрешить чтение ресурсов" aria-label="Разрешить чтение ресурсов">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h7l2 3h9v12H3zM9 14l2 2 5-5"/></svg>
+          </button>
+          <button id="build" class="npAction primary" hidden disabled title="Скомпилировать all.spawn" aria-label="Скомпилировать all.spawn">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5V14"/></svg>
+          </button>
+          <button id="closeProject" class="npAction editorClose" title="Закрыть редактор" aria-label="Закрыть редактор">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg>
+          </button>
         </div>
         <div id="intro" class="editorIntro">
           <img src="compass.svg?v=2" width="90" height="90" alt="Артефакт Компас" />
@@ -567,7 +574,7 @@
   <script src="spawn.js"></script>
   <script src="storage.js"></script>
   <script src="gamedata.js"></script>
-  <script src="app.js?v=edit19"></script>
+  <script src="app.js?v=edit21"></script>
   <script src="assets.js?v=angle1"></script>
   <script src="catalog.js"></script>
   <script src="inventory.js"></script>
@@ -592,9 +599,9 @@
   <script src="session.js"></script>
   <script src="npc-xml.js?v=edit14"></script>
   <script src="npc-supplies.js"></script>
-  <script src="npc-source.js?v=edit14"></script>
-  <script src="npc.js?v=edit19"></script>
-  <script src="mutants.js?v=edit20"></script>
+  <script src="npc-source.js?v=edit21"></script>
+  <script src="npc.js?v=edit21"></script>
+  <script src="mutants.js?v=edit21"></script>
   <script src="level-import.js"></script>
   <script src="level-resources.js"></script>
   <script src="level-remove.js"></script>

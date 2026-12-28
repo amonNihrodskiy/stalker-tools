@@ -966,11 +966,11 @@ main:has(#mut:not([hidden])) {display:block}
 .mutRefList strong {color:var(--accent)}
 .mutRefList span {font-weight:400;line-height:1.45}
 
-:is(#npc,#mut) .npAction {display:grid;place-items:center;width:36px;height:34px;padding:0;flex:none}
-:is(#npc,#mut) .npAction svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-:is(#npc,#mut) .npAction.primary svg {color:#30200d}
-:is(#npc,#mut) .npAction:disabled svg {opacity:.55}
-:is(#npc,#mut) .npAction:enabled:hover {border-color:var(--gold)}
+:is(#npc,#mut,#workspace) .npAction {display:grid;place-items:center;width:36px;height:34px;padding:0;flex:none}
+:is(#npc,#mut,#workspace) .npAction svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:is(#npc,#mut,#workspace) .npAction.primary svg {color:#30200d}
+:is(#npc,#mut,#workspace) .npAction:disabled svg {opacity:.55}
+:is(#npc,#mut,#workspace) .npAction:enabled:hover {border-color:var(--gold)}
 #npc .npMain > div {display:flex;flex-direction:column;min-width:0}
 #npc .npMain .npCard:last-child {margin-bottom:0}
 #npc .npMain > div:first-child > .npCard:first-child,
@@ -1058,3 +1058,11 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 .mutStepGrid > div > strong {grid-column:1/-1;color:var(--accent)}
 .mutStepGrid .mutVectorValue strong {display:flex;justify-content:space-between;font-size:13px}
 #mut .mutStepGrid input[type=range] {width:100%;accent-color:var(--gold);padding:0;cursor:pointer}
+.projectBar .editorClose {margin-left:5px}
+.projectBar .editorClose:hover {background-color:#853326;color:white}
+#mut .mutPortraitButton {display:flex;align-items:center;justify-content:flex-start;gap:10px;text-align:left}
+#mut .mutPortraitButton .npcPortrait {width:88px;flex:none;margin:0}
+#mut .mutPortraitPicker .portraits {display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px;overflow:auto}
+#mut .mutPortraitPicker .portraits button {display:grid;gap:6px;align-content:start;overflow-wrap:anywhere}
+#mut .mutPortraitPicker .npcPortrait {width:100%;margin:0}
+#mut .npcPortrait canvas {height:100%;object-fit:contain}
