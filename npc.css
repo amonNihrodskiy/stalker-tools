@@ -678,39 +678,31 @@ main:has(#npc:not([hidden])) {
 }
 
 #npcBody:has(> .npcPda) {min-height:0;container-type:inline-size}
-.npcPda {display:grid;gap:12px}
-.npcPda .npContactRow {
+
+.npcPda {width:min(100%,580px);margin:auto;color:var(--ink)}
+.npContactRow {
   display:grid;
-  grid-template-columns:clamp(130px,21cqw,235px) minmax(0,1fr);
-  gap:clamp(14px,2cqw,26px);
+  grid-template-columns:minmax(0,1fr) 28%;
   align-items:center;
-  padding:clamp(10px,1.6vh,16px);
-  border:1px solid var(--line);
-  border-radius:6px;
-  background:var(--well);
-  color:var(--ink);
-  overflow-wrap:anywhere;
+  gap:5%;
+  padding:18px 0;
 }
-.npcPda .npContactRow:last-child {
-  background:var(--active);
-  box-shadow:inset 3px 0 var(--accent);
-}
+.npContactRow + .npContactRow {border-top:1px solid var(--line)}
 .npcPda h3 {
   margin:0 0 12px;
-  padding-bottom:10px;
-  border-bottom:1px solid var(--line);
   color:var(--accent);
-  font:18px Russo,sans-serif;
+  font:16px Russo,sans-serif;
+  overflow-wrap:anywhere;
 }
 .npcPda dl {
   display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:4px 10px;
+  grid-template-columns:max-content minmax(0,1fr);
+  gap:2px clamp(10px,4cqw,34px);
   margin:0;
-  font:600 14px/1.4 system-ui;
+  font:14px/1.35 system-ui;
 }
-.npcPda dt {grid-row:1;color:var(--dim);font:13px/1.4 system-ui}
-.npcPda dd {margin:0}
+.npcPda dt {color:var(--dim)}
+.npcPda dd {margin:0;font-weight:600;overflow-wrap:break-word}
 .npcPda [data-relation="Друг"] {color:#92d57a}
 .npcPda [data-relation="Нейтрал"] {color:#edcd65}
 .npcPda [data-relation="Враг"] {color:#ff8071}
@@ -718,18 +710,17 @@ main:has(#npc:not([hidden])) {
 .light .npcPda [data-relation="Нейтрал"] {color:#785600}
 .light .npcPda [data-relation="Враг"] {color:#a12618}
 #npc .npcPda .npcPortrait {
-  grid-area:1/1;
-  width:100%;aspect-ratio:83/47;margin:0;padding:0;
-  display:grid;grid-template:100% / 100%;place-items:center;
-  border:1px solid var(--line);background:var(--well);
-  border-radius:5px;overflow:hidden;
+  grid-column:2;
+  position:relative;
+  width:100%;max-width:162px;aspect-ratio:1.58;margin:0;
+  border:1px solid var(--line);
 }
-.npcPda img,.npcPda canvas {width:100%;height:100%;object-fit:cover;object-position:center 25%}
-@container (max-width:680px) {
-  .npcPda dl {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .npcPda dt:nth-of-type(n+3) {grid-row:3;margin-top:6px}
+.npcPda .npcPortrait :is(img,canvas) {
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;object-position:center 25%;
 }
-@container (max-width:460px) {
-  .npcPda .npContactRow {grid-template-columns:1fr}
-  #npc .npcPda .npcPortrait {max-width:160px}
+@container (max-width:430px) {
+  .npContactRow {gap:3%;padding:12px 0}
+  .npcPda dl {font-size:12px}
+  .npcPda h3 {font-size:14px}
 }
