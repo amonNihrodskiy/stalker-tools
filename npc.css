@@ -772,8 +772,6 @@ main:has(#mut:not([hidden])) {display:block}
 #mut .on {background:var(--active);color:var(--accent);border-color:var(--gold)}
 #mutList .on {box-shadow:inset 3px 0 var(--gold)}
 #mutList .changed strong:after {content:' •'}
-#mut .mutTools {padding:12px;gap:10px}
-.mutTools > * {flex:1;width:0}
 #mutBody {padding:0 14px 14px}
 #mutBody h3 {margin:16px 0 10px;overflow-wrap:anywhere}
 #mutBody .mutGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:9px}
@@ -885,7 +883,7 @@ main:has(#mut:not([hidden])) {display:block}
   #mut .mutCombat small {margin:2px 0 5px}
 }
 
-#mutCategories {display:flex;gap:5px;flex-wrap:wrap;padding:0 12px 10px;border-bottom:1px solid var(--line)}
+#mutCategories {display:flex;gap:5px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line)}
 #mutCategories button {font:600 12px system-ui;padding:6px 9px}
 #mutBody:has(.mutCombat) {display:flex;flex-direction:column}
 #mutBody .mutCombat {flex:1}
@@ -917,8 +915,6 @@ main:has(#mut:not([hidden])) {display:block}
   color:var(--accent);border-color:var(--gold);background:var(--active)
 }
 .mutDamage svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
-#mutSection {text-align:left;color:var(--accent);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
-#mutSection:before {content:'▤';margin-right:10px}
 #mut .mutChoices {height:fit-content;max-height:80vh}
 #mut .mutChoices button {overflow-wrap:anywhere}
 #mutCategories button.on {box-shadow:inset 0 -2px var(--gold)}
@@ -970,3 +966,35 @@ main:has(#mut:not([hidden])) {display:block}
 .mutRefList strong {color:var(--accent)}
 .mutRefList span {font-weight:400;line-height:1.45}
 .mutRefCustom {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+
+#npc .npDelete {width:100%;margin:0 0 10px;color:light-dark(#932c21,#ffab93);border-color:#ab503f}
+#npc .npDelete:hover {background:#853326;color:white}
+.light #npc .npDelete:not(:hover) {color:#92291c}
+#mutStatus,#npcStatus {display:none}
+body > header {gap:9px}
+body > header .brand {margin-right:auto}
+body > header :is(#menuToggle,#bugReport,#settings) {
+  margin:0;display:grid;place-items:center;width:37px;height:37px;padding:0;flex:none;
+  background:#1c211e;color:#f6ecd2;border:1px solid #706854;border-radius:5px
+}
+body > header button svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+body > header :is(#menuToggle,#settings):is(:hover,.on) {color:#ffc05e;border-color:currentColor;background:#46381f}
+body > header #bugReport {opacity:1;color:#b7b6a8}
+#toolMenu[hidden] {display:none}
+#toolMenu:after {display:none}
+#toolMenu button {opacity:1;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:4px}
+#toolMenu button:disabled {color:var(--dim);opacity:1}
+#toolMenu button:is(:enabled:hover,.on) {color:var(--accent);background:var(--active);border-color:var(--gold)}
+@media (min-width:901px) {
+  #toolMenu {width:216px;padding:6px 8px 12px;scrollbar-width:thin}
+  #toolMenu small {display:block;margin:10px 4px 5px;color:var(--accent);font:600 11px/15px system-ui;letter-spacing:1px;text-transform:uppercase}
+  #toolMenu button {margin:3px 0 0;min-height:0;padding:clamp(4px,calc(2vh - 10px),10px) 5px;line-height:18px;gap:5px}
+  #toolMenu button b {width:21px;flex:none;text-align:center;font-size:17px}
+}
+@media (max-width:590px) {
+  body > header {gap:5px;padding-inline:7px}
+  body > header .brand {font-size:16px;letter-spacing:1px;gap:4px}
+  body > header .brand img {width:29px;height:29px}
+  body > header :is(#menuToggle,#bugReport,#settings) {width:31px;height:31px}
+  #toolMenu button:disabled {display:flex}
+}

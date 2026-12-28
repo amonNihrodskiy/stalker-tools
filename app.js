@@ -505,6 +505,14 @@ for (const button of document.querySelectorAll('aside [data-planned]')) {
     lv(popup, 'p', button.dataset.planned)
   }
 }
+$('menuToggle').onclick = () => {
+  const hidden = $('toolMenu').hidden = !$('toolMenu').hidden
+  const button = $('menuToggle')
+  button.setAttribute('aria-expanded', String(!hidden))
+  button.title = hidden ? 'Показать меню' : 'Скрыть меню'
+  button.setAttribute('aria-label',button.title)
+  window.dispatchEvent(new Event('resize'))
+}
 $('settings').onclick = () => settings(true)
 $('work').onclick = () => settings(false)
 $('dark').onclick = () => theme(false)
@@ -679,6 +687,7 @@ for (const id of [
   'resume',
   'worldNote',
   'npcStatus',
+  'mutStatus',
   'buildMessage',
   'flightStatus',
 ]) {
@@ -687,7 +696,7 @@ for (const id of [
     const message = el.textContent.trim()
     if (
       !message ||
-      message === journal.firstElementChild?.dataset.message ||
+      (message === journal.firstElementChild?.dataset.message && !['npcStatus','mutStatus'].includes(id)) ||
       message.startsWith('Не забудьте сохранить')
     )
       return
@@ -697,7 +706,7 @@ for (const id of [
     journal.prepend(row)
     if (journal.children.length > 80) journal.lastElementChild.remove()
     if (
-      ['status', 'resume', 'worldNote', 'mapWarning', 'npcStatus'].includes(id) &&
+      ['status', 'resume', 'worldNote', 'mapWarning', 'npcStatus', 'mutStatus'].includes(id) &&
       ($('operation').hidden || $('operation').querySelector('progress').hidden)
     )
       operation(message)

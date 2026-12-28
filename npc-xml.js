@@ -208,7 +208,19 @@ const NpcXml = (() => {
     }
     const indent = doc.text.slice(0, p.start).match(/[ \t]*$/)[0]
     const pad = nl + indent + '\t'
-    if (add.length) edits.push([p.close, p.close, '\t' + add.join(pad) + nl + indent])
+    const order = 'name icon bio class community terrain_sect rank reputation money snd_config crouch_type visual supplies start_dialog actor_dialog'.split(' ')
+    const insertions = new Map()
+    for (const tag of add) {
+      const k = tag.match(/^<(\w+)/)[1]
+      const next = p.children.find(n => order.indexOf(n.name) > order.indexOf(k))
+      const at = next?.start ?? p.close
+      if (!insertions.has(at)) insertions.set(at, [])
+      insertions.get(at).push({k, tag})
+    }
+    for (const [at, items] of insertions) {
+      const chunk = items.sort((a,b) => order.indexOf(a.k)-order.indexOf(b.k)).map(i=>i.tag).join(pad)
+      edits.push([at,at,at===p.close ? '\t'+chunk+nl+indent : chunk+pad])
+    }
     let text = doc.text
     for (const [a, b, v] of edits.sort((a, b) => b[0] - a[0])) text = text.slice(0, a) + v + text.slice(b)
     if (newId !== undefined) {
@@ -221,12 +233,25 @@ const NpcXml = (() => {
         .replace(/(\sid\s*=\s*["'])[^"']+/, (_, prefix) => prefix + newId)
       text = doc.text.slice(0, p.end) + nl + indent + clone + doc.text.slice(p.end)
     }
-    const result = open(encode(text, doc.encoding))
+    let result = open(encode(text, doc.encoding))
     assert(
       result.people.length === doc.people.length + Number(newId !== undefined),
       'Не удалось проверить структуру XML',
     )
     const idx = doc.people.indexOf(p) + Number(newId !== undefined)
+    // Repair late fields from older editor versions only in the saved profile.
+    for (const [key,before] of [['icon',['bio','class']],['bio',['class']],['snd_config',['crouch_type','visual','supplies','start_dialog','actor_dialog']]]) {
+      const selected=result.people[idx]
+      const node=selected.fields[key]?.node
+      const anchor=selected.children.find(n=>before.includes(n.name))
+      if (!node || !anchor || node.start<anchor.start || selected.locked.has(key)) continue
+      const text=result.text
+      const ws=text.slice(0,anchor.start).match(/[ \t]*$/)[0]
+      const line=text.slice(0,node.start).match(/(?:\r\n|\n|\r)[ \t]*$/)?.[0] || ''
+      const moved=text.slice(0,anchor.start)+text.slice(node.start,node.end)+nl+ws+
+        text.slice(anchor.start,node.start-line.length)+text.slice(node.end)
+      result=open(encode(moved,doc.encoding))
+    }
     const saved = result.people[idx]
     assert(saved.id === (newId ?? p.id), 'Ошибка проверки персонажа')
     for (const k in values)
@@ -237,6 +262,31 @@ const NpcXml = (() => {
         )
     return result
   }
+  function profileBlock(id, values, nl, critical) {
+    return [
+      '<specific_character id="' + id + '" team_default = "1">',
+      '\t<name>GENERATE_NAME_stalker</name>',
+      !!values.icon && '\t<icon/>',
+      !!values.bio && '\t<bio/>',
+      '',
+      '\t<class>stalker</class>',
+      '\t<community>stalker</community> <terrain_sect>stalker_terrain</terrain_sect>',
+      '',
+      '\t<rank>0</rank>',
+      '\t<reputation>0</reputation>',
+      '\t<money min="0" max="0" infinitive="0"/>',
+      '',
+      !!values.snd_config && '\t<snd_config/>',
+      '\t<crouch_type>-1</crouch_type>',
+      '',
+      '\t<visual/>',
+      !!values.supplies && '\t<supplies/>',
+      critical && '#include "gameplay\\character_criticals_4.xml"',
+      '',
+      '</specific_character>',
+    ].filter(line=>typeof line==='string')
+      .map((line,i)=>i && line && !line.startsWith('#') ? '\t'+line : line).join(nl)
+  }
   function blank(doc) {
     const root = doc.roots[0]
     assert(
@@ -244,21 +294,12 @@ const NpcXml = (() => {
       'Для нового персонажа нужен корневой тег <xml>. Можно создать копию существующего НПС.',
     )
     const nl = doc.text.match(/\r\n|\n|\r/)?.[0] || '\n'
-    const block = [
-      '<specific_character id="new_stalker" no_random="1">',
-      '\t<name>GENERATE_NAME_stalker</name>',
-      '\t<class>stalker</class>',
-      '\t<community>stalker</community>',
-      '\t<rank>0</rank>',
-      '\t<reputation>0</reputation>',
-      '\t<money min="0" max="0" infinitive="0"/>',
-      '</specific_character>',
-    ].join(nl + '\t')
+    const block = profileBlock('new_stalker', {}, nl, false)
     const p = parse(block).people[0]
     p.template = block
     return p
   }
-  function create(doc, template, values, id) {
+  function create(doc, template, values, id, critical = false) {
     const root = doc.roots[0]
     assert(
       values.name && values.class && values.community && values.visual,
@@ -266,39 +307,55 @@ const NpcXml = (() => {
     )
     assert(/^[\w.-]+$/.test(id) && !doc.people.some((p) => p.id === id), 'Введите уникальный ID без пробелов')
     const nl = doc.text.match(/\r\n|\n|\r/)?.[0] || '\n'
-    const block =
-      doc.text.slice(0, root.close) +
-      nl +
-      '\t' +
-      template.template.replace('id="new_stalker"', 'id="' + id + '"') +
-      nl +
-      doc.text.slice(root.close)
+    const lines = profileBlock(id, values, nl, critical)
+    const block = doc.text.slice(0,root.close)+nl+'\t'+lines+nl+doc.text.slice(root.close)
     const staged = open(encode(block, doc.encoding))
-    return build(staged, staged.people.at(-1), values)
+    const result = build(staged, staged.people.at(-1), values)
+    const supplies = result.people.at(-1).fields.supplies
+    if (!supplies) return result
+    const {start,end} = supplies
+    const contents = result.text.slice(start,end).split(/\r?\n/).map(line =>
+      (line.trimStart().startsWith('#include') ? '' : '\t\t\t')+line.trim()).join(nl)
+    return open(encode(result.text.slice(0,start)+nl+contents+nl+'\t\t'+result.text.slice(end),doc.encoding))
   }
-  function translations(doc, id, edits, strings) {
-    const root = doc.roots.find((r) => r.name === 'string_table')
-    assert(root && !root.single, 'В stable_bio_name.xml не найдена таблица русских текстов')
-    const nl = doc.text.includes('\r\n') ? '\r\n' : '\n'
-    const keys = {}
-    let extra = ''
-    for (const [field, value] of Object.entries(edits)) {
-      if (!value) {
-        keys[field] = ''
-        continue
-      }
-      assert(!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value), 'Недопустимый символ в тексте')
-      const base = 'npc_' + id.replace(/[^\w.-]/g, '_').toLowerCase() + '_' + field
-      let key = base, i = 1
-      while (strings.has(key) && strings.get(key) !== value) key = base + '_' + ++i
-      keys[field] = key
-      if (!strings.has(key))
-        extra += '\t<string id="' + key + '"><text>' + escape(value).replace(/\r?\n/g, '\\n') + '</text></string>' + nl
+  function remove(doc,p) {
+    assert(doc.people.includes(p),'Персонаж не найден')
+    let before=doc.text.slice(0,p.start), after=doc.text.slice(p.end)
+    if (/(?:^|\n)[ \t]*$/.test(before) && /^[ \t]*\r?\n/.test(after)) {
+      before=before.replace(/[ \t]*$/,'')
+      after=after.replace(/^[ \t]*\r?\n/,'')
     }
-    if (!extra) return { keys, result: doc }
-    const text = doc.text.slice(0, root.close) + nl + extra + doc.text.slice(root.close)
-    return { keys, result: open(encode(text, doc.encoding)) }
+    const result=open(encode(before+after,doc.encoding))
+    assert(result.people.length===doc.people.length-1,'Не удалось проверить удаление')
+    return result
   }
-  return { open, build, encode, blank, create, translations }
+  function translations(doc, id, edits) {
+    const root=doc.roots.find(r=>r.name==='string_table' || r.name==='xml')
+    assert(!root || !root.single,'Пустой самозакрывающийся корневой тег таблицы')
+    const rows=root?.children || doc.roots
+    const nl=doc.text.includes('\r\n')?'\r\n':'\n'
+    const keys={}, changes=[]
+    let extra=''
+    for (const [field,value] of Object.entries(edits)) {
+      if (!value) { keys[field]=''; continue }
+      assert(/^[\w.-]+$/.test(id) && ['name','bio'].includes(field),'Проверьте ID персонажа')
+      assert(!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value),'Недопустимый символ в тексте')
+      const key=keys[field]=id+'_'+field
+      const content=escape(value).replace(/\r?\n/g,'\\n')
+      const matches=rows.filter(n=>n.name==='string' && n.tag.match(/\sid\s*=\s*["']([^"']+)/)?.[1]===key)
+      assert(matches.length<=1,'Дубликат строки '+key)
+      if (matches.length) {
+        const node=matches[0].children.find(n=>n.name==='text')
+        assert(node && !node.children.length,'Проверьте строку '+key)
+        changes.push(node.single?[node.start,node.end,'<text>'+content+'</text>']:[node.body,node.close,content])
+      } else extra+='\t<string id="'+key+'">'+nl+'\t\t<text>'+content+'</text>'+nl+'\t</string>'+nl
+    }
+    const at=root?.close ?? doc.text.length
+    if (extra) changes.push([at,at,(at && doc.text[at-1]!=='\n'?nl:'')+extra])
+    let text=doc.text
+    for (const [a,b,v] of changes.sort((a,b)=>b[0]-a[0])) text=text.slice(0,a)+v+text.slice(b)
+    return {keys,result:text===doc.text?doc:open(encode(text,doc.encoding))}
+  }
+  return { open, build, encode, blank, create, remove, translations }
 })()
 if (typeof module !== 'undefined') module.exports = NpcXml

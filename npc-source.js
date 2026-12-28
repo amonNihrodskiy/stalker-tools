@@ -6,6 +6,7 @@ class NpcSource {
     this.cat = makeCatalog()
     this.paths = new Map()
     this.docs = new Map()
+    this.russian = new Map()
     this.dialogs = new Map()
     this.dialogFiles = new Map()
     this.voices = new Map()
@@ -219,7 +220,10 @@ class NpcSource {
     for (const path of paths.sort((a, b) => Number(a.includes('/rus/')) - Number(b.includes('/rus/')))) {
       const text = texts.get(path)
       if (!text || this.signal?.aborted) continue
-      if (path === 'config/text/rus/stable_bio_name.xml') this.russian = text
+      if (path.startsWith('config/text/rus/')) {
+        const ids = new Set(Array.from(text.replace(/<!--[\s\S]*?-->/g,'').matchAll(/<string\s+id\s*=\s*["']([^"']+)/gi),m=>m[1]))
+        this.russian.set(path,{text,ids})
+      }
       if (path.endsWith('.ltx')) readLtx(this.cat, text)
       else if (path.includes('/gameplay/')) {
         this.readDialogs(path,text)
@@ -228,31 +232,43 @@ class NpcSource {
     if (this.cat.standardPortraits) fillOutfitIcons(this.cat)
   }
   async localize(profilePath, id, edits, build) {
-    const path = 'config/text/rus/stable_bio_name.xml'
-    if (/^GENERATE_NAME_/i.test(edits.name)) {
-      edits = { ...edits }
-      delete edits.name
+    if (this.root.kind !== 'directory') return build(edits)
+    const grouped = new Map(), keys = {}, files = []
+    for (const [field, value] of Object.entries(edits)) {
+      if (!value || (field==='name' && /^GENERATE_NAME_/i.test(value))) {
+        keys[field]=value
+        continue
+      }
+      const key=id+'_'+field
+      const paths=[...this.russian.keys()]
+      const owns=paths.filter(p=>this.russian.get(p).ids.has(key))
+      if (owns.length>1) throw Error('Строка '+key+' встречается в нескольких русских таблицах.')
+      const dedicated=field==='bio' ? /\/(?:stable_|st_)?(?:bio|bios|biographies|character_bio)\.xml$/ : /\/(?:stable_|st_)?(?:name|names|character_names)\.xml$/
+      // Prefer tables actually referenced by NPCs over unrelated item names.
+      const references = new Set([...this.docs.values()].flatMap(d=>d.people.map(p=>p.values[field])).filter(Boolean))
+      const candidates = paths.map(path=>{
+        const ids=this.russian.get(path).ids
+        let score=0
+        for (const key of references) if (ids.has(key)) score++
+        return {path,score}
+      }).sort((a,b)=>b.score-a.score)
+      const path=owns[0] || paths.find(p=>dedicated.test(p)) ||
+        candidates.find(c=>c.score)?.path || paths.find(p=>p.endsWith('/stable_bio_name.xml')) ||
+        paths.find(p=>/bio|character|npc/.test(p) && [...this.russian.get(p).ids].some(k=>k.endsWith('_'+field)))
+      if (!path) throw Error('Не найдена русская таблица для '+key+' в config/text/rus.')
+      if (!grouped.has(path)) grouped.set(path,{})
+      grouped.get(path)[field]=value
     }
-    if (!this.russian || this.root.kind !== 'directory' || !Object.keys(edits).length) return build(edits)
-    const old = NpcXml.open(await this.read(path))
-    if (decodeConfig(old.bytes.buffer) !== this.russian) throw Error('Русские тексты изменились. Перечитайте НПС.')
-    const { result, keys } = NpcXml.translations(old, id, edits, this.cat.strings)
-    const profile = build(keys)
-    if (result !== old) {
-      await allow(this.root, 'readwrite')
-      let current = this.root
-      const parts = this.paths.get(profilePath).split('/')
-      for (const part of parts.slice(0, -1)) current = await child(current, part, true)
-      await verify(await child(current, parts.at(-1)), this.docs.get(profilePath).bytes, 'Профиль изменён. Перечитайте НПС.')
-      let handle = this.root
-      const folders = this.paths.get(path).split('/')
-      for (const part of folders.slice(0, -1)) handle = await child(handle, part, true)
-      handle = await child(handle, folders.at(-1))
-      await verify(handle, old.bytes, 'Файл русских текстов изменён. Перечитайте НПС.')
-      await writeChecked(handle, result.bytes)
-      this.russian = decodeConfig(result.bytes.buffer)
-      for (const k in keys) if (keys[k]) this.cat.strings.set(keys[k], edits[k])
+    for (const [path, changes] of grouped) {
+      const old=NpcXml.open(await this.read(path))
+      if (decodeConfig(old.bytes.buffer)!==this.russian.get(path).text)
+        throw Error('Изменён '+path+'. Перечитайте НПС.')
+      const patch=NpcXml.translations(old,id,changes)
+      Object.assign(keys,patch.keys)
+      files.push({path,old,...patch,changes})
     }
+    const profile=build(keys)
+    profile.translations=files
     return profile
   }
   async extraItems() {
@@ -306,24 +322,42 @@ class NpcSource {
       for (const part of parts.slice(0, -1)) dir = await child(dir, part, true)
       const handle = await child(dir, parts.at(-1))
       await verify(handle, old.bytes, 'XML изменён другой программой. Запись отменена. Перечитайте папку.')
-      let target
-      if (death) {
-        const parts = this.paths.get(death.path).split('/')
-        target = this.root
-        for (const part of parts.slice(0,-1)) target = await child(target, part, true)
-        target = await child(target, parts.at(-1))
-        await verify(target, death.bytes, 'Файл добычи изменён. Перечитайте НПС.')
-        await writeChecked(target, patch.bytes)
-      }
+      const translations=result.translations || []
+      const writes=translations.map(t=>({path:t.path, before:t.old.bytes, after:t.result.bytes}))
+      if (death) writes.push({path:death.path,before:death.bytes,after:patch.bytes})
+      const done=[]
       try {
+        for (const w of writes) {
+          const parts=this.paths.get(w.path).split('/')
+          let dir=this.root
+          for (const part of parts.slice(0,-1)) dir=await child(dir,part,true)
+          w.handle=await child(dir,parts.at(-1))
+          await verify(w.handle,w.before,'Файл изменён. Перечитайте НПС. '+w.path)
+          await writeChecked(w.handle,w.after)
+          done.push(w)
+        }
+        if (writes.length) await verify(handle,old.bytes,'Профиль изменён. Перечитайте НПС.')
         await writeChecked(handle, result.bytes)
       } catch (error) {
-        if (target) {
-          await verify(target, patch.bytes, 'Не удалось отменить изменение файла добычи. Проверьте его вручную.')
-          await writeChecked(target, death.bytes)
+        const failed=[]
+        for (const w of done.reverse()) {
+          try {
+            await verify(w.handle,w.after,'Файл изменён')
+            await writeChecked(w.handle,w.before)
+          } catch { failed.push(w.path) }
         }
+        if (failed.length) throw Error(error.message+' Не удалось отменить запись в '+failed.join(', '))
         throw error
       }
+      for (const t of translations) {
+        const table=this.russian.get(t.path)
+        table.text=decodeConfig(t.result.bytes.buffer)
+        for (const [field,key] of Object.entries(t.keys)) {
+          table.ids.add(key)
+          this.cat.strings.set(key,t.changes[field])
+        }
+      }
+      delete result.translations
     } else {
       this.download(path, result.bytes, 'application/xml')
       if (death) this.download(death.path, patch.bytes, 'application/octet-stream')

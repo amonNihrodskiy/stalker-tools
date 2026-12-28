@@ -63,7 +63,7 @@ const MutantLtx = (() => {
 if (typeof module !== 'undefined') module.exports = MutantLtx
 if (typeof document !== 'undefined') (() => {
   const panel = $('mut'), list = $('mutList'), body = $('mutBody'), status = $('mutStatus')
-  const section = $('mutSection'), filter = $('mutFilter'), search = $('mutSearch')
+  const search = $('mutSearch')
   let docs = [], current, page = 0, ticket = 0, busy = false, release
   const dirty = () => docs.some(d => d.edits.size)
   const el = (parent,tag,text='') => {
@@ -109,7 +109,6 @@ if (typeof document !== 'undefined') (() => {
     script_binding:'Скрипт',class:'Класс',immunities_sect:'Секция иммунитетов'
   }
   const tabs = [...$('mutTabs').children]
-  const tools = panel.querySelector('.mutTools')
   const value = f => current.edits.get(f.index) ?? f.value
   const writable = doc => doc?.src.root.kind === 'directory'
   function dispose() {
@@ -167,8 +166,8 @@ if (typeof document !== 'undefined') (() => {
     current = undefined
     page = 0
     group = ''
-    search.value = filter.value = status.textContent = ''
-    for (const node of [section,list,body]) node.replaceChildren()
+    search.value = status.textContent = ''
+    for (const node of [list,body]) node.replaceChildren()
     controls()
   }
   gamedata.register({name:'Редактор мутантов',dirty,reset,busy:()=>busy})
@@ -263,9 +262,6 @@ if (typeof document !== 'undefined') (() => {
       }
       d.button.classList.toggle('on',d===doc)
     }
-    section.value=''
-    section.textContent='Все секции'
-    filter.value = ''
     if (!doc.variant) page = 2
     status.textContent = writable(doc) ? '' : 'Только просмотр. Для записи подключите папку gamedata.'
     render()
@@ -274,7 +270,6 @@ if (typeof document !== 'undefined') (() => {
   search.oninput = () => {
     for (const d of docs) d.button.hidden = !(d.title+' '+d.file).toLowerCase().includes(search.value.toLowerCase())
   }
-  filter.oninput = () => {group='';render()}
   tabs.forEach((b,i)=>b.onclick=()=>{page=i;render()})
   const tips = {
     distant_idle_sound_range:'Если игрок дальше этого расстояния, мутант в покое использует дальний звук вместо обычного. Это порог переключения, а не предел слышимости.',
@@ -551,23 +546,6 @@ if (typeof document !== 'undefined') (() => {
     mark(raw)
   }
 
-  section.onclick=()=>{
-    const d=popup('Секции конфигурации')
-    d.classList.add('mutChoices')
-    const grid=el(d,'div')
-    grid.className='mutTiles'
-    for (const key of ['',...current.sections.keys()]) {
-      const b=el(grid,'button',key || 'Все секции')
-      b.classList.toggle('on',section.value===key)
-      b.onclick=()=>{
-        section.value=key
-        section.textContent=b.textContent
-        group=''
-        d.close()
-        render()
-      }
-    }
-  }
   const soundPath=s=>s.trim().replaceAll('\\','/').replace(/^sounds\//i,'').replace(/\.ogg$/i,'').toLowerCase()
   const isSound=f=>/^sound_|^voice_|_sound$/i.test(f.id) && !/(delay|threshold|range|volume|distance|period|interval|factor|radius|time|count)$/i.test(f.id) &&
     (!value(f) || /[\\/]/.test(value(f)) || /^[a-z_]\w*$/i.test(value(f)))
@@ -600,7 +578,7 @@ if (typeof document !== 'undefined') (() => {
   async function listen(source,path,audio,message) {
     silence()
     const ticket=playTicket
-    message.textContent='Загрузка…'
+    if (message!==status) message.textContent='Загрузка…'
     try {
       const data=await source.read(path)
       if (ticket!==playTicket || !message.isConnected) return
@@ -608,7 +586,7 @@ if (typeof document !== 'undefined') (() => {
       objectUrl=URL.createObjectURL(new Blob([data],{type:'audio/ogg'}))
       audio.src=objectUrl
       await audio.play()
-      if (ticket===playTicket) message.textContent=path.split('/').pop()
+      if (ticket===playTicket && message!==status) message.textContent=''
     } catch {
       if (ticket===playTicket) message.textContent='Не удалось воспроизвести '+path.split('/').pop()
     }
@@ -630,9 +608,7 @@ if (typeof document !== 'undefined') (() => {
       if (!play.isConnected) return
       const audio=new Audio()
       audio.dataset.key=id
-      const note=el(bar,'small')
-      bar.querySelectorAll('small').forEach(n=>{if(n!==note)n.remove()})
-      listen(src,matches?.[0] || 'sounds/'+id+'.ogg',audio,note)
+      listen(src,matches?.[0] || 'sounds/'+id+'.ogg',audio,status)
     }
     b.onclick=async()=>{
       silence()
@@ -753,7 +729,7 @@ if (typeof document !== 'undefined') (() => {
       for (const f of items) {
         field(grid,f,true)
         const card=grid.lastChild
-        if (!section.value && f.section!==current.variants[0]) el(card.firstChild,'small',f.section)
+        if (f.section!==current.variants[0]) el(card.firstChild,'small',f.section)
       }
     }
     if (!body.children.length) el(body,'p','Нет подходящих параметров')
@@ -1134,7 +1110,7 @@ if (typeof document !== 'undefined') (() => {
       grid.className='mutGrid'
       for (const f of items) {
         field(grid,f,true)
-        if (!section.value && f.section!==current.variants[0]) el(grid.lastChild,'small',f.section)
+        if (f.section!==current.variants[0]) el(grid.lastChild,'small',f.section)
       }
     }
     if (!body.children.length) el(body,'p','Нет подходящих параметров')
@@ -1220,15 +1196,14 @@ if (typeof document !== 'undefined') (() => {
     dispose()
     tabs.forEach((b,i)=>{b.classList.toggle('on',page===i); b.disabled=!current.variant && i!==2})
     const bar=$('mutCategories')
-    bar.hidden=tools.hidden = page!==2
+    bar.hidden = page!==2
     bar.replaceChildren()
     body.replaceChildren()
     body.scrollTop = 0
     if (page===2) {
-      const query = filter.value.trim().toLowerCase()
       const available=[...current.fields,...[...current.overrides.values()].filter(f=>current.edits.has(f.index))]
       if (group==='Не задано') {
-        const variant=section.value || current.variant
+        const variant=current.variant
         if (current.variants.includes(variant)) {
           const existing=resolve(variant)
           const seen=new Set(existing.keys())
@@ -1240,8 +1215,7 @@ if (typeof document !== 'undefined') (() => {
           el(body,'small','Параметры из других разновидностей для '+variant+'. Заполняйте только те, которые поддерживает этот мутант.')
         } else el(body,'small','Выберите секцию разновидности мутанта.')
       }
-      const fields=(group==='Не задано'?available:extraBattle(available)).filter(f=>(!section.value || section.value===f.section) &&
-          [f.section,f.label,f.key,f.suffix,value(f)].join(' ').toLowerCase().includes(query))
+      const fields=group==='Не задано'?available:extraBattle(available)
       const category=f=>f.id.startsWith('ph_')?'Физика':Object.hasOwn(behavior,f.id)?'Поведение':categories.find(([,re])=>re.test(f.id))[0]
       const counts=new Map()
       for (const f of fields) counts.set(category(f),(counts.get(category(f))||0)+1)

@@ -241,6 +241,28 @@ async function npcModelParts(source, path, images = source) {
     controls()
     $('npcId').select()
   }
+  function refreshCounts() {
+    file.selectedOptions[0].textContent = file.value.split('/').at(-1) + ' · ' + doc.people.length
+    $('npcSource').textContent=$('npcSource').textContent.replace(/\d+ НПС/,all().length+' НПС')
+  }
+  async function deleteNpc() {
+    if (busy || !src.ready || copyId!==undefined || src.root.kind!=='directory') return
+    const id=person.id
+    if (!await compassPrompt('Удалить НПС «'+name(person.values)+'» ('+id+') из '+file.value.split('/').at(-1)+'? Несохранённые правки будут потеряны. Ссылки в спавне и квестах останутся.','Удалить НПС')) return
+    try {
+      busy=panel.inert=true
+      const index=doc.people.indexOf(person)
+      const result=NpcXml.remove(doc,person)
+      await src.save(file.value,result)
+      doc=result
+      refreshCounts()
+      $('npcSearch').value=''
+      select(doc.people[index] || doc.people.at(-1))
+      unpublishNpc(id,src)
+      message('Удалён НПС · '+id)
+    } catch(e) { message(e) }
+    finally { busy=panel.inert=false }
+  }
   $('npcSave').onclick = async () => {
     if (!dirty() || busy || !src.ready || panel.querySelector('.npcLayout').inert) return
     try {
@@ -253,18 +275,20 @@ async function npcModelParts(source, path, images = source) {
       const edits = {}
       for (const key of ['name', 'bio'])
         if (v[key] !== person.values[key]) edits[key] = v[key].trim()
+        else if (copyId !== undefined && v[key] && !/^GENERATE_NAME_/i.test(v[key]) && src.cat.strings.has(v[key]))
+          edits[key] = src.cat.strings.get(v[key])
       if (!v.name.trim() && person.values.name) throw Error('Укажите имя или выберите генератор')
       const result = await src.localize(file.value, copyId ?? person.id, edits, (keys) => {
         const values = { ...v, ...keys }
         return person.template
-          ? NpcXml.create(doc, person, values, copyId)
+          ? NpcXml.create(doc, person, values, copyId, src.paths.has('config/gameplay/character_criticals_4.xml'))
           : NpcXml.build(doc, person, values, copyId)
       })
       const extra = pendingKeep.size ? ' + ' + src.death.path : ''
       await src.save(file.value, result, pendingKeep)
       doc = result
       publishNpc(file.value, doc.people[i], src)
-      file.selectedOptions[0].textContent = file.value.split('/').at(-1) + ' · ' + doc.people.length
+      refreshCounts()
       $('npcSearch').value = ''
       select(doc.people[i])
       message(
@@ -355,7 +379,7 @@ async function npcModelParts(source, path, images = source) {
     'Деньги · минимум': 'Нижняя граница начальной суммы в рублях. Для фиксированного кошелька задайте одинаковые минимум и максимум.',
     'Деньги · максимум': 'Верхняя граница суммы при создании персонажа. При разных границах у торговца может оказаться меньше денег.',
     'Бесконечные деньги': 'Деньги торговца не исчерпываются после сделки, но на одну покупку действует лимит кошелька. Если минимум и максимум равны 100 000 ₽, два экзоскелета по 75 000 ₽ вместе продать нельзя. По одному в двух сделках — можно.',
-    'Биография': 'История персонажа в КПК. При записи в папку редактор добавит личный текст в русскую таблицу stable_bio_name.xml, если она доступна. Старые строки сохранятся.',
+    'Биография': 'История персонажа в КПК. В русской таблице биографий используется ID персонажа с окончанием _bio.',
     'Портрет': 'Изображение в КПК и диалогах. Выберите лист DDS и одну из областей, описанных в XML интерфейса.',
     'Голос': 'Набор реплик для разных ситуаций. Прослушайте примеры и выберите папку целиком. Сюжетные диалоги настраиваются отдельно.',
     'Модель': 'Выберите внешность персонажа в галерее и нажмите «Применить». Портрет в КПК меняется отдельно на вкладке «Основное».',
@@ -715,6 +739,11 @@ async function npcModelParts(source, path, images = source) {
     const voice = caption(card, 'Голос')
     el(voice, 'small', v.snd_config.replace(/^characters_voice[\\/]/i, '') || 'Не назначен')
     btn(voice, '♫  Выбрать и прослушать', voices).disabled = lock(voice, 'snd_config')
+    if (copyId===undefined && src.root.kind==='directory') {
+      const remove=btn(right,'Удалить НПС',deleteNpc)
+      remove.className='npDelete'
+      remove.disabled=!src.ready
+    }
     const money = section(right, 'Торговля')
     const pair = el(money, 'div', undefined, 'npcForm')
     for (const [key, label] of [['min','Деньги · минимум'],['max','Деньги · максимум']]) {

@@ -129,3 +129,71 @@ test('append a start dialog without replacing other dialogs or comments', () => 
   assert.deepEqual(saved.people[0].values.actor_dialog,['a','b'])
   assert.ok(saved.text.includes('<!-- hint -->'))
 })
+
+test('new NPC follows game order and preserves include syntax and CRLF', () => {
+  const d = xml.open(Buffer.from('<xml>\r\n</xml>'))
+  const p = xml.blank(d)
+  const result = xml.create(d,p,{...p.values,name:'esc_test_name',icon:'portrait',bio:'esc_test_bio',
+    visual:'actors\\wolf',snd_config:'voice',supplies:'[spawn] \\n\n#include "gameplay\\character_food.xml"',
+    start_dialog:['hello'],actor_dialog:['task']},'esc_test',true)
+  assert.deepEqual(result.people[0].children.map(n=>n.name),
+    'name icon bio class community terrain_sect rank reputation money snd_config crouch_type visual supplies start_dialog actor_dialog'.split(' '))
+  assert.match(result.text,/<supplies>\r\n\s+\[spawn\]/)
+  assert.ok(result.text.includes('\r\n#include "gameplay\\character_food.xml"\r\n'))
+  assert.ok(result.text.includes('\r\n#include "gameplay\\character_criticals_4.xml"'))
+  assert.doesNotMatch(result.text,/(?<!\r)\n/)
+})
+
+test('save repairs late voice and portrait tags without modifying adjacent NPCs', () => {
+  const block='<specific_character id="old"><name>x</name><class>a</class><icon>pic</icon><visual>v</visual><start_dialog>a</start_dialog><snd_config>s</snd_config></specific_character>'
+  const d=xml.open(Buffer.from('<xml>'+block+block.replace('old','next')+'</xml>'))
+  const saved=xml.build(d,d.people[0],{...d.people[0].values,bio:'old_bio',snd_config:'voice'})
+  assert.deepEqual(saved.people[0].children.map(n=>n.name),['name','icon','bio','class','snd_config','visual','start_dialog'])
+  const removed=xml.remove(saved,saved.people[0])
+  assert.equal(removed.text,'<xml>'+block.replace('old','next')+'</xml>')
+})
+
+test('Russian string fragments and tables use stable personal keys on repeat edits', () => {
+  for (const wrapper of [false,true]) {
+    const entry='<string id="other"><text>Крот</text></string>'
+    const doc=xml.open(xml.encode(wrapper?'<string_table>'+entry+'</string_table>':entry,'windows-1251'))
+    const first=xml.translations(doc,'esc_test_npc',{name:'Волк',bio:'Раз\nДва'})
+    assert.deepEqual(first.keys,{name:'esc_test_npc_name',bio:'esc_test_npc_bio'})
+    const second=xml.translations(first.result,'esc_test_npc',{bio:'Лес & поле'}).result
+    assert.equal(second.encoding,'windows-1251')
+    assert.ok(second.text.includes(entry))
+    assert.equal(second.text.split('esc_test_npc_bio').length,2)
+    assert.ok(second.text.includes('Лес &amp; поле'))
+  }
+})
+
+test('failed NPC write rolls back separate Russian name and biography files', async () => {
+  const Source = new Function('window','check','makeCatalog','defaultUrl','NpcXml','decodeConfig',
+    fs.readFileSync('storage.js','utf8')+';'+fs.readFileSync('npc-source.js','utf8')+';return NpcSource')(
+    {},assert.ok,()=>({strings:new Map()}),'',xml,bytes=>new TextDecoder().decode(bytes))
+  const profile='character_desc_test.xml'
+  const initial={[profile]:raw,'stable_name.xml':'<string_table></string_table>','stable_bio.xml':'<!-- bio -->'}
+  const files=new Map(Object.entries(initial).map(([k,v])=>[k,Buffer.from(v)]))
+  const dir={kind:'directory',queryPermission:async()=>'granted',getDirectoryHandle:async()=>dir,
+    getFileHandle:async name=>({
+      getFile:async()=>new Blob([files.get(name)]),
+      createWritable:async()=>{
+        if(name===profile) throw Error('write failed')
+        return {write:async bytes=>files.set(name,Buffer.from(bytes)),close:async()=>{}}
+      }
+    })}
+  const src=new Source(dir), path='config/gameplay/'+profile
+  const d=xml.open(files.get(profile)),p=d.people[0]
+  src.docs.set(path,d)
+  src.paths.set(path,path)
+  for(const k of ['stable_name.xml','stable_bio.xml']){
+    const key='config/text/rus/'+k
+    src.paths.set(key,key)
+    src.russian.set(key,{text:initial[k],ids:new Set()})
+  }
+  const result=await src.localize(path,'wolf',{name:'Волк',bio:'История'},keys=>xml.build(d,p,{...p.values,...keys}))
+  assert.equal(result.translations.length,2)
+  await assert.rejects(src.save(path,result),/write failed/)
+  for(const [k,v] of files) assert.equal(v.toString(),initial[k])
+  assert.equal(src.cat.strings.size,0)
+})

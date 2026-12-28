@@ -247,6 +247,11 @@ function publishNpc(path, record, source) {
   })
   applyNpcChanges(catalog)
 }
+function unpublishNpc(id,source) {
+  if (source.signal !== gamedata.controller.signal) return
+  savedNpcs().rows.set(id.toLowerCase(),{id,deleted:true})
+  applyNpcChanges(catalog)
+}
 function applyNpcChanges(cat) {
   const { rows, applied } = savedNpcs()
   if (!rows.size) return
@@ -268,6 +273,16 @@ function applyNpcChanges(cat) {
         for (const other of cat.portraits.values())
           if (other !== old && other.visual === old.visual && other.icon) cat.byVisual.set(old.visual, other.icon)
       }
+    }
+    if (row.deleted) {
+      cat.portraits.delete(key)
+      const cached=resources.get(cat)
+      if (cached && !cat.profiles.has(key)) {
+        cached.profiles.delete(row.id)
+        cached.profiles.delete(key)
+      }
+      seen.set(key,row)
+      continue
     }
     cat.portraits.set(key, p)
     for (const group of row.classes) {

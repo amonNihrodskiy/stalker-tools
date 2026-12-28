@@ -8,38 +8,48 @@
   <link rel="stylesheet" href="flight.css?v=8" />
   <link rel="stylesheet" href="style.css" /><link rel="stylesheet" href="zone.css" /><link
     rel="stylesheet"
-    href="npc.css?v=mut11"
+    href="npc.css?v=edit14"
   />
   <link rel="stylesheet" href="properties.css" />
   <link rel="stylesheet" href="logic-studio.css" />
   <header>
+    <button id="menuToggle" aria-controls="toolMenu" aria-expanded="true" title="Скрыть меню" aria-label="Скрыть меню">
+      <svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+    </button>
     <div class="brand">
       <img src="compass.svg?v=2" width="46" height="46" alt="" />COMPASS
       <small>S.T.A.L.K.E.R. &nbsp; / &nbsp; MOD TOOLS</small>
     </div>
-    <button id="bugReport" disabled title="В разработке">Составить баг-репорт</button>
+    <button id="bugReport" disabled title="Составить баг-репорт · в разработке" aria-label="Составить баг-репорт">
+      <svg viewBox="0 0 24 24"><path d="M7 9a5 5 0 0 1 10 0v7a5 5 0 0 1-10 0zM7 9h10M12 13v8M9 5 7 2m8 3 2-3M3 6l4 4m10 0 4-4M2 13h5m10 0h5M3 20l4-4m10 0 4 4"/></svg>
+    </button>
+    <button id="settings" title="Настройки" aria-label="Настройки">
+      <svg viewBox="0 0 24 24"><path d="M10 2h4l.6 3 2 .9 2.7-1.2 2 3.5-2.3 2v3.6l2.3 2-2 3.5-2.7-1.2-2 .9-.6 3h-4l-.6-3-2-.9-2.7 1.2-2-3.5 2.3-2v-3.6l-2.3-2 2-3.5 2.7 1.2 2-.9z"/><circle cx="12" cy="12" r="3.5"/></svg>
+    </button>
   </header>
   <nav>
     <button class="on">Тень Чернобыля</button><button disabled>Чистое небо <small>СКОРО</small></button
     ><button disabled>Зов Припяти <small>СКОРО</small></button>
   </nav>
   <div class="shell">
-    <aside>
-      <small>ИНСТРУМЕНТЫ</small>
+    <aside id="toolMenu" aria-label="Инструменты">
+      <small>Мир и персонажи</small>
       <button id="work" class="on"><b>⬡</b> Работа с all.spawn</button>
       <button id="npcTool"><b>♙</b> Редактор НПС</button>
       <button id="mutTool"><b>☣</b> Редактор мутантов</button>
       <button disabled title="В разработке"><b>⚑</b> Редактор группировок</button>
+      <button disabled title="Предметы, квестовые предметы, артефакты, оружие и боеприпасы"><b>▦</b> Снаряжение и предметы</button>
+      <small>Сюжет</small>
       <button disabled><b>☷</b> Редактор квестов</button>
       <button disabled title="В разработке"><b>◫</b> Редактор диалогов</button>
+      <small>Файлы и данные</small>
       <button disabled title="В разработке"><b>▤</b> Редактор gamedata</button>
       <button data-planned="Редактирование конфигов и скриптов с возможностью автоматизировать повторяющиеся операции."><b>▥</b> Работа с файлами</button>
       <button data-planned="Можно будет подключать папки gamedata из разных модов без ограничения по количеству и переносить в свой мод оружие, анимации, партиклы и локации вместе с зависимостями."><b>⊕</b> Другие gamedata</button>
+      <small>Интерфейс и эффекты</small>
       <button data-planned="Здесь можно будет настраивать элементы игрового интерфейса."><b>▣</b> Редактор HUD</button>
       <button disabled title="В разработке"><b>▷</b> Редактор анимаций</button>
       <button disabled title="В разработке"><b>✧</b> Редактор партиклов</button>
-      <button disabled title="Предметы, квестовые предметы, артефакты, оружие и боеприпасы"><b>▦</b> Снаряжение и предметы</button>
-      <button id="settings"><b>⚙</b> Настройки</button>
     </aside>
     <main>
       <section id="mut" hidden>
@@ -60,11 +70,6 @@
             <div id="mutTabs">
               <button>Основное</button><button>Бой и защита</button><button>Дополнительно</button>
             </div>
-            <div class="row mutTools" hidden>
-              <button id="mutSection" aria-label="Секция конфигурации">Все секции</button>
-              <input id="mutFilter" type="search" placeholder="Поиск по всем параметрам">
-            </div>
-
             <div id="mutCategories" hidden></div>
             <div id="mutBody"></div>
           </div>
@@ -529,7 +534,7 @@
   <script src="spawn.js"></script>
   <script src="storage.js"></script>
   <script src="gamedata.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=edit14"></script>
   <script src="assets.js?v=angle1"></script>
   <script src="catalog.js"></script>
   <script src="inventory.js"></script>
@@ -539,7 +544,7 @@
   <script src="properties.js"></script>
   <script src="map.js"></script>
   <script src="editor.js"></script>
-  <script src="create.js"></script>
+  <script src="create.js?v=edit14"></script>
   <script src="vertices.js?v=2"></script>
   <script src="navigation.js"></script>
   <script src="teleport.js"></script>
@@ -552,11 +557,11 @@
   <script src="logic-studio.js"></script>
   <script src="world.js"></script>
   <script src="session.js"></script>
-  <script src="npc-xml.js"></script>
+  <script src="npc-xml.js?v=edit14"></script>
   <script src="npc-supplies.js"></script>
-  <script src="npc-source.js"></script>
-  <script src="npc.js?v=preview2"></script>
-  <script src="mutants.js?v=13"></script>
+  <script src="npc-source.js?v=edit14"></script>
+  <script src="npc.js?v=edit14"></script>
+  <script src="mutants.js?v=edit14"></script>
   <script src="level-import.js"></script>
   <script src="level-resources.js"></script>
   <script src="level-remove.js"></script>
