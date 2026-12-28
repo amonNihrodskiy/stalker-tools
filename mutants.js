@@ -435,7 +435,7 @@ if (typeof document !== 'undefined') (() => {
   }
   async function chooseModel(f) {
     const source=current.src
-    const d=popup('Модели мутантов')
+    const d=popup(f.id==='visual'?'Модели мутантов':f.label)
     const search=el(d,'input')
     search.placeholder='Найти модель'
     const grid=el(d,'div','Чтение папки моделей…')
@@ -443,7 +443,7 @@ if (typeof document !== 'undefined') (() => {
     const selected=modelKey(value(f))
     const paths=new Set([selected])
     for (const doc of docs) for (const field of doc.fields)
-      if (field.id==='visual' && field.value) paths.add(modelKey(field.value))
+      if ((field.id==='visual'||field.id===f.id) && field.value) paths.add(modelKey(field.value))
     for (const path of await (source.mutPaths ??= pathsUnder(source,'meshes/monsters','.ogf')))
       paths.add(modelKey(path.slice(7)))
     if (!d.open) return
@@ -1120,7 +1120,7 @@ if (typeof document !== 'undefined') (() => {
     if (!current.variants.length) return fields
     const profiles=new Set(current.variants.map(v=>resolve(v).get('immunities_sect')).filter(Boolean).map(f=>value(f).trim().toLowerCase()))
     return fields.filter(f=>{
-      if (/^(health|maxhealthvalue|minattackdist|maxattackdist|hit_type)$/.test(f.id) && current.variants.includes(f.section)) return false
+      if (/^(ph_mass|visual|spawn_inventory_item_section|spawn_inventory_item_probability|health|maxhealthvalue|minattackdist|maxattackdist|hit_type)$/.test(f.id) && current.variants.includes(f.section)) return false
       return !f.id.endsWith('_immunity') || !profiles.has(f.section.toLowerCase())
     })
   }
@@ -1158,9 +1158,156 @@ if (typeof document !== 'undefined') (() => {
     return true
   }
 
+  const extraOptions={
+    ph_crash_speed_min:['Начало урона','При столкновении медленнее этого порога мутант не получает урон от скорости.',50,'м/с'],
+    ph_crash_speed_max:['Максимальный урон','Скорость, при которой урон от столкновения достигает максимума.',100,'м/с'],
+    ph_collision_damage_factor:['Урон от столкновений','Доля урона от удара о препятствие. При 50 % мутант получает половину.',2,'%'],
+    ph_skeleton_airr_lin_factor:['Сопротивление движению','Влияет на то, как быстро тело замедляется в воздухе.',5,'',-2],
+    ph_skeleton_airr_ang_factor:['Сопротивление вращению','Влияет на замедление вращения тела в воздухе.',5,'',-2],
+    ph_skeleton_hinger_factor1:['Трение в суставах','Чем выше значение, тем труднее сгибаются суставы тела.',5],
+    ph_skeleton_ddelay:['Время изменения трения','За какое время после включения физики тела меняется трение в суставах.',60,'с'],
+    ph_skel_fatal_impulse_factor:['Толчок при гибели','Множитель импульса от смертельного попадания.',30,'×'],
+    ph_after_death_velocity_factor:['Сохранение скорости','Какую часть скорости движения сохраняет тело после смерти.',2,'%'],
+    ph_skel_shot_up_factor:['Подброс при попадании','Влияние направленной вверх составляющей импульса выстрела.',2],
+    bone_torso:['Центр корпуса','Точка скелета, за которой движется центр корпуса.'],
+    bone_head:['Положение головы','Точка модели, которую игра считает головой.'],
+    bone_fire:['Источник выстрела','Точка модели, из которой начинается выстрел, если мутант умеет стрелять.'],
+    actor_restrictor:['Столкновение с игроком','Какое ограничение используется при сближении игрока с мутантом.'],
+    material:['Материал тела','Влияет на физическое взаимодействие поверхности тела с окружением.'],
+    cform:['Форма столкновений','Способ определения формы модели при проверке столкновений.'],
+    groupcontrolsection:['Управление группой','Правила, по которым игра управляет группой мутантов.'],
+    spacerestrictionsection:['Запретные зоны','Какие типы ограничителей и аномалий учитываются при перемещении.'],
+    $npc:['Показывать как НПС','Отметка для редактора уровней. Не меняет поведение в игре.'],
+    $prefetch:['Предзагрузка','Сколько экземпляров подготовить заранее для ускорения появления.',128,'шт.'],
+    $spawn:['Путь в редакторе уровней','Где искать эту разновидность в списке объектов редактора уровней.'],
+    scheduled:['Симуляция жизни','Участвует ли объект в плановых обновлениях симуляции мира.'],
+    human:['Считать человеком','Признак человека для симуляции мира. Обычно у мутантов выключен.'],
+    dynamicobjectscount:['Динамические объекты','Число динамических объектов в настройках симуляции.',128,'шт.'],
+    corpse_visual:['Модель после гибели','Как выглядит тело мёртвого мутанта. Выберите модель с совместимым скелетом.'],
+    destroyed_vis_name:['Останки','Модель, которая появляется после разрушения тела.'],
+    icon:['Значок','Имя изображения мутанта в интерфейсе игры.'],
+    as_min_dist:['Минимальная дистанция','Минимальное расстояние для расчёта атаки.',10,'м'],
+    melee_rotation_factor:['Поворот в ближнем бою','Насколько быстро мутант разворачивается во время ближнего боя.',5,'×'],
+    radiation_v:['Выведение радиации','Скорость снижения накопленного облучения.',0.001],
+    bleeding_v:['Кровотечение','Скорость потери крови при ране стандартного размера.',1],
+    daytime_begin:['Начало дня','С какого часа мутант использует дневной распорядок.',24,'ч'],
+    daytime_end:['Конец дня','В каком часу мутант переходит к ночному распорядку.',24,'ч'],
+    distance_to_corpse:['Расстояние до пищи','Как близко нужно подойти к телу, чтобы начать есть.',10,'м'],
+    weapon_usage:['Использование оружия','Разрешает использование оружия, если это поддерживает данный мутант.'],
+    killer_clsids:['Смертельные опасности','Список классов опасных для мутанта объектов и аномалий.'],
+    rank:['Ранг','Числовой ранг этой разновидности.',1500,'очк.'],
+    spec_rank:['Сила разновидности','Категория силы. Её смена сама по себе не меняет здоровье или наносимый урон.'],
+    species:['Вид','К какому виду относится существо в логике игры.'],
+    community:['Группа','Группа мутанта, используемая при определении отношений.'],
+    class:['Класс движка','Определяет реализацию существа в движке. Изменяйте только при наличии совместимого класса.'],
+    script_binding:['Скрипт поведения','Функция подключения игровой логики при создании мутанта.'],
+    ef_creature_type:['Тип существа','Код типа существа в системе оценки ситуации.'],
+    ef_weapon_type:['Тип оружия','Код оружия для оценки боевых возможностей.'],
+    ef_detector_type:['Тип детектора','Код детектора для системы оценки ситуации.'],
+    step_params:['Схема шагов','Набор параметров, связывающий шаги с анимациями.'],
+    legscount:['Количество ног','Сколько ног учитывает схема шагов. Должно соответствовать модели.',12,'шт.',1],
+    duality_h:['Двоение по горизонтали','Насколько смещается второе изображение вбок.',1],
+    duality_v:['Двоение по вертикали','Насколько смещается второе изображение по вертикали.',1],
+    blur:['Размытие','Насколько размывается изображение при атаке.',1,'%'],
+    gray:['Обесцвечивание','При 100 % изображение становится чёрно-белым.',1,'%'],
+    noise_intensity:['Сила помех','Насколько заметны помехи на экране.',1,'%'],
+    noise_grain:['Размер зерна','Размер отдельных пятен экранного шума.',5],
+    noise_fps:['Частота помех','Как часто меняется рисунок шума.',120,'кадр/с'],
+    time:['Длительность эффекта','Сколько длится эффект атаки.',10,'с'],
+    time_release:['Затухание','За какое время эффект исчезает.',5,'с'],
+    ce_time:['Длительность тряски','Сколько времени камера дрожит после удара.',5,'с'],
+    ce_amplitude:['Размах камеры','Насколько сильно отклоняется камера.',20],
+    ce_period_number:['Колебания','Количество колебаний камеры за время эффекта.',10],
+    ce_power:['Сила тряски','Коэффициент силы движения камеры.',5]
+  }
+  for (const [id,[title]] of Object.entries(extraOptions)) names[id]=title
+  const physicsGroups=[
+    ['Столкновения',/crash|collision|restrictor|^material$|^cform$/],
+    ['Размеры и положение тела',/^ph_box/],
+    ['Движение тела после гибели',/^ph_/],
+    ['Точки на модели',/bone/],
+    ['Другие параметры',/.*/]
+  ]
+  const miscGroups=[
+    ['Внешний вид',/visual|vis_name|icon/],
+    ['Распорядок и состояние',/^daytime|corpse|radiation|bleeding|killer/],
+    ['Ближний бой',/^as_|melee|weapon_usage/],
+    ['Жизнь в игровом мире',/scheduled|human|groupcontrol|spacerestriction|dynamicobjects|species|community|rank/],
+    ['Эффекты на экране',/^(duality_|color_|noise_|ce_|time$|time_release|blur|gray)/],
+    ['Ритм шагов',/step_params|legscount|^stand_/],
+    ['Урон по частям тела',/^(bip|default$)/],
+    ['Редактор уровней и движок',/^\$|^ef_|class|script_binding/],
+    ['Другие параметры',/.*/]
+  ]
+  function detailedVector(card,caption,f) {
+    const gait=f.id.match(/^stand_(walk_fwd|walk_dmg|run_dmg|run|steal|drag)_(\d+)$/)
+    const damage=/^(default$|bip\d+_)/.test(f.id) && /damage/i.test(f.section)
+    if (!gait && !damage) return false
+    const parts=value(f).split(','), initial=f.value.split(',')
+    if (parts.length!==initial.length || parts.some(s=>!s.trim() || !Number.isFinite(+s))) return false
+    function component(parent,index,spec) {
+      const cell=el(parent,'div')
+      cell.className='mutVectorValue'
+      parameterControl(cell,el(cell,'strong',spec[0]),f,spec,parts[index],initial[index],next=>{
+        parts[index]=+next===+initial[index]?initial[index]:parts[index].replace(/\S+/,next)
+        return parts.join(',')
+      },card)
+    }
+    if (damage && parts.length>=3) {
+      const areas={default:'Остальные зоны',bip01_head:'Голова',bip01_spine:'Корпус',bip01_spine1:'Спина',bip01_spine2:'Грудь',bip01_neck:'Шея',bip01_pelvis:'Таз'}
+      caption.textContent=areas[f.id] || f.key
+      help(caption,f.id,caption.textContent,'При 100 % попадание наносит обычный урон. Размер раны влияет на кровотечение. Эти параметры действуют на все разновидности с этой схемой повреждений.')
+      component(card,0,['Потеря здоровья','',3,'%'])
+      component(card,2,['Размер раны','',3,'%'])
+      return true
+    }
+    if (!gait || parts.length<3 || parts.length%2!==1) return false
+    const title={walk_fwd:'Ходьба',walk_dmg:'Ходьба при ранении',run:'Бег',run_dmg:'Бег при ранении',steal:'Подкрадывание',drag:'Перетаскивание'}[gait[1]]+(+gait[2]?' №'+(+gait[2]+1):'')
+    caption.textContent=title
+    help(caption,f.id,title,'Моменты и сила шагов во время этой анимации. Скорость перемещения меняется во вкладке «Движение».')
+    const button=el(card,'button','Настроить шаги')
+    button.onclick=()=>{
+      const d=popup(title)
+      d.classList.add('mutChoices','mutRefDialog')
+      el(d,'small','Момент шага отсчитывается от начала движения. 50 % — середина цикла. Сила определяет интенсивность шага.')
+      const grid=el(d,'div')
+      grid.className='mutStepGrid'
+      component(grid,0,['Циклов','',8,'шт.',1])
+      for (let i=1;i<parts.length;i+=2) {
+        const row=el(grid,'div')
+        el(row,'strong','Шаг '+((i+1)/2))
+        component(row,i,['Момент','',1,'%'])
+        component(row,i+1,['Сила','',2,'%'])
+      }
+    }
+    return true
+  }
+  function components(card,caption,f) {
+    const box=f.id.match(/^ph_box(\d+)_(center|size)$/)
+    const colors={color_base:'Основной цвет',color_gray:'Цвет при обесцвечивании',color_add:'Добавочный цвет'}
+    const color=Object.hasOwn(colors,f.id) && colors[f.id]
+    if (!box && !color) return false
+    const parts=value(f).split(','), initial=f.value.split(',')
+    if (parts.length!==3 || initial.length!==3 || parts.some(s=>!s.trim() || !Number.isFinite(+s))) return false
+    const size=box?.[2]==='size'
+    caption.textContent=color || 'Область '+(+box[1]+1)+' · '+(size?'размер':'смещение')
+    help(caption,f.id,caption.textContent,color?'Вклад каждого цвета в экранный эффект.':
+      size?'Расстояние от центра до каждой грани области столкновений. Полная ширина равна удвоенному значению по X.':
+      'Положение центра области столкновений относительно модели. Меняет границы столкновений, сама модель остаётся на месте.')
+    const axes=color?['Красный','Зелёный','Синий']:size?['Полуширина','Полувысота','Полуглубина']:['Вбок · X','Вверх · Y','Вперёд · Z']
+    axes.forEach((axis,i)=>{
+      const cell=el(card,'div')
+      parameterControl(cell,el(cell,'strong',axis),f,[axis,'',color?1:3,color?'':'м',size?0.001:color?0:-3],
+        parts[i],initial[i],next=>{
+          parts[i]=+next===+initial[i]?initial[i]:parts[i].replace(/\S+/,next)
+          return parts.join(',')
+        },card)
+    })
+    return true
+  }
   function parameterControl(card,caption,f,spec,raw=value(f),initial=f.value,combine=null,owner=card) {
     const [name,hint,limit,unit='',low=0]=spec
-    help(caption,f.id,name,hint)
+    if (hint) help(caption,f.id,name,hint)
     function update(next) {
       if (combine) next=combine(next)
       if (next===f.value || (!combine && limit && f.value.trim() && Number(next)===Number(f.value))) current.edits.delete(f.index)
@@ -1168,6 +1315,62 @@ if (typeof document !== 'undefined') (() => {
       owner.classList.toggle('changed',current.edits.has(f.index))
       status.textContent=''
       controls()
+    }
+    if (f.id==='corpse_visual' || f.id==='destroyed_vis_name') {
+      const b=el(card,'button',raw.split(/[\\/]/).pop() || 'Выбрать модель')
+      b.disabled=!writable(current)
+      b.onclick=()=>chooseModel(f)
+      return true
+    }
+    const binary=[['yes','no'],['on','off'],['true','false'],...(f.id==='weapon_usage'?[['1','0']]:[])]
+      .find(pair=>pair.includes(raw.toLowerCase()))
+    if (binary && Object.hasOwn(extraOptions,f.id)) {
+      const row=el(card,'div')
+      row.className='mutBinary'
+      binary.forEach((v,i)=>{
+        const button=el(row,'button',i?'Нет':'Да')
+        button.disabled=!writable(current)
+        button.setAttribute('aria-pressed',String(raw.toLowerCase()===v))
+        button.onclick=()=>{
+          update(v===f.value.toLowerCase()?f.value:v)
+          for (const b of row.children) b.setAttribute('aria-pressed',String(b===button))
+        }
+      })
+      return true
+    }
+    const bone=/^bone_(head|torso|fire)$/.test(f.id)
+    if (bone || f.id==='actor_restrictor' || f.id==='spec_rank') {
+      const options=bone?{bip01_head:'Голова',bip01_neck:'Шея',bip01_spine:'Спина',bip01_spine1:'Корпус',bip01_spine2:'Грудь',bip01_pelvis:'Таз'}:
+        f.id==='spec_rank'?{weak:'Слабый',normal:'Обычный',strong:'Сильный'}:
+        {medium_monster:'Средний мутант',stalker:'Как у сталкера',none:'Без ограничения'}
+      const keys=new Set([f.value,raw])
+      if (bone) {
+        for (const item of current.fields) {
+          if (/^bone_(torso|head|fire)$/.test(item.id)) keys.add(item.value)
+          if (/^bip\d+_/i.test(item.id)) keys.add(item.key)
+        }
+        for (const line of current.lines) {
+          const match=line.match(/^\s*(bip\d+_[\w.-]+)\s*(?:;.*)?$/i)
+          if (match) keys.add(match[1])
+        }
+      } else for (const key of Object.keys(options)) keys.add(key)
+      const describe=k=>Object.hasOwn(options,k.toLowerCase())?options[k.toLowerCase()]:k
+      const pick=el(card,'button',describe(raw))
+      pick.disabled=!writable(current)
+      pick.onclick=()=>{
+        const d=popup(name)
+        d.classList.add('mutChoices','mutRefDialog')
+        el(d,'small',hint)
+        const grid=el(d,'div')
+        grid.className='mutRefList'
+        for (const key of keys) {
+          const option=el(grid,'button',describe(key))
+          option.classList.toggle('on',key===value(f))
+          if (bone && key!==describe(key)) el(option,'small',key)
+          option.onclick=()=>{update(key);pick.textContent=describe(key);d.close()}
+        }
+      }
+      return true
     }
     if (f.id==='terrain') {
       const b=el(card,'button',raw || 'Выбрать территорию')
@@ -1217,7 +1420,7 @@ if (typeof document !== 'undefined') (() => {
     const switchable=f.id==='satiety_critical' && (+raw===-1 || +raw>=0)
     slider.min=switchable ? -0.001 : Math.min(low,+raw,+initial)
     slider.max=Math.max(limit,+raw,+initial)
-    slider.step=limit<1?limit/1000:unit==='%' || limit<=3?0.001:unit==='мс'?1:limit>=100?0.1:0.01
+    slider.step=['шт.','ч','очк.','кадр/с'].includes(unit)?1:limit<1?limit/1000:unit==='%' || limit<=3?0.001:unit==='мс'?1:limit>=100?0.1:0.01
     slider.disabled=!writable(current)
     slider.setAttribute('aria-label',name)
     const output=el(caption,'output')
@@ -1238,7 +1441,7 @@ if (typeof document !== 'undefined') (() => {
   }
 
   function groupedPanel(fields,combat=false) {
-    const groups=combat ? [
+    const groups=group==='Физика'?physicsGroups:group==='Прочее'?miscGroups:combat ? [
       ['Урон и восстановление',/^(health_hit_part|power_hit_part|radiation_health_v|psy_health_v|wound_|min_wound|damagedthreshold)/],
       ['Критические ранения',/^critical_wound/],
       ['Гравитационная волна',/^gravi_/],
@@ -1261,7 +1464,7 @@ if (typeof document !== 'undefined') (() => {
       box.className='mutBehavior'
       el(box,'h3',title).className='mutGroupHeading'
       const grid=el(box,'div')
-      grid.className='mutGrid'
+      grid.className=items.every(f=>/^ph_box/.test(f.id))?'mutGrid mutBoxes':'mutGrid'
       for (const f of items) {
         field(grid,f,true)
         if (f.section!==current.variants[0]) el(grid.lastChild,'small',f.section)
@@ -1282,7 +1485,12 @@ if (typeof document !== 'undefined') (() => {
     if (advanced) label.title = [f.key,note].filter(Boolean).join(' · ')
     if (advanced && f.id.startsWith('velocity_') && velocityCard(label,f)) return
     if (advanced && /attack_?\d+$/.test(f.id) && strikeCard(label,caption,f)) return
-    const spec=Object.hasOwn(behavior,f.id)?behavior[f.id]:Object.hasOwn(battle,f.id)?battle[f.id]:null
+    if (advanced && (components(label,caption,f) || detailedVector(label,caption,f))) return
+    const spec=Object.hasOwn(extraOptions,f.id)?extraOptions[f.id]:Object.hasOwn(behavior,f.id)?behavior[f.id]:Object.hasOwn(battle,f.id)?battle[f.id]:null
+    if (advanced && spec && /^ph_/.test(f.id)) {
+      const n=value(f).match(/^([-+]?\d+(?:\.\d*)?)\s+\(/)
+      if (n && parameterControl(label,caption,f,spec,n[1],f.value.split(/\s/)[0],next=>f.value.replace(/^\S+/,next))) return
+    }
     if (advanced && spec && parameterControl(label,caption,f,spec)) return
     const ref=f.id.match(/^critical_wound_(anim|bones)_/)?.[1] || (spec && f.id)
     if (advanced && Object.hasOwn(combatRefs,ref)) return combatReference(label,f,ref)
@@ -1356,36 +1564,23 @@ if (typeof document !== 'undefined') (() => {
     body.scrollTop = 0
     if (page===2) {
       const available=[...current.fields,...[...current.overrides.values()].filter(f=>current.edits.has(f.index))]
-      if (group==='Не задано') {
-        const variant=current.variant
-        if (current.variants.includes(variant)) {
-          const existing=resolve(variant)
-          const seen=new Set(existing.keys())
-          for (const doc of docs) for (const f of doc.fields) {
-            if (!doc.variants.includes(f.section) || seen.has(f.id)) continue
-            seen.add(f.id)
-            available.push(localField({...missing(f.id),key:f.key,custom:true},variant))
-          }
-          el(body,'small','Параметры из других разновидностей для '+variant+'. Заполняйте только те, которые поддерживает этот мутант.')
-        } else el(body,'small','Выберите секцию разновидности мутанта.')
-      }
-      const fields=group==='Не задано'?available:extraBattle(available)
+      const fields=extraBattle(available)
       const category=f=>f.id.startsWith('ph_')?'Физика':Object.hasOwn(behavior,f.id)?'Поведение':categories.find(([,re])=>re.test(f.id))[0]
       const counts=new Map()
       for (const f of fields) counts.set(category(f),(counts.get(category(f))||0)+1)
       if (!group) group=categories.find(([k])=>counts.has(k))?.[0] || 'Звуки'
-      for (const key of [...categories.map(c=>c[0]),'Не задано']) {
+      for (const [key] of categories) {
         const button=el(bar,'button',key)
         button.classList.toggle('on',group===key)
-        if (key!=='Не задано') button.disabled=!counts.has(key)
+        button.disabled=!counts.has(key)
         button.onclick=()=>{group=key;render()}
       }
       if (group==='Бой и защита') return groupedPanel(fields.filter(f=>category(f)===group),true)
-      if (group==='Поведение') return groupedPanel(fields.filter(f=>category(f)===group))
+      if (['Поведение','Физика','Прочее'].includes(group)) return groupedPanel(fields.filter(f=>category(f)===group))
       if (group==='Движение') return movementPanel(fields.filter(f=>category(f)===group))
       let last,grid
       for (const f of fields) {
-        if (group==='Не задано' ? !f.custom || current.edits.has(f.index) : category(f)!==group) continue
+        if (category(f)!==group) continue
         if (last!==f.section) {
           last=f.section
           el(body,'h3',last)
@@ -1503,7 +1698,7 @@ if (typeof document !== 'undefined') (() => {
         const n=value(f).trim()
         if (f.id==='spawn_inventory_item_probability' && !(n && Number(n)>=0 && Number(n)<=1))
           throw Error('Вероятность выпадения должна быть от 0 до 100 %.')
-        if (((f.value.trim() && Number.isFinite(Number(f.value))) || (f.missing && !f.custom && !['hit_type','visual',lootKey,'immunities_sect'].includes(f.id))) && (!n || !Number.isFinite(Number(n))))
+        if (((f.value.trim() && Number.isFinite(Number(f.value))) || (f.missing && !['hit_type','visual',lootKey,'immunities_sect'].includes(f.id))) && (!n || !Number.isFinite(Number(n))))
           throw Error('Введите число в поле «'+f.label+'»')
       }
       const text=MutantLtx.build(doc,doc.edits)
