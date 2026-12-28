@@ -84,3 +84,11 @@ test('New item and subsequent model changes leave the original visual and HUD in
   assert.equal(visual('wpn_ak74'),'weapons\\ak74')
   assert.equal(visual('wpn_new_hud'),'weapons\\hands')
 })
+test('Gear picker includes item folders and mod visuals, excludes actors and HUD',()=>{
+  const {itemMesh}=require('./gear')
+  const known=new Set(['custom/box','actors/dolg/man'])
+  for(const key of ['custom/box','weapons/bred/bred','equipments/leg','food/apple','artefacts/stone'])
+    assert.ok(itemMesh(key,known),key)
+  for(const key of ['actors/dolg/man','actor/player','monsters/boar','physics/vehicles/car','weapons/ak/ak_hud','scenery/tree'])
+    assert.ok(!itemMesh(key,known),key)
+})

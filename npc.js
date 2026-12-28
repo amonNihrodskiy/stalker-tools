@@ -356,8 +356,8 @@ async function npcModelParts(source, path, images = source) {
     const sprite = portraitSprite(src.cat, a.icon.toLowerCase())
     src.drawSprite(el(parent, 'div', 'Нет портрета', 'npcPortrait'), sprite)
   }
-  function popup(title, small = false) {
-    const d = el(panel, 'dialog', undefined, 'npcPicker' + (small ? ' compact' : ''))
+  function popup(title, small = false, owner = panel) {
+    const d = el(owner, 'dialog', undefined, 'npcPicker' + (small ? ' compact' : ''))
     const bar = el(d, 'div', undefined, 'npBar')
     el(bar, 'strong', title)
     btn(bar, 'Закрыть ×', () => d.close())
@@ -764,29 +764,37 @@ async function npcModelParts(source, path, images = source) {
   }
   async function chooseModel(barOwner, current, onSelect) {
     const source = src
-    const d = popup('Выбрать модель')
+    return openModelPicker({owner:panel,source,current,onSelect,
+      valid:()=>barOwner.isConnected && src===source,
+      models:async()=>{
+        if (source.scanModels) await (source.modelReady ??= source.scanModels())
+        return source.models
+      }})
+  }
+  window.openModelPicker = async function openModelPicker({owner,source,current,onSelect,valid,models,items=false}) {
+    const d = popup('Выбрать модель',false,owner)
     d.classList.add('npModelPicker')
     const bar = el(d, 'div', undefined, 'npModelBar')
     const folder = el(bar, 'select')
     folder.setAttribute('aria-label', 'Папка моделей')
     const search = el(bar, 'input')
     search.type = 'search'
-    search.placeholder = 'Найти модель или группировку'
+    search.placeholder = items ? 'Найти модель или папку' : 'Найти модель или группировку'
     const grid = el(d, 'div', undefined, 'npGrid npMeshes')
     el(grid, 'p', 'Чтение папок моделей…')
     const footer = el(d, 'div', undefined, 'npModelBar')
     let selected = modelKey(current)
     const info = el(footer, 'small', current ? 'Выберите другую модель' : 'Выберите модель')
     const apply = btn(footer, 'Применить', () => {
-      if (!barOwner.isConnected || src !== source) return d.close()
+      if (!valid()) return d.close()
       onSelect(selected.replaceAll('/', '\\'))
       d.close()
     })
     apply.className = 'primary'
     apply.disabled = true
-    if (source.scanModels) await (source.modelReady ??= source.scanModels())
-    if (!d.open || src !== source) return
-    const keys = [...new Set([...source.models, current].filter(Boolean).map(path => modelKey(path)))]
+    const paths = await models(d)
+    if (!d.open || !valid()) return
+    const keys = [...new Set([...paths, items ? null : current].filter(Boolean).map(path => modelKey(path)))]
       .sort((a,b) => a.localeCompare(b, 'ru', {numeric:true}))
     const groupOf = path => path.slice(0, path.lastIndexOf('/') + 1) || './'
     const groups = new Map()
@@ -805,8 +813,12 @@ async function npcModelParts(source, path, images = source) {
     images.images = new Map()
     const pending = new Set()
     let running = 0
+    function updateApply() {
+      const tile = grid.querySelector('.on')
+      apply.disabled = !tile || selected === modelKey(current) || (items && !cache.has(selected))
+    }
     function pump() {
-      while (d.open && source === src && running < 2 && pending.size) {
+      while (d.open && valid() && running < 2 && pending.size) {
         const tile = pending.values().next().value
         pending.delete(tile)
         if (!tile.isConnected) continue
@@ -815,7 +827,7 @@ async function npcModelParts(source, path, images = source) {
         running++
         const task = cache.has(path) ? Promise.resolve(cache.get(path))
           : npcModelParts(source, path, images).then(parts => {
-              if (!d.open || source !== src) return
+              if (!d.open || !valid()) return
               const icon = modelThumbnail(parts)
               if (icon) cache.set(path, icon)
               return icon
@@ -828,6 +840,7 @@ async function npcModelParts(source, path, images = source) {
           tile.firstChild.textContent = 'Нет предпросмотра'
         }).finally(() => {
           while (images.images.size > 12) images.images.delete(images.images.keys().next().value)
+          if (tile.value === selected) updateApply()
           running--
           pump()
         })
@@ -853,7 +866,7 @@ async function npcModelParts(source, path, images = source) {
       for (const path of keys) {
         const key = groupOf(path)
         if (folder.value && key !== folder.value) continue
-        if (q && !(path + ' ' + groups.get(key)).toLowerCase().includes(q)) continue
+        if (q && !(path + ' ' + path.replaceAll('_',' ') + ' ' + groups.get(key)).toLowerCase().includes(q)) continue
         const tile = btn(grid, '', () => {
           const old = grid.querySelector('.on')
           old?.classList.remove('on')
@@ -862,7 +875,7 @@ async function npcModelParts(source, path, images = source) {
           tile.setAttribute('aria-pressed','true')
           selected = path
           info.textContent = 'Модель выбрана'
-          apply.disabled = false
+          updateApply()
         })
         tile.title = tile.value = path
         tile.classList.toggle('on', path === selected)
@@ -875,7 +888,7 @@ async function npcModelParts(source, path, images = source) {
       if (!grid.children.length) el(grid, 'p', 'Модели не найдены')
       grid.scrollTop = 0
       const active = grid.querySelector('.on')
-      apply.disabled = !active || selected === modelKey(current)
+      updateApply()
       if (!q) active?.scrollIntoView({block:'nearest'})
     }
     search.oninput = folder.onchange = show

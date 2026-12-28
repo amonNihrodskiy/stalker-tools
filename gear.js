@@ -172,7 +172,11 @@ const GearLtx=(()=>{
     if (kind==='Броня') return 'immunities_sect'
     return null
   }
-  return {patch,damageSection,type,create,definitions,remove,ranks,companions,spawnZone}
+  function itemMesh(path,known) {
+    if (/(^|\/)(actors?|npcs?|monsters?|mutants?|vehicles?|characters?|hands|hud)(\/|$)|_hud(?:_|$)/i.test(path)) return false
+    return known.has(path) || /^(?:weapons?|equipments?|items?|devices?|food|artefacts?|artifacts?|outfits?|ammo|medicines?|physics\/(?:equipments?|items?|weapons?|food|devices?))\//i.test(path)
+  }
+  return {itemMesh,patch,damageSection,type,create,definitions,remove,ranks,companions,spawnZone}
 })()
 if (typeof module!=='undefined') module.exports=GearLtx
 if (typeof document!=='undefined') (()=>{
@@ -552,12 +556,14 @@ if (typeof document!=='undefined') (()=>{
       controls()
     }
     add(quest,'span','Квестовый предмет')
-    const model=button(base,null,()=>modelPicker(cfg.visual||''),'gearModel')
+    const bar=add(base,'div',null,'gearModelBar')
+    const model=button(bar,null,()=>modelPicker(cfg.visual||''),'gearModel')
     const thumb=add(model,'span','3D')
     add(model,'strong',cfg.visual?modelKey(cfg.visual).split('/').pop():'Выбрать 3D-модель')
     if (cfg.visual) {
       model.title=cfg.visual
-      add(model,'span','Смотреть и менять')
+      add(model,'span','Выбрать модель')
+      button(bar,'Осмотреть в 3D',()=>inspectModel(cfg.visual),'gearInspect')
       npcModelParts(src,cfg.visual).then(parts=>{
         if (thumb.isConnected) thumb.replaceChildren(modelThumbnail(parts))
       }).catch(()=>{thumb.textContent='OGF'})
@@ -629,7 +635,7 @@ if (typeof document!=='undefined') (()=>{
         }
       }
     }
-    if (!writable()) for (const node of form.querySelectorAll('input,textarea,button:not(.gearHelp):not(.gearModel)')) node.disabled=true
+    if (!writable()) for (const node of form.querySelectorAll('input,textarea,button:not(.gearHelp):not(.gearInspect)')) node.disabled=true
   }
   function ammoPicker(form,raw) {
     const card=add(form,'div',null,'gearCard')
@@ -766,97 +772,57 @@ if (typeof document!=='undefined') (()=>{
     render()
     controls()
   }
-  async function modelPicker(visual) {
-    const source=src
-    const d=add(panel,'dialog',null,'gearModels')
+  function modelPicker(visual) {
+    const source=src, item=draft
+    return openModelPicker({
+      owner:panel,source,current:visual,items:true,
+      valid:()=>src===source && draft===item,
+      models:async d=>{
+        const known=new Set(rows.filter(r=>r.cfg.visual).map(r=>modelKey(r.cfg.visual)))
+        const paths=new Set()
+        function include(path) {
+          if (GearLtx.itemMesh(path,known)) paths.add(path)
+        }
+        async function scan(dir,base) {
+          for await (const [name,entry] of dir.entries()) {
+            if (!d.open) return
+            if (entry.kind==='directory' && !/^(actors?|npcs?|monsters?|mutants?|vehicles?|characters?|hands|hud)$/i.test(name)) await scan(entry,base+name+'/')
+            else if (/\.ogf$/i.test(name)) include(modelKey(base+name))
+          }
+        }
+        if (source.root.kind==='directory') {
+          try {await scan(await child(source.root,'meshes',true),'')}
+          catch {status.textContent='Папка meshes недоступна'}
+        } else if (source.root instanceof Map) {
+          for (const path of source.root.keys()) if (/^meshes\/.*\.ogf$/i.test(path)) include(modelKey(path.slice(7)))
+        }
+        if (typeof source.root==='string') for (const path of known) include(path)
+        return paths
+      },
+      onSelect:path=>{
+        change('visual',path+(/\.ogf$/i.test(visual)?'.ogf':''))
+        render()
+      }
+    })
+  }
+  async function inspectModel(visual) {
+    const d=add(panel,'dialog')
     const head=add(d,'div',null,'gearHeading')
-    add(head,'h3','3D-модель предмета')
+    add(head,'h3',modelKey(visual).split('/').pop())
     button(head,'Закрыть ×',()=>d.close())
-    const layout=add(d,'div',null,'gearBrowser')
-    const side=add(layout,'div')
-    const find=add(side,'input')
-    find.type='search'
-    find.placeholder='Найти модель или папку'
-    const items=add(side,'div',null,'gearMeshes')
-    const stage=add(layout,'div')
-    const canvas=add(stage,'canvas')
-    canvas.width=840
-    canvas.height=600
-    const note=add(stage,'small')
-    const apply=button(stage,'Применить',()=>{
-      change('visual',selected.replaceAll('/','\\')+(/\.ogf$/i.test(visual)?'.ogf':''))
-      d.close()
-      render()
-    },'primary')
-    apply.disabled=true
-    let release,selected='',version=0
+    const canvas=add(d,'canvas',null,'gearStage')
+    canvas.width=900
+    canvas.height=540
+    const note=add(d,'small','Чтение OGF…')
+    let release
     d.onclose=()=>{release?.();d.remove()}
     d.showModal()
-    const images=Object.create(source)
-    images.images=new Map()
-    async function preview(path) {
-      const token=++version
-      selected=path
-      release?.()
-      release=null
-      canvas.style.visibility='hidden'
-      apply.disabled=true
-      note.textContent='Чтение '+path+'.ogf…'
-      try {
-        const parts=await npcModelParts(source,path,images)
-        if (!d.open || token!==version) return
-        release=renderMesh(canvas,parts,false,true)
-        canvas.style.visibility='visible'
-        note.textContent=path+'.ogf · Вращайте мышью, приближайте колёсиком'+(parts.some(p=>!p.image)?' · Не все текстуры найдены':'')
-        apply.disabled=path===modelKey(visual)||!writable()
-      } catch(e) {
-        if (token===version) note.textContent='Не удалось показать '+path+'.ogf · '+e.message
-      } finally {
-        while (images.images.size>16) images.images.delete(images.images.keys().next().value)
-      }
-    }
-    const paths=new Set()
-    for (const r of [...rows.filter(r=>r.category===current.category),...rows]) {
-      if (r.cfg.visual) paths.add(modelKey(r.cfg.visual))
-    }
-    if (visual) preview(modelKey(visual))
-    else note.textContent='Выберите модель в списке'
-    function show() {
-      const q=find.value.trim().toLowerCase().replaceAll('\\','/')
-      items.replaceChildren()
-      let active
-      for (const path of paths) {
-        if (!path.includes(q)) continue
-        const b=button(items,null,()=>{
-          items.querySelector('.on')?.classList.remove('on')
-          b.classList.add('on')
-          preview(path)
-        })
-        add(b,'strong',path.split('/').pop())
-        add(b,'small',path.slice(0,path.lastIndexOf('/')+1))
-        if (path===selected) {active=b;b.classList.add('on')}
-      }
-      if (!items.childElementCount) add(items,'small','Модели не найдены в meshes')
-      if (active) active.scrollIntoView({block:'nearest'})
-      else items.scrollTop=0
-    }
-    find.oninput=show
-    show()
-    find.focus()
-    async function scan(dir,base) {
-      for await (const [name,entry] of dir.entries()) {
-        if (!d.open) return
-        if (entry.kind==='directory') await scan(entry,base+name+'/')
-        else if (/\.ogf$/i.test(name)) paths.add(modelKey(base+name))
-      }
-    }
-    if (source.root.kind==='directory') {
-      try {await scan(await child(source.root,'meshes',true),'')}
-      catch {if (d.open) add(side,'small','Папка meshes недоступна')}
-    } else if (source.root instanceof Map) {
-      for (const path of source.root.keys()) if (/^meshes\/.*\.ogf$/i.test(path)) paths.add(modelKey(path.slice(7)))
-    }
-    if (d.open) show()
+    try {
+      const parts=await npcModelParts(src,visual)
+      if (!d.open) return
+      release=renderMesh(canvas,parts,false,true)
+      note.textContent='Вращайте мышью, приближайте колёсиком'+(parts.some(p=>!p.image)?' · Не все текстуры найдены':'')
+    } catch(e) {note.textContent=e.message}
   }
   function gallery() {
     const d=add(panel,'dialog')
