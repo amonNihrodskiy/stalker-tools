@@ -45,7 +45,9 @@
     const neutral=Number(cfg.attitude_neutal_threshold??cfg.attitude_neutral_threshold??-400)
     const friend=Number(cfg.attitude_friend_threshold??500)
     if (!Number.isInteger(neutral)||!Number.isInteger(friend)||neutral>=friend) throw Error()
-    return {groups,scores,neutral,friend}
+    const monsters=settingsFor(cat,'monster_communities').communities||''
+    const reserved=monsters.split(',').filter((_,i)=>i%2).map(Number)
+    return {groups,scores,neutral,friend,reserved}
   }
   async function load() {
     if (busy || data) return
@@ -73,7 +75,7 @@
     const writable=root.kind==='directory'
     $('facAdd').disabled=$('facEdit').disabled=busy||!writable
     $('facSave').disabled=busy||!writable||!dirty()
-    status.textContent=message || (writable?'game_relations.ltx'+(dirty()?' · Есть несохранённые изменения':''):'Только просмотр. Для записи подключите папку gamedata.')
+    status.textContent=message || (writable?dirty()?'Есть несохранённые изменения':'':'Только просмотр. Для записи подключите папку gamedata.')
   }
 
   // Keep the original section order, comments, unrelated rows and line endings.
@@ -146,13 +148,13 @@
     b.onclick=click
     return b
   }
-  function dialog(title,build) {
+  function dialog(title,build,action='Применить') {
     const d=add(panel,'dialog'), form=add(d,'form')
     add(form,'h3',title)
     const submit=build(form)
     const actions=add(form,'div',null,'facBtns')
     button(actions,'Отмена',()=>d.close())
-    add(actions,'button','Применить','primary').type='submit'
+    add(actions,'button',action,'primary').type='submit'
     form.onsubmit=e=>{
       e.preventDefault()
       if (submit()===false) return
@@ -172,22 +174,26 @@
   }
   function edit(index) {
     const {groups,scores}=data, group=groups[index]
+    const used=new Set([...data.reserved,...groups.map(g=>g.team)])
+    let team=group?.team??0
+    if (!group) while (used.has(team)) team++
+    if (!group && team>=255) return controls('Нет свободных номеров команд.')
     dialog(group?'Изменить группировку':'Новая группировка',form=>{
-      const name=field(form,'Название',group?.name||'')
+      const fields=add(form,'div',null,'facFields')
+      const name=field(fields,'Название',group?.name||'')
       name.maxLength=48
-      add(form,'small','Название для редактора. В игре имя берётся из локализации.')
-      const sympathy=field(form,'Симпатия к игроку',group?.sympathy??0,'number')
-      sympathy.step='any'
-      add(form,'small','Какая доля изменения отношения одного персонажа к игроку передаётся группировке. 0 — не передаётся.')
+      name.placeholder='Следопыты'
       name.pattern='.*\\S.*'
-      const id=field(form,'Код в игре',group?.id||'')
+      const id=field(fields,'Код в игре',group?.id||'')
       id.readOnly=!!group
+      id.placeholder='rangers'
       id.pattern='[a-z][a-z0-9_]*'
-      add(form,'small','Латинские буквы в нижнем регистре, цифры и подчёркивание. Например, ranger.')
-      const team=field(form,'Номер команды',group?.team??Math.max(...groups.map(g=>g.team))+1,'number')
-      team.min=0
-      team.max=255
-      if (!group) add(form,'small','С другими группировками отношения будут нейтральными.')
+      add(form,'small',group?'Название видно в редакторе. В игре оно берётся из локализации.':'Для кода используйте строчные латинские буквы, цифры и подчёркивание. Начните с буквы.')
+      const box=add(form,'div',null,'facInset')
+      const sympathy=field(box,'Симпатия к игроку',group?.sympathy??0,'number')
+      sympathy.step='any'
+      add(box,'small','При 0 изменится только отношение персонажа. При 0,5 половина изменения передастся группировке.')
+      if (!group) add(form,'small','Начальные отношения с другими группировками — нейтральные.')
       return ()=>{
         if (groups.some((g,i)=>i!==index && g.id===id.value)) {
           id.setCustomValidity('Этот код уже занят')
@@ -199,38 +205,57 @@
           scores.forEach(row=>row.push(middle))
           scores.push([...groups.map(()=>middle),Math.max(1000,data.friend)])
         }
-        groups[selected]={id:id.value,team:Number(team.value),name:name.value.trim(),sympathy:Number(sympathy.value)}
+        groups[selected]={id:id.value,team,name:name.value.trim(),sympathy:Number(sympathy.value)}
       }
-    })
+    },group?'Применить':'Создать')
   }
-  $('facEdit').onclick=()=>edit(selected)
+  $('facEdit').onclick=()=>{
+    const d=add(panel,'dialog')
+    add(d,'h3','Изменить группировку')
+    const list=add(d,'div',null,'facPicker')
+    data.groups.forEach((g,i)=>button(list,g.name,()=>{d.close();edit(i)}))
+    button(d,'Отмена',()=>d.close())
+    d.onclose=()=>d.remove()
+    d.showModal()
+  }
   $('facAdd').onclick=()=>edit()
   const kind=n=>n<data.neutral?'enemy':n>=data.friend?'friend':'neutral'
   const titles={enemy:'Враг',neutral:'Нейтрал',friend:'Друг'}
+  const stops=[-5000,-1500,-1000,-600,-500,-100,0,100,500,600,1000,1500,5000]
+  const signed=n=>n>0?'+'+n:String(n)
   function relation(i,j) {
-    const {groups,scores,neutral,friend}=data
-    dialog(groups[i].name+' → '+groups[j].name,form=>{
+    const {groups,scores}=data
+    dialog(groups[i].name+' ↔ '+groups[j].name,form=>{
       const bar=add(form,'div',null,'facBtns')
-      const score=field(form,'Очки отношения',scores[i][j],'number')
-      score.min=-2147483648
-      score.max=2147483647
-      const caption=add(form,'small')
-      const show=()=>caption.textContent=titles[kind(Number(score.value))]+' · Враг ниже '+neutral+', друг от '+friend
-      score.oninput=show
+      const box=add(form,'div',null,'facInset')
+      const output=add(box,'strong')
+      const slider=add(box,'input')
+      slider.type='range'
+      slider.min=0
+      slider.max=stops.length-1
+      slider.step=1
+      slider.setAttribute('aria-label','Очки отношения')
+      const ticks=add(box,'div',null,'facTicks')
+      for (const n of [-5000,-1000,0,1000,5000]) {
+        const tick=add(ticks,'span',signed(n))
+        tick.style.left=100*stops.indexOf(n)/(stops.length-1)+'%'
+      }
+      const nearest=n=>stops.reduce((a,b)=>Math.abs(b-n)<Math.abs(a-n)?b:a)
+      const current=scores[i][j]
+      slider.value=stops.indexOf(nearest(current))
+      const show=()=>{
+        const n=stops[slider.value]
+        output.textContent=titles[kind(n)]+' · '+signed(n)
+        slider.setAttribute('aria-valuetext',output.textContent)
+        for (const b of bar.children) b.setAttribute('aria-pressed',b.classList.contains(kind(n)))
+      }
+      for (const n of [-1000,0,1000])
+        button(bar,titles[kind(n)],()=>{slider.value=stops.indexOf(n);show()},kind(n))
+      slider.oninput=show
       show()
-      for (const n of [Math.min(-1000,neutral-1),Math.min(friend-1,Math.max(0,neutral)),Math.max(1000,friend)])
-        button(bar,titles[kind(n)],()=>{score.value=n;show()},kind(n))
-      let mirror
-      if (i!==j) {
-        const label=add(form,'label',null,'mirror')
-        mirror=add(label,'input')
-        mirror.type='checkbox'
-        add(label,'span','Изменить взаимно (обратно сейчас '+scores[j][i]+')')
-      }
-      return ()=>{
-        scores[i][j]=Number(score.value)
-        if (mirror?.checked) scores[j][i]=scores[i][j]
-      }
+      if (!stops.includes(current)||scores[j][i]!==current)
+        add(form,'small','Сейчас '+signed(current)+' / '+signed(scores[j][i])+'. Выбранное значение применится в обе стороны.')
+      return ()=>{scores[i][j]=scores[j][i]=stops[slider.value]}
     })
   }
   function render() {
@@ -240,29 +265,34 @@
     const {groups,scores}=data
     controls()
     body.replaceChildren()
-    const card=add(body,'div',null,'facCard')
-    add(card,'h3','Группировка')
-    const list=add(card,'select')
-    list.setAttribute('aria-label','Группировка')
-    groups.forEach((g,i)=>list.add(new Option(g.name,i,false,i===selected)))
-    list.onchange=()=>{selected=Number(list.value);render()}
-
-    add(card,'small',groups[selected].id+' · Команда '+groups[selected].team)
     add(body,'h3','Отношения между группировками')
-    add(body,'small','Строка показывает, как группировка относится к другим. Нажмите на число, чтобы изменить отношение. Красный — враг, зелёный — друг.')
     const scroll=add(body,'div',null,'facScroll')
     const table=add(scroll,'table'), head=add(add(table,'thead'),'tr')
-    add(head,'th','Кто → к кому')
-    groups.forEach(g=>add(head,'th',g.name).title=g.id)
+    add(head,'th','Группировки')
+    function header(row,g,i) {
+      const th=add(row,'th')
+      const b=button(th,g.name,()=>edit(i))
+      b.disabled=root.kind!=='directory'
+      b.setAttribute('aria-label','Изменить · '+g.name)
+      return th
+    }
+    const columns=groups.map((g,i)=>header(head,g,i))
+    let active=[]
+    function highlight(...nodes) {
+      active.forEach(n=>n.classList.remove('facHot'))
+      active=nodes
+      active.forEach(n=>n.classList.add('facHot'))
+    }
     const rows=add(table,'tbody')
     groups.forEach((g,i)=>{
       const tr=add(rows,'tr',null,i===selected?'current':'')
-      add(tr,'th',g.name).title=g.id
+      const label=header(tr,g,i)
       scores[i].forEach((n,j)=>{
         const b=button(add(tr,'td'),n>0?'+'+n:n,()=>relation(i,j),kind(n))
         b.disabled=root.kind!=='directory'
-        b.title=g.name+' → '+groups[j].name+' · '+titles[kind(n)]
-        b.setAttribute('aria-label',b.title+' '+n)
+        b.onpointerenter=b.onfocus=()=>highlight(label,columns[j])
+        b.onpointerleave=b.onblur=()=>highlight()
+        b.setAttribute('aria-label',g.name+' → '+groups[j].name+' · '+titles[kind(n)]+' '+n)
       })
     })
     if (old) scroll.scrollTo(left,top)

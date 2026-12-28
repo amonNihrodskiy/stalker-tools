@@ -1085,8 +1085,7 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #fac {display:flex;flex-direction:column;height:100%;gap:12px;min-height:420px}
 #facStatus,#fac small {color:var(--dim);font-size:13px}
 #facBody {display:flex;flex-direction:column;gap:10px;min-height:0}
-#fac .facCard,#fac dialog {background:var(--well);border:1px solid var(--line);border-radius:6px;padding:14px;color:inherit}
-#fac .facCard {display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#fac dialog {background:var(--well);border:1px solid var(--line);border-radius:6px;padding:14px;color:inherit}
 #fac h3 {margin:0;color:var(--accent)}
 #fac .facScroll {overflow:auto;min-height:155px;border:1px solid var(--line);border-radius:5px}
 #fac table {border-spacing:3px;font-size:12px;width:100%;text-align:center}
@@ -1097,14 +1096,29 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #fac td button {width:100%;min-width:76px;font-variant-numeric:tabular-nums;padding:8px 4px}
 #fac .friend {background:#244636;color:#bcf2c7;border-color:#40624c}
 #fac .enemy {background:#502c25;color:#ffc0a7;border-color:#804c3f}
-#fac tr:hover td button,#fac tr.current th {border-color:var(--gold);color:var(--accent)}
 #fac td button:hover {outline:2px solid var(--gold)}
 #fac dialog {width:min(430px,94vw);margin:auto;padding:20px}
 #fac dialog::backdrop {background:#000a}
 #fac form,#fac form label {display:grid;gap:8px}
 #fac form {gap:15px}
 #fac form input:not([type=checkbox]) {width:100%}
-#fac form label.mirror {display:flex;align-items:center}
-#fac form input[type=checkbox] {width:16px;height:16px;accent-color:var(--gold)}
 #fac .facBtns {display:flex;gap:6px;flex-wrap:wrap}
 #fac .facBtns button {flex:1}
+#facStatus:empty {display:none}
+#fac th:has(button) {padding:0}
+#fac th button {width:100%;height:100%;text-align:inherit;font:inherit;color:inherit;background:none;box-shadow:none;border:1px solid transparent;white-space:normal;padding:8px 6px}
+#fac th.facHot button,#fac th button:hover {background:var(--active);color:var(--accent);border-color:var(--gold)}
+#fac dialog {width:min(490px,94vw);border-top:3px solid var(--gold);background:var(--card)}
+#fac dialog h3 {padding-bottom:13px;border-bottom:1px solid var(--line)}
+#fac dialog small {font:13px/1.45 sans-serif}
+#fac .facFields,#fac .facPicker {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:10px}
+#fac .facPicker {margin:14px 0;max-height:53vh;overflow:auto}
+#fac .facInset {display:grid;gap:10px;padding:14px;border-radius:5px;border:1px solid var(--line);background:var(--well)}
+#fac .facInset label {grid-template-columns:1fr 100px;align-items:center}
+#fac .facInset strong {text-align:center;color:var(--accent);font-size:18px}
+#fac .facInset input[type=range] {padding:0;margin:0;cursor:pointer;accent-color:var(--gold);background:none;border:0;box-shadow:none}
+#fac .facTicks {position:relative;margin:0 8px;height:16px;color:var(--dim);font-size:12px}
+#fac .facTicks span {position:absolute;transform:translateX(-50%)}
+#fac .facTicks span:first-child {transform:translateX(-8px)}
+#fac .facTicks span:last-child {transform:translateX(calc(-100% + 8px))}
+#fac .facBtns button[aria-pressed=true] {outline:2px solid var(--gold)}
