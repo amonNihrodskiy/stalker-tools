@@ -260,6 +260,16 @@ if (typeof document !== 'undefined') (() => {
   section.onchange = filter.oninput = render
   tabs.forEach((b,i)=>b.onclick=()=>{page=i;render()})
   const tips = {
+    minattackdist:'Ближняя граница дистанции атаки в метрах. Если цель ближе, мутант может отойти, чтобы начать атаку.',
+    maxattackdist:'Наибольшая дистанция в метрах, с которой мутант может начать атаку. Дальность попадания также зависит от анимации.',
+    hit_type:'Тип урона, который наносит мутант. От него зависит, какую защиту цели учтёт игра.',
+    jump_min_dist:'Минимальное расстояние до цели для атаки в прыжке, в метрах.',
+    jump_max_dist:'Максимальное расстояние до цели для атаки в прыжке, в метрах.',
+    jump_delay:'Пауза между прыжками в миллисекундах. 1 000 мс — одна секунда.',
+    minspeed:'Нижняя граница скорости движения в метрах в секунду. Для отдельных анимаций заданы свои скорости.',
+    maxspeed:'Верхняя граница скорости движения в метрах в секунду. Скорости бега и прыжков могут задаваться отдельно.',
+    going_speed:'Скорость перемещения между точками в симуляции ALife, в метрах в секунду.',
+    search_speed:'Скорость перемещения при поиске в симуляции ALife, в метрах в секунду.',
     health:'Начальное здоровье в симуляции ALife. Может отличаться от максимума здоровья в бою.',
     maxhealthvalue:'Максимальный запас здоровья активного мутанта.',
     ph_mass:'Масса тела в килограммах. Влияет на реакцию на столкновения и импульсы.',
@@ -290,7 +300,7 @@ if (typeof document !== 'undefined') (() => {
     b.onclick=()=>{
       const d=popup(title)
       d.classList.add('mutHint')
-      el(d,'p',tips[key])
+      el(d,'p',tips[key] || 'Множитель входящего урона для этого типа. При 0 урона нет, при 0,5 мутант получает половину, при 1 — полный урон, при 1,5 — в полтора раза больше. Процент справа показывает долю получаемого урона.')
     }
   }
   async function pathsUnder(source,folder,ext) {
@@ -460,13 +470,75 @@ if (typeof document !== 'undefined') (() => {
       for (const tile of grid.children) tile.hidden=!tile.value.replaceAll('_',' ').includes(search.value.trim().toLowerCase().replaceAll('_',' '))
     }
   }
+  const hitTypes = {
+    wound:'Рана',strike:'Удар',fire_wound:'Пулевое ранение',burn:'Ожог',shock:'Электричество',
+    radiation:'Радиация',telepatic:'Пси-воздействие',chemical_burn:'Химический ожог',explosion:'Взрыв'
+  }
+  function combatField(label,f) {
+    const factor=f.id.endsWith('_immunity')
+    const raw=value(f)
+    const row=el(label,'div')
+    row.className='mutAdjust'
+    function update(next) {
+      if (next===f.value || (next.trim() && f.value.trim() && Number(next)===Number(f.value))) current.edits.delete(f.index)
+      else current.edits.set(f.index,next)
+      label.classList.toggle('changed',current.edits.has(f.index))
+      status.textContent=''
+      controls()
+    }
+    if (f.id==='hit_type') {
+      const select=el(row,'select')
+      const choices=new Map(Object.entries(hitTypes))
+      for (const doc of docs) for (const field of doc.fields)
+        if (field.id==='hit_type' && !choices.has(field.value)) choices.set(field.value,field.value)
+      if (!choices.has(raw)) choices.set(raw,raw)
+      for (const [key,name] of choices) select.add(new Option(name,key))
+      select.value=raw
+      select.setAttribute('aria-label',f.label)
+      select.disabled=!writable(current)
+      select.onchange=()=>update(select.value)
+      return
+    }
+    const delay=f.id==='jump_delay'
+    const speed=f.id.includes('speed')
+    const unit=delay?'мс':speed?'м/с':'м'
+    const slider=el(row,'input')
+    slider.type='range'
+    slider.min=Math.min(0,Number(raw))
+    slider.max=Math.max(factor?2:delay?10000:speed?15:10,Number(raw))
+    slider.step=factor?'0.001':delay?'1':'0.01'
+    const number=el(row,'input')
+    number.type='number'
+    number.step='any'
+    number.value=raw
+    number.setAttribute('aria-label',f.label)
+    slider.setAttribute('aria-label','Регулировать · '+f.label)
+    slider.disabled=number.disabled=!writable(current)
+    const output=el(row,'output',factor?'':unit)
+    function sync() {
+      const n=number.valueAsNumber
+      if (factor) {
+        output.textContent=Number.isFinite(n)?+(n*100).toFixed(4)+' %':'—'
+        output.className=n>1?'vulnerable':n<1?'resistant':''
+      }
+      if (!Number.isFinite(n)) return
+      if (n>Number(slider.max)) slider.max=n
+      if (n<Number(slider.min)) slider.min=n
+      slider.value=n
+      slider.style.setProperty('--fill',100*(n-slider.min)/(slider.max-slider.min)+'%')
+    }
+    slider.oninput=()=>{number.value=slider.value;sync();update(number.value)}
+    number.oninput=()=>{sync();update(number.value)}
+    sync()
+  }
   function field(grid,f,advanced=false) {
     const label = el(grid,'div')
     label.className='mutField'
     const chance = !advanced && f.id==='spawn_inventory_item_probability' && Number.isFinite(Number(value(f)))
     const caption=el(label,'strong',chance?'Шанс выпадения':f.label)
-    if (!advanced && tips[f.id]) help(caption,f.id,f.label)
+    if (!advanced && (tips[f.id] || page===1)) help(caption,f.id,f.label)
     label.classList.toggle('changed',current.edits.has(f.index))
+    if (!advanced && page===1 && (f.id==='hit_type' || (value(f).trim() && Number.isFinite(Number(value(f)))))) return combatField(label,f)
     if (!advanced && f.id==='spawn_inventory_item_section') return partButton(label,f)
     const note = f.suffix.replace(/^\s*;+/,'').trim()
     if (advanced) label.title = [f.key,note].filter(Boolean).join(' · ')
@@ -553,7 +625,7 @@ if (typeof document !== 'undefined') (() => {
     // Allow a model to be set even if the parent lives in another LTX.
     if (!params.has('visual')) params.set('visual',{key:'visual',id:'visual',value:'',suffix:''})
     const wrap=el(body,'section')
-    wrap.className='mutOverview'
+    wrap.className=page?'mutOverview mutCombat':'mutOverview'
     if (!page) {
       const model=el(wrap,'div')
       model.className='mutModel'
@@ -581,14 +653,15 @@ if (typeof document !== 'undefined') (() => {
       block('Восприятие','eye_range eye_fov')
       block('Добыча','spawn_inventory_item_section spawn_inventory_item_probability')
     } else {
-      block('Атака','minattackdist maxattackdist hit_type jump_min_dist jump_max_dist jump_delay')
+      block('Атака','minattackdist maxattackdist hit_type')
+      block('Прыжок','jump_min_dist jump_max_dist jump_delay')
       block('Передвижение','minspeed maxspeed going_speed search_speed')
       const immunity=params.get('immunities_sect')
       const values=immunity ? resolve(value(immunity)) : params
       const factors=[...values.values()].filter(f=>f.id.endsWith('_immunity'))
       if (factors.length) {
         el(info,'h3','Получаемый урон')
-        el(info,'small','0 — полная защита, 1 — полный урон.'+(immunity?' Общая секция '+value(immunity)+'.':''))
+        el(info,'small','100 % — полный урон. Меньше — защита, больше — уязвимость.'+(immunity?' Правки затронут всех, кто использует секцию '+value(immunity)+'.':''))
         const grid=el(info,'div')
         grid.className='mutGrid'
         for (const f of factors) field(grid,f)
