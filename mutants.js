@@ -818,6 +818,153 @@ if (typeof document !== 'undefined') (() => {
     refresh()
     return true
   }
+  // Display ranges only. Preserve out-of-range mod values and source precision.
+  const behavior = {
+    satiety_v:['Скорость голода','Как быстро расходуется сытость. Чем выше значение, тем раньше мутант проголодается.',0.001],
+    satiety_power_v:['Сытость и силы','Влияние сытости на изменение запаса сил.',0.01],
+    satiety_health_v:['Сытость и здоровье','Скорость изменения здоровья в зависимости от сытости. Направление изменения зависит от критического порога.',0.01],
+    satiety_critical:['Критическая сытость','Ниже этого уровня голод начинает влиять на здоровье. При −1 порог ниже обычного диапазона сытости от 0 до 1.',1,'%',-1],
+    satiety_threshold:['Порог голода','При снижении сытости ниже этого порога мутант начинает ощущать голод.',1,'%'],
+    min_satiety:['Голоден ниже','Нижняя граница нормы сытости. Более высокий порог означает, что мутант раньше считается голодным.',1,'%'],
+    max_satiety:['Сыт выше','Верхняя граница нормы сытости. Сопоставьте её с нижним порогом голода.',1,'%'],
+    eat_freq:['Пауза между укусами','Сколько секунд проходит между укусами во время еды.',30,'с'],
+    eat_slice:['Сытость за укус','Доля сытости, восстанавливаемая за один укус.',1,'%'],
+    eat_slice_weight:['Расход пищи за укус','Насколько уменьшается запас пищи у трупа после каждого укуса.',50],
+    panic_threshold:['Порог паники',tips.panic_threshold,1,'%'],
+    morale_v:['Восстановление морали','Базовая скорость восстановления морали со временем.',0.1],
+    morale_hit_quant:['Потеря морали при ударе','Насколько меняется мораль при получении удара.',1],
+    morale_attack_success_quant:['Мораль за успешную атаку','Сколько морали добавляет успешная атака.',1],
+    morale_take_heart_speed:['Рост боевого духа','Как быстро мутант набирает уверенность в благоприятной ситуации.',1],
+    morale_despondent_speed:['Падение боевого духа','Как быстро мутант теряет уверенность в неблагоприятной ситуации.',1],
+    morale_stable_speed:['Возврат к норме','Как быстро мораль возвращается к устойчивому уровню.',1],
+    morale_despondent_threashold:['Порог подавленности','Граница, ниже которой мутант считается подавленным.',1],
+    eye_range:['Дальность зрения',tips.eye_range,150,'м'],
+    eye_fov:['Поле зрения',tips.eye_fov,360,'°'],
+    max_hear_dist:['Дальность слуха','Предельное расстояние, на котором мутант может услышать источник звука.',200,'м'],
+    min_view_distance:['Зрение на периферии','Нижний множитель дальности зрения. При дальности 30 м и множителе 0,5 получается 15 м.',2,'×'],
+    max_view_distance:['Зрение по центру','Верхний множитель дальности зрения для объектов по направлению взгляда.',2,'×'],
+    visibility_threshold:['Порог обнаружения','Сколько заметности должен накопить объект, чтобы мутант его заметил.',250],
+    always_visible_distance:['Обнаружение вблизи','Дистанция, на которой объект в поле зрения считается видимым без накопления заметности.',10,'м'],
+    time_quant:['Шаг расчёта зрения','Временной шаг, используемый при накоплении заметности цели.',0.01,'с'],
+    decrease_value:['Потеря заметности','На сколько снижается накопленная заметность при неудачной проверке видимости.',0.1],
+    velocity_factor:['Влияние движения','Вклад скорости цели в её заметность для мутанта.',2],
+    luminocity_factor:['Влияние освещения','Вклад освещённости игрока в его заметность.',2],
+    transparency_threshold:['Порог прозрачности','Порог прозрачности препятствий при проверке видимости.',1,'%'],
+    scan_velocity_threshold:['Порог движения цели','Движение игрока медленнее этого порога игнорируется при сканировании.',15,'м/с'],
+    smart_terrain_choose_interval:['Выбор нового лагеря','Интервал между попытками выбрать смарт-террейн. Задаётся в часах, минутах и секундах.'],
+    terrain:['Доступные территории','Секция с правилами выбора территории для перемещения. Доступны секции из подключённых конфигов мутантов.']
+  }
+  behavior.morale_despondent_threshold=behavior.morale_despondent_threashold
+  for (const [id,name] of Object.entries({health:'Здоровье',power:'Силы',satiety:'Сытость',radiation:'Радиация',psy_health:'Пси-здоровье'}))
+    behavior['sleep_'+id]=[name+' во сне','Множитель скорости изменения показателя «'+name+'» во сне. При 1 скорость обычная, при 0,5 — вдвое ниже, при 2 — вдвое выше.',3,'×']
+  for (const [key,[name]] of Object.entries(behavior)) names[key]=name
+
+  function behaviorControl(card,caption,f) {
+    const [name,hint,limit,unit='',low=0]=behavior[f.id]
+    const raw=value(f)
+    help(caption,f.id,name,hint)
+    function update(next) {
+      if (next===f.value || (limit && f.value.trim() && Number(next)===Number(f.value))) current.edits.delete(f.index)
+      else current.edits.set(f.index,next)
+      card.classList.toggle('changed',current.edits.has(f.index))
+      status.textContent=''
+      controls()
+    }
+    if (f.id==='terrain') {
+      const b=el(card,'button',raw || 'Выбрать территорию')
+      b.disabled=!writable(current)
+      b.onclick=()=>{
+        const d=popup(name)
+        d.classList.add('mutChoices')
+        const grid=el(d,'div')
+        grid.className='mutTiles'
+        const options=new Set([raw])
+        for (const doc of docs) for (const item of doc.fields)
+          if (item.id==='terrain' && item.value) options.add(item.value)
+        for (const option of options) {
+          const tile=el(grid,'button',option || 'Не задано')
+          tile.classList.toggle('on',option===raw)
+          tile.onclick=()=>{update(option);b.textContent=option;d.close()}
+        }
+      }
+      return true
+    }
+    if (f.id==='smart_terrain_choose_interval' && /^\d+:[0-5]\d:[0-5]\d$/.test(raw)) {
+      const row=el(card,'div')
+      row.className='mutClock'
+      const parts=raw.split(':')
+      for (const [i,title] of ['ч','мин','с'].entries()) {
+        const label=el(row,'label')
+        const input=el(label,'input')
+        input.type='number'
+        input.min=0
+        input.max=i?59:Math.max(99,+parts[i])
+        input.value=parts[i]
+        input.disabled=!writable(current)
+        el(label,'span',title)
+        input.onchange=()=>{
+          if (input.value && input.validity.valid) parts[i]=input.value.padStart(2,'0')
+          input.value=parts[i]
+          update(parts.join(':'))
+        }
+      }
+      return true
+    }
+    if (!limit || !raw.trim() || !Number.isFinite(Number(raw))) return false
+    const row=el(card,'div')
+    row.className='mutAdjust'
+    const slider=el(row,'input')
+    slider.type='range'
+    const switchable=f.id==='satiety_critical' && (+raw===-1 || +raw>=0)
+    slider.min=switchable ? -0.001 : Math.min(low,+raw,+f.value)
+    slider.max=Math.max(limit,+raw,+f.value)
+    slider.step=limit<1?limit/1000:unit==='%' || limit<=3?0.001:limit>=100?0.1:0.01
+    slider.disabled=!writable(current)
+    slider.setAttribute('aria-label',name)
+    const output=el(caption,'output')
+    const format=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:12})
+    function show(n) {
+      slider.value=switchable && n===-1 ? slider.min : n
+      slider.style.setProperty('--fill',100*(slider.valueAsNumber-slider.min)/(slider.max-slider.min)+'%')
+      output.textContent=switchable && n===-1?'Выкл.':format.format(unit==='%'?n*100:n)+(unit?' '+unit:'')
+      slider.setAttribute('aria-valuetext',output.textContent)
+    }
+    slider.oninput=()=>{
+      const next=switchable && slider.valueAsNumber<0 ? '-1' : slider.value
+      update(next)
+      show(Number(next))
+    }
+    show(+raw)
+    return true
+  }
+
+  function behaviorPanel(fields) {
+    const groups=[
+      ['Голод и питание',/satiety|eat_/],
+      ['Мораль и паника',/morale|panic|aggress/],
+      ['Зрение и слух',/vision|eye_|view|hear|visibility|visible|scan_|velocity_factor|luminocity|transparency|time_quant|decrease_value/],
+      ['Сон',/^sleep_/],
+      ['Территория',/terrain/],
+      ['Другие параметры',/.*/]
+    ]
+    for (const [title,re] of groups) {
+      const items=fields.filter(f=>re.test(f.id) && (title==='Сон' || !f.id.startsWith('sleep_')))
+      if (!items.length) continue
+      fields=fields.filter(f=>!items.includes(f))
+      const box=el(body,'details')
+      box.className='mutBehavior'
+      box.open=true
+      const head=el(box,'summary',title)
+      el(head,'span',String(items.length))
+      const grid=el(box,'div')
+      grid.className='mutGrid'
+      for (const f of items) {
+        field(grid,f,true)
+        if (!section.value && f.section!==current.variants[0]) el(grid.lastChild,'small',f.section)
+      }
+    }
+    if (!body.children.length) el(body,'p','Нет подходящих параметров')
+  }
   function field(grid,f,advanced=false) {
     const label = el(grid,'div')
     label.className='mutField'
@@ -830,7 +977,8 @@ if (typeof document !== 'undefined') (() => {
     const note = f.suffix.replace(/^\s*;+/,'').trim()
     if (advanced) label.title = [f.key,note].filter(Boolean).join(' · ')
     if (advanced && f.id.startsWith('velocity_') && velocityCard(label,f)) return
-    if (advanced && tips[f.id]) help(caption,f.id,f.label)
+    if (advanced && Object.hasOwn(behavior,f.id) && behaviorControl(label,caption,f)) return
+    if (advanced && !Object.hasOwn(behavior,f.id) && tips[f.id]) help(caption,f.id,f.label)
     if (advanced && isSound(f)) return soundField(label,f)
     if (advanced && (f.id==='hit_type' || (value(f).trim() && Number.isFinite(Number(value(f))) &&
         /^distant_idle_sound_range$|^accel_|^jump_(factor|max_angle)$|_immunity$|_delay$|speed$|_probability$|^panic_threshold$|^eye_fov$|^eye_range$|^ph_mass$|^maxhealthvalue$|^health$|attackdist$|^jump_.*_dist$|^soundthreshold$/.test(f.id))))
@@ -916,7 +1064,7 @@ if (typeof document !== 'undefined') (() => {
       }
       const fields=available.filter(f=>(!section.value || section.value===f.section) &&
           [f.section,f.label,f.key,f.suffix,value(f)].join(' ').toLowerCase().includes(query))
-      const category=f=>categories.find(([,re])=>re.test(f.id))[0]
+      const category=f=>f.id.startsWith('ph_')?'Физика':Object.hasOwn(behavior,f.id)?'Поведение':categories.find(([,re])=>re.test(f.id))[0]
       const counts=new Map()
       for (const f of fields) counts.set(category(f),(counts.get(category(f))||0)+1)
       if (!group) group=categories.find(([k])=>counts.has(k))?.[0] || 'Звуки'
@@ -926,6 +1074,7 @@ if (typeof document !== 'undefined') (() => {
         if (key!=='Не задано') button.disabled=!counts.has(key)
         button.onclick=()=>{group=key;render()}
       }
+      if (group==='Поведение') return behaviorPanel(fields.filter(f=>category(f)===group))
       if (group==='Движение') return movementPanel(fields.filter(f=>category(f)===group))
       let last,grid
       for (const f of fields) {
