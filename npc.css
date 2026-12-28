@@ -984,7 +984,7 @@ main:has(#mut:not([hidden])) {display:block}
 #npc .npDelete {color:#ffab93;border-color:#ab503f}
 #npc .npDelete:enabled:hover {background:#853326;color:white}
 .light #npc .npDelete:not(:enabled:hover) {color:#92291c}
-#mutStatus,#npcStatus {display:none}
+#mutStatus,#npcStatus,#facStatus {display:none}
 body > header {gap:9px}
 body > header .brand {margin-right:auto}
 body > header :is(#menuToggle,#bugReport,#settings) {
@@ -1083,7 +1083,7 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #mut .mutZones .mutZone:hover {border-color:var(--gold)}
 #facIntro img.editorScene {height:100%}
 #fac {display:flex;flex-direction:column;height:100%;gap:12px;min-height:420px}
-#facStatus,#fac small {color:var(--dim);font-size:13px}
+#fac small {color:var(--dim);font-size:13px}
 #facBody {display:flex;flex-direction:column;gap:10px;min-height:0}
 #fac dialog {background:var(--well);border:1px solid var(--line);border-radius:6px;padding:14px;color:inherit}
 #fac h3 {margin:0;color:var(--accent)}
@@ -1104,7 +1104,6 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #fac form input:not([type=checkbox]) {width:100%}
 #fac .facBtns {display:flex;gap:6px;flex-wrap:wrap}
 #fac .facBtns button {flex:1}
-#facStatus:empty {display:none}
 #fac th:has(button) {padding:0}
 #fac th button {width:100%;height:100%;text-align:inherit;font:inherit;color:inherit;background:none;box-shadow:none;border:1px solid transparent;white-space:normal;padding:8px 6px}
 #fac th.facHot button,#fac th button:hover {background:var(--active);color:var(--accent);border-color:var(--gold)}
