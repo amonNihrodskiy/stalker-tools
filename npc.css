@@ -679,27 +679,27 @@ main:has(#npc:not([hidden])) {
 
 #npcBody:has(> .npcPda) {min-height:0;container-type:inline-size}
 
-.npcPda {width:min(100%,580px);margin:auto;color:var(--ink)}
+.npcPda {display:grid;grid-template-rows:repeat(3,1fr);min-height:100%;color:var(--ink)}
 .npContactRow {
   display:grid;
-  grid-template-columns:minmax(0,1fr) 28%;
+  grid-template-columns:minmax(0,1fr) min(32%,28vh,260px);
   align-items:center;
   gap:5%;
-  padding:18px 0;
+  padding:8px 3%;
 }
 .npContactRow + .npContactRow {border-top:1px solid var(--line)}
 .npcPda h3 {
   margin:0 0 12px;
   color:var(--accent);
-  font:16px Russo,sans-serif;
+  font:clamp(16px,2.4vh,21px) Russo,sans-serif;
   overflow-wrap:anywhere;
 }
 .npcPda dl {
   display:grid;
   grid-template-columns:max-content minmax(0,1fr);
-  gap:2px clamp(10px,4cqw,34px);
+  gap:3px clamp(10px,8cqw,110px);
   margin:0;
-  font:14px/1.35 system-ui;
+  font:clamp(14px,1.9vh,17px)/1.35 system-ui;
 }
 .npcPda dt {color:var(--dim)}
 .npcPda dd {margin:0;font-weight:600;overflow-wrap:break-word}
@@ -712,7 +712,7 @@ main:has(#npc:not([hidden])) {
 #npc .npcPda .npcPortrait {
   grid-column:2;
   position:relative;
-  width:100%;max-width:162px;aspect-ratio:1.58;margin:0;
+  width:100%;aspect-ratio:1.58;margin:0;
   border:1px solid var(--line);
 }
 .npcPda .npcPortrait :is(img,canvas) {
