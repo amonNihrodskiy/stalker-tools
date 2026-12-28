@@ -75,3 +75,12 @@ test('Outfit wear and artefact protection use different sections',()=>{
   assert.match(out,/\[new_suit_immunities\]\nburn_immunity = 0.01/)
   assert.ok(out.startsWith(raw))
 })
+test('New item and subsequent model changes leave the original visual and HUD intact',()=>{
+  const raw='[wpn_ak74]\nvisual = weapons\\ak74\nhud = ak_hud\n[ak_hud]\nvisual = weapons\\hands'
+  const text=create(raw,'wpn_ak74','wpn_new',{visual:'weapons\\new.ogf'},definitions(raw))
+  const result=definitions(patch(text,'wpn_new',{visual:'weapons\\updated.ogf'}))
+  const visual=id=>result.get(id).values.get('visual').value
+  assert.equal(visual('wpn_new'),'weapons\\updated.ogf')
+  assert.equal(visual('wpn_ak74'),'weapons\\ak74')
+  assert.equal(visual('wpn_new_hud'),'weapons\\hands')
+})

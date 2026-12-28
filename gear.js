@@ -312,7 +312,11 @@ if (typeof document!=='undefined') (()=>{
     }
     function group(key,options) {
       const b=button(grid,null,()=>{
-        if (create) return templates(key,options)
+        if (create) {
+          d.close()
+          begin(key,options)
+          return
+        }
         filter.value=key
         search.value=''
         list.scrollTop=0
@@ -329,38 +333,6 @@ if (typeof document!=='undefined') (()=>{
       grid.replaceChildren()
       for (const [key,options] of [...groups].sort(([a],[b])=>a.localeCompare(b,'ru'))) group(key,options)
       if (create && !groups.has('Квестовые предметы') && rows.some(r=>!r.id.startsWith('mp_'))) group('Квестовые предметы',rows.filter(r=>!r.id.startsWith('mp_')))
-    }
-    function templates(key,options) {
-      const back=button(head,'← Категории',()=>{
-        back.remove()
-        find.remove()
-        head.firstChild.textContent='Новый предмет · выберите категорию'
-        show()
-      })
-      head.firstChild.textContent=key+' · выберите образец'
-      const find=add(d,'input')
-      find.type='search'
-      find.placeholder='Название или код образца'
-      grid.before(find)
-      find.oninput=()=>{
-        grid.replaceChildren()
-        for (const r of options) {
-          if (!(r.id+' '+r.name).toLowerCase().includes(find.value.toLowerCase().trim())) continue
-          const b=button(grid,null,()=>{
-            d.close()
-            select(r)
-            begin(key)
-          })
-          b.dataset.template=r.id
-          icon(b,r.cfg)
-          const label=add(b,'span')
-          add(label,'strong',r.name)
-          add(label,'small',r.id)
-        }
-        if (!grid.childElementCount) add(grid,'p','Ничего не найдено')
-      }
-      find.oninput()
-      find.focus()
     }
     show()
     d.onclose=()=>d.remove()
@@ -387,7 +359,7 @@ if (typeof document!=='undefined') (()=>{
         select(r)
       })
       b.dataset.id=r.id
-      b.classList.toggle('on',r===current)
+      b.classList.toggle('on',r===current && !draft.create)
       icon(b,r.cfg)
       const label=add(b,'span')
       add(label,'strong',r.name)
@@ -419,22 +391,31 @@ if (typeof document!=='undefined') (()=>{
   }
   $('gearReset').onclick=()=>select(current)
   $('gearNew').onclick=()=>categories(true)
-  function begin(category) {
-    draft.category=category
-    if (category==='Квестовые предметы') draft.changes.quest_item='true'
-    draft.create=true
-    let id=current.id+'_new',i=2
-    id=id.replace(/[^a-z0-9_]/g,'_')
-    const prefix=id
-    while (src.cat.sections.has(id)) id=prefix+'_'+i++
-    draft.id=id
-    draft.name=current.name+' · копия'
+  function begin(category,options) {
+    // Keep engine-specific class, sounds, HUD and registration in sync with the installed game.
+    const defaults={'Оружие':'wpn_ak74','Артефакты':'af_medusa','Броня':'novice_outfit',
+      'Еда и напитки':'bread','Медицина':'medkit','Части мутантов':'mutant_boar_leg',
+      'Боеприпасы':'ammo_9x18_fmj','Гранаты':'grenade_rgd5','Обвесы':'wpn_addon_scope',
+      'Квестовые предметы':'item_doc','Мультиплеер':'mp_wpn_ak74','Другие предметы':'device_pda'}
+    current=options.find(r=>r.id===defaults[category]) ||
+      options.find(r=>r.cfg.class && !r.cfg.script_binding && !r.path.includes('unique_items')) || options[0]
+    chooseStrings(current)
+    filter.value=category
+    filterLabel()
+    search.value=''
+    const changes={cost:'',inv_weight:'',visual:'',inv_grid_x:'',inv_grid_y:'',inv_grid_width:'1',inv_grid_height:'1'}
+    changes.quest_item=String(category==='Квестовые предметы')
+    for (const key of Object.keys(sections.find(([label])=>label==='Эффекты')[1])) {
+      if (current.cfg[key]!=null) changes[key]=key==='eat_portions_num'?'1':'0'
+    }
+    draft={id:'',name:'',description:'',category,create:true,changes,special:{}}
+    index()
     render()
     controls()
-    body.querySelector('input').select()
+    body.querySelector('[data-key=id]').focus()
   }
   function change(key,value) {
-    if (value===current.cfg[key]) delete draft.changes[key]
+    if (!draft.create && value===current.cfg[key]) delete draft.changes[key]
     else draft.changes[key]=value
     controls()
   }
@@ -543,15 +524,16 @@ if (typeof document!=='undefined') (()=>{
     const cfg={...current.cfg,...draft.changes}
     const head=add(body,'div',null,'gearHeading')
     add(head,'h2',draft.create?'Новый предмет':current.name)
-    add(head,'small',draft.create?'Основа · '+current.name:current.path)
-    if (draft.create) add(body,'p','Будет создана отдельная секция со свойствами образца. Модель и текстуры останутся общими.','gearHint')
+    add(head,'small',current.path)
     const form=add(body,'fieldset')
 
     const top=add(form,'div',null,'gearTop')
     const picture=add(top,'div',null,'gearCard gearPreview')
-    icon(picture,cfg)
+    const emptyIcon=cfg.inv_grid_x===''
+    if (emptyIcon) add(picture,'strong','Значок не выбран')
+    else icon(picture,cfg)
     add(picture,'span',(cfg.inv_grid_width||1)+' × '+(cfg.inv_grid_height||1)+' · Размер в рюкзаке','gearSize')
-    button(picture,'Сменить значок',gallery)
+    button(picture,emptyIcon?'Выбрать значок':'Сменить значок',gallery)
     const base=add(top,'div',null,'gearCard')
     add(base,'h3',draft.category||current.category)
     const fields=add(base,'div',null,'gearFields')
@@ -570,6 +552,16 @@ if (typeof document!=='undefined') (()=>{
       controls()
     }
     add(quest,'span','Квестовый предмет')
+    const model=button(base,null,()=>modelPicker(cfg.visual||''),'gearModel')
+    const thumb=add(model,'span','3D')
+    add(model,'strong',cfg.visual?modelKey(cfg.visual).split('/').pop():'Выбрать 3D-модель')
+    if (cfg.visual) {
+      model.title=cfg.visual
+      add(model,'span','Смотреть и менять')
+      npcModelParts(src,cfg.visual).then(parts=>{
+        if (thumb.isConnected) thumb.replaceChildren(modelThumbnail(parts))
+      }).catch(()=>{thumb.textContent='OGF'})
+    }
     const desc=add(form,'div',null,'gearCard')
     const description=field(desc,'Описание','description',draft.description,'textarea',true)
     if (!title(current.cfg.description) && /^enc_/.test(current.cfg.description) && draft.description===current.cfg.description) {
@@ -622,17 +614,22 @@ if (typeof document!=='undefined') (()=>{
       for (const k of types) {
         const prop=k+'_immunity'
         const input=field(grid,names[k],prop,draft.special[key]?.[prop]??source[prop],'number')
+        if (draft.create && protect) {
+          const edits=draft.special[key]??={}
+          edits[prop]??='1'
+          input.value=edits[prop]
+        }
         input.required=true
         input.oninput=()=>{
           const edits=draft.special[key]??={}
-          if (input.value===source[prop]) delete edits[prop]
+          if (!draft.create && input.value===source[prop]) delete edits[prop]
           else edits[prop]=input.value
           if (!Object.keys(edits).length) delete draft.special[key]
           controls()
         }
       }
     }
-    if (!writable()) for (const node of form.querySelectorAll('input,textarea,button:not(.gearHelp)')) node.disabled=true
+    if (!writable()) for (const node of form.querySelectorAll('input,textarea,button:not(.gearHelp):not(.gearModel)')) node.disabled=true
   }
   function ammoPicker(form,raw) {
     const card=add(form,'div',null,'gearCard')
@@ -769,6 +766,98 @@ if (typeof document!=='undefined') (()=>{
     render()
     controls()
   }
+  async function modelPicker(visual) {
+    const source=src
+    const d=add(panel,'dialog',null,'gearModels')
+    const head=add(d,'div',null,'gearHeading')
+    add(head,'h3','3D-модель предмета')
+    button(head,'Закрыть ×',()=>d.close())
+    const layout=add(d,'div',null,'gearBrowser')
+    const side=add(layout,'div')
+    const find=add(side,'input')
+    find.type='search'
+    find.placeholder='Найти модель или папку'
+    const items=add(side,'div',null,'gearMeshes')
+    const stage=add(layout,'div')
+    const canvas=add(stage,'canvas')
+    canvas.width=840
+    canvas.height=600
+    const note=add(stage,'small')
+    const apply=button(stage,'Применить',()=>{
+      change('visual',selected.replaceAll('/','\\')+(/\.ogf$/i.test(visual)?'.ogf':''))
+      d.close()
+      render()
+    },'primary')
+    apply.disabled=true
+    let release,selected='',version=0
+    d.onclose=()=>{release?.();d.remove()}
+    d.showModal()
+    const images=Object.create(source)
+    images.images=new Map()
+    async function preview(path) {
+      const token=++version
+      selected=path
+      release?.()
+      release=null
+      canvas.style.visibility='hidden'
+      apply.disabled=true
+      note.textContent='Чтение '+path+'.ogf…'
+      try {
+        const parts=await npcModelParts(source,path,images)
+        if (!d.open || token!==version) return
+        release=renderMesh(canvas,parts,false,true)
+        canvas.style.visibility='visible'
+        note.textContent=path+'.ogf · Вращайте мышью, приближайте колёсиком'+(parts.some(p=>!p.image)?' · Не все текстуры найдены':'')
+        apply.disabled=path===modelKey(visual)||!writable()
+      } catch(e) {
+        if (token===version) note.textContent='Не удалось показать '+path+'.ogf · '+e.message
+      } finally {
+        while (images.images.size>16) images.images.delete(images.images.keys().next().value)
+      }
+    }
+    const paths=new Set()
+    for (const r of [...rows.filter(r=>r.category===current.category),...rows]) {
+      if (r.cfg.visual) paths.add(modelKey(r.cfg.visual))
+    }
+    if (visual) preview(modelKey(visual))
+    else note.textContent='Выберите модель в списке'
+    function show() {
+      const q=find.value.trim().toLowerCase().replaceAll('\\','/')
+      items.replaceChildren()
+      let active
+      for (const path of paths) {
+        if (!path.includes(q)) continue
+        const b=button(items,null,()=>{
+          items.querySelector('.on')?.classList.remove('on')
+          b.classList.add('on')
+          preview(path)
+        })
+        add(b,'strong',path.split('/').pop())
+        add(b,'small',path.slice(0,path.lastIndexOf('/')+1))
+        if (path===selected) {active=b;b.classList.add('on')}
+      }
+      if (!items.childElementCount) add(items,'small','Модели не найдены в meshes')
+      if (active) active.scrollIntoView({block:'nearest'})
+      else items.scrollTop=0
+    }
+    find.oninput=show
+    show()
+    find.focus()
+    async function scan(dir,base) {
+      for await (const [name,entry] of dir.entries()) {
+        if (!d.open) return
+        if (entry.kind==='directory') await scan(entry,base+name+'/')
+        else if (/\.ogf$/i.test(name)) paths.add(modelKey(base+name))
+      }
+    }
+    if (source.root.kind==='directory') {
+      try {await scan(await child(source.root,'meshes',true),'')}
+      catch {if (d.open) add(side,'small','Папка meshes недоступна')}
+    } else if (source.root instanceof Map) {
+      for (const path of source.root.keys()) if (/^meshes\/.*\.ogf$/i.test(path)) paths.add(modelKey(path.slice(7)))
+    }
+    if (d.open) show()
+  }
   function gallery() {
     const d=add(panel,'dialog')
     const head=add(d,'div',null,'gearHeading')
@@ -899,6 +988,9 @@ if (typeof document!=='undefined') (()=>{
     controls()
     try {
       const id=draft.id.trim(), name=draft.name.trim()
+      if (draft.create && (!draft.changes.cost || !draft.changes.inv_weight)) throw Error('Укажите цену и вес предмета.')
+      if (draft.create && !draft.changes.visual) throw Error('Выберите 3D-модель предмета.')
+      if (draft.create && !draft.changes.inv_grid_x) throw Error('Выберите значок предмета.')
       if (!name) throw Error('Введите название предмета.')
       if (draft.create && (!/^[a-z][a-z0-9_.-]*$/.test(id)||src.cat.sections.has(id)))
         throw Error('Нужен свободный код из строчных латинских букв, цифр и подчёркиваний. Начните с буквы.')
@@ -920,7 +1012,7 @@ if (typeof document!=='undefined') (()=>{
       }
       if (draft.create||name!==current.name)
         changes.inv_name=changes.inv_name_short=localize('inv_name',name)
-      if (draft.description!==JSON.parse(initial).description || (draft.create && title(current.cfg.description)))
+      if (draft.create || draft.description!==JSON.parse(initial).description)
         changes.description=draft.description.trim()?localize('description',draft.description.trim()):'""'
       const path=current.path,file=files.get(path)
       if (draft.create && (draft.category==='Мультиплеер')!==id.startsWith('mp_'))

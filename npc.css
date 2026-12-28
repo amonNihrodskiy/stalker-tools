@@ -1263,3 +1263,15 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #gear .atlasView canvas {display:block;max-width:none;touch-action:none;cursor:crosshair}
 #gear .atlasTools canvas {width:90px;height:54px;object-fit:contain;background:#181b18;border-radius:4px}
 #gear .atlasTools button {margin-left:auto}
+#gear .gearModel {display:flex;align-items:center;gap:12px;text-align:left;white-space:normal;overflow-wrap:anywhere;padding:6px 12px}
+#gear .gearModel span:first-child {display:grid;place-items:center;width:76px;height:54px;background:var(--well);color:var(--accent)}
+#gear .gearModel canvas {width:76px;height:54px;object-fit:contain}
+#gear .gearModel span:last-child {margin-left:auto;color:var(--accent)}
+#gear .gearBrowser {display:grid;grid-template-columns:35% minmax(0,1fr);gap:16px;margin-top:14px}
+#gear .gearMeshes {display:grid;gap:4px;max-height:44vh;overflow:auto;margin-top:8px}
+#gear .gearMeshes button {text-align:left;white-space:normal;overflow-wrap:anywhere;padding:8px}
+#gear .gearMeshes button.on {border-color:var(--gold);color:var(--accent);background:var(--active)}
+#gear .gearBrowser small {display:block;overflow-wrap:anywhere;margin:5px 0}
+#gear .gearBrowser canvas {width:100%;background:radial-gradient(ellipse,#45433a,var(--well));touch-action:none;cursor:grab}
+#gear .gearBrowser .primary {width:100%;margin-top:10px}
+@media(max-width:680px){#gear .gearBrowser{grid-template-columns:1fr}#gear .gearMeshes{max-height:18vh}}
