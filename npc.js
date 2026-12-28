@@ -907,7 +907,8 @@
     give.disabled = locked
     lock(pack, 'supplies')
     const scroll = el(pack, 'div', undefined, 'npPackScroll')
-    const grid = el(scroll, 'div', undefined, 'npcBag')
+    const area = el(scroll, 'div', undefined, 'npPackArea')
+    const grid = el(area, 'div', undefined, 'npcBag')
     const sets = el(pack, 'div', undefined, 'npSets')
     const foot = el(pack, 'div', undefined, 'npPackFoot')
     const summary = el(foot, 'small')
@@ -1537,24 +1538,16 @@
     button.className = 'npSample'
     button.title = 'Выбрать портрет для предпросмотра · ' + title
     const storageKey = 'npc.contact.' + key
-    function display(url) {
-      button.replaceChildren()
-      if (url) {
-        const img = el(button,'img')
-        img.alt = title
-        img.src = url
-      } else {
-        el(button,'strong',title.split(' ').map(word => word[0]).join(''))
-        el(button,'span','Выбрать портрет')
-      }
-    }
-    display(null)
-    try { display(localStorage.getItem(storageKey)) } catch {}
+    const img = el(button,'img')
+    img.alt = title
+    let url
+    try { url = localStorage.getItem(storageKey) } catch {}
+    img.src = url || 'npc-avatars/' + key + '.jpg'
     picker.onchange = () => {
       if (!picker.files.length) return
       const reader = new FileReader()
       reader.onload = () => {
-        display(reader.result)
+        img.src = reader.result
         try { localStorage.setItem(storageKey,reader.result) }
         catch { message('Не удалось сохранить портрет в браузере. Выберите файл меньшего размера.') }
       }

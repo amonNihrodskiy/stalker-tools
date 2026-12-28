@@ -474,9 +474,10 @@ main:has(#npc:not([hidden])) {
 }
 .npPackTop {justify-content:space-between;color:#ffcd71;font:16px Russo,sans-serif;padding-left:6px}
 .npPackScroll {
-  container-type:inline-size;flex:1;min-height:0;overflow:auto;scrollbar-width:thin;
+  scrollbar-gutter:stable;flex:1;min-height:0;overflow:auto;scrollbar-width:thin;
   border:2px solid #141713;outline:1px solid #57523c;background:#10191a;
 }
+.npPackArea {container-type:inline-size;height:100%}
 .npcBag {
   --cell:calc(100cqw / 7);
   display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:var(--cell);
@@ -723,9 +724,8 @@ main:has(#npc:not([hidden])) {
   border-radius:2px;overflow:hidden;box-shadow:0 2px 8px #0009;
 }
 #npc .npcPda .npSample:hover {border-color:#e5c469}
-.npSample strong {font:26px Russo,sans-serif;color:#819794}
 .npcPda img,.npcPda canvas {width:100%;height:100%;object-fit:cover;object-position:center 28%}
-.npcPda .npSample:has(img) {grid-template-rows:100%}
+.npcPda .npSample {grid-template:100% / 100%}
 @media(max-width:850px) {
   .npcPda {font-size:13px}
   .npcPda dl {grid-template-columns:85px 1fr}
