@@ -724,3 +724,39 @@ main:has(#npc:not([hidden])) {
   .npcPda dl {font-size:12px}
   .npcPda h3 {font-size:14px}
 }
+
+/* Светлая тема редактора НПС */
+.light .npPack,.light .npTalk {
+  background:var(--grain),var(--card);
+  border-color:var(--line);
+  box-shadow:0 3px 10px var(--shade),inset 0 0 0 2px var(--edge);
+}
+.light .npPackTop,.light .npSpeaker > strong,.light b.npSpeaker,
+.light #npc .npHistory button,.light #npc .npAnswers button b {color:var(--accent)}
+.light .npPackScroll {
+  background:#e5e6d8;
+  border-color:var(--well);
+  outline-color:var(--line);
+}
+.light .npcBag {
+  background-image:linear-gradient(#69735455 1px,transparent 1px),
+    linear-gradient(90deg,#69735455 1px,transparent 1px),
+    repeating-linear-gradient(45deg,#fff2 0 1px,transparent 1px 4px);
+  box-shadow:inset 0 0 12px var(--shade);
+}
+.light #npc .npcBag button:is(:hover,:focus-visible) {background:#8eb87766;border-color:#50783c}
+.light .npPackFoot,.light .npTalkHead small {color:var(--dim)}
+.light #npc .npSets button {background:var(--well);color:var(--accent)}
+.light #npc .npDrop button:last-child {color:#982e1e}
+.light .npTalkHead,.light .npDivider {
+  background:var(--grain),linear-gradient(var(--card),#e3d8bd);
+  border-color:var(--line);
+  color:var(--accent);
+}
+.light .npHistory,.light .npAnswers {background:var(--grain),var(--well)}
+.light .npHistory,.light .npHistory p,.light .npcBag .npObjectIcon,
+.light #npc .npAnswers button,.light #npc .npTalkHead button:not(.primary) {color:var(--ink)}
+.light .npPlayer > strong,.light b.npPlayer {color:#366028}
+.light #npc .npAnswers button:is(:hover,:focus-visible) {background:var(--active);color:var(--accent)}
+.light .npStartTag {background:var(--active);color:var(--accent)}
+.light .npActorTag {background:#dcead0;color:#335a26}
