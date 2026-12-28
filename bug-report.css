@@ -1,0 +1,21 @@
+#bugDialog,#bugNotice {
+  color:var(--ink);background:var(--grain),var(--card);border:1px solid var(--line);
+  border-top:3px solid var(--gold);box-shadow:0 16px 60px #0009;border-radius:6px;
+}
+#bugDialog {width:min(760px,95vw);max-height:92dvh;margin:auto;padding:20px;overflow:auto}
+#bugDialog::backdrop {background:#000b}
+#bugDialog form,#bugDialog form>label,#bugDialog .bugPair label {display:grid;gap:8px;min-width:0}
+#bugDialog form {gap:14px;font:600 14px system-ui}
+#bugDialog fieldset {margin:0;padding:0;border:none;min-width:0}
+#bugDialog legend {margin-bottom:7px;padding:0}
+#bugDialog fieldset div,.bugPair {display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#bugDialog .bugPair {grid-template-columns:1fr 1fr;gap:12px}
+#bugDialog fieldset label {position:relative;display:grid;place-items:center;padding:8px 3px;text-align:center;border-radius:4px;background:var(--well);border:1px solid var(--line);font-size:13px;cursor:pointer}
+#bugDialog fieldset input {position:absolute;opacity:0;width:1px;height:1px}
+#bugDialog fieldset label:hover,#bugDialog fieldset label:has(:focus-visible) {outline:1px solid var(--accent)}
+#bugDialog fieldset label:has(:checked) {background:var(--active);border-color:var(--gold);color:var(--accent);box-shadow:inset 3px 0 var(--gold)}
+#bugDialog textarea,#bugDialog input:not([type=radio]) {font:14px/1.4 system-ui;resize:vertical;padding:9px;width:100%;min-width:0;border:1px solid var(--line);color:var(--ink);background:var(--well)}
+#bugDialog footer {display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+#bugDialog output {flex:1;color:var(--dim);font-size:12px;overflow-wrap:anywhere}
+#bugNotice {position:fixed;right:18px;bottom:18px;z-index:99999;padding:16px;width:min(360px,92vw);font:14px system-ui}
+@media(max-width:600px){#bugDialog .bugPair {grid-template-columns:1fr}#bugDialog fieldset div {grid-template-columns:1fr 1fr}#bugDialog output {flex-basis:100%}}

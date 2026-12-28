@@ -12,6 +12,7 @@
   />
   <link rel="stylesheet" href="properties.css" />
   <link rel="stylesheet" href="logic-studio.css" />
+  <link rel="stylesheet" href="bug-report.css" />
   <header>
     <button id="menuToggle" aria-controls="toolMenu" aria-expanded="true" title="Скрыть меню" aria-label="Скрыть меню">
       <svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
@@ -19,7 +20,7 @@
     <div class="brand">
       <img src="compass.svg?v=2" width="46" height="46" alt="" />COMPASS
     </div>
-    <button id="bugReport" disabled title="Составить баг-репорт · в разработке" aria-label="Составить баг-репорт">
+    <button id="bugReport" title="Составить баг-репорт" aria-label="Составить баг-репорт">
       <svg viewBox="0 0 24 24"><path d="M7 9a5 5 0 0 1 10 0v7a5 5 0 0 1-10 0zM7 9h10M12 13v8M9 5 7 2m8 3 2-3M3 6l4 4m10 0 4-4M2 13h5m10 0h5M3 20l4-4m10 0 4 4"/></svg>
     </button>
     <button id="settings" title="Настройки" aria-label="Настройки">
@@ -656,4 +657,25 @@
   <script src="ai-grid.js?v=3"></script>
   <script src="anomaly-preview.js"></script>
   <script src="flight.js?v=11"></script>
+  <dialog id="bugDialog" aria-labelledby="bugTitle">
+    <form>
+      <div class="npBar"><strong id="bugTitle">Сообщить об ошибке</strong><button id="bugClose" type="button">Закрыть ×</button></div>
+      <fieldset><legend>Где возникла проблема?</legend><div id="bugAreas"></div></fieldset>
+      <label>Кратко о проблеме<input name="title" placeholder="Что пошло не так?" required maxlength="180"></label>
+      <label>Шаги для воспроизведения<textarea name="steps" rows="3" placeholder="Какие действия привели к ошибке?" required maxlength="5000"></textarea></label>
+      <div class="bugPair">
+        <label>Ожидаемый результат<textarea name="expected" rows="4" required maxlength="4000" placeholder="Что должно было произойти?"></textarea></label>
+        <label>Фактический результат<textarea name="actual" rows="4" required maxlength="4000" placeholder="Что произошло на самом деле?"></textarea></label>
+      </div>
+      <fieldset><legend>Как часто повторяется?</legend><div>
+        <label><input type="radio" name="frequency" value="Всегда" required>Всегда</label>
+        <label><input type="radio" name="frequency" value="Иногда">Иногда</label>
+        <label><input type="radio" name="frequency" value="Один раз">Один раз</label>
+      </div></fieldset>
+      <label>Дополнительно · необязательно<textarea name="details" rows="2" maxlength="5000" placeholder="Версия игры, мод, браузер, текст ошибки"></textarea></label>
+      <footer><output>Локальный журнал · bug.txt</output><button id="bugFolder" type="button">Выбрать папку</button><button class="primary" type="submit">Сохранить отчёт</button></footer>
+    </form>
+  </dialog>
+  <div id="bugNotice" role="status" hidden></div>
+  <script src="bug-report.js"></script>
 </html>
