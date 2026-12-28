@@ -259,19 +259,45 @@
     })
   }
   function render() {
+    const query=body.querySelector('input[type=search]')?.value||''
+    const compact=body.querySelector('.facCompact')!==null
     const prior=body.querySelector('tr.current')?.sectionRowIndex
     const old=body.querySelector('.facScroll')
     const left=old?.scrollLeft, top=old?.scrollTop
     const {groups,scores}=data
     controls()
     body.replaceChildren()
-    add(body,'h3','Отношения между группировками')
+    const tools=add(body,'div',null,'facTools')
+    add(tools,'h3','Отношения между группировками')
+    const search=add(tools,'input')
+    search.type='search'
+    search.placeholder='Найти группировку'
+    search.setAttribute('aria-label',search.placeholder)
+    search.value=query
+    const count=add(tools,'small')
+    count.setAttribute('role','status')
+    const mode=button(tools,'Компактно',()=>{
+      const x=scroll.scrollLeft/(columns[0].offsetWidth+2)
+      const y=scroll.scrollTop/(rows.rows[0].offsetHeight+2)
+      setMode(!table.classList.contains('facCompact'))
+      scroll.scrollTo(x*(columns[0].offsetWidth+2),y*(rows.rows[0].offsetHeight+2))
+      if (search.value.trim()) find(0,true,match)
+    })
+    function setMode(on) {
+      table.classList.toggle('facCompact',on)
+      mode.setAttribute('aria-pressed',on)
+      table.style.minWidth=(176+groups.length*(on?58:112))+'px'
+    }
     const scroll=add(body,'div',null,'facScroll')
     const table=add(scroll,'table'), head=add(add(table,'thead'),'tr')
-    add(head,'th','Группировки')
+    setMode(compact)
+    const corner=add(head,'th','Группировки · '+groups.length)
+    corner.scope='col'
     function header(row,g,i) {
       const th=add(row,'th')
-      const b=button(th,g.name,()=>edit(i))
+      th.scope=row===head?'col':'row'
+      const b=button(th,null,()=>edit(i))
+      add(b,'span',g.name)
       b.disabled=root.kind!=='directory'
       b.setAttribute('aria-label','Изменить · '+g.name)
       return th
@@ -295,10 +321,36 @@
         b.setAttribute('aria-label',g.name+' → '+groups[j].name+' · '+titles[kind(n)]+' '+n)
       })
     })
-    if (old) scroll.scrollTo(left,top)
-    if (prior!==undefined && prior!==selected) {
-      const row=rows.rows[selected]
-      scroll.scrollTop=row.offsetTop-rows.rows[0].offsetTop-(scroll.clientHeight-head.offsetHeight-row.offsetHeight)/2
+    function jump(i) {
+      const cell=rows.rows[i].cells[i+1]
+      const box=cell.getBoundingClientRect(), frame=scroll.getBoundingClientRect()
+      scroll.scrollBy(box.left-frame.left-(scroll.clientWidth+corner.offsetWidth-box.width)/2,
+        box.top-frame.top-(scroll.clientHeight+head.offsetHeight-box.height)/2)
     }
+    let match=0
+    function find(step=0,move=true,start=0) {
+      const term=search.value.trim().toLowerCase()
+      const hits=[]
+      groups.forEach((g,i)=>{
+        const hit=!!term && (g.name.toLowerCase().includes(term)||g.id.includes(term))
+        if (hit) hits.push(i)
+        columns[i].classList.toggle('facMatch',hit)
+        rows.rows[i].cells[0].classList.toggle('facMatch',hit)
+      })
+      if (!hits.length) {
+        count.textContent=term?'Не найдено':''
+        return
+      }
+      match=step?(match+step+hits.length)%hits.length:start
+      count.textContent=(match+1)+' / '+hits.length
+      if (move) jump(hits[match])
+    }
+    search.oninput=()=>find()
+    search.onkeydown=e=>{
+      if (e.key==='Enter') {e.preventDefault();find(e.shiftKey?-1:1)}
+    }
+    if (old) scroll.scrollTo(left,top)
+    if (query) find(0,false)
+    if (prior!==undefined && prior!==selected) jump(selected)
   }
 })()
