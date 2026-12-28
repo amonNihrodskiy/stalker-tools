@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="flight.css?v=8" />
   <link rel="stylesheet" href="style.css?v=edit19" /><link rel="stylesheet" href="zone.css?v=edit19" /><link
     rel="stylesheet"
-    href="npc.css?v=edit22"
+    href="npc.css?v=edit23"
   />
   <link rel="stylesheet" href="properties.css" />
   <link rel="stylesheet" href="logic-studio.css" />
@@ -37,7 +37,7 @@
       <button id="work" class="on"><b>⬡</b> Работа с all.spawn</button>
       <button id="npcTool"><b>♙</b> Редактор НПС</button>
       <button id="mutTool"><b>☣</b> Редактор мутантов</button>
-      <button disabled title="В разработке"><b>⚑</b> Редактор группировок</button>
+      <button id="facTool"><b>⚑</b> Редактор группировок</button>
       <button disabled title="Предметы, квестовые предметы, артефакты, оружие и боеприпасы"><b>▦</b> Снаряжение и предметы</button>
       <small>Сюжет</small>
       <button disabled><b>☷</b> Редактор квестов</button>
@@ -52,6 +52,23 @@
       <button disabled title="В разработке"><b>✧</b> Редактор партиклов</button>
     </aside>
     <main>
+      <section id="fac" hidden>
+        <div class="row projectBar">
+          <h1>Редактор группировок</h1>
+          <button class="npAction" id="facAdd" title="Создать группировку" aria-label="Создать группировку"><svg viewBox="0 0 24 24"><path d="M4 22V3h12l-2 4 2 4H4M17 14v8m-4-4h8"/></svg></button>
+          <button class="npAction" id="facEdit" title="Изменить группировку" aria-label="Изменить группировку"><svg viewBox="0 0 24 24"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg></button>
+          <button class="npAction primary" id="facSave" title="Сохранить в game_relations.ltx" aria-label="Сохранить в game_relations.ltx"><svg viewBox="0 0 24 24"><path d="M3 3h14l4 4v14H3zM8 3v6h8V3M7 21v-8h10v8"/></svg></button>
+        </div>
+        <div class="editorIntro" id="facIntro">
+          <img class="editorScene" src="factions.webp" alt="">
+          <img src="compass.svg?v=2" width="90" height="90" alt="">
+          <h2>Редактор группировок</h2>
+          <p>Создайте свою группировку и решите, кто станет её союзником, а кто — противником.</p>
+          <button class="primary" id="facOpen">Открыть редактор</button>
+        </div>
+        <div id="facStatus" role="status"></div>
+        <div id="facBody"></div>
+      </section>
       <section id="mut" hidden>
         <div class="row projectBar">
           <h1>Редактор мутантов</h1>
@@ -600,8 +617,9 @@
   <script src="npc-xml.js?v=edit14"></script>
   <script src="npc-supplies.js"></script>
   <script src="npc-source.js?v=edit21"></script>
-  <script src="npc.js?v=edit21"></script>
-  <script src="mutants.js?v=edit22"></script>
+  <script src="npc.js?v=edit23"></script>
+  <script src="factions.js?v=1"></script>
+  <script src="mutants.js?v=edit23"></script>
   <script src="level-import.js"></script>
   <script src="level-resources.js"></script>
   <script src="level-remove.js"></script>

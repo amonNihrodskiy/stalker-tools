@@ -176,7 +176,7 @@ if (typeof document !== 'undefined') (() => {
     if (dirty()) { e.preventDefault(); e.returnValue = true }
   })
   panel.onkeydown = e => e.stopPropagation()
-  for (const id of ['settings','work','npcTool']) $(id).addEventListener('click',() => {
+  for (const id of ['settings','work','npcTool','facTool']) $(id).addEventListener('click',() => {
     dispose()
     panel.hidden = true
     $('mutTool').classList.remove('on')
@@ -1430,17 +1430,13 @@ if (typeof document !== 'undefined') (() => {
   function zonePicker(card,f,update) {
     const split=s=>s.split(',').map(i=>i.trim()).filter(Boolean)
     const button=el(card,'button')
-    const refresh=()=>{
-      const zones=[...new Set(split(value(f)).map(zoneName))]
-      button.textContent=zones.length?zones.join(' · '):'Выбрать зоны'
-    }
-    refresh()
+    button.textContent='Выбрать'
     button.onclick=()=>{
       const d=popup(f.label)
       d.classList.add('mutChoices','mutRefDialog')
       el(d,'div',f.id==='killer_clsids'?'Какие аномалии мутант считает смертельно опасными? Урон от аномалий настраивается отдельно в профиле защиты.':'Какие зоны мутант учитывает при выборе пути?').className='mutRefIntro'
       const list=el(d,'div')
-      list.className='mutRefList'
+      list.className='mutRefList mutZones'
       const original=split(f.value), selected=new Set(split(value(f)))
       const ids=new Set([...original,...selected])
       for (const doc of docs) for (const item of doc.fields)
@@ -1472,7 +1468,6 @@ if (typeof document !== 'undefined') (() => {
       save.onclick=()=>{
         const unchanged=selected.size===new Set(original).size && original.every(id=>selected.has(id))
         update(unchanged?f.value:[...ids].filter(id=>selected.has(id)).join(f.value.match(/,\s*/)?.[0] || ', '))
-        refresh()
         d.close()
       }
     }

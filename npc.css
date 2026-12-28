@@ -966,11 +966,11 @@ main:has(#mut:not([hidden])) {display:block}
 .mutRefList strong {color:var(--accent)}
 .mutRefList span {font-weight:400;line-height:1.45}
 
-:is(#npc,#mut,#workspace) .npAction {display:grid;place-items:center;width:36px;height:34px;padding:0;flex:none}
-:is(#npc,#mut,#workspace) .npAction svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-:is(#npc,#mut,#workspace) .npAction.primary svg {color:#30200d}
-:is(#npc,#mut,#workspace) .npAction:disabled svg {opacity:.55}
-:is(#npc,#mut,#workspace) .npAction:enabled:hover {border-color:var(--gold)}
+:is(#npc,#mut,#fac,#workspace) .npAction {display:grid;place-items:center;width:36px;height:34px;padding:0;flex:none}
+:is(#npc,#mut,#fac,#workspace) .npAction svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:is(#npc,#mut,#fac,#workspace) .npAction.primary svg {color:#30200d}
+:is(#npc,#mut,#fac,#workspace) .npAction:disabled svg {opacity:.55}
+:is(#npc,#mut,#fac,#workspace) .npAction:enabled:hover {border-color:var(--gold)}
 #npc .npMain > div {display:flex;flex-direction:column;min-width:0}
 #npc .npMain .npCard:last-child {margin-bottom:0}
 #npc .npMain > div:first-child > .npCard:first-child,
@@ -1030,10 +1030,10 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 .mutStrikeLine {display:grid;grid-template-columns:minmax(0,1.5fr) 1fr 1fr;gap:8px;padding-block:4px;border-top:1px solid var(--line)}
 #mut .mutRefList .mutJump {margin-top:6px;justify-content:center}
 
-:is(#npc,#mut):has(> .editorIntro:not([hidden])) {display:block}
-:is(#npc,#mut):has(> .editorIntro:not([hidden])) > .projectBar button,
-:is(#npc,#mut) > .editorIntro:not([hidden]) ~ :not(dialog) {display:none}
-#npcIntro,#mutIntro {overflow:hidden;background:#161715;padding-block:clamp(34px,8vh,120px)}
+:is(#npc,#mut,#fac):has(> .editorIntro:not([hidden])) {display:block}
+:is(#npc,#mut,#fac):has(> .editorIntro:not([hidden])) > .projectBar button,
+:is(#npc,#mut,#fac) > .editorIntro:not([hidden]) ~ :not(dialog) {display:none}
+#npcIntro,#mutIntro,#facIntro {overflow:hidden;background:#161715;padding-block:clamp(34px,8vh,120px)}
 .editorIntro .primary {min-height:40px;padding-inline:22px}
 .editorIntro img.editorScene {
   position:absolute;inset:0;width:100%;height:201%;max-width:none;object-fit:cover;
@@ -1075,3 +1075,36 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 .mutZone input {accent-color:var(--gold)}
 .mutRefDialog .mutConfigValue {display:block;width:100%;margin:8px 0}
 .mutRefDialog summary {color:var(--accent);cursor:pointer}
+#mut .mutRefDialog .mutZones {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));padding:2px}
+#mut .mutZones label.mutZone {display:flex;flex-direction:row;align-items:center;min-width:0;gap:10px;padding:12px}
+#mut .mutZones .mutZone input[type=checkbox] {flex:none;width:16px;height:16px;min-width:0;margin:0;cursor:pointer}
+#mut .mutZones span {overflow-wrap:anywhere;font-weight:bold}
+#mut .mutZones .mutZone:has(:checked) {background:var(--active)}
+#mut .mutZones .mutZone:hover {border-color:var(--gold)}
+#facIntro img.editorScene {height:100%}
+#fac {display:flex;flex-direction:column;height:100%;gap:12px;min-height:420px}
+#facStatus,#fac small {color:var(--dim);font-size:13px}
+#facBody {display:flex;flex-direction:column;gap:10px;min-height:0}
+#fac .facCard,#fac dialog {background:var(--well);border:1px solid var(--line);border-radius:6px;padding:14px;color:inherit}
+#fac .facCard {display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#fac h3 {margin:0;color:var(--accent)}
+#fac .facScroll {overflow:auto;min-height:155px;border:1px solid var(--line);border-radius:5px}
+#fac table {border-spacing:3px;font-size:12px;width:100%;text-align:center}
+#fac th {position:sticky;top:0;z-index:1;background:var(--well);padding:8px;max-width:135px;overflow-wrap:anywhere}
+#fac tr th:first-child {left:0;text-align:left;min-width:110px}
+#fac thead th:first-child {z-index:2;color:var(--accent)}
+#fac td {padding:0}
+#fac td button {width:100%;min-width:76px;font-variant-numeric:tabular-nums;padding:8px 4px}
+#fac .friend {background:#244636;color:#bcf2c7;border-color:#40624c}
+#fac .enemy {background:#502c25;color:#ffc0a7;border-color:#804c3f}
+#fac tr:hover td button,#fac tr.current th {border-color:var(--gold);color:var(--accent)}
+#fac td button:hover {outline:2px solid var(--gold)}
+#fac dialog {width:min(430px,94vw);margin:auto;padding:20px}
+#fac dialog::backdrop {background:#000a}
+#fac form,#fac form label {display:grid;gap:8px}
+#fac form {gap:15px}
+#fac form input:not([type=checkbox]) {width:100%}
+#fac form label.mirror {display:flex;align-items:center}
+#fac form input[type=checkbox] {width:16px;height:16px;accent-color:var(--gold)}
+#fac .facBtns {display:flex;gap:6px;flex-wrap:wrap}
+#fac .facBtns button {flex:1}

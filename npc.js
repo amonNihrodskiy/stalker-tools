@@ -65,7 +65,7 @@ async function npcModelParts(source, path, images = source) {
     status.textContent = ''
     controls()
   }
-  for (const id of ['settings', 'work', 'mutTool'])
+  for (const id of ['settings', 'work', 'mutTool', 'facTool'])
     $(id).addEventListener(
       'click',
       () => {
