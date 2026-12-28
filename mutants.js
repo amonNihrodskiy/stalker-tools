@@ -526,6 +526,8 @@ if (typeof document !== 'undefined') (() => {
     grid.className='mutTiles models'
     const selected=modelKey(value(f))
     const paths=new Set([selected])
+    if (f.id==='destroyed_vis_name') for (const path of await (source.remainsPaths ??= pathsUnder(source,'meshes/physics/dead_body','.ogf')))
+      paths.add(modelKey(path.slice(7)))
     for (const doc of docs) for (const field of doc.fields)
       if ((field.id==='visual'||field.id===f.id) && field.value) paths.add(modelKey(field.value))
     for (const path of await (source.mutPaths ??= pathsUnder(source,'meshes/monsters','.ogf')))
@@ -572,7 +574,11 @@ if (typeof document !== 'undefined') (() => {
       el(tile,'span','…')
       el(tile,'span',path.split('/').pop().replaceAll('_',' '))
       tile.title=path
-      tile.onclick=()=>choose(f,path===selected?value(f):path.replaceAll('/','\\'),d)
+      tile.onclick=()=>{
+        const top=body.scrollTop
+        choose(f,path===selected?value(f):path.replaceAll('/','\\'),d)
+        body.scrollTop=top
+      }
       observer.observe(tile)
     }
     search.oninput=()=>{
@@ -1258,7 +1264,10 @@ if (typeof document !== 'undefined') (() => {
     particle_gravi_prepare:['Подготовка волны','Какой эффект предупреждает игрока о подготовке гравитационной атаки.'],
     particle_shield:['Защитный щит','Как выглядит щит мутанта. Смена эффекта не меняет защиту от урона.'],
     monster_type:['Среда обитания','Тип окружения для поведения мутанта. Место появления на карте задаётся отдельно.'],
-    selector_approach:['Выбор пути к цели','Набор коэффициентов, по которым движок выбирает позицию при сближении. Порядок значений зависит от версии игры. Если не знаете их назначения, оставьте исходные настройки.'],
+    selector_free_hunting:['Свободная охота','Как мутант выбирает следующую точку во время поиска добычи, пока не преследует конкретную цель.'],
+    selector_cover:['Поиск укрытия','Как мутант выбирает позицию, когда пытается укрыться от противника.'],
+    selector_getaway:['Путь отступления','Как мутант выбирает, куда бежать при отступлении. Скорость бега задаётся в «Движении».'],
+    selector_approach:['Сближение с целью','Как мутант выбирает позицию на пути к противнику. Дальность удара задаётся в «Бой и защита».'],
     ph_crash_speed_min:['Начало урона','При столкновении медленнее этого порога мутант не получает урон от скорости.',50,'м/с'],
     ph_crash_speed_max:['Максимальный урон','Скорость, при которой урон от столкновения достигает максимума.',100,'м/с'],
     ph_collision_damage_factor:['Урон от столкновений','Доля урона от удара о препятствие. При 50 % мутант получает половину.',2,'%'],
@@ -1410,6 +1419,140 @@ if (typeof document !== 'undefined') (() => {
     })
     return true
   }
+  const zoneNames={
+    z_mincer:'Мясорубка',zs_mince:'Мясорубка',
+    z_galant:'Электра',zs_galan:'Электра',zs_bfuzz:'Жгучий пух',zs_mbald:'Трамплин',
+    zone_mosquito_bald:'Трамплин',zone_mincer:'Мясорубка',zone_burning_fuzz:'Жгучий пух',
+    zone_witches_galantine:'Электра',zone_gravi_zone:'Воронка',zone_zharka_static:'Жарка',
+    zone_buzz:'Газировка',space_restrictor:'Ограничители на карте'
+  }
+  const zoneName=id=>Object.hasOwn(zoneNames,id.toLowerCase())?zoneNames[id.toLowerCase()]:id
+  function zonePicker(card,f,update) {
+    const split=s=>s.split(',').map(i=>i.trim()).filter(Boolean)
+    const button=el(card,'button')
+    const refresh=()=>{
+      const zones=[...new Set(split(value(f)).map(zoneName))]
+      button.textContent=zones.length?zones.join(' · '):'Выбрать зоны'
+    }
+    refresh()
+    button.onclick=()=>{
+      const d=popup(f.label)
+      d.classList.add('mutChoices','mutRefDialog')
+      el(d,'div',f.id==='killer_clsids'?'Какие аномалии мутант считает смертельно опасными? Урон от аномалий настраивается отдельно в профиле защиты.':'Какие зоны мутант учитывает при выборе пути?').className='mutRefIntro'
+      const list=el(d,'div')
+      list.className='mutRefList'
+      const original=split(f.value), selected=new Set(split(value(f)))
+      const ids=new Set([...original,...selected])
+      for (const doc of docs) for (const item of doc.fields)
+        if (item.id===f.id) for (const id of split(item.value)) ids.add(id)
+      const groups=new Map()
+      for (const id of ids) {
+        const title=zoneName(id)
+        if (!groups.has(title)) groups.set(title,[])
+        groups.get(title).push(id)
+      }
+      for (const [title,keys] of groups) {
+        const row=el(list,'label')
+        row.className='mutZone'
+        const check=el(row,'input')
+        check.type='checkbox'
+        check.checked=keys.some(key=>selected.has(key))
+        check.disabled=!writable(current)
+        el(row,'span',title)
+        row.title=keys.join(', ')
+        check.onchange=()=>{
+          const own=keys.filter(key=>original.includes(key))
+          for (const key of keys) selected.delete(key)
+          if (check.checked) for (const key of own.length?own:keys) selected.add(key)
+        }
+      }
+      const save=el(d,'button','Применить')
+      save.className='primary'
+      save.disabled=!writable(current)
+      save.onclick=()=>{
+        const unchanged=selected.size===new Set(original).size && original.every(id=>selected.has(id))
+        update(unchanged?f.value:[...ids].filter(id=>selected.has(id)).join(f.value.match(/,\s*/)?.[0] || ', '))
+        refresh()
+        d.close()
+      }
+    }
+  }
+  function presetButton(card,f,name,hint,update) {
+    const selector=f.id.startsWith('selector_')
+    const numeric=s=>s.replace(/,\s*$/,'').split(',').map(v=>v.trim()?Number(v):NaN)
+    const original=numeric(f.value)
+    const choices=new Map([[f.value,'Исходные настройки']])
+    if (selector) for (const doc of docs) for (const item of doc.fields) {
+      if (item.id!==f.id) continue
+      const numbers=numeric(item.value)
+      if (numbers.length!==original.length || !numbers.every(Number.isFinite)) continue
+      if ([...choices.keys()].some(key=>numeric(key).every((n,i)=>n===numbers[i]))) continue
+      const label=doc.title+(item.section===doc.variants[0]?'':' · '+item.section)
+      choices.set(item.value,'Как у мутанта «'+label+'»')
+    }
+    const button=el(card,'button')
+    const refresh=()=>{
+      button.textContent=selector?(choices.get(value(f)) || 'Свои настройки'):value(f)===f.value?'Посмотреть настройку':'Изменено'
+    }
+    refresh()
+    button.onclick=()=>{
+      const d=popup(name)
+      d.classList.add('mutChoices','mutRefDialog')
+      el(d,'div',hint).className='mutRefIntro'
+      const commit=next=>{update(next);refresh();d.close()}
+      if (selector) {
+        if (choices.size===1) el(d,'small','В файлах есть только один вариант для этого действия.')
+        else el(d,'small','Выберите готовую схему. Изменится только выбранное действие этого мутанта.')
+        const list=el(d,'div')
+        list.className='mutRefList'
+        for (const [key,label] of choices) {
+          const option=el(list,'button',label)
+          option.disabled=!writable(current)
+          option.classList.toggle('on',key===value(f))
+          option.onclick=()=>commit(key)
+        }
+      }
+      const edit=selector?el(d,'details'):d
+      if (selector) el(edit,'summary','Изменить коэффициенты вручную')
+      el(edit,'small',selector?'Сохраните порядок и количество чисел из файла.':f.key)
+      const input=el(edit,'input')
+      input.className='mutConfigValue'
+      input.setAttribute('aria-label',name)
+      input.value=value(f)
+      input.readOnly=!writable(current)
+      if (!writable(current)) return
+      const apply=el(edit,'button','Применить')
+      apply.className='primary'
+      input.oninput=()=>{
+        const next=input.value.trim(), parts=numeric(next)
+        apply.disabled=/[;\r\n]/.test(next) || !next || (selector && (parts.length!==original.length || !parts.every(Number.isFinite)))
+      }
+      input.oninput()
+      apply.onclick=()=>commit(input.value.trim())
+    }
+  }
+  function modelButton(card,f) {
+    const source=current.src
+    const path=modelKey(value(f)).replace(/\.ogf$/,'')
+    const b=el(card,'button')
+    b.className='mutModelButton'
+    b.disabled=!writable(current)
+    b.title=value(f)
+    const stage=el(b,'span','Загрузка…')
+    el(b,'span','Сменить модель')
+    b.onclick=()=>chooseModel(f)
+    const cache=source.mutThumbs ??= new Map()
+    if (!cache.has(path)) {
+      const images=Object.create(source)
+      images.images=new Map()
+      cache.set(path,npcModelParts(source,path,images).then(modelThumbnail).catch(()=>null))
+    }
+    cache.get(path).then(canvas=>{
+      if (!stage.isConnected) return
+      if (canvas) copyPortrait(stage,canvas)
+      else stage.textContent=path?'Модель недоступна':'Нет модели'
+    })
+  }
   function parameterControl(card,caption,f,spec,raw=value(f),initial=f.value,combine=null,owner=card) {
     const [name,hint,limit,unit='',low=0]=spec
     if (hint) help(caption,f.id,name,hint)
@@ -1433,7 +1576,7 @@ if (typeof document !== 'undefined') (() => {
       select.onchange=()=>update(select.value)
       return true
     }
-    if (f.id.startsWith('particle_') || f.id==='scan_effector_section' || f.id==='selector_approach') {
+    if (f.id.startsWith('particle_') || f.id==='scan_effector_section') {
       const visuals={
         fire_distort:'Искажение воздуха',burer_wave:'Волна бюрера',
         burer_prepare:'Заряд волны',burer_shield_01:'Щит бюрера'
@@ -1442,7 +1585,6 @@ if (typeof document !== 'undefined') (() => {
       const title=key=>{
         const base=key.split(/[\\/]/).pop()
         if (!path && key===f.value) return 'По умолчанию'
-        if (f.id==='selector_approach') return 'Свои настройки'
         return Object.hasOwn(visuals,base)?visuals[base]:base.replaceAll('_',' ')
       }
       const b=el(card,'button',title(raw))
@@ -1472,27 +1614,21 @@ if (typeof document !== 'undefined') (() => {
         save.className='primary'
         input.oninput=()=>{
           const next=input.value.trim()
-          const valid=f.id!=='selector_approach'||(next.split(',').length===f.value.split(',').length &&
-            next.replace(/,\s*$/,'').split(',').every(part=>part.trim() && Number.isFinite(+part)))
-          save.disabled=!valid || !next || /[;\r\n]/.test(next)
+          save.disabled=!next || /[;\r\n]/.test(next)
         }
         input.oninput()
         save.onclick=()=>{
           const key=input.value.trim()
           update(key)
-          b.textContent=f.id==='selector_approach' && key!==f.value?'Свои настройки':title(key)
+          b.textContent=title(key)
           b.title=key
           d.close()
         }
       }
       return true
     }
-    if (f.id==='corpse_visual' || f.id==='destroyed_vis_name') {
-      const b=el(card,'button',raw.split(/[\\/]/).pop() || 'Выбрать модель')
-      b.disabled=!writable(current)
-      b.onclick=()=>chooseModel(f)
-      return true
-    }
+    if (f.id==='corpse_visual' || f.id==='destroyed_vis_name') { modelButton(card,f); return true }
+    if (f.id==='killer_clsids' || f.id==='spacerestrictionsection') { zonePicker(card,f,update); return true }
     const binary=[['yes','no'],['on','off'],['true','false'],...(f.id==='weapon_usage'?[['1','0']]:[])]
       .find(pair=>pair.includes(raw.toLowerCase()))
     if (binary && Object.hasOwn(extraOptions,f.id)) {
@@ -1581,6 +1717,10 @@ if (typeof document !== 'undefined') (() => {
           update(parts.join(':'))
         }
       }
+      return true
+    }
+    if (group==='Прочее' && (!limit || !raw.trim() || !Number.isFinite(Number(raw)))) {
+      presetButton(card,f,name,hint,update)
       return true
     }
     if (!limit || !raw.trim() || !Number.isFinite(Number(raw))) return false
@@ -1675,9 +1815,20 @@ if (typeof document !== 'undefined') (() => {
     if (advanced && (f.id==='hit_type' || (value(f).trim() && Number.isFinite(Number(value(f))) &&
         /^distant_idle_sound_range$|^accel_|^jump_(factor|max_angle)$|_immunity$|_delay$|speed$|_probability$|^panic_threshold$|^eye_fov$|^eye_range$|^ph_mass$|^maxhealthvalue$|^health$|attackdist$|^jump_.*_dist$|^soundthreshold$/.test(f.id))))
       return combatField(label,f,true)
+    const pair = [['true','false'],['on','off'],['yes','no']].find(p=>p.includes(f.value.toLowerCase()))
+    if (advanced && group==='Прочее' && !spec && !pair) {
+      const hint=note || 'Дополнительный параметр из файла '+current.file+'. Значение зависит от мода. Если сомневаетесь, сохраните исходную настройку.'
+      if (!tips[f.id]) help(caption,f.id,f.label,hint)
+      presetButton(label,f,f.label,hint,next=>{
+        if (next===f.value) current.edits.delete(f.index)
+        else current.edits.set(f.index,next)
+        label.classList.toggle('changed',current.edits.has(f.index))
+        controls()
+      })
+      return
+    }
     if (advanced && !spec && note) el(label,'small',note)
     if (f.value.split(',').length>4) label.classList.add('vector')
-    const pair = [['true','false'],['on','off'],['yes','no']].find(p=>p.includes(f.value.toLowerCase()))
     const input = el(label,pair?'select':'input')
     if (pair) pair.forEach((k,i)=>input.add(new Option(i?'Нет':'Да',k===f.value.toLowerCase()?f.value:k)))
     input.setAttribute('aria-label',f.label)
