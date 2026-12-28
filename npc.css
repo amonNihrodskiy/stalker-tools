@@ -1271,3 +1271,9 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #gear .gearModelBar {display:flex;gap:8px;flex-wrap:wrap}
 #gear .gearModel {flex:1 1 210px}
 #gear .gearStage {width:100%;max-height:65vh;object-fit:contain;touch-action:none;cursor:grab}
+#gear .gearSocket {display:grid;align-content:start;gap:10px;padding:10px;background:var(--card);border-radius:5px;min-width:0}
+#gear .gearSocket label {padding:0}
+#gear .gearPosition {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#gear .gearStats select {width:100%;min-width:0;padding:8px;color:var(--accent);background:var(--well);border:1px solid var(--line);border-radius:4px}
+#gear .gearAttachment {display:flex;align-items:center;justify-content:center;gap:10px;white-space:normal;min-height:62px}
+#gear .gearAttachment .npObjectIcon {width:72px;height:44px}

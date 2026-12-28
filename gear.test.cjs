@@ -92,3 +92,18 @@ test('Gear picker includes item folders and mod visuals, excludes actors and HUD
   for(const key of ['actors/dolg/man','actor/player','monsters/boar','physics/vehicles/car','weapons/ak/ak_hud','scenery/tree'])
     assert.ok(!itemMesh(key,known),key)
 })
+test('Outfit night vision can be added and removed without changing neighbours',()=>{
+  const raw='[novice_outfit]\r\nfull_scale_icon = 2,11\r\n[next]\r\nnightvision_sect = other\r\n'
+  const added=patch(raw,'novice_outfit',{nightvision_sect:'effector_nightvision_bad'})
+  assert.match(added,/nightvision_sect = effector_nightvision_bad\r\nfull_scale_icon/)
+  assert.equal(patch(added,'novice_outfit',{nightvision_sect:null}),raw)
+  const copy=create(added,'novice_outfit','new_outfit',{nightvision_sect:null},definitions(added))
+  assert.equal(definitions(copy).get('new_outfit').values.has('nightvision_sect'),false)
+})
+test('Attachment choices distinguish scopes, silencers and launchers',()=>{
+  const {addonKind}=require('./gear')
+  assert.equal(addonKind('custom',{class:'W_SCOPE'}),'scope')
+  assert.equal(addonKind('wpn_addon_silencer',{}),'silencer')
+  assert.equal(addonKind('custom',{class:'W_GLAUNC'}),'grenade_launcher')
+  assert.equal(addonKind('wpn_ak74',{scope_status:'2'}),undefined)
+})

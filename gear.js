@@ -22,10 +22,13 @@ const GearLtx=(()=>{
         const m=lines[i].match(/^(\s*([\w.$-]+)\s*=\s*)([^;]*?)(\s*(?:;.*)?)$/)
         if (m?.[2].toLowerCase()!==key) continue
         if (found) throw Error('В секции несколько значений '+key)
-        lines[i]=m[1]+value+m[4]
+        if (value===null) {
+          if (m[4].trim()) lines[i]=m[4].trimStart()
+          else {lines.splice(i--,1);end--}
+        } else lines[i]=m[1]+value+m[4]
         found=true
       }
-      if (!found) extra.push(key+' = '+value)
+      if (!found && value!==null) extra.push(key+' = '+value)
     }
     lines.splice(start+1,0,...extra)
     return lines.join(nl)
@@ -85,7 +88,8 @@ const GearLtx=(()=>{
       }
       for (const [key,value] of Object.entries(edits)) {
         if (/[;\r\n\0]/.test(value)) throw Error('Недопустимое значение '+key)
-        values.set(key,{key:values.get(key)?.key||key,value})
+        if (value===null) values.delete(key)
+        else values.set(key,{key:values.get(key)?.key||key,value})
       }
       const title='['+target+']'+(parents.size?':'+[...parents].join(', '):'')
       blocks.unshift([title,...[...values.values()].map(v=>v.key+' = '+v.value)].join(nl))
@@ -159,7 +163,7 @@ const GearLtx=(()=>{
     if (/outfit/i.test(id)||/^eq_.*(?:stlk|outfit|exo)/i.test(cls)||cfg.bones_koeff_protection||cfg.burn_protection!=null) return 'Броня'
     if (/^ammo_/.test(id)||/^am_/i.test(cls)||cfg.box_size!=null) return 'Боеприпасы'
     if (/^grenade_/.test(id)||/^g_/i.test(cls)) return 'Гранаты'
-    if (/^wpn_addon/.test(id)||/^w_(scope|silenc|glaunch)/i.test(cls)) return 'Обвесы'
+    if (/^wpn_addon/.test(id)||/^w_(scope|silenc|glaunc)/i.test(cls)) return 'Обвесы'
     if (/^wpn_/.test(id)||/^wp_/i.test(cls)||cfg.ammo_mag_size) return 'Оружие'
     if (/medkit|bandage|antirad/i.test(id)||/medkit|bandage|antirad/i.test(cls)) return 'Медицина'
     if (cfg.eat_satiety!=null||/food|bottle/i.test(cls)) return 'Еда и напитки'
@@ -176,7 +180,14 @@ const GearLtx=(()=>{
     if (/(^|\/)(actors?|npcs?|monsters?|mutants?|vehicles?|characters?|hands|hud)(\/|$)|_hud(?:_|$)/i.test(path)) return false
     return known.has(path) || /^(?:weapons?|equipments?|items?|devices?|food|artefacts?|artifacts?|outfits?|ammo|medicines?|physics\/(?:equipments?|items?|weapons?|food|devices?))\//i.test(path)
   }
-  return {itemMesh,patch,damageSection,type,create,definitions,remove,ranks,companions,spawnZone}
+  const addons={scope:'Прицел',silencer:'Глушитель',grenade_launcher:'Подствольный гранатомёт'}
+  function addonKind(id,cfg) {
+    const cls=(cfg.class||'').toUpperCase()
+    if (cls==='W_SCOPE'||/^(mp_)?wpn_addon_scope/.test(id)) return 'scope'
+    if (cls==='W_SILENC'||/^(mp_)?wpn_addon_silencer/.test(id)) return 'silencer'
+    if (cls==='W_GLAUNC'||/^(mp_)?wpn_addon_grenade_launcher/.test(id)) return 'grenade_launcher'
+  }
+  return {addons,addonKind,itemMesh,patch,damageSection,type,create,definitions,remove,ranks,companions,spawnZone}
 })()
 if (typeof module!=='undefined') module.exports=GearLtx
 if (typeof document!=='undefined') (()=>{
@@ -419,7 +430,7 @@ if (typeof document!=='undefined') (()=>{
     body.querySelector('[data-key=id]').focus()
   }
   function change(key,value) {
-    if (!draft.create && value===current.cfg[key]) delete draft.changes[key]
+    if (!draft.create && (value===current.cfg[key] || (value===null && !current.cfg[key]))) delete draft.changes[key]
     else draft.changes[key]=value
     controls()
   }
@@ -439,6 +450,18 @@ if (typeof document!=='undefined') (()=>{
     return input
   }
   const hints={
+    fire_modes:'Порядок переключения режимов стрельбы. Число задаёт длину очереди, −1 означает непрерывный огонь.',
+    zoom_enabled:'Разрешает переход в режим прицеливания. Для оптических прицелов также нужны настройки оптики.',
+    nightvision_sect:'Эффект при включении ПНВ. Список берётся из конфигурации игры. Для костюма без ПНВ выбор эффекта добавит строку nightvision_sect.',
+    full_scale_icon:'Координаты изображения сталкера в костюме. Выберите костюм с подходящим изображением или задайте X и Y вручную. Значок предмета в рюкзаке останется прежним.',
+    power_loss:'Множитель расхода сил при движении. При 1 расход обычный, при 0,8 он уменьшается на 20 %.',
+    hit_fraction_actor:'Доля урона, проходящего к персонажу при непробитии брони.',
+    min_radius:'Ближняя граница дистанции применения оружия для ИИ.',
+    max_radius:'Дальняя граница дистанции применения оружия для ИИ.',
+    launch_speed:'Начальная скорость гранаты при выстреле из гранатомёта.',
+    scope_status:'Съёмный прицел задаётся секцией предмета. Встроенная оптика требует настроек самого оружия.',
+    silencer_status:'Выберите съёмный глушитель для этого оружия. Для него также нужны настройки звука и стрельбы.',
+    grenade_launcher_status:'Для подствольника нужны совместимые гранаты, модель и анимации оружия.',
     cam_relax_speed:'Скорость возврата прицела после выстрела. Чем больше значение, тем быстрее прицел возвращается.',
     cam_dispersion:'На сколько градусов подбрасывает прицел при выстреле.',
     cam_dispersion_inc:'Прибавка к подбросу с каждым следующим выстрелом в очереди.',
@@ -506,12 +529,13 @@ if (typeof document!=='undefined') (()=>{
   }
   const sections=[
     ['Оружие и боеприпасы',{ammo_mag_size:'Вместимость магазина',ammo_elapsed:'Патроны при появлении',rpm:'Выстрелов в минуту',bullet_speed:'Скорость пули, м/с',fire_distance:'Дальность, м',fire_dispersion_base:'Разброс',hit_power:'Урон по уровням сложности',hit_impulse:'Импульс попадания',box_size:'Патронов в пачке',k_hit:'Множитель урона',blast:'Сила взрыва',blast_r:'Радиус взрыва, м'}],
+    ['Дистанция боя и гранатомёт',{min_radius:'Мин. дистанция ИИ, м',max_radius:'Макс. дистанция ИИ, м',launch_speed:'Скорость гранаты, м/с'}],
     ['Отдача',{cam_dispersion:'Подброс, °',cam_dispersion_inc:'Прирост в очереди, °',cam_dispertion_frac:'Постоянная доля',cam_relax_speed:'Скорость возврата',cam_max_angle:'Предел по вертикали, °',cam_max_angle_horz:'Предел по горизонтали, °',cam_step_angle_horz:'Шаг по горизонтали, °'}],
     ['Надёжность',{condition_shot_dec:'Износ за выстрел',misfire_probability:'Вероятность осечки',misfire_condition_k:'Влияние износа на осечки',fire_dispersion_condition_factor:'Влияние износа на разброс'}],
     ['Прицеливание',{time_to_aim:'Время прицеливания, с',scope_zoom_factor:'Угол обзора, °'}],
     ['С глушителем',{silencer_hit_power:'Урон с глушителем',silencer_hit_impulse:'Импульс попадания',silencer_fire_distance:'Дальность, м',silencer_bullet_speed:'Скорость пули, м/с'}],
     ['Свойства патрона',{k_disp:'Разброс',k_impulse:'Импульс',k_dist:'Дальность',k_pierce:'Пробивное действие'}],
-    ['Защита владельца',{burn_protection:'Огонь',shock_protection:'Электричество',strike_protection:'Удары',wound_protection:'Раны',radiation_protection:'Радиация',telepatic_protection:'Пси-воздействие',chemical_burn_protection:'Химический ожог',explosion_protection:'Взрыв',fire_wound_protection:'Пули',additional_inventory_weight:'Дополнительный вес, кг',additional_inventory_weight2:'Предел перегруза, кг'}],
+    ['Защита владельца',{power_loss:'Расход сил',hit_fraction_actor:'Доля проходящего урона',burn_protection:'Огонь',shock_protection:'Электричество',strike_protection:'Удары',wound_protection:'Раны',radiation_protection:'Радиация',telepatic_protection:'Пси-воздействие',chemical_burn_protection:'Химический ожог',explosion_protection:'Взрыв',fire_wound_protection:'Пули',additional_inventory_weight:'Дополнительный вес, кг',additional_inventory_weight2:'Предел перегруза, кг'}],
     ['Эффекты',{health_restore_speed:'Восстановление здоровья',radiation_restore_speed:'Изменение радиации',power_restore_speed:'Восстановление сил',bleeding_restore_speed:'Заживление ран',satiety_restore_speed:'Восстановление сытости',eat_health:'Здоровье',eat_satiety:'Сытость',eat_power:'Запас сил',eat_radiation:'Радиация',eat_alcohol:'Опьянение',wounds_heal_perc:'Заживление ран',eat_portions_num:'Количество порций'}]
   ]
   function sharedSection(key) {
@@ -583,6 +607,8 @@ if (typeof document!=='undefined') (()=>{
     }
     if (cfg.ammo_class) ammoPicker(form,cfg.ammo_class)
     const damage=GearLtx.damageSection(current.id,cfg)
+    if (damage==='immunities_sect') outfitOptions(form,cfg)
+    if (weapon(current) && !GearLtx.addonKind(current.id,cfg) && (cfg.ammo_mag_size!=null || cfg.scope_status!=null)) attachments(form,cfg)
     for (const [heading,labels] of sections) {
       if (heading==='Защита владельца' && damage!=='immunities_sect') continue
       const keys=Object.keys(labels).filter(k=>cfg[k]!=null)
@@ -636,6 +662,137 @@ if (typeof document!=='undefined') (()=>{
       }
     }
     if (!writable()) for (const node of form.querySelectorAll('input,textarea,button:not(.gearHelp):not(.gearInspect)')) node.disabled=true
+  }
+  function choice(parent,label,key,value,options,apply) {
+    const wrap=add(parent,'label')
+    const caption=add(wrap,'span',label,'gearCaption')
+    help(caption,label,key)
+    const select=add(wrap,'select')
+    select.dataset.key=key
+    for (const [id,name] of options) select.add(new Option(name,id))
+    if (![...select.options].some(o=>o.value===value)) select.add(new Option(value,value))
+    select.value=value
+    select.onchange=()=>apply(select.value)
+    return select
+  }
+  function refreshOptions() {
+    const top=body.scrollTop
+    render()
+    body.scrollTop=top
+  }
+  function outfitOptions(form,cfg) {
+    const card=add(form,'div',null,'gearCard gearStats')
+    add(card,'h3','Оснащение костюма')
+    const grid=add(card,'div',null,'gearFields')
+    const effects=new Set([...defs.keys()].filter(k=>/^effector_nightvision/.test(k)))
+    for (const r of rows) if (r.cfg.nightvision_sect) effects.add(r.cfg.nightvision_sect)
+    const labels={effector_nightvision_bad:'Обычный',effector_nightvision_good:'Улучшенный'}
+    const inherited=!draft.create && defs.get(current.id).parents.some(p=>settingsFor(src.cat,p).nightvision_sect)
+    const nv=choice(grid,'Прибор ночного видения','nightvision_sect',cfg.nightvision_sect||'',
+      [['','Нет ПНВ'],...[...effects].map(k=>[k,labels[k]||k])],value=>{
+        change('nightvision_sect',value||null)
+      })
+    if (inherited) {
+      nv.options[0].disabled=true
+      add(nv.parentNode,'small','ПНВ наследуется. Удаление строки вернёт настройку родительской секции.')
+    } else if (!effects.size) add(nv.parentNode,'small','В gamedata не найдены эффекты ПНВ.')
+    for (const [key,label] of [['sprint_allowed','Спринт'],['helmet_available','Отдельный шлем']]) {
+      if (cfg[key]!=null) choice(grid,label,key,/^(1|on|true|yes)$/i.test(cfg[key])?'true':'false',
+        [['true','Разрешён'],['false','Запрещён']],v=>change(key,v))
+    }
+    const pair=(cfg.full_scale_icon||'').split(',').map(v=>v.trim())
+    const presets=new Map()
+    for (const r of rows) if (/^\d+\s*,\s*\d+$/.test(r.cfg.full_scale_icon||'')) {
+      const xy=r.cfg.full_scale_icon.replace(/\s/g,'')
+      if (!presets.has(xy)) presets.set(xy,r.name+' · '+xy)
+    }
+    const currentPair=pair.join(',')
+    const preset=choice(grid,'Иконка в полный рост','full_scale_icon',currentPair,
+      [['','Свои координаты'],...presets],v=>{
+        if (v) {change('full_scale_icon',v);refreshOptions()}
+        else coords[0].focus()
+      })
+    const coords=['Столбец X','Строка Y'].map((name,i)=>{
+      const input=field(grid,name,'full_scale_icon',pair[i]||'','number')
+      input.step=1
+      input.min=0
+      input.oninput=()=>{
+        const xy=coords.map(el=>el.value).join(',')
+        preset.value=presets.has(xy)?xy:''
+        change('full_scale_icon',xy)
+      }
+      return input
+    })
+  }
+  function attachments(form,cfg) {
+    const card=add(form,'div',null,'gearCard gearStats')
+    add(card,'h3','Режимы стрельбы и обвесы')
+    if (cfg.fire_modes!=null || cfg.zoom_enabled!=null) {
+      const modes=add(card,'div',null,'gearFields')
+      if (cfg.fire_modes!=null) {
+        const raw=cfg.fire_modes.replace(/\s/g,'')
+        const options=new Map([['1','Одиночные'],['-1','Автоматический'],['1,-1','Одиночные и автоматический'],
+          ['1,2,-1','Одиночные, по два и автоматический'],['1,3,-1','Одиночные, по три и автоматический'],['1,3','Одиночные и по три']])
+        if (!options.has(raw)) options.set(raw,raw.split(',').map(n=>n==='-1'?'Авто':n==='1'?'Одиночные':'По '+n).join(' · '))
+        choice(modes,'Режимы огня','fire_modes',raw,options,v=>change('fire_modes',v===current.cfg.fire_modes.replace(/\s/g,'')?current.cfg.fire_modes:v))
+      }
+      if (cfg.zoom_enabled!=null) choice(modes,'Прицеливание','zoom_enabled',/^(true|on|1|yes)$/i.test(cfg.zoom_enabled)?'true':'false',
+        [['true','Включено'],['false','Выключено']],v=>change('zoom_enabled',v))
+    }
+    const grid=add(card,'div',null,'gearFields')
+    for (const [key,title] of Object.entries(GearLtx.addons)) {
+      const box=add(grid,'div',null,'gearSocket')
+      const status=key+'_status',name=key+'_name'
+      const selected=cfg[name]
+      const options=rows.filter(r=>r.id===selected || (GearLtx.addonKind(r.id,r.cfg)===key &&
+        (current.id.startsWith('mp_') || !r.id.startsWith('mp_'))))
+      const modes=[['0','Нет'],['1','Встроенный'],['2','Съёмный']]
+      const mode=choice(box,title,status,cfg[status]||'0',modes,v=>{
+        change(status,v)
+        if (v==='2') {
+          for (const axis of ['x','y']) if (cfg[key+'_'+axis]==null) change(key+'_'+axis,'0')
+        }
+        refreshOptions()
+      })
+      mode.options[1].disabled=current.cfg[status]!=='1'
+      mode.options[2].disabled=!options.length && !selected
+      if (cfg[status]!=='2') {
+        add(box,'small',cfg[status]==='1'?'Встроен в модель оружия.':'Обвес не установлен.')
+        continue
+      }
+      const item=options.find(r=>r.id===selected)
+      const pick=button(box,null,()=>{
+        const d=add(panel,'dialog')
+        const head=add(d,'div',null,'gearHeading')
+        add(head,'h3',title)
+        button(head,'Закрыть ×',()=>d.close())
+        const tiles=add(d,'div',null,'gearTiles')
+        for (const r of options) {
+          const tile=button(tiles,null,()=>{
+            change(name,r.id)
+            d.close()
+            refreshOptions()
+          })
+          tile.setAttribute('aria-pressed',r.id===selected)
+          tile.title=r.id
+          icon(tile,r.cfg)
+          add(tile,'span',r.name)
+        }
+        d.onclose=()=>d.remove()
+        d.showModal()
+      },'gearAttachment')
+      if (item) icon(pick,item.cfg)
+      add(pick,'span',item?.name||selected||'Выбрать')
+      pick.disabled=!options.length
+      if (!options.length) add(box,'small','Нет подходящих обвесов в gamedata.')
+      const pos=add(box,'div',null,'gearPosition')
+      for (const axis of ['x','y']) {
+        const prop=key+'_'+axis
+        const input=field(pos,'Смещение '+axis.toUpperCase(),prop,cfg[prop]??'0','number')
+        input.step=1
+      }
+    }
+    add(card,'small','Смещения задают положение обвеса на значке в рюкзаке в пикселях. Совместимость с 3D-моделью и анимациями проверьте в игре.')
   }
   function ammoPicker(form,raw) {
     const card=add(form,'div',null,'gearCard')
@@ -963,8 +1120,12 @@ if (typeof document!=='undefined') (()=>{
       const changes={...draft.changes}, words=Object.create(null)
       if (draft.create && /_(hud|immunities|bones|protection|animations|sounds|params|particles)$/.test(id))
         throw Error('Это окончание кода используется для служебных секций.')
+      const config={...current.cfg,...changes}
+      for (const [key,label] of Object.entries(GearLtx.addons)) {
+        if (changes[key+'_status']==='2' && !config[key+'_name']) throw Error('Выберите обвес «'+label+'».')
+      }
       for (const [key,v] of Object.entries(changes))
-        if (!v.trim()||v.split(',').some(n=>!n.trim())) throw Error('Заполните все изменённые поля.')
+        if (v!==null && (!v.trim()||v.split(',').some(n=>!n.trim()))) throw Error('Заполните все изменённые поля.')
       function localize(key,value) {
         if (!strings) return value.replace(/\r?\n/g,'\\n')
         let token='compass_'+id+'_'+key
@@ -1002,7 +1163,7 @@ if (typeof document!=='undefined') (()=>{
       const test=makeCatalog()
       readLtx(test,text)
       const output=test.sections.get(id)?.props
-      if (!output || Object.entries(changes).some(([k,v])=>output[k]!==unquote(v)))
+      if (!output || Object.entries(changes).some(([k,v])=>v===null ? k in output : output[k]!==unquote(v)))
         throw Error('Не удалось проверить параметры предмета. Запись отменена.')
       updates.set(path,text)
       if (draft.create) registration(updates,id,true)
