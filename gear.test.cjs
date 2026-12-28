@@ -53,3 +53,7 @@ test('Artefact zone mapping is copied and removed without touching other section
   assert.equal(out,raw.replace('[trade]','af_new = zone, 2, 30\n[trade]'))
   assert.equal(require('./gear').spawnZone(out,'af_new',null),raw)
 })
+test('Mutant parts are distinct from supplies and multiplayer',()=>{
+  assert.equal(type('mutant_boar_leg',{}),'Части мутантов')
+  assert.equal(type('mp_mutant_boar_leg',{}),'Мультиплеер')
+})

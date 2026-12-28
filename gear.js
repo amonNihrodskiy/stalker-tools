@@ -151,6 +151,7 @@ const GearLtx=(()=>{
   function type(id,cfg) {
     if (id.startsWith('mp_')) return 'Мультиплеер'
     const cls=cfg.class||''
+    if (/^mutant_|^monster_part_/i.test(id)) return 'Части мутантов'
     if (/^(true|1|on|yes)$/i.test(cfg.quest_item)) return 'Квестовые предметы'
     if (/^af_/i.test(id)||/^art(?:_|efact)/i.test(cls)||cfg.af_rank!=null) return 'Артефакты'
     if (/outfit/i.test(id)||/^eq_.*(?:stlk|outfit|exo)/i.test(cls)||cfg.bones_koeff_protection||cfg.burn_protection!=null) return 'Броня'
@@ -243,7 +244,7 @@ if (typeof document!=='undefined') (()=>{
       }
       rebuild()
       if (!rows.length) throw Error('В config не найдены предметы с параметрами инвентаря.')
-      select(rows[0])
+      select(rows.find(r=>r.category==='Оружие')||rows[0])
       status.textContent=writable()?'Загружено предметов · '+rows.length:'Только просмотр. Для записи подключите папку gamedata.'
     } catch(e) {
       reset()
@@ -273,6 +274,7 @@ if (typeof document!=='undefined') (()=>{
       if (!cfg.inv_name && !(cfg.inv_grid_x!=null && cfg.inv_weight!=null)) continue
       const name=title(cfg.inv_name)||fallbackNames[id]||cfg.inv_name||id
       let category=GearLtx.type(id,cfg)
+      if (!id.startsWith('mp_') && /\/monster_(parts|items)\.ltx$/i.test(path)) category='Части мутантов'
       if (category==='Другие предметы') {
         for (const base of src.cat.sections.get(id).parents) {
           category=GearLtx.type(base,cfg)
@@ -285,8 +287,8 @@ if (typeof document!=='undefined') (()=>{
     filterLabel()
   }
   function filterLabel() {
-    const count=rows.filter(r=>!filter.value||filter.value===r.category).length
-    filter.textContent=(filter.value||'Все предметы')+' · '+count
+    const count=rows.filter(r=>filter.value===r.category).length
+    filter.textContent=filter.value?filter.value+' · '+count:'Категории'
   }
   function categories(create) {
     const d=add(panel,'dialog',null,'gearChooser')
@@ -304,20 +306,18 @@ if (typeof document!=='undefined') (()=>{
         if (create) return templates(key,options)
         filter.value=key
         search.value=''
-        filterLabel()
         list.scrollTop=0
-        index()
+        if (!dirty()) select(options.includes(current)?current:options[0])
+        else {filterLabel();index()}
         d.close()
       })
       b.setAttribute('aria-pressed',filter.value===key)
-      if (key) icon(b,(options.find(r=>sprite(r.cfg))||options[0]).cfg)
-      else add(b,'span','▦','gearAll')
-      add(b,'strong',key||'Все предметы')
+      icon(b,(options.find(r=>sprite(r.cfg))||options[0]).cfg)
+      add(b,'strong',key)
       add(b,'small',options.length)
     }
     function show() {
       grid.replaceChildren()
-      if (!create) group('',rows)
       for (const [key,options] of [...groups].sort(([a],[b])=>a.localeCompare(b,'ru'))) group(key,options)
       if (create && !groups.has('Квестовые предметы') && rows.some(r=>!r.id.startsWith('mp_'))) group('Квестовые предметы',rows.filter(r=>!r.id.startsWith('mp_')))
     }
@@ -371,7 +371,7 @@ if (typeof document!=='undefined') (()=>{
     const q=search.value.trim().toLowerCase()
     list.replaceChildren()
     for (const r of rows) {
-      if (filter.value && filter.value!==r.category || !(r.id+' '+r.name).toLowerCase().includes(q)) continue
+      if (!q && filter.value!==r.category || !(r.id+' '+r.name).toLowerCase().includes(q)) continue
       const b=button(list,null,async()=>{
         if (r===current && !draft.create) return
         if (dirty()&&!await compassPrompt('Отменить несохранённые изменения предмета?')) return
@@ -399,6 +399,8 @@ if (typeof document!=='undefined') (()=>{
   }
   function select(r) {
     chooseStrings(r)
+    filter.value=r.category
+    filterLabel()
     current=r
     draft={id:r.id,create:false,name:r.name,description:title(r.cfg.description)||r.cfg.description||'',changes:{},special:{}}
     initial=JSON.stringify(draft)
@@ -428,7 +430,9 @@ if (typeof document!=='undefined') (()=>{
     controls()
   }
   function field(parent,label,key,value,kind='text',direct=false) {
-    const wrap=add(parent,'label',label)
+    const wrap=add(parent,'label')
+    const heading=add(wrap,'span',label,'gearCaption')
+    if (!parent.classList.contains('gearVector')) help(heading,label,key)
     const input=add(wrap,kind==='textarea'?'textarea':'input')
     if (kind!=='textarea') input.type=kind
     if (kind==='number') input.step='any'
@@ -439,6 +443,52 @@ if (typeof document!=='undefined') (()=>{
       else change(key,input.value)
     }
     return input
+  }
+  const hints={
+    ammo_mag_size:'Сколько патронов помещается в полный магазин. Для двустволки обычно указывают 2.',
+    ammo_elapsed:'Сколько патронов уже заряжено при появлении оружия. Для пустого магазина укажите 0. Это число не должно превышать вместимость магазина.',
+    rpm:'Темп стрельбы. При 600 выстрелах в минуту между выстрелами проходит 0,1 секунды без учёта перезарядки.',
+    bullet_speed:'Начальная скорость пули в метрах в секунду. Чем она выше, тем быстрее пуля долетает до цели.',
+    fire_distance:'Максимальное расстояние полёта пули в метрах. Точность на этой дистанции зависит от разброса.',
+    fire_dispersion_base:'Базовый угол разброса пуль в градусах. Чем меньше число, тем кучнее ложатся выстрелы. Движение и состояние оружия тоже влияют на точность.',
+    hit_power:'Базовая сила попадания. Чем выше число, тем больше урон. Итог зависит от боеприпаса, защиты и места попадания.',
+    hit_impulse:'Сила толчка при попадании. Чем выше число, тем сильнее пуля сдвигает физические объекты.',
+    condition_shot_dec:'Какую долю состояния оружие теряет за один выстрел. При 0,0002 за 100 выстрелов износ составит 2 %.',
+    box_size:'Сколько патронов содержит полная упаковка.',
+    k_hit:'Множитель урона боеприпаса. При 1 урон не меняется, при 1,5 он увеличивается на 50 %.',
+    blast:'Сила поражения взрывной волной. Урон от осколков рассчитывается отдельно.',
+    blast_r:'Радиус действия взрывной волны в метрах. Осколки могут улететь дальше.',
+    additional_inventory_weight:'Сколько килограммов костюм добавляет к обычной грузоподъёмности.',
+    additional_inventory_weight2:'На сколько килограммов костюм повышает предельный вес, при котором ещё можно двигаться.',
+    health_restore_speed:'Как быстро меняется здоровье, пока предмет надет. Положительное значение ускоряет восстановление.',
+    radiation_restore_speed:'Изменение уровня радиации при ношении. Положительное значение накапливает радиацию, отрицательное выводит её.',
+    power_restore_speed:'Изменение скорости восстановления выносливости при ношении предмета.',
+    bleeding_restore_speed:'Чем больше положительное значение, тем быстрее прекращается кровотечение.',
+    satiety_restore_speed:'Как ношение предмета влияет на сытость. Отрицательное значение ускоряет появление голода.',
+    eat_health:'Изменение здоровья после использования одной порции. Отрицательное значение наносит урон.',
+    eat_satiety:'Насколько одна порция утоляет голод. Чем больше число, тем сытнее еда.',
+    eat_power:'Изменение запаса выносливости после использования предмета.',
+    eat_radiation:'Как меняется радиация после использования. Отрицательное число снижает заражение.',
+    eat_alcohol:'Изменение опьянения после употребления одной порции.',
+    wounds_heal_perc:'Какая доля ран заживает при использовании. Значение 0,5 соответствует половине.',
+    eat_portions_num:'Количество использований предмета. В стандартных одноразовых предметах ТЧ часто стоит −1.'
+  }
+  function help(parent,label,key) {
+    let text=hints[key]
+    if (key.endsWith('_protection')) text='Защита от этого типа урона. Чем выше коэффициент, тем меньше урона получает персонаж.'
+    if (key.endsWith('_immunity')) text=parent.closest('.gearCard').querySelector('small')?.textContent
+    if (!text) return
+    const b=button(parent,'?',()=>{
+      const d=add(panel,'dialog',null,'gearHelpBox')
+      const head=add(d,'div',null,'gearHeading')
+      add(head,'h3',label)
+      button(head,'Закрыть ×',()=>d.close())
+      add(d,'p',text)
+      d.onclose=()=>d.remove()
+      d.showModal()
+    },'gearHelp')
+    b.type='button'
+    b.setAttribute('aria-label','Справка · '+label)
   }
   const sections=[
     ['Оружие и боеприпасы',{ammo_mag_size:'Вместимость магазина',ammo_elapsed:'Патроны при появлении',rpm:'Выстрелов в минуту',bullet_speed:'Скорость пули, м/с',fire_distance:'Дальность, м',fire_dispersion_base:'Разброс',hit_power:'Урон по уровням сложности',hit_impulse:'Импульс попадания',condition_shot_dec:'Износ за выстрел',box_size:'Патронов в пачке',k_hit:'Множитель урона',blast:'Сила взрыва',blast_r:'Радиус взрыва, м'}],
@@ -454,7 +504,7 @@ if (typeof document!=='undefined') (()=>{
     add(head,'small',draft.create?'Основа · '+current.name:current.path)
     if (draft.create) add(body,'p','Будет создана отдельная секция со свойствами образца. Модель и текстуры останутся общими.','gearHint')
     const form=add(body,'fieldset')
-    form.disabled=!writable()
+
     const top=add(form,'div',null,'gearTop')
     const picture=add(top,'div',null,'gearCard gearPreview')
     icon(picture,cfg)
@@ -502,7 +552,7 @@ if (typeof document!=='undefined') (()=>{
         const values=cfg[k].split(',').map(v=>v.trim())
         if (values.length>1) {
           const box=add(grid,'div',null,'gearVector')
-          add(box,'strong',labels[k])
+          help(add(box,'strong',labels[k],'gearCaption'),labels[k],k)
           const inputs=values.map((v,i)=>field(box,['Новичок','Сталкер','Ветеран','Мастер'][i]||String(i+1),k,v,'number'))
           for (const input of inputs) input.oninput=()=>change(k,inputs.map(el=>el.value).join(', '))
         } else field(grid,labels[k],k,cfg[k],Number.isFinite(Number(cfg[k]))?'number':'text')
@@ -536,6 +586,7 @@ if (typeof document!=='undefined') (()=>{
         }
       }
     }
+    if (!writable()) for (const node of form.querySelectorAll('input,textarea,button:not(.gearHelp)')) node.disabled=true
   }
   function ammoPicker(form,raw) {
     const card=add(form,'div',null,'gearCard')
@@ -577,15 +628,114 @@ if (typeof document!=='undefined') (()=>{
       d.showModal()
     })
   }
+  async function atlas(d) {
+    const box=add(d,'div',null,'gearAtlas')
+    const info=add(box,'small','Загрузка текстуры…')
+    const cfg={...current.cfg,...draft.changes}
+    const sources=new Map()
+    for (const path of new Set([cfg.icons_texture,'ui/ui_icon_equipment','ui/ui_icon_equipments'].filter(Boolean))) {
+      const image=await src.image(path)
+      if (!d.open) return
+      if (image && image.width>=50 && image.height>=50) sources.set(path,image)
+    }
+    if (!sources.size) {
+      info.textContent='Нет доступной текстуры в textures/ui. Проверьте ui_icon_equipment.dds или ui_icon_equipments.dds.'
+      return
+    }
+    info.textContent='Нажмите на клетку или выделите прямоугольник мышью. Размер значка задаёт место в рюкзаке.'
+    const tools=add(box,'div',null,'atlasTools')
+    const file=add(tools,'select')
+    file.setAttribute('aria-label','Файл значков')
+    for (const path of sources.keys()) file.add(new Option(path.split(/[\\/]/).pop().replace(/\.dds$/i,'')+'.dds',path))
+    const zoom=add(tools,'select')
+    zoom.setAttribute('aria-label','Масштаб')
+    for (const n of [50,75,100,150]) zoom.add(new Option(n+' %',n,false,n===75))
+    const view=add(box,'div',null,'atlasView')
+    const canvas=add(view,'canvas')
+    const ctx=canvas.getContext('2d')
+    const footer=add(box,'div',null,'atlasTools')
+    const preview=add(footer,'canvas')
+    const size=add(footer,'strong')
+    let x=+cfg.inv_grid_x||0,y=+cfg.inv_grid_y||0,w=+cfg.inv_grid_width||1,h=+cfg.inv_grid_height||1
+    let start,cols,rows
+    const clamp=(v,n)=>Math.max(0,Math.min(v,n-1))
+    function draw() {
+      const image=sources.get(file.value)
+      cols=Math.floor(image.width/50)
+      rows=Math.floor(image.height/50)
+      x=clamp(x,cols);y=clamp(y,rows)
+      w=Math.max(1,Math.min(w,cols-x));h=Math.max(1,Math.min(h,rows-y))
+      if (canvas.width!==cols*50||canvas.height!==rows*50) {
+        canvas.width=cols*50
+        canvas.height=rows*50
+      }
+      canvas.style.width=canvas.width*zoom.value/100+'px'
+      ctx.clearRect(0,0,canvas.width,canvas.height)
+      ctx.drawImage(image,0,0)
+      ctx.beginPath()
+      for (let i=0;i<=cols;i++) {ctx.moveTo(i*50,0);ctx.lineTo(i*50,canvas.height)}
+      for (let j=0;j<=rows;j++) {ctx.moveTo(0,j*50);ctx.lineTo(canvas.width,j*50)}
+      ctx.strokeStyle='#ddd9ae66'
+      ctx.lineWidth=1
+      ctx.stroke()
+      ctx.fillStyle='#ffc55c32'
+      ctx.fillRect(x*50,y*50,w*50,h*50)
+      ctx.strokeStyle='#ffc55c'
+      ctx.lineWidth=4
+      ctx.strokeRect(x*50+2,y*50+2,w*50-4,h*50-4)
+      preview.width=w*50
+      preview.height=h*50
+      preview.getContext('2d').drawImage(image,-x*50,-y*50)
+      size.textContent=w+' × '+h+' · X '+x+' · Y '+y
+    }
+    function point(e) {
+      const r=canvas.getBoundingClientRect()
+      return [clamp(Math.floor((e.clientX-r.left)*cols/r.width),cols),clamp(Math.floor((e.clientY-r.top)*rows/r.height),rows)]
+    }
+    canvas.onpointerdown=e=>{
+      if (e.button!==0) return
+      canvas.setPointerCapture(e.pointerId)
+      start=point(e)
+      canvas.onpointermove(e)
+    }
+    canvas.onpointermove=e=>{
+      if (!start) return
+      const [a,b]=point(e)
+      x=Math.min(a,start[0]);y=Math.min(b,start[1])
+      w=Math.abs(start[0]-a)+1;h=Math.abs(start[1]-b)+1
+      draw()
+    }
+    canvas.onlostpointercapture=()=>{start=null}
+    button(footer,'Применить',()=>{
+      applyIcon(d,{inv_grid_x:String(x),inv_grid_y:String(y),inv_grid_width:String(w),inv_grid_height:String(h)},file.value)
+    },'primary')
+    file.onchange=zoom.onchange=()=>{
+      draw()
+      view.scrollTo((x+w/2)*50*zoom.value/100-view.clientWidth/2,(y+h/2)*50*zoom.value/100-view.clientHeight/2)
+    }
+    zoom.onchange()
+  }
+  function applyIcon(d,cfg,texture) {
+    for (const k of ['inv_grid_x','inv_grid_y','inv_grid_width','inv_grid_height']) change(k,cfg[k]??'1')
+    if (texture!==(current.cfg.icons_texture||'ui/ui_icon_equipment') || current.cfg.icons_texture) change('icons_texture',texture)
+    else delete draft.changes.icons_texture
+    d.close()
+    render()
+    controls()
+  }
   function gallery() {
     const d=add(panel,'dialog')
     const head=add(d,'div',null,'gearHeading')
     add(head,'h3','Значок предмета')
     button(head,'Закрыть ×',()=>d.close())
-    const find=add(d,'input')
+    const tabs=add(d,'div',null,'gearTabs')
+    const known=button(tabs,'По предмету',()=>show(false))
+    const sheet=button(tabs,'Из файла DDS',()=>show(true))
+    const presets=add(d,'div')
+    const find=add(presets,'input')
     find.type='search'
     find.placeholder='Найти значок по предмету'
-    const grid=add(d,'div',null,'gearTiles')
+    const grid=add(presets,'div',null,'gearTiles')
     find.oninput=()=>{
       grid.replaceChildren()
       const seen=new Set()
@@ -594,25 +744,25 @@ if (typeof document!=='undefined') (()=>{
         const s=sprite(r.cfg),key=JSON.stringify(s)
         if (!s||seen.has(key)) continue
         seen.add(key)
-        const b=button(grid,null,()=>{
-          for (const k of ['inv_grid_x','inv_grid_y','inv_grid_width','inv_grid_height'])
-            change(k,r.cfg[k]??'1')
-          if (s.name!==(current.cfg.icons_texture||'ui/ui_icon_equipment') || current.cfg.icons_texture)
-            change('icons_texture',s.name)
-          else delete draft.changes.icons_texture
-          d.close()
-          render()
-          controls()
-        })
+        const b=button(grid,null,()=>applyIcon(d,r.cfg,s.name))
         icon(b,r.cfg)
         add(b,'span',r.name)
       }
       if (!seen.size) add(grid,'p','Нет подходящих значков')
     }
-    add(d,'small','Размер значка определяет, сколько места предмет занимает в рюкзаке.')
+    add(presets,'small','Размер значка определяет, сколько места предмет занимает в рюкзаке.')
     d.onclose=()=>d.remove()
     d.showModal()
-    find.oninput()
+    function show(file) {
+      presets.hidden=file
+      known.setAttribute('aria-pressed',!file)
+      sheet.setAttribute('aria-pressed',file)
+      const box=d.querySelector('.gearAtlas')
+      if (box) box.hidden=!file
+      else if (file) atlas(d)
+      if (!file&&!grid.childElementCount) find.oninput()
+    }
+    show(false)
   }
   async function plan(path,before,after) {
     let dir=src.root
