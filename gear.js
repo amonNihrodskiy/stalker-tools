@@ -187,7 +187,17 @@ const GearLtx=(()=>{
     if (cls==='W_SILENC'||/^(mp_)?wpn_addon_silencer/.test(id)) return 'silencer'
     if (cls==='W_GLAUNC'||/^(mp_)?wpn_addon_grenade_launcher/.test(id)) return 'grenade_launcher'
   }
-  return {addons,addonKind,itemMesh,patch,damageSection,type,create,definitions,remove,ranks,companions,spawnZone}
+  function figureCells(width,height,known) {
+    // SoC character atlas: eight columns of two by five 64px cells, below the portraits.
+    const cells=new Set()
+    for (const y of [6,11]) for (let x=0;x<16;x+=2) cells.add(x+','+y)
+    for (const xy of known) if (/^\d+,\d+$/.test(xy)) cells.add(xy)
+    return [...cells].filter(xy=>{
+      const [x,y]=xy.split(',').map(Number)
+      return (x+2)*64<=width && (y+5)*64<=height
+    })
+  }
+  return {figureCells,addons,addonKind,itemMesh,patch,damageSection,type,create,definitions,remove,ranks,companions,spawnZone}
 })()
 if (typeof module!=='undefined') module.exports=GearLtx
 if (typeof document!=='undefined') (()=>{
@@ -453,7 +463,7 @@ if (typeof document!=='undefined') (()=>{
     fire_modes:'Порядок переключения режимов стрельбы. Число задаёт длину очереди, −1 означает непрерывный огонь.',
     zoom_enabled:'Разрешает переход в режим прицеливания. Для оптических прицелов также нужны настройки оптики.',
     nightvision_sect:'Эффект при включении ПНВ. Список берётся из конфигурации игры. Для костюма без ПНВ выбор эффекта добавит строку nightvision_sect.',
-    full_scale_icon:'Координаты изображения сталкера в костюме. Выберите костюм с подходящим изображением или задайте X и Y вручную. Значок предмета в рюкзаке останется прежним.',
+    full_scale_icon:'Координаты изображения сталкера в костюме. Выберите изображение из ui_icons_npc.dds. Значок предмета в рюкзаке останется прежним.',
     power_loss:'Множитель расхода сил при движении. При 1 расход обычный, при 0,8 он уменьшается на 20 %.',
     hit_fraction_actor:'Доля урона, проходящего к персонажу при непробитии брони.',
     min_radius:'Ближняя граница дистанции применения оружия для ИИ.',
@@ -587,10 +597,16 @@ if (typeof document!=='undefined') (()=>{
     if (cfg.visual) {
       model.title=cfg.visual
       add(model,'span','Выбрать модель')
-      button(bar,'Осмотреть в 3D',()=>inspectModel(cfg.visual),'gearInspect')
+
       npcModelParts(src,cfg.visual).then(parts=>{
         if (thumb.isConnected) thumb.replaceChildren(modelThumbnail(parts))
       }).catch(()=>{thumb.textContent='OGF'})
+    }
+    if (GearLtx.damageSection(current.id,cfg)==='immunities_sect') {
+      const xy=(cfg.full_scale_icon||'').replace(/\s/g,'')
+      const pick=button(bar,null,()=>fullGallery(xy),'gearFigure')
+      if (/^\d+,\d+$/.test(xy)) src.drawSprite(add(pick,'span'),fullSprite(xy))
+      add(pick,'strong','Иконка в полный рост')
     }
     const desc=add(form,'div',null,'gearCard')
     const description=field(desc,'Описание','description',draft.description,'textarea',true)
@@ -661,19 +677,77 @@ if (typeof document!=='undefined') (()=>{
         }
       }
     }
-    if (!writable()) for (const node of form.querySelectorAll('input,textarea,button:not(.gearHelp):not(.gearInspect)')) node.disabled=true
+    if (!writable()) for (const node of form.querySelectorAll('input,textarea,button:not(.gearHelp)')) node.disabled=true
+  }
+  const fullSheet='ui/ui_icons_npc'
+  function fullSprite(xy) {
+    const [x,y]=xy.split(',').map(Number)
+    return {name:fullSheet,rect:[x*64,y*64,128,320]}
+  }
+  async function fullGallery(currentIcon) {
+    const d=add(panel,'dialog',null,'gearFigures')
+    const head=add(d,'div',null,'gearHeading')
+    add(head,'h3','Иконка в полный рост')
+    button(head,'Закрыть ×',()=>d.close())
+    const info=add(d,'small','Загрузка ui_icons_npc.dds…')
+    d.onclose=()=>d.remove()
+    d.showModal()
+    const sheet=await src.image(fullSheet)
+    if (!d.open) return
+    if (!sheet) {
+      info.textContent='Не удалось открыть textures/ui/ui_icons_npc.dds в подключённой gamedata.'
+      return
+    }
+    const names=new Map()
+    for (const r of rows) if (r.cfg.full_scale_icon) names.set(r.cfg.full_scale_icon.replace(/\s/g,''),r.name)
+    const grid=add(d,'div',null,'gearFiguresGrid')
+    let selected=currentIcon
+    const save=button(d,'Применить',()=>{
+      change('full_scale_icon',selected)
+      d.close()
+      refreshOptions()
+    },'primary')
+    save.disabled=true
+    for (const xy of GearLtx.figureCells(sheet.width,sheet.height,names.keys())) {
+      const b=button(grid,null,()=>{
+        grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed',false)
+        b.setAttribute('aria-pressed',true)
+        selected=xy
+        save.disabled=selected===currentIcon
+      })
+      b.value=xy
+      b.setAttribute('aria-pressed',xy===selected)
+      src.drawSprite(add(b,'span'),fullSprite(xy))
+      add(b,'small',names.get(xy)||'Фигура '+(grid.children.length))
+    }
+    info.textContent=grid.children.length?'ui_icons_npc.dds · Выберите изображение костюма':'В текстуре нет полноразмерных фигур.'
   }
   function choice(parent,label,key,value,options,apply) {
-    const wrap=add(parent,'label')
+    const wrap=add(parent,'div',null,'gearOption')
     const caption=add(wrap,'span',label,'gearCaption')
     help(caption,label,key)
-    const select=add(wrap,'select')
-    select.dataset.key=key
-    for (const [id,name] of options) select.add(new Option(name,id))
-    if (![...select.options].some(o=>o.value===value)) select.add(new Option(value,value))
-    select.value=value
-    select.onchange=()=>apply(select.value)
-    return select
+    const strip=add(wrap,'div',null,'gearSegments')
+    strip.dataset.key=key
+    strip.setAttribute('role','group')
+    strip.setAttribute('aria-label',label)
+    const all=new Map(options)
+    if (!all.has(value)) all.set(value,value)
+    for (const [id,name] of all) {
+      const b=button(strip,null,()=>{
+        for (const node of strip.children) node.setAttribute('aria-pressed',node===b)
+        apply(id)
+      })
+      b.value=id
+      b.setAttribute('aria-pressed',id===value)
+      if (key==='nightvision_sect') {
+        const good=id.endsWith('_good')
+        const lens=good?'<circle cx="13" cy="15" r="7"/><circle cx="31" cy="15" r="7"/><path d="M20 15h4M10 15h6m-3-3v6m15-3h6m-3-3v6"/>':'<circle cx="22" cy="15" r="9"/><circle cx="22" cy="15" r="4"/>'
+        b.innerHTML='<svg viewBox="0 0 44 30" aria-hidden="true"><path d="M6 12V7l5-4h22l5 4v5M6 17v5l6 4h20l6-4v-5"/>'+lens+(id?'':'<path d="M7 27 37 2" stroke-width="3"/>')+'</svg>'
+        b.title=id||name
+      }
+      add(b,'span',name)
+    }
+    return strip
   }
   function refreshOptions() {
     const top=body.scrollTop
@@ -684,45 +758,23 @@ if (typeof document!=='undefined') (()=>{
     const card=add(form,'div',null,'gearCard gearStats')
     add(card,'h3','Оснащение костюма')
     const grid=add(card,'div',null,'gearFields')
+    grid.classList.add('gearSuit')
     const effects=new Set([...defs.keys()].filter(k=>/^effector_nightvision/.test(k)))
     for (const r of rows) if (r.cfg.nightvision_sect) effects.add(r.cfg.nightvision_sect)
-    const labels={effector_nightvision_bad:'Обычный',effector_nightvision_good:'Улучшенный'}
+    const labels={effector_nightvision:'Базовый',effector_nightvision_bad:'Обычный',effector_nightvision_good:'Улучшенный'}
     const inherited=!draft.create && defs.get(current.id).parents.some(p=>settingsFor(src.cat,p).nightvision_sect)
     const nv=choice(grid,'Прибор ночного видения','nightvision_sect',cfg.nightvision_sect||'',
       [['','Нет ПНВ'],...[...effects].map(k=>[k,labels[k]||k])],value=>{
         change('nightvision_sect',value||null)
       })
     if (inherited) {
-      nv.options[0].disabled=true
+      nv.children[0].disabled=true
       add(nv.parentNode,'small','ПНВ наследуется. Удаление строки вернёт настройку родительской секции.')
     } else if (!effects.size) add(nv.parentNode,'small','В gamedata не найдены эффекты ПНВ.')
     for (const [key,label] of [['sprint_allowed','Спринт'],['helmet_available','Отдельный шлем']]) {
       if (cfg[key]!=null) choice(grid,label,key,/^(1|on|true|yes)$/i.test(cfg[key])?'true':'false',
         [['true','Разрешён'],['false','Запрещён']],v=>change(key,v))
     }
-    const pair=(cfg.full_scale_icon||'').split(',').map(v=>v.trim())
-    const presets=new Map()
-    for (const r of rows) if (/^\d+\s*,\s*\d+$/.test(r.cfg.full_scale_icon||'')) {
-      const xy=r.cfg.full_scale_icon.replace(/\s/g,'')
-      if (!presets.has(xy)) presets.set(xy,r.name+' · '+xy)
-    }
-    const currentPair=pair.join(',')
-    const preset=choice(grid,'Иконка в полный рост','full_scale_icon',currentPair,
-      [['','Свои координаты'],...presets],v=>{
-        if (v) {change('full_scale_icon',v);refreshOptions()}
-        else coords[0].focus()
-      })
-    const coords=['Столбец X','Строка Y'].map((name,i)=>{
-      const input=field(grid,name,'full_scale_icon',pair[i]||'','number')
-      input.step=1
-      input.min=0
-      input.oninput=()=>{
-        const xy=coords.map(el=>el.value).join(',')
-        preset.value=presets.has(xy)?xy:''
-        change('full_scale_icon',xy)
-      }
-      return input
-    })
   }
   function attachments(form,cfg) {
     const card=add(form,'div',null,'gearCard gearStats')
@@ -754,8 +806,8 @@ if (typeof document!=='undefined') (()=>{
         }
         refreshOptions()
       })
-      mode.options[1].disabled=current.cfg[status]!=='1'
-      mode.options[2].disabled=!options.length && !selected
+      mode.children[1].hidden=current.cfg[status]!=='1'
+      mode.children[2].disabled=!options.length && !selected
       if (cfg[status]!=='2') {
         add(box,'small',cfg[status]==='1'?'Встроен в модель оружия.':'Обвес не установлен.')
         continue
@@ -850,12 +902,9 @@ if (typeof document!=='undefined') (()=>{
     }
     info.textContent='Нажмите на клетку или выделите прямоугольник мышью. Размер значка задаёт место в рюкзаке.'
     const tools=add(box,'div',null,'atlasTools')
-    const file=add(tools,'select')
-    file.setAttribute('aria-label','Файл значков')
-    for (const path of sources.keys()) file.add(new Option(path.split(/[\\/]/).pop().replace(/\.dds$/i,'')+'.dds',path))
-    const zoom=add(tools,'select')
-    zoom.setAttribute('aria-label','Масштаб')
-    for (const n of [50,75,100,150]) zoom.add(new Option(n+' %',n,false,n===75))
+    let texture=sources.keys().next().value,scale=75
+    if (sources.size>1) choice(tools,'Текстура','atlasFile',texture,[...sources.keys()].map(k=>[k,k.split('/').pop()]),v=>{texture=v;center()})
+    choice(tools,'Масштаб','atlasZoom','75',[50,75,100,150].map(n=>[String(n),n+' %']),v=>{scale=Number(v);center()})
     const view=add(box,'div',null,'atlasView')
     const canvas=add(view,'canvas')
     const ctx=canvas.getContext('2d')
@@ -866,7 +915,7 @@ if (typeof document!=='undefined') (()=>{
     let start,cols,rows
     const clamp=(v,n)=>Math.max(0,Math.min(v,n-1))
     function draw() {
-      const image=sources.get(file.value)
+      const image=sources.get(texture)
       cols=Math.floor(image.width/50)
       rows=Math.floor(image.height/50)
       x=clamp(x,cols);y=clamp(y,rows)
@@ -875,7 +924,7 @@ if (typeof document!=='undefined') (()=>{
         canvas.width=cols*50
         canvas.height=rows*50
       }
-      canvas.style.width=canvas.width*zoom.value/100+'px'
+      canvas.style.width=canvas.width*scale/100+'px'
       ctx.clearRect(0,0,canvas.width,canvas.height)
       ctx.drawImage(image,0,0)
       ctx.beginPath()
@@ -913,13 +962,13 @@ if (typeof document!=='undefined') (()=>{
     }
     canvas.onlostpointercapture=()=>{start=null}
     button(footer,'Применить',()=>{
-      applyIcon(d,{inv_grid_x:String(x),inv_grid_y:String(y),inv_grid_width:String(w),inv_grid_height:String(h)},file.value)
+      applyIcon(d,{inv_grid_x:String(x),inv_grid_y:String(y),inv_grid_width:String(w),inv_grid_height:String(h)},texture)
     },'primary')
-    file.onchange=zoom.onchange=()=>{
+    function center() {
       draw()
-      view.scrollTo((x+w/2)*50*zoom.value/100-view.clientWidth/2,(y+h/2)*50*zoom.value/100-view.clientHeight/2)
+      view.scrollTo((x+w/2)*50*scale/100-view.clientWidth/2,(y+h/2)*50*scale/100-view.clientHeight/2)
     }
-    zoom.onchange()
+    center()
   }
   function applyIcon(d,cfg,texture) {
     for (const k of ['inv_grid_x','inv_grid_y','inv_grid_width','inv_grid_height']) change(k,cfg[k]??'1')
@@ -961,25 +1010,6 @@ if (typeof document!=='undefined') (()=>{
         render()
       }
     })
-  }
-  async function inspectModel(visual) {
-    const d=add(panel,'dialog')
-    const head=add(d,'div',null,'gearHeading')
-    add(head,'h3',modelKey(visual).split('/').pop())
-    button(head,'Закрыть ×',()=>d.close())
-    const canvas=add(d,'canvas',null,'gearStage')
-    canvas.width=900
-    canvas.height=540
-    const note=add(d,'small','Чтение OGF…')
-    let release
-    d.onclose=()=>{release?.();d.remove()}
-    d.showModal()
-    try {
-      const parts=await npcModelParts(src,visual)
-      if (!d.open) return
-      release=renderMesh(canvas,parts,false,true)
-      note.textContent='Вращайте мышью, приближайте колёсиком'+(parts.some(p=>!p.image)?' · Не все текстуры найдены':'')
-    } catch(e) {note.textContent=e.message}
   }
   function gallery() {
     const d=add(panel,'dialog')

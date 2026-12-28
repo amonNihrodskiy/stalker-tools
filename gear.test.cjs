@@ -107,3 +107,12 @@ test('Attachment choices distinguish scopes, silencers and launchers',()=>{
   assert.equal(addonKind('custom',{class:'W_GLAUNC'}),'grenade_launcher')
   assert.equal(addonKind('wpn_ak74',{scope_status:'2'}),undefined)
 })
+test('Full-height outfit tiles skip portrait rows, deduplicate and bound custom cells',()=>{
+  const {figureCells}=require('./gear')
+  const standard=figureCells(2048,1024,['2,11','14,11','invalid','0,12'])
+  assert.equal(standard.length,16)
+  assert.equal(standard[0],'0,6')
+  assert.equal(standard.at(-1),'14,11')
+  assert.deepEqual(figureCells(128,704,[]),['0,6'])
+  assert.ok(figureCells(2048,1024,['18,6']).includes('18,6'))
+})

@@ -1258,7 +1258,6 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #gear .gearHelpBox {width:min(450px,94vw)}
 #gear .gearHelpBox p {line-height:1.6;margin-bottom:0}
 #gear .atlasTools {display:flex;gap:10px;align-items:center;margin:10px 0}
-#gear .gearAtlas select:last-child {max-width:108px}
 #gear .atlasView {overflow:auto;height:clamp(190px,48vh,600px);background:#181b18;border:1px solid var(--line);border-radius:4px}
 #gear .atlasView canvas {display:block;max-width:none;touch-action:none;cursor:crosshair}
 #gear .atlasTools canvas {width:90px;height:54px;object-fit:contain;background:#181b18;border-radius:4px}
@@ -1270,10 +1269,25 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 
 #gear .gearModelBar {display:flex;gap:8px;flex-wrap:wrap}
 #gear .gearModel {flex:1 1 210px}
-#gear .gearStage {width:100%;max-height:65vh;object-fit:contain;touch-action:none;cursor:grab}
 #gear .gearSocket {display:grid;align-content:start;gap:10px;padding:10px;background:var(--card);border-radius:5px;min-width:0}
 #gear .gearSocket label {padding:0}
 #gear .gearPosition {display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#gear .gearStats select {width:100%;min-width:0;padding:8px;color:var(--accent);background:var(--well);border:1px solid var(--line);border-radius:4px}
 #gear .gearAttachment {display:flex;align-items:center;justify-content:center;gap:10px;white-space:normal;min-height:62px}
 #gear .gearAttachment .npObjectIcon {width:72px;height:44px}
+#gear .gearOption {display:grid;gap:8px;min-width:0;align-content:start}
+#gear .gearSegments {display:flex;gap:5px;flex-wrap:wrap}
+#gear .gearSegments button {flex:1 1 auto;white-space:normal;overflow-wrap:anywhere;padding:8px;font-size:13px}
+#gear .gearSegments button[hidden] {display:none}
+#gear .gearSegments [aria-pressed=true],#gear .gearFiguresGrid [aria-pressed=true] {color:var(--accent);border-color:var(--gold);background:var(--active);box-shadow:inset 0 -2px var(--gold)}
+#gear .gearSuit .gearOption:first-child {grid-column:1/-1}
+#gear [data-key=nightvision_sect] button {display:grid;justify-items:center;gap:5px;flex:1 1 110px}
+#gear [data-key=nightvision_sect] svg {width:46px;height:32px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#gear [data-key=nightvision_sect] button:not([value=""]) svg {color:#9fc997}
+#gear .gearFigure {display:flex;align-items:center;justify-content:center;gap:10px;flex:1 1 150px;white-space:normal;padding:5px 12px}
+#gear .gearFigure canvas {height:72px;width:auto;display:block}
+#gear .gearFiguresGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:8px;max-height:62vh;overflow:auto;margin:12px 0}
+#gear .gearFiguresGrid button {display:grid;grid-template-rows:180px auto;gap:6px;white-space:normal;padding:7px}
+#gear .gearFiguresGrid span {background:radial-gradient(ellipse,#403e31,var(--well));border-radius:3px}
+#gear .gearFiguresGrid canvas {height:180px;width:72px}
+#gear .gearFigures .primary {width:100%}
+#gear .atlasTools .gearSegments button {margin:0}
