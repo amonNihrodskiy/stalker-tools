@@ -1133,3 +1133,17 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #fac .facCompact td button {padding:5px 1px;font-size:12px}
 #fac .facScroll {scroll-padding:48px 0 0 174px}
 #fac .facScroll:has(.facCompact) {scroll-padding-top:134px}
+#fac dialog:has(.facProfile) {width:min(590px,94vw);max-height:90vh;overflow:auto}
+#fac form.facProfile {gap:10px}
+#fac .facOption {border:1px solid var(--line);border-radius:5px;background:var(--well)}
+#fac .facOption summary {padding:11px 14px;cursor:pointer;color:var(--accent);font-weight:bold}
+#fac .facContent {padding:0 14px 14px}
+#fac .facContent fieldset {display:grid;gap:10px;margin:0;padding:0;border:none;min-width:0}
+#fac .facContent fieldset:disabled {opacity:.56}
+#fac .facRanks,#fac .facLoot {display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:10px}
+#fac .facLoot {grid-template-columns:repeat(auto-fit,minmax(145px,1fr));max-height:190px;overflow:auto}
+#fac .facLoot label {overflow-wrap:anywhere}
+#fac .facContent label.facEnable {display:flex;align-items:center;margin-bottom:10px}
+#fac .facEnable input {accent-color:var(--gold);width:16px;height:16px}
+#fac .facContent select {max-width:100%;width:100%}
+#fac dialog .facNotice,#fac dialog .facError {color:var(--accent);overflow-wrap:anywhere}

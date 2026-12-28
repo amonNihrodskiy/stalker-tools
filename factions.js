@@ -5,8 +5,8 @@
     ['arena_enemy','Противники на арене'],['stranger','Чужаки']])
   let data, saved, root, bytes, encoding, text, busy=false, selected=0
   const xmlPath='config/text/rus/string_table_general.xml'
-  let xml, names, repair=false
-  const dirty=()=>!!data && (repair || JSON.stringify(data)!==saved)
+  let xml, names, repair=false, extras={}, originals={}
+  const dirty=()=>!!data && (repair || JSON.stringify(data)!==saved || Object.keys(originals).some(k=>originals[k].text!==extras[k]))
   function reset() {
     data=null
     selected=0
@@ -70,6 +70,20 @@
         if (e.name!=='NotFoundError' && root.kind==='directory') throw Error(xmlPath+' · '+e.message)
       }
       names=xml?NpcXml.stringValues(xml):new Map()
+      extras={}
+      originals={}
+      await Promise.all(Object.entries(FactionFiles.paths).map(async ([type,path])=>{
+        try {
+          const bytes=new Uint8Array(await source.read(path))
+          let encoding='utf-8', text
+          try { text=new TextDecoder(encoding,{fatal:true,ignoreBOM:true}).decode(bytes) }
+          catch { encoding='windows-1251'; text=new TextDecoder(encoding).decode(bytes) }
+          originals[type]={text,encoding,bytes}
+          extras[type]=text
+        } catch (e) {
+          if (root.kind==='directory' && e.name!=='NotFoundError') throw e
+        }
+      }))
       data=parse(text)
       repair=root.kind==='directory' && cleanTable(data.groups)!==text
       saved=JSON.stringify(data)
@@ -154,29 +168,46 @@
     try {
       const {next,updated,strings}=build(), encoded=NpcXml.encode(next,encoding)
       await allow(root,'readwrite')
-      const dir=await child(await child(root,'config',true),'creatures',true)
-      const handle=await child(dir,'game_relations.ltx')
-      await verify(handle,bytes,'Файл изменился на диске. Закройте редактор и откройте заново.')
-      let translation
-      if (updated!==xml) {
-        const rus=await child(await child(await child(root,'config',true),'text',true),'rus',true)
-        translation=await child(rus,'string_table_general.xml')
-        await verify(translation,xml.bytes,'Изменился '+xmlPath+'. Откройте редактор заново.')
-        await writeChecked(translation,updated.bytes)
+      const writes=[]
+      async function plan(path,before,after) {
+        const parts=path.split('/')
+        let dir=root
+        for (const part of parts.slice(0,-1)) dir=await child(dir,part,true)
+        const handle=await child(dir,parts.at(-1))
+        await verify(handle,before,'Файл изменился на диске. Откройте редактор заново. '+path)
+        if (after) writes.push({path,handle,before,after})
       }
+      if (updated!==xml) await plan(xmlPath,xml.bytes,updated.bytes)
+      for (const [type,file] of Object.entries(originals)) {
+        if (extras[type]===file.text) continue
+        const after=NpcXml.encode(extras[type],file.encoding)
+        await plan(FactionFiles.paths[type],file.bytes,after)
+      }
+      await plan('config/creatures/game_relations.ltx',bytes,next!==text?encoded:null)
+      const done=[]
       try {
-        if (next!==text) {
-          if (translation) await verify(handle,bytes,'Файл изменился на диске.')
-          await writeChecked(handle,encoded)
+        for (const w of writes) {
+          await verify(w.handle,w.before,'Файл изменился на диске. '+w.path)
+          await writeChecked(w.handle,w.after)
+          done.push(w)
         }
       } catch(error) {
-        if (translation) {
-          await verify(translation,updated.bytes,'Не удалось отменить изменения в '+xmlPath)
-          await writeChecked(translation,xml.bytes)
+        const failed=[]
+        for (const w of done.reverse()) {
+          try {
+            await verify(w.handle,w.after,'Файл изменился')
+            await writeChecked(w.handle,w.before)
+          } catch { failed.push(w.path) }
         }
+        if (failed.length) throw Error(error.message+' Не удалось отменить запись в '+failed.join(', '))
         throw error
       }
-      message=translation?(next===text?'Сохранено в '+xmlPath:'Сохранены game_relations.ltx и string_table_general.xml'):'Сохранено в config/creatures/game_relations.ltx'
+      for (const [type,file] of Object.entries(originals)) {
+        if (file.text===extras[type]) continue
+        file.text=extras[type]
+        file.bytes=NpcXml.encode(file.text,file.encoding)
+      }
+      message='Сохранено · '+writes.map(w=>w.handle.name).join(', ')
       xml=updated
       names=strings
       repair=false
@@ -223,6 +254,101 @@
     input.oninput=()=>input.setCustomValidity('')
     return input
   }
+  function gameOptions(form,group) {
+    const info=FactionFiles.inspect(extras,group?.id||'')
+    form.classList.add('facProfile')
+    if (info.errors.length) add(form,'small','Часть настроек недоступна. '+info.errors.join(' · '),'facNotice')
+    const readers=[]
+    function option(title,exists,setup) {
+      const block=add(form,'details',null,'facOption')
+      add(block,'summary',title)
+      const content=add(block,'div',null,'facContent')
+      let enable
+      if (group && !exists) {
+        const label=add(content,'label',null,'facEnable')
+        enable=add(label,'input')
+        enable.type='checkbox'
+        add(label,'span','Добавить настройки для этой группировки')
+      }
+      const fields=add(content,'fieldset')
+      const read=setup(fields)
+      if (enable) {
+        fields.disabled=true
+        enable.onchange=()=>fields.disabled=!enable.checked
+      }
+      readers.push(changes=>{
+        if (!fields.disabled) read(changes,!!enable||!group)
+      })
+    }
+    for (const type of ['spawn','kills']) {
+      const record=info[type]
+      if (!record) continue
+      const spawn=type==='spawn'
+      option(spawn?'Респавн бойцов':'Статистика убийств',record.exists,box=>{
+        add(box,'small',spawn?'Сколько бойцов каждого ранга может одновременно появиться в Зоне.':'Сколько очков получает игрок за убийство бойца каждого ранга.')
+        const grid=add(box,'div',null,'facRanks')
+        const inputs=['Новичок','Опытный','Ветеран','Мастер'].map((title,i)=>{
+          const input=field(grid,title,record.values[i],'number')
+          if (spawn) input.min=0
+          return input
+        })
+        return (changes,create)=>{
+          const values=inputs.map(input=>Number(input.value))
+          if (create || values.some((v,i)=>v!==record.values[i])) changes[type]=values
+        }
+      })
+    }
+    if (info.death!==undefined || extras.loot!=null) {
+      option('Добыча после гибели',info.death && info.loot,box=>{
+        const parent=info.loot?.parent??(info.sections.has('stalker')?'stalker':'')
+        const title=names.get(parent)||labels.get(parent)||parent
+        if (parent) add(box,'small','Базовый набор — '+title+'. Укажите свои шансы выпадения в процентах. Ноль исключает предмет.')
+        if (!extras.loot) return changes=>{changes.death=true}
+        const grid=add(box,'div',null,'facLoot')
+        const inputs=new Map()
+        const itemName=k=>fallbackNames[k]||names.get(k)||k
+        function item(k,value) {
+          const input=field(grid,itemName(k)+' · %',Number((value*100).toFixed(8)),'number')
+          input.min=0
+          input.max=100
+          input.step='any'
+          input.defaultValue=input.value
+          inputs.set(k,input)
+        }
+        const initial=info.loot?new Map([...info.loot.items].map(([k,v])=>[k,v.value])):
+          new Map([['bread',0],['kolbasa',0],['vodka',0],['energy_drink',0.3]])
+        for (const [k,v] of initial) item(k,v)
+        const options=new Set([...info.sections.values()].flatMap(s=>[...s.items.keys()]))
+        const select=add(box,'select')
+        select.setAttribute('aria-label','Добавить предмет')
+        select.add(new Option('＋ Добавить предмет',''))
+        for (const k of [...options].sort((a,b)=>itemName(a).localeCompare(itemName(b),'ru')))
+          if (!inputs.has(k)) select.add(new Option(itemName(k),k))
+        select.onchange=()=>{
+          const key=select.value
+          if (!key) return
+          item(key,info.sections.get(parent)?.items.get(key)?.value??0)
+          select.remove(select.selectedIndex)
+          select.selectedIndex=0
+          inputs.get(key).focus()
+        }
+        return (changes,create)=>{
+          if (create && info.death===false) changes.death=true
+          const items=new Map()
+          for (const [k,input] of inputs) {
+            const value=Number((Number(input.value)/100).toFixed(10))
+            if (!info.loot || !initial.has(k) || input.value!==input.defaultValue && value!==initial.get(k)) items.set(k,value)
+          }
+          if (items.size || !info.loot) changes.loot=items
+        }
+      })
+    }
+    return id=>{
+      const changes={}
+      for (const read of readers) read(changes)
+      return FactionFiles.apply(extras,id,changes)
+    }
+  }
   function edit(index) {
     const {groups,scores}=data, group=groups[index]
     const used=new Set([...data.reserved,...groups.map(g=>g.team)])
@@ -244,11 +370,20 @@
       const sympathy=field(box,'Симпатия к игроку',group?.sympathy??0,'number')
       sympathy.step='any'
       add(box,'small','При 0 изменится только отношение персонажа. При 0,5 половина изменения передастся группировке.')
+      const readOptions=gameOptions(form,group)
       if (!group) add(form,'small','Начальные отношения с другими группировками — нейтральные.')
       return ()=>{
         if (groups.some((g,i)=>i!==index && g.id===id.value)) {
           id.setCustomValidity('Этот код уже занят')
           return id.reportValidity()
+        }
+        try { extras=readOptions(id.value) }
+        catch(e) {
+          let warning=form.querySelector('.facError')
+          if (!warning) warning=add(form,'small',null,'facError')
+          warning.textContent=e.message
+          warning.scrollIntoView({block:'nearest'})
+          return false
         }
         selected=group?index:groups.length
         if (!group) {
