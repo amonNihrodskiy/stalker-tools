@@ -745,7 +745,7 @@ if (typeof document !== 'undefined') (() => {
       fields=fields.filter(f=>!pattern.test(f.id))
       if (!items.length) continue
       const heading=el(body,'h3',title)
-      heading.className='mutMotionHeading'
+      heading.className='mutGroupHeading'
       el(body,'small',note)
       const grid=el(body,'div')
       grid.className='mutGrid mutMotions'
@@ -951,11 +951,9 @@ if (typeof document !== 'undefined') (() => {
       const items=fields.filter(f=>re.test(f.id) && (title==='Сон' || !f.id.startsWith('sleep_')))
       if (!items.length) continue
       fields=fields.filter(f=>!items.includes(f))
-      const box=el(body,'details')
+      const box=el(body,'div')
       box.className='mutBehavior'
-      box.open=true
-      const head=el(box,'summary',title)
-      el(head,'span',String(items.length))
+      el(box,'h3',title).className='mutGroupHeading'
       const grid=el(box,'div')
       grid.className='mutGrid'
       for (const f of items) {

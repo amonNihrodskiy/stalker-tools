@@ -941,8 +941,8 @@ main:has(#mut:not([hidden])) {display:block}
 #mut .mutSound button:first-child {color:var(--ink);justify-content:flex-start}
 #mut .mutSound button:first-child:hover {color:var(--accent)}
 
-#mutBody .mutMotionHeading {display:flex;align-items:center;gap:12px;margin-bottom:4px}
-.mutMotionHeading:after {content:"";height:1px;background:var(--line);flex:1}
+#mutBody .mutGroupHeading {display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.mutGroupHeading:after {content:"";height:1px;background:var(--line);flex:1}
 #mutBody .mutMotions {margin-top:10px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
 #mutBody .mutMotion details {margin-top:7px;border-top:1px solid var(--line);padding-top:8px}
 #mutBody .mutMotion summary {cursor:pointer;color:var(--accent);font:600 13px system-ui}
@@ -951,12 +951,9 @@ main:has(#mut:not([hidden])) {display:block}
 #mutBody .mutMotions strong small {margin:0;max-width:100%}
 #mutBody .mutMotion .mutAdjust {margin-top:0}
 
-#mutBody .mutBehavior {margin-top:12px}
-.mutBehavior summary {cursor:pointer;color:var(--accent);font:15px Russo,sans-serif;padding:4px 0 8px}
-.mutBehavior summary span {margin-left:10px;color:var(--dim);font:12px system-ui}
-.mutBehavior:not([open]) {border-bottom:1px solid var(--line)}
-#mutBody .mutBehavior .mutGrid {grid-template-columns:repeat(auto-fit,minmax(min(258px,100%),1fr))}
+#mutBody .mutBehavior .mutGrid {margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(min(258px,100%),1fr))}
 .mutClock {display:flex;align-items:center;gap:8px;margin-top:auto}
-.mutClock label {display:flex;align-items:center;gap:4px;min-width:0;color:var(--dim)}
-#mutBody .mutClock input {padding:5px;text-align:center;font-variant-numeric:tabular-nums}
+.mutClock label {display:grid;grid-template-columns:minmax(0,56px) max-content;align-items:center;gap:4px;min-width:0;color:var(--dim)}
+.mutClock span {white-space:nowrap}
+#mutBody .mutClock input {padding:5px 2px;text-align:center;font-variant-numeric:tabular-nums}
 .mutBehavior .mutField > button {margin-top:auto;overflow-wrap:anywhere}
