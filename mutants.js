@@ -180,15 +180,10 @@ if (typeof document !== 'undefined') (() => {
     panel.hidden = true
     $('mutTool').classList.remove('on')
   },true)
-  $('mutTool').onclick = () => {
-    settings(false)
-    $('workspace').hidden = true
-    $('work').classList.remove('on')
-    $('mutTool').classList.add('on')
-    panel.hidden = false
+  $('mutTool').onclick = editorLanding('mut', () => {
     if (!docs.length) load()
     else if (!busy) render()
-  }
+  })
   const folder = 'config/creatures/'
   async function load() {
     if (busy) return
@@ -996,19 +991,23 @@ if (typeof document !== 'undefined') (() => {
         if (!zones.size) return 'Части тела не удалось распознать по названиям.'
         return 'Учитываются: '+[...zones].join(', ')+(unknown?' и другие участки модели.':'.')
       }
-      function preview(key) {
-        if (type==='anim') return current.fields.filter(i=>i.id.startsWith('critical_wound_anim_') && value(i)===key)
-          .map(i=>region[i.id.split('_').at(-1)]).filter(Boolean).filter((p,i,a)=>a.indexOf(p)===i).join(', ')
-        if (type==='bones') return boneSummary(key)
-        const entries=[...resolve(key).values()]
-        if (type==='attack_params') return 'В этом файле не найдены параметры ударов.'
-        if (type==='immunities_sect') return entries.filter(i=>i.id.endsWith('_immunity') && Number.isFinite(+value(i)))
-          .map(i=>i.label+' '+Number((+value(i)*100).toFixed(2))+' %').join(' · ')
-        if (type==='attack_effector') return entries.filter(i=>i.id==='time_attack'||i.id==='time_release'||i.id==='time')
-          .map(i=>({time_attack:'Нарастание',time_release:'Затухание',time:'Длительность'})[i.id]+' '+value(i)+' с').join(' · ')
-        const areas={default:'Обычное попадание',bip01_head:'Голова',bip01_neck:'Шея',bip01_spine:'Корпус',bip01_pelvis:'Таз'}
-        return entries.filter(i=>Object.hasOwn(areas,i.id) && Number.isFinite(+value(i).split(',')[0]))
-          .map(i=>areas[i.id]+' '+(+value(i).split(',')[0]*100).toLocaleString('ru-RU')+' %').join(' · ') || 'Нет данных по основным зонам'
+      function parameterRows(entries) {
+        const areas={default:'Обычное попадание',bip01_head:'Голова',bip01_neck:'Шея',bip01_spine:'Корпус',bip01_spine1:'Спина',bip01_spine2:'Грудь',bip01_pelvis:'Таз'}
+        const durations={time_attack:'Нарастание',time_release:'Затухание',time:'Длительность'}
+        const rows=[]
+        for (const item of entries) {
+          const raw=value(item).split(',')[0].trim()
+          if (!raw || !Number.isFinite(+raw)) continue
+          if (type==='attack_effector' && Object.hasOwn(durations,item.id))
+            rows.push([durations[item.id],Number(raw).toLocaleString('ru-RU')+' с'])
+          if (type==='damage' && Object.hasOwn(areas,item.id) ||
+              type==='immunities_sect' && item.id.endsWith('_immunity')) {
+            const n=+raw*100
+            const effect=n===0?'Полная защита':n<100?'Меньше урона':n>100?'Больше урона':'Обычный урон'
+            rows.push([areas[item.id] || item.label,n.toLocaleString('ru-RU')+' %',effect])
+          }
+        }
+        return rows
       }
       const unique=new Map()
       for (const id of ids) {
@@ -1035,8 +1034,6 @@ if (typeof document !== 'undefined') (() => {
         choose(f,key,d)
         body.scrollTop=top
       }
-      const custom=el(d,'details')
-      el(custom,'summary','Для опытных пользователей')
       for (const [index,key] of keys.entries()) {
         const active=key===selected
         const entries=[...resolve(key).values()]
@@ -1061,8 +1058,22 @@ if (typeof document !== 'undefined') (() => {
             }
           }
         } else {
-          const info=preview(key)
-          if (info) el(b,'span',info)
+          if (type==='bones') el(b,'span',boneSummary(key))
+          else if (type==='anim') {
+            const used=current.fields.filter(i=>i.id.startsWith('critical_wound_anim_') && value(i)===key)
+              .map(i=>region[i.id.split('_').at(-1)]).filter(Boolean)
+            for (const part of new Set(used)) el(b,'span','Используется для реакции «'+part+'»')
+          } else {
+            const rows=parameterRows(entries)
+            if (!rows.length) el(b,'span','Нет данных в этом файле')
+            for (const [label,amount,note] of rows) {
+              const line=el(b,'span')
+              line.className='mutStrikeLine mutStatLine'
+              el(line,'b',label)
+              el(line,'span',amount)
+              if (note) el(line,'span',note)
+            }
+          }
         }
         if (!active) {
           b.disabled=!writable(current)
@@ -1080,8 +1091,19 @@ if (typeof document !== 'undefined') (() => {
             }
           }
         }
-        const raw=parts || entries.map(i=>i.key)
-        el(custom,'small',label+' · '+key+(raw.length?' — '+raw.join(', '):''))
+        if (active && type==='immunities_sect' && current.variants.includes(f.section) && entries.length) {
+          const edit=el(wrap,'button','Настроить защиту')
+          edit.className='primary mutJump'
+          edit.onclick=()=>{
+            d.close()
+            current.variant=f.section
+            page=1
+            render()
+            const target=body.querySelector('.mutProtection')
+            target?.querySelector('input')?.focus({preventScroll:true})
+            target?.scrollIntoView({block:'center'})
+          }
+        }
         wrap.dataset.key=key.toLowerCase()
       }
       if (search) {
@@ -1091,18 +1113,6 @@ if (typeof document !== 'undefined') (() => {
           for (const row of grid.children) row.hidden=!row.textContent.toLowerCase().includes(query) && !row.dataset.key.includes(query)
         }
       }
-      if (!writable(current)) return
-      el(custom,'small',type==='anim'?'Имя анимации из модели':'Имя секции из файла настроек')
-      const row=el(custom,'div')
-      row.className='mutRefCustom'
-      const input=el(row,'input')
-      input.placeholder=type==='anim'?'Своё имя анимации':'Своё имя секции'
-      input.setAttribute('aria-label',input.placeholder)
-      const ok=el(row,'button','Применить')
-      ok.disabled=true
-      input.oninput=()=>{ok.disabled=!input.value.trim() || /[;\[\]"]/.test(input.value)}
-      ok.onclick=()=>apply(input.value.trim())
-      input.onkeydown=e=>{if (e.key==='Enter') ok.click()}
     }
   }
 
@@ -1446,7 +1456,7 @@ if (typeof document !== 'undefined') (() => {
       el(info,'small',external ? 'Защита задана во внешней секции '+linked+'. Для неё доступен только просмотр.' :
         '100 % — полный урон. Прочерк — параметр не задан.'+(target?' Изменения общие для секции '+target+'.':''))
       const grid=el(info,'div')
-      grid.className='mutGrid'
+      grid.className='mutGrid mutProtection'
       let dest=target || current.variant+'_editor_immunities'
       if (!target) while (current.sections.has(dest)) dest+='_new'
       for (const id of ids) {

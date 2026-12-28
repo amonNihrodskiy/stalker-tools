@@ -128,7 +128,7 @@ select,
 input,
 textarea,
 article,
-#intro,
+.editorIntro,
 .editor,
 body dialog[id],
 .atlas {
@@ -161,7 +161,7 @@ input:focus-visible {
 }
 article,
 body dialog[id],
-#intro,
+.editorIntro,
 .editor {
   border: 1px solid var(--line);
   border-top: 3px solid var(--gold);
@@ -172,7 +172,7 @@ body dialog[id],
 dialog::backdrop {
   background: #080d0acf;
 }
-#intro {
+.editorIntro {
   position: relative;
   isolation: isolate;
   color: #f7eed7;
@@ -180,7 +180,7 @@ dialog::backdrop {
   padding-block: clamp(52px, 11vh, 150px);
   text-shadow: 0 2px 5px #000;
 }
-#intro:before {
+.editorIntro:before {
   content: '';
   position: absolute;
   inset: 0;
@@ -190,20 +190,20 @@ dialog::backdrop {
     linear-gradient(transparent 65%, #090b09b5);
   box-shadow: inset 0 0 40px #050602;
 }
-#intro h2 {
+.editorIntro h2 {
   font-size: clamp(21px, 2vw, 32px);
   letter-spacing: 0.07em;
   margin: 8px 0;
 }
-#intro p {
+.editorIntro p {
   color: #f7eed7;
   font-size: 16px;
 }
-#intro img,
+.editorIntro img,
 .brand img {
   filter: drop-shadow(0 0 8px #86d4c69c);
 }
-#intro:after,
+.editorIntro:after,
 .projectBar h1:before {
   content: '';
   display: inline-block;
@@ -212,7 +212,7 @@ dialog::backdrop {
   background: repeating-linear-gradient(115deg, var(--gold) 0 4px, transparent 4px 7px);
   margin-right: 10px;
 }
-#intro:after {
+.editorIntro:after {
   position: absolute;
   top: 14px;
   right: 6px;
@@ -541,7 +541,7 @@ button.primary {
   nav button.on:before {
     display: none;
   }
-  #intro:before {
+  .editorIntro:before {
     background: #10120eb0;
   }
 }
@@ -555,7 +555,7 @@ button.primary {
     padding: 9px 6px;
   }
 }
-.shell:has(#workspace:not([hidden]) #intro:not([hidden])) aside:after {
+.shell:has(#workspace:not([hidden]) .editorIntro:not([hidden])) aside:after {
   background:
     linear-gradient(var(--bg), transparent 35%),
     url(skyline.svg) left bottom/680px 230px no-repeat;

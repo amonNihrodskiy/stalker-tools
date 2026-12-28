@@ -35,6 +35,21 @@ function theme(light) {
   $('light').setAttribute('aria-pressed', String(light))
   preference('theme', light ? 'light' : 'dark')
 }
+function editorLanding(id, start) {
+  const intro = $(id+'Intro')
+  $(id+'Open').onclick = () => {
+    intro.hidden = true
+    start()
+  }
+  return () => {
+    settings(false)
+    $('workspace').hidden = true
+    $('work').classList.remove('on')
+    $(id+'Tool').classList.add('on')
+    $(id).hidden = false
+    if (intro.hidden) start()
+  }
+}
 function settings(open) {
   $('prefs').hidden = !open
   $('workspace').hidden = open
@@ -121,7 +136,11 @@ function summary() {
         (project.paths + project.copies.length - removedRoutes(project).size)
       : '')
   $('info').hidden = !project
-  $('load').classList.toggle('primary', !project)
+  $('spawnJournal').hidden = !project
+  const load = $('load')
+  load.classList.toggle('primary', !project)
+  if (project) $('closeProject').before(load)
+  else $('intro').append(load)
   $('panel').hidden = $('build').hidden = !project
   updateBuildState()
   $('folderButton').textContent = directory || files.size ? 'Сменить папку' : 'Выбрать папку игры'

@@ -65,15 +65,9 @@ async function npcModelParts(source, path, images = source) {
     status.textContent = ''
     controls()
   }
-  function open() {
-    settings(false)
-    $('workspace').hidden = true
-    $('work').classList.remove('on')
-    $('npcTool').classList.add('on')
-    panel.hidden = false
+  $('npcTool').onclick = editorLanding('npc', () => {
     if (!src && !dirty() && !panel.querySelector('.npcLayout').inert) configured()
-  }
-  $('npcTool').onclick = open
+  })
   for (const id of ['settings', 'work', 'mutTool'])
     $(id).addEventListener(
       'click',

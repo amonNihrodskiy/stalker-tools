@@ -180,32 +180,32 @@ p,
   filter: brightness(1.08);
 }
 article,
-#intro {
+.editorIntro {
   padding: 24px;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 10px;
   margin: 20px 0;
 }
-#intro {
+.editorIntro {
   text-align: center;
   padding: 70px 20px;
   background:
     radial-gradient(ellipse at center, var(--card) 35%, transparent),
     repeating-radial-gradient(ellipse at 0 100%, var(--line) 0 1px, transparent 1px 18px);
 }
-#intro p {
+.editorIntro p {
   max-width: 420px;
   margin: 12px auto 25px;
 }
-#intro button {
+.editorIntro button {
   margin: auto;
 }
 h2 {
   font-size: 21px;
   margin: 0 0 18px;
 }
-#intro h2 {
+.editorIntro h2 {
   margin-top: 20px;
 }
 label {

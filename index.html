@@ -6,9 +6,9 @@
   <link rel="icon" href="compass.svg?v=2" type="image/svg+xml" />
   <title>COMPASS / Инструменты S.T.A.L.K.E.R.</title>
   <link rel="stylesheet" href="flight.css?v=8" />
-  <link rel="stylesheet" href="style.css" /><link rel="stylesheet" href="zone.css" /><link
+  <link rel="stylesheet" href="style.css?v=edit19" /><link rel="stylesheet" href="zone.css?v=edit19" /><link
     rel="stylesheet"
-    href="npc.css?v=edit18"
+    href="npc.css?v=edit19"
   />
   <link rel="stylesheet" href="properties.css" />
   <link rel="stylesheet" href="logic-studio.css" />
@@ -68,6 +68,13 @@
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h12l5 5v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM8 3v6h7V3M7 21v-8h10v8"/></svg>
           </button>
         </div>
+        <div class="editorIntro" id="mutIntro">
+          <img class="editorScene" src="editor-scenes.webp" alt="" />
+          <img src="compass.svg?v=2" width="90" height="90" alt="" />
+          <h2>Редактор мутантов</h2>
+          <p>Выберите мутанта и настройте его поведение, атаки, защиту и добычу.</p>
+          <button class="primary" id="mutOpen">Открыть редактор</button>
+        </div>
         <div id="mutStatus" role="status"></div>
         <div class="npcLayout">
           <div class="npcBrowser">
@@ -101,6 +108,13 @@
           <button id="npcSave" class="npAction primary" title="Сохранить" aria-label="Сохранить" disabled>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h12l5 5v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM8 3v6h7V3M7 21v-8h10v8"/></svg>
           </button>
+        </div>
+        <div class="editorIntro" id="npcIntro">
+          <img class="editorScene" src="editor-scenes.webp" alt="" />
+          <img src="compass.svg?v=2" width="90" height="90" alt="" />
+          <h2>Редактор НПС</h2>
+          <p>Создавайте персонажей, меняйте их внешность, снаряжение и диалоги.</p>
+          <button class="primary" id="npcOpen">Открыть редактор</button>
         </div>
         <div id="npcSource"></div>
         <div id="npcStatus" role="status"></div>
@@ -148,18 +162,18 @@
         <div class="row projectBar">
           <h1>Работа с all.spawn</h1>
           <span id="info"></span>
-          <button popovertarget="projectLog" title="Журнал операций" aria-label="Журнал операций">☷ Журнал</button>
+          <button id="spawnJournal" hidden popovertarget="projectLog" title="Журнал операций" aria-label="Журнал операций">☷ Журнал</button>
           <button id="reconnect" hidden>Разрешить чтение ресурсов</button>
-          <button id="load" class="primary">Декомпилировать all.spawn</button>
           <button id="closeProject">Закрыть проект</button>
           <button id="build" class="primary" hidden disabled>Скомпилировать all.spawn</button>
         </div>
-        <div id="intro">
+        <div id="intro" class="editorIntro">
           <img src="compass.svg?v=2" width="90" height="90" alt="Артефакт Компас" />
           <h2>Редактор спавна</h2>
           <p>
             Откройте all.spawn, чтобы выбрать локацию и работать с объектами и маршрутами прямо в браузере.
           </p>
+          <button id="load" class="primary">Декомпилировать all.spawn</button>
         </div>
         <div id="panel" hidden>
           <div class="row tools">
@@ -553,7 +567,7 @@
   <script src="spawn.js"></script>
   <script src="storage.js"></script>
   <script src="gamedata.js"></script>
-  <script src="app.js?v=edit14"></script>
+  <script src="app.js?v=edit19"></script>
   <script src="assets.js?v=angle1"></script>
   <script src="catalog.js"></script>
   <script src="inventory.js"></script>
@@ -579,8 +593,8 @@
   <script src="npc-xml.js?v=edit14"></script>
   <script src="npc-supplies.js"></script>
   <script src="npc-source.js?v=edit14"></script>
-  <script src="npc.js?v=edit16"></script>
-  <script src="mutants.js?v=edit18"></script>
+  <script src="npc.js?v=edit19"></script>
+  <script src="mutants.js?v=edit19"></script>
   <script src="level-import.js"></script>
   <script src="level-resources.js"></script>
   <script src="level-remove.js"></script>
