@@ -1152,10 +1152,6 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #fac dialog:has(.facProfile),#fac dialog.facItems {width:min(710px,94vw);max-height:92vh;padding:18px}
 #fac .facProfile > h3 {font-size:19px;padding:0 0 12px}
 #fac .facProfile small {font:13px/1.35 system-ui}
-#fac .facProfile > .facInset {grid-template-columns:1fr auto;align-items:center;gap:4px;background:none;padding:0;border:0;margin:4px 0 8px}
-#fac .facProfile > .facInset label {display:contents}
-#fac .facProfile > .facInset input {grid-area:1/2/3/3;max-width:96px}
-#fac .facProfile > .facInset small {grid-column:1}
 #fac .facOption {overflow:hidden}
 #fac .facOption[open] {border-color:var(--gold)}
 #fac .facOption summary {padding:12px 14px}
@@ -1172,3 +1168,8 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #fac .facItems .facLoot {max-height:65vh;margin-top:12px}
 #fac .facItems .facBtns input {flex:3;min-width:0}
 @media(max-width:540px){#fac .facOption summary span {display:none}}
+
+#fac .facScoreHeading {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#fac .facScoreHeading strong:only-child {margin:auto}
+#fac .facProfile > .facInset {gap:4px;padding:10px 14px}
+#fac .facProfile .facScoreHeading strong {font-size:15px}

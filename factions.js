@@ -454,10 +454,8 @@
       id.placeholder='rangers'
       id.pattern='[a-z][a-z0-9_]*'
       if (!group) add(form,'small','Код начинается с латинской буквы. Допустимы строчные буквы, цифры и подчёркивание.')
-      const box=add(form,'div',null,'facInset')
-      const sympathy=field(box,'Симпатия к игроку',group?.sympathy??0,'number')
-      sympathy.step='any'
-      add(box,'small','При 0,5 группировка перенимает половину изменения отношения бойца к игроку.')
+      const actor=groups.findIndex(g=>g.id==='actor')
+      const playerScore=actor<0?null:scoreSlider(form,group?scores[index][actor]:0,'Отношение к игроку')
       const readOptions=gameOptions(form,group)
       if (!group) add(form,'small','Начальные отношения с другими группировками — нейтральные.')
       return ()=>{
@@ -479,7 +477,9 @@
           scores.forEach(row=>row.push(middle))
           scores.push([...groups.map(()=>middle),Math.max(1000,data.friend)])
         }
-        groups[selected]={id:id.value,team,name:name.value.trim(),sympathy:Number(sympathy.value)}
+        groups[selected]={id:id.value,team,name:name.value.trim(),sympathy:group?.sympathy??0}
+        if (playerScore && (playerScore.changed || !group))
+          scores[selected][actor]=scores[actor][selected]=playerScore.value
       }
     },group?'Применить':'Создать')
   }
@@ -517,39 +517,50 @@
   const titles={enemy:'Враг',neutral:'Нейтрал',friend:'Друг'}
   const stops=[-5000,-1500,-1000,-600,-500,-100,0,100,500,600,1000,1500,5000]
   const signed=n=>n>0?'+'+n:String(n)
+  function scoreSlider(form,current,label,bar) {
+    const box=add(form,'div',null,'facInset')
+    const heading=add(box,'div',null,'facScoreHeading')
+    if (label) add(heading,'b',label)
+    const output=add(heading,'strong')
+    const slider=add(box,'input')
+    slider.type='range'
+    slider.min=0
+    slider.max=stops.length-1
+    slider.step=1
+    slider.setAttribute('aria-label',label||'Очки отношения')
+    const ticks=add(box,'div',null,'facTicks')
+    for (const n of [-5000,-1000,0,1000,5000]) {
+      const tick=add(ticks,'span',signed(n))
+      tick.style.left=100*stops.indexOf(n)/(stops.length-1)+'%'
+    }
+    const nearest=n=>stops.reduce((a,b)=>Math.abs(b-n)<Math.abs(a-n)?b:a)
+    slider.value=stops.indexOf(nearest(current))
+    const state={value:label?current:nearest(current),changed:false}
+    const show=()=>{
+      const n=state.value
+      output.textContent=titles[kind(n)]+' · '+signed(n)
+      slider.setAttribute('aria-valuetext',output.textContent)
+      for (const b of bar?.children||[]) b.setAttribute('aria-pressed',b.classList.contains(kind(n)))
+    }
+    slider.oninput=()=>{
+      state.changed=true
+      state.value=stops[slider.value]
+      show()
+    }
+    if (bar) for (const n of [-1000,0,1000])
+      button(bar,titles[kind(n)],()=>{slider.value=stops.indexOf(n);slider.oninput()},kind(n))
+    show()
+    return state
+  }
   function relation(i,j) {
     const {groups,scores}=data
     dialog(display(groups[i])+' ↔ '+display(groups[j]),form=>{
       const bar=add(form,'div',null,'facBtns')
-      const box=add(form,'div',null,'facInset')
-      const output=add(box,'strong')
-      const slider=add(box,'input')
-      slider.type='range'
-      slider.min=0
-      slider.max=stops.length-1
-      slider.step=1
-      slider.setAttribute('aria-label','Очки отношения')
-      const ticks=add(box,'div',null,'facTicks')
-      for (const n of [-5000,-1000,0,1000,5000]) {
-        const tick=add(ticks,'span',signed(n))
-        tick.style.left=100*stops.indexOf(n)/(stops.length-1)+'%'
-      }
-      const nearest=n=>stops.reduce((a,b)=>Math.abs(b-n)<Math.abs(a-n)?b:a)
       const current=scores[i][j]
-      slider.value=stops.indexOf(nearest(current))
-      const show=()=>{
-        const n=stops[slider.value]
-        output.textContent=titles[kind(n)]+' · '+signed(n)
-        slider.setAttribute('aria-valuetext',output.textContent)
-        for (const b of bar.children) b.setAttribute('aria-pressed',b.classList.contains(kind(n)))
-      }
-      for (const n of [-1000,0,1000])
-        button(bar,titles[kind(n)],()=>{slider.value=stops.indexOf(n);show()},kind(n))
-      slider.oninput=show
-      show()
+      const score=scoreSlider(form,current,null,bar)
       if (!stops.includes(current)||scores[j][i]!==current)
         add(form,'small','Сейчас '+signed(current)+' / '+signed(scores[j][i])+'. Выбранное значение применится в обе стороны.')
-      return ()=>{scores[i][j]=scores[j][i]=stops[slider.value]}
+      return ()=>{scores[i][j]=scores[j][i]=score.value}
     })
   }
   function render() {
