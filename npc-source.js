@@ -1,7 +1,7 @@
 function communityTitle(id, title) {
   if (!id) return 'Без группировки'
-  const hero=id.startsWith('actor_')
-  const base=hero?id.slice(6):id
+  const hero=id==='actor' || id.startsWith('actor_')
+  const base=id.replace(/^actor_/,'')
   const name=title || communityLabels.get(base) || ({arena_enemy:'Бойцы арены', stranger:'Чужаки'})[base] || base.replaceAll('_',' ')
   return hero && !/\(гг\)$/i.test(name)?name+' (ГГ)':name
 }
