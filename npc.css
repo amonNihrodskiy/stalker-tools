@@ -1269,11 +1269,7 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 
 #gear .gearModelBar {display:flex;gap:8px;flex-wrap:wrap}
 #gear .gearModel {flex:1 1 210px}
-#gear .gearSocket {display:grid;align-content:start;gap:10px;padding:10px;background:var(--card);border-radius:5px;min-width:0}
-#gear .gearSocket label {padding:0}
 #gear .gearPosition {display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#gear .gearAttachment {display:flex;align-items:center;justify-content:center;gap:10px;white-space:normal;min-height:62px}
-#gear .gearAttachment .npObjectIcon {width:72px;height:44px}
 #gear .gearOption {display:grid;gap:8px;min-width:0;align-content:start}
 #gear .gearSegments {display:flex;gap:5px;flex-wrap:wrap}
 #gear .gearSegments button {flex:1 1 auto;white-space:normal;overflow-wrap:anywhere;padding:8px;font-size:13px}
@@ -1291,3 +1287,27 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #gear .gearFiguresGrid canvas {height:180px;width:72px}
 #gear .gearFigures .primary {width:100%}
 #gear .atlasTools .gearSegments button {margin:0}
+#gear .gearSockets {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@container (max-width:750px) {#gear .gearSockets {grid-template-columns:1fr}}
+#gear .gearSocket {display:grid;grid-template-rows:70px 58px;gap:10px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:6px;min-width:0}
+#gear .gearSocket .gearCaption {height:26px;display:flex;align-items:center;gap:6px;font-weight:bold}
+#gear .socketSymbol {margin-left:auto;color:var(--accent);width:36px;display:flex}
+#gear .gearSocket .gearSegments {display:grid;grid-template-columns:.65fr 1.3fr 1fr;gap:2px;padding:3px;background:var(--well);border-radius:5px}
+#gear .gearSocket .gearSegments button {padding:0 2px;height:31px;font-size:12px;white-space:nowrap}
+#gear .gearSocket button[aria-pressed=false] {background:transparent;border-color:transparent;box-shadow:none;color:var(--dim)}
+#gear .gearSocket button[aria-pressed=false]:hover {color:var(--accent);background:var(--card)}
+#gear .gearAttachment,#gear .socketNote {display:flex;align-items:center;justify-content:center;gap:10px;min-width:0;height:58px;padding:6px 10px;border-radius:4px}
+#gear .socketNote {background:var(--well);border:1px dashed var(--line);color:var(--dim)}
+#gear .socketNote small {font:13px system-ui}
+#gear .gearAttachment .npObjectIcon {flex:0 0 66px;height:42px}
+#gear .gearAttachment span:last-of-type {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gear .gearAttachment strong {margin-left:auto;color:var(--accent);font-size:22px}
+#gear .socketDialog .gearPosition {margin:12px 0}
+#gear .socketDialog input,#gear .socketDialog .primary {width:100%;padding:9px}
+@container (min-width:751px) and (max-width:920px) {
+  #gear .gearSocket {padding:8px}
+  #gear .gearSocket .gearSegments {grid-template-columns:1fr 2fr 1.55fr}
+  #gear .gearSocket .gearSegments button {font-size:11px}
+  #gear .gearSocket .gearCaption {font-size:12px}
+  #gear .socketNote small {font-size:12px}
+}

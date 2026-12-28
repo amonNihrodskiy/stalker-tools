@@ -791,7 +791,12 @@ if (typeof document!=='undefined') (()=>{
       if (cfg.zoom_enabled!=null) choice(modes,'Прицеливание','zoom_enabled',/^(true|on|1|yes)$/i.test(cfg.zoom_enabled)?'true':'false',
         [['true','Включено'],['false','Выключено']],v=>change('zoom_enabled',v))
     }
-    const grid=add(card,'div',null,'gearFields')
+    const grid=add(card,'div',null,'gearSockets')
+    const symbols={
+      scope:'M2 10h6l4-3h14l5-3h5v16h-5l-5-3H12l-4-3H2z M16 7V4h6v3m-9 10v4h12v-4M7 10v4m24-10v16',
+      silencer:'M2 9h5V6h28v12H7v-3H2z M11 6v12m4-12v12m12-12v12m4-12v12',
+      grenade_launcher:'M2 5h33v4H2z M6 9l-3 12h6l4-12m0 0v7h6V9m1 0v9h15V9m-11 1v7m4-7v7m4-7v7'
+    }
     for (const [key,title] of Object.entries(GearLtx.addons)) {
       const box=add(grid,'div',null,'gearSocket')
       const status=key+'_status',name=key+'_name'
@@ -800,51 +805,73 @@ if (typeof document!=='undefined') (()=>{
         (current.id.startsWith('mp_') || !r.id.startsWith('mp_'))))
       const modes=[['0','Нет'],['1','Встроенный'],['2','Съёмный']]
       const mode=choice(box,title,status,cfg[status]||'0',modes,v=>{
+        if (v===(cfg[status]||'0')) return
         change(status,v)
-        if (v==='2') {
-          for (const axis of ['x','y']) if (cfg[key+'_'+axis]==null) change(key+'_'+axis,'0')
+        for (const axis of ['x','y']) {
+          const prop=key+'_'+axis
+          if (current.cfg[prop]==null && cfg[prop]==null && v==='2') change(prop,'0')
+          if (current.cfg[prop]==null && v!=='2' && draft.changes[prop]==='0') delete draft.changes[prop]
         }
         refreshOptions()
       })
-      mode.children[1].hidden=current.cfg[status]!=='1'
-      mode.children[2].disabled=!options.length && !selected
+      const glyph=add(mode.previousElementSibling,'span',null,'socketSymbol')
+      glyph.innerHTML='<svg viewBox="0 0 38 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="'+symbols[key]+'"/></svg>'
       if (cfg[status]!=='2') {
-        add(box,'small',cfg[status]==='1'?'Встроен в модель оружия.':'Обвес не установлен.')
+        const built=cfg[status]==='1'
+        const note=add(box,'div',null,'socketNote')
+        add(note,'span',built?'◆':'—')
+        add(note,'small',built?'Часть оружия · не снимается':'Обвес не используется')
         continue
       }
       const item=options.find(r=>r.id===selected)
       const pick=button(box,null,()=>{
-        const d=add(panel,'dialog')
+        const d=add(panel,'dialog',null,'socketDialog')
         const head=add(d,'div',null,'gearHeading')
         add(head,'h3',title)
         button(head,'Закрыть ×',()=>d.close())
         const tiles=add(d,'div',null,'gearTiles')
+        let next=selected
         for (const r of options) {
           const tile=button(tiles,null,()=>{
-            change(name,r.id)
-            d.close()
-            refreshOptions()
+            next=r.id
+            for (const node of tiles.children) node.setAttribute('aria-pressed',node===tile)
+            apply.disabled=false
           })
           tile.setAttribute('aria-pressed',r.id===selected)
           tile.title=r.id
           icon(tile,r.cfg)
           add(tile,'span',r.name)
         }
+        add(d,'small','Положение обвеса на значке оружия в рюкзаке, в пикселях')
+        const pos=add(d,'div',null,'gearPosition')
+        const inputs=['x','y'].map(axis=>{
+          const prop=key+'_'+axis
+          const label=add(pos,'label','Смещение '+axis.toUpperCase())
+          const input=add(label,'input')
+          input.type='number'
+          input.required=true
+          input.dataset.key=prop
+          input.value=cfg[prop]??'0'
+          return input
+        })
+        const apply=button(d,'Применить',()=>{
+          if (inputs.some(input=>!input.reportValidity())) return
+          change(name,next)
+          for (const input of inputs) change(input.dataset.key,input.value)
+          d.close()
+          refreshOptions()
+        },'primary')
+        apply.disabled=!next
         d.onclose=()=>d.remove()
         d.showModal()
       },'gearAttachment')
       if (item) icon(pick,item.cfg)
-      add(pick,'span',item?.name||selected||'Выбрать')
+      const label=add(pick,'span',item?.name||selected||(options.length?'Выбрать обвес':'Нет обвесов в gamedata'))
+      pick.title=label.textContent
       pick.disabled=!options.length
-      if (!options.length) add(box,'small','Нет подходящих обвесов в gamedata.')
-      const pos=add(box,'div',null,'gearPosition')
-      for (const axis of ['x','y']) {
-        const prop=key+'_'+axis
-        const input=field(pos,'Смещение '+axis.toUpperCase(),prop,cfg[prop]??'0','number')
-        input.step=1
-      }
+      if (options.length) add(pick,'strong','›')
     }
-    add(card,'small','Смещения задают положение обвеса на значке в рюкзаке в пикселях. Совместимость с 3D-моделью и анимациями проверьте в игре.')
+    add(card,'small','Совместимость с моделью и анимациями оружия проверьте в игре.')
   }
   function ammoPicker(form,raw) {
     const card=add(form,'div',null,'gearCard')
