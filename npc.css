@@ -966,11 +966,11 @@ main:has(#mut:not([hidden])) {display:block}
 .mutRefList strong {color:var(--accent)}
 .mutRefList span {font-weight:400;line-height:1.45}
 
-:is(#npc,#mut,#fac,#workspace) .npAction {display:grid;place-items:center;width:36px;height:34px;padding:0;flex:none}
-:is(#npc,#mut,#fac,#workspace) .npAction svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-:is(#npc,#mut,#fac,#workspace) .npAction.primary svg {color:#30200d}
-:is(#npc,#mut,#fac,#workspace) .npAction:disabled svg {opacity:.55}
-:is(#npc,#mut,#fac,#workspace) .npAction:enabled:hover {border-color:var(--gold)}
+:is(#npc,#mut,#gear,#fac,#workspace) .npAction {display:grid;place-items:center;width:36px;height:34px;padding:0;flex:none}
+:is(#npc,#mut,#gear,#fac,#workspace) .npAction svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:is(#npc,#mut,#gear,#fac,#workspace) .npAction.primary svg {color:#30200d}
+:is(#npc,#mut,#gear,#fac,#workspace) .npAction:disabled svg {opacity:.55}
+:is(#npc,#mut,#gear,#fac,#workspace) .npAction:enabled:hover {border-color:var(--gold)}
 #npc .npMain > div {display:flex;flex-direction:column;min-width:0}
 #npc .npMain .npCard:last-child {margin-bottom:0}
 #npc .npMain > div:first-child > .npCard:first-child,
@@ -1030,10 +1030,10 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 .mutStrikeLine {display:grid;grid-template-columns:minmax(0,1.5fr) 1fr 1fr;gap:8px;padding-block:4px;border-top:1px solid var(--line)}
 #mut .mutRefList .mutJump {margin-top:6px;justify-content:center}
 
-:is(#npc,#mut,#fac):has(> .editorIntro:not([hidden])) {display:block}
-:is(#npc,#mut,#fac):has(> .editorIntro:not([hidden])) > .projectBar button,
-:is(#npc,#mut,#fac) > .editorIntro:not([hidden]) ~ :not(dialog) {display:none}
-#npcIntro,#mutIntro,#facIntro {overflow:hidden;background:#161715;padding-block:clamp(34px,8vh,120px)}
+:is(#npc,#mut,#gear,#fac):has(> .editorIntro:not([hidden])) {display:block}
+:is(#npc,#mut,#gear,#fac):has(> .editorIntro:not([hidden])) > .projectBar button,
+:is(#npc,#mut,#gear,#fac) > .editorIntro:not([hidden]) ~ :not(dialog) {display:none}
+#npcIntro,#mutIntro,#gearIntro,#facIntro {overflow:hidden;background:#161715;padding-block:clamp(34px,8vh,120px)}
 .editorIntro .primary {min-height:40px;padding-inline:22px}
 .editorIntro img.editorScene {
   position:absolute;inset:0;width:100%;height:201%;max-width:none;object-fit:cover;
@@ -1081,7 +1081,7 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #mut .mutZones span {overflow-wrap:anywhere;font-weight:bold}
 #mut .mutZones .mutZone:has(:checked) {background:var(--active)}
 #mut .mutZones .mutZone:hover {border-color:var(--gold)}
-#facIntro img.editorScene {height:100%}
+#gearIntro img.editorScene,#facIntro img.editorScene {height:100%}
 #fac {display:flex;flex-direction:column;height:100%;gap:12px;min-height:420px}
 #fac small {color:var(--dim);font-size:13px}
 #facBody {display:flex;flex-direction:column;gap:10px;min-height:0}
@@ -1173,3 +1173,55 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #fac .facScoreHeading strong:only-child {margin:auto}
 #fac .facProfile > .facInset {gap:4px;padding:10px 14px}
 #fac .facProfile .facScoreHeading strong {font-size:15px}
+
+/* Equipment catalogue */
+#gear {height:100%;min-height:440px;display:flex;flex-direction:column;gap:12px}
+#gearWork {display:grid;grid-template-columns:clamp(240px,24%,370px) minmax(0,1fr);gap:12px;min-height:0;flex:1}
+#gear .gearIndex,#gearBody,#gear dialog {background:var(--grain),var(--card);border:1px solid var(--line);border-top:2px solid var(--gold);min-width:0}
+#gear .gearIndex {padding:9px;display:flex;flex-direction:column;gap:8px;min-height:0}
+#gear input:not([type=checkbox]),#gear select,#gear textarea {width:100%;min-width:0;padding:9px 10px;font-weight:400}
+#gear input[readonly] {color:var(--dim)}
+#gearList,#gearBody {overflow:auto;scrollbar-gutter:stable}
+#gearList button {display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;text-align:left;gap:10px;width:100%;border:1px solid transparent;border-bottom-color:var(--line);box-shadow:none;background:none;padding:8px}
+#gearList button:hover,#gear .gearTiles button:hover {border-color:var(--gold)}
+#gearList button.on {color:var(--accent);background:var(--active);border-color:var(--gold);box-shadow:inset 3px 0 var(--gold)}
+#gearList .npObjectIcon {height:50px;padding:4px;background:var(--well);border-radius:4px}
+#gearList strong,#gear small {display:block;overflow-wrap:anywhere}
+#gear small,.gearEmpty {color:var(--dim);font-size:12px;font-weight:400}
+#gearList small {margin-top:4px}
+#gearBody {padding:14px;container-type:inline-size}
+#gear .gearHeading {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+#gear h2,#gear h3 {margin:0}
+#gearBody h2,#gear h3 {color:var(--accent)}
+#gearBody h2 {font-size:20px;overflow-wrap:anywhere}
+#gear fieldset {padding:0;margin:0;border:0;min-width:0;display:grid;gap:10px}
+#gear .gearCard {background:var(--well);border:1px solid var(--line);border-radius:7px;padding:14px;display:grid;align-content:start;gap:12px;min-width:0}
+#gear .gearTop {display:grid;grid-template-columns:minmax(180px,30%) minmax(0,1fr);gap:10px}
+#gear .gearPreview {grid-template-rows:minmax(120px,1fr) auto;align-content:stretch}
+#gear .gearPreview .npObjectIcon {background:radial-gradient(ellipse,#ae8c4924,transparent 75%);padding:12px;max-height:200px;font-size:38px}
+#gear .gearPreview button {padding:8px}
+#gear .gearFields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(186px,100%),1fr));gap:12px}
+#gear .gearTop .gearFields {grid-template-columns:repeat(2,minmax(0,1fr))}
+#gear label {display:grid;align-content:end;gap:6px;min-width:0;font-weight:700;font-size:13px}
+#gear .gearQuest {display:flex;align-items:center;cursor:pointer}
+#gear .gearQuest input {width:16px;height:16px;accent-color:var(--gold)}
+#gear textarea {resize:vertical;line-height:1.5;min-height:72px}
+#gear .gearVector {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;grid-column:1/-1}
+#gear .gearVector strong {grid-column:1/-1;color:var(--accent)}
+#gear dialog {width:min(820px,94vw);padding:16px;color:inherit;border-radius:6px}
+#gear dialog::backdrop {background:#000a}
+#gear .gearTiles {display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));max-height:55vh;gap:8px;overflow:auto;margin:12px 0}
+#gear .gearTiles button {display:grid;gap:8px;grid-template-rows:72px auto;overflow-wrap:anywhere;white-space:normal;padding:10px}
+@container (max-width:590px) {
+  #gear .gearTop {grid-template-columns:1fr}
+  #gear .gearVector {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:750px) {
+  #gearWork {grid-template-columns:1fr;grid-template-rows:210px minmax(320px,1fr)}
+  #gear {min-height:640px}
+}
+#gear .gearAmmo {display:flex;flex-wrap:wrap;gap:7px}
+#gear .gearAmmo > span {display:flex;align-items:center;gap:8px;background:var(--card);padding:6px 10px;border-radius:4px;font-size:13px}
+#gear .gearAmmo .npObjectIcon {width:44px;height:36px}
+#gear .gearTiles [aria-pressed=true] {border-color:var(--gold);color:var(--accent);background:var(--active)}
+#gear .gearHint {font-size:13px;color:var(--dim)}

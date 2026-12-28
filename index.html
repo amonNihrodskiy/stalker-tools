@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="flight.css?v=8" />
   <link rel="stylesheet" href="style.css?v=edit19" /><link rel="stylesheet" href="zone.css?v=edit19" /><link
     rel="stylesheet"
-    href="npc.css?v=edit31"
+    href="npc.css?v=edit33"
   />
   <link rel="stylesheet" href="properties.css" />
   <link rel="stylesheet" href="logic-studio.css" />
@@ -37,7 +37,7 @@
       <button id="npcTool"><b>♙</b> Редактор НПС</button>
       <button id="mutTool"><b>☣</b> Редактор мутантов</button>
       <button id="facTool"><b>⚑</b> Редактор группировок</button>
-      <button disabled title="Предметы, квестовые предметы, артефакты, оружие и боеприпасы"><b>▦</b> Снаряжение и предметы</button>
+      <button id="gearTool"><b>▦</b> Снаряжение и предметы</button>
       <small>Сюжет</small>
       <button disabled><b>☷</b> Редактор квестов</button>
       <button disabled title="В разработке"><b>◫</b> Редактор диалогов</button>
@@ -51,6 +51,30 @@
       <button disabled title="В разработке"><b>✧</b> Редактор партиклов</button>
     </aside>
     <main>
+      <section id="gear" hidden>
+        <div class="row projectBar">
+          <h1>Снаряжение и предметы</h1>
+          <button class="npAction" id="gearNew" title="Создать предмет на основе выбранного" aria-label="Создать предмет"><svg viewBox="0 0 24 24"><path d="M3 7l9-5 9 5-9 5zM3 7v10l9 5V12M21 7v4M18 14v8m-4-4h8"/></svg></button>
+          <button class="npAction" id="gearReset" title="Сбросить изменения" aria-label="Сбросить изменения"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg></button>
+          <button class="npAction primary" id="gearSave" title="Сохранить" aria-label="Сохранить"><svg viewBox="0 0 24 24"><path d="M3 3h14l4 4v14H3zM8 3v6h8V3M7 21v-8h10v8"/></svg></button>
+        </div>
+        <div class="editorIntro" id="gearIntro">
+          <img class="editorScene" src="gear.webp" alt="">
+          <img src="compass.svg?v=2" width="90" height="90" alt="">
+          <h2>Снаряжение и предметы</h2>
+          <p>Настройте оружие, броню и артефакты или создайте свой предмет на основе существующего.</p>
+          <button class="primary" id="gearOpen">Открыть редактор</button>
+        </div>
+        <div id="gearStatus" role="status" hidden></div>
+        <div id="gearWork">
+          <div class="gearIndex">
+            <input id="gearSearch" type="search" placeholder="Найти по названию или коду" aria-label="Поиск предметов">
+            <select id="gearType" aria-label="Категория"></select>
+            <div id="gearList"></div>
+          </div>
+          <div id="gearBody"></div>
+        </div>
+      </section>
       <section id="fac" hidden>
         <div class="row projectBar">
           <h1>Редактор группировок</h1>
@@ -591,7 +615,7 @@
   <script src="spawn.js"></script>
   <script src="storage.js"></script>
   <script src="gamedata.js"></script>
-  <script src="app.js?v=edit25"></script>
+  <script src="app.js?v=edit33"></script>
   <script src="assets.js?v=angle1"></script>
   <script src="catalog.js"></script>
   <script src="inventory.js"></script>
@@ -616,11 +640,12 @@
   <script src="session.js"></script>
   <script src="npc-xml.js?v=edit27"></script>
   <script src="npc-supplies.js"></script>
-  <script src="npc-source.js?v=edit32"></script>
-  <script src="npc.js?v=edit30"></script>
+  <script src="npc-source.js?v=edit33"></script>
+  <script src="npc.js?v=edit33"></script>
   <script src="faction-files.js?v=2"></script>
-  <script src="factions.js?v=edit31"></script>
-  <script src="mutants.js?v=edit30"></script>
+  <script src="gear.js?v=1"></script>
+  <script src="factions.js?v=edit33"></script>
+  <script src="mutants.js?v=edit33"></script>
   <script src="level-import.js"></script>
   <script src="level-resources.js"></script>
   <script src="level-remove.js"></script>

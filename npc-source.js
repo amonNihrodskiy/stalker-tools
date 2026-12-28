@@ -81,7 +81,7 @@ class NpcSource {
       )
     return this.images.get(path)
   }
-  async index({ includeAdditional = false } = {}) {
+  async index({ includeAdditional = false, equipment = false } = {}) {
     const add = (path) => {
       const key = path.toLowerCase()
       if (/^sounds\/characters_voice\/.+\/.+\.ogg$/.test(key)) {
@@ -126,7 +126,7 @@ class NpcSource {
         }
       }
       const config = await child(this.root, 'config', true)
-      await walk(await child(config, 'gameplay', true), 'config/gameplay')
+      if (!equipment) await walk(await child(config, 'gameplay', true), 'config/gameplay')
       add('config/system.ltx')
       add('config/creatures/game_relations.ltx')
       this.scanConfig = () => Promise.all(['text','ui','weapons','misc','mods'].map(async folder => {
@@ -147,6 +147,11 @@ class NpcSource {
       }
       this.scanVoice = scan('sounds', 'characters_voice')
       this.scanModels = () => Promise.all(['actors', 'actor'].map(folder => scan('meshes', folder)()))
+    }
+    if (equipment) {
+      await this.scanConfig?.()
+      await this.scanExtraItems?.()
+      return
     }
     const online = typeof this.root === 'string'
     let system = ''

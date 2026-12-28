@@ -701,6 +701,7 @@ for (const id of [
   'npcStatus',
   'mutStatus',
   'facStatus',
+  'gearStatus',
   'buildMessage',
   'flightStatus',
 ]) {
@@ -709,7 +710,7 @@ for (const id of [
     const message = el.textContent.trim()
     if (
       !message ||
-      (message === journal.firstElementChild?.dataset.message && !['npcStatus','mutStatus', 'facStatus'].includes(id)) ||
+      (message === journal.firstElementChild?.dataset.message && !['npcStatus','mutStatus', 'facStatus','gearStatus'].includes(id)) ||
       message.startsWith('Не забудьте сохранить')
     )
       return
@@ -719,7 +720,7 @@ for (const id of [
     journal.prepend(row)
     if (journal.children.length > 80) journal.lastElementChild.remove()
     if (
-      ['status', 'resume', 'worldNote', 'mapWarning', 'npcStatus', 'mutStatus', 'facStatus'].includes(id) &&
+      ['status', 'resume', 'worldNote', 'mapWarning', 'npcStatus', 'mutStatus', 'facStatus','gearStatus'].includes(id) &&
       ($('operation').hidden || $('operation').querySelector('progress').hidden)
     )
       operation(message)

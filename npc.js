@@ -47,6 +47,15 @@ async function npcModelParts(source, path, images = source) {
     return src.cat.strings.get(key) || key || 'Без имени'
   }
   const group = ({community:id})=>communityTitle(id,src?.groupNames?.get(id) || src?.cat.strings.get(id))
+  window.addEventListener('gear-saved',({detail})=>{
+    if (!src || src.root!==detail.root) return
+    readLtx(src.cat,detail.text)
+    for (const [key,value] of Object.entries(detail.words)) src.cat.strings.set(key,value)
+    if (detail.strings) src.russian.set(detail.xmlPath,{
+      text:detail.strings.text,ids:new Set(NpcXml.stringValues(detail.strings).keys())
+    })
+    if (person && page===2) render()
+  })
   window.addEventListener('factions-saved',event=>{
     if (!src || src.root!==event.detail.root) return
     src.latestFactions=event.detail
@@ -70,7 +79,7 @@ async function npcModelParts(source, path, images = source) {
     status.textContent = ''
     controls()
   }
-  for (const id of ['settings', 'work', 'mutTool', 'facTool'])
+  for (const id of ['gearTool','settings', 'work', 'mutTool', 'facTool'])
     $(id).addEventListener(
       'click',
       () => {
