@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="flight.css?v=8" />
   <link rel="stylesheet" href="style.css" /><link rel="stylesheet" href="zone.css" /><link
     rel="stylesheet"
-    href="npc.css?v=edit14"
+    href="npc.css?v=edit15"
   />
   <link rel="stylesheet" href="properties.css" />
   <link rel="stylesheet" href="logic-studio.css" />
@@ -78,10 +78,18 @@
       <section id="npc" hidden>
         <div class="row projectBar">
           <h1>Редактор НПС</h1>
-          <button id="npcReload">Перечитать НПС</button><button id="npcNew" disabled>＋ Новый НПС</button
-          ><button id="npcClone" disabled>Создать копию</button>
-          <button id="npcReset" disabled>Сбросить</button
-          ><button id="npcSave" class="primary" disabled>Сохранить</button>
+          <button id="npcNew" class="npAction" title="Новый НПС" aria-label="Новый НПС" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M18.5 6v7M15 9.5h7"/></svg>
+          </button>
+          <button id="npcClone" class="npAction" title="Создать копию" aria-label="Создать копию" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM4.5 16H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h11a1 1 0 0 1 1 1v.5"/></svg>
+          </button>
+          <button id="npcReset" class="npAction" title="Сбросить изменения" aria-label="Сбросить изменения" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a8.5 8.5 0 1 1 1 7"/></svg>
+          </button>
+          <button id="npcSave" class="npAction primary" title="Сохранить" aria-label="Сохранить" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h12l5 5v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM8 3v6h7V3M7 21v-8h10v8"/></svg>
+          </button>
         </div>
         <div id="npcSource"></div>
         <div id="npcStatus" role="status"></div>
@@ -560,7 +568,7 @@
   <script src="npc-xml.js?v=edit14"></script>
   <script src="npc-supplies.js"></script>
   <script src="npc-source.js?v=edit14"></script>
-  <script src="npc.js?v=edit14"></script>
+  <script src="npc.js?v=edit15"></script>
   <script src="mutants.js?v=edit14"></script>
   <script src="level-import.js"></script>
   <script src="level-resources.js"></script>

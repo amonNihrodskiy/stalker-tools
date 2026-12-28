@@ -967,9 +967,19 @@ main:has(#mut:not([hidden])) {display:block}
 .mutRefList span {font-weight:400;line-height:1.45}
 .mutRefCustom {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 
-#npc .npDelete {width:100%;margin:0 0 10px;color:light-dark(#932c21,#ffab93);border-color:#ab503f}
-#npc .npDelete:hover {background:#853326;color:white}
-.light #npc .npDelete:not(:hover) {color:#92291c}
+#npc .npAction {display:grid;place-items:center;width:36px;height:34px;padding:0;flex:none}
+#npc .npAction svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#npc .npAction.primary svg {color:#30200d}
+#npc .npAction:disabled svg {opacity:.55}
+#npc .npAction:enabled:hover {border-color:var(--gold)}
+#npc .npMain > div {display:flex;flex-direction:column;min-width:0}
+#npc .npMain .npCard:last-child {margin-bottom:0}
+#npc .npMain > div:first-child > .npCard:first-child,
+#npc .npMain .npField:has(#npc_bio) {display:flex;flex-direction:column;flex:auto}
+#npc_bio {flex:auto}
+#npc .npDelete {width:100%;margin:auto 0 0;color:light-dark(#932c21,#ffab93);border-color:#ab503f}
+#npc .npDelete:enabled:hover {background:#853326;color:white}
+.light #npc .npDelete:not(:enabled:hover) {color:#92291c}
 #mutStatus,#npcStatus {display:none}
 body > header {gap:9px}
 body > header .brand {margin-right:auto}

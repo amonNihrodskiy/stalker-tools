@@ -54,7 +54,6 @@ async function npcModelParts(source, path, images = source) {
     $('npcSave').disabled = !dirty() || !src?.ready
     $('npcNew').disabled = !doc || dirty()
     $('npcClone').disabled = !person || dirty()
-    $('npcSave').textContent = 'Сохранить'
   }
   function change(k, value) {
     v[k] = value
@@ -91,7 +90,6 @@ async function npcModelParts(source, path, images = source) {
     if (root) load(root)
     else message('Выберите gamedata в настройках ТЧ.')
   }
-  $('npcReload').onclick = configured
   const editor = {
     name: 'Редактор НПС',
     dirty,
@@ -739,11 +737,6 @@ async function npcModelParts(source, path, images = source) {
     const voice = caption(card, 'Голос')
     el(voice, 'small', v.snd_config.replace(/^characters_voice[\\/]/i, '') || 'Не назначен')
     btn(voice, '♫  Выбрать и прослушать', voices).disabled = lock(voice, 'snd_config')
-    if (copyId===undefined && src.root.kind==='directory') {
-      const remove=btn(right,'Удалить НПС',deleteNpc)
-      remove.className='npDelete'
-      remove.disabled=!src.ready
-    }
     const money = section(right, 'Торговля')
     const pair = el(money, 'div', undefined, 'npcForm')
     for (const [key, label] of [['min','Деньги · минимум'],['max','Деньги · максимум']]) {
@@ -768,6 +761,11 @@ async function npcModelParts(source, path, images = source) {
         change(k, '0')
       }
     }
+    const remove = btn(right, 'Удалить НПС', deleteNpc)
+    remove.className = 'npDelete'
+    remove.disabled = copyId !== undefined || !src.ready || src.root.kind !== 'directory'
+    if (copyId !== undefined) remove.title = 'Сначала сохраните НПС'
+    else if (src.root.kind !== 'directory') remove.title = 'Для удаления подключите папку gamedata'
   }
   async function chooseModel(barOwner, current, onSelect) {
     const source = src
