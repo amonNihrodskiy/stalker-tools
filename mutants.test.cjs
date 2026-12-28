@@ -31,3 +31,18 @@ test('automatic discovery excludes human factions and phantom placeholders', () 
   assert.equal(isMutant(parse('[custom]:monster_base\nHealth=100'),'custom',false),true)
   assert.equal(isMutant(parse('[custom]\nclass=SM_DOG_S'),'custom',false),true)
 })
+test('absent loot is only written when edited and can be disabled on a child', () => {
+  const text = '[base]\r\nHealth=400\r\n[weak]:base\r\nHealth=150'
+  const doc = parse(text)
+  const overrides = [
+    {index:'part',after:2,key:'Spawn_Inventory_Item_Section'},
+    {index:'chance',after:2,key:'Spawn_Inventory_Item_Probability'},
+    {index:'off',after:6,key:'Spawn_Inventory_Item_Probability'}
+  ]
+  doc.overrides = new Map(overrides.map(f=>[f.index,f]))
+  assert.equal(build(doc,new Map()),text)
+  const saved = build(doc,new Map([['part','mutant_burer_hand'],['chance','0.65'],['off','0']]))
+  assert.deepEqual(parse(saved).fields.map(f=>[f.section,f.value]), [
+    ['base','400'],['base','mutant_burer_hand'],['base','0.65'],['weak','150'],['weak','0']
+  ])
+})

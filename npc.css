@@ -887,3 +887,25 @@ main:has(#mut:not([hidden])) {display:block}
   #mutBody .mutCombat .mutAdjust input[type=range] {min-height:20px}
   #mut .mutCombat small {margin:2px 0 5px}
 }
+
+#mutCategories {display:flex;gap:5px;flex-wrap:wrap;padding:0 12px 10px;border-bottom:1px solid var(--line)}
+#mutCategories button {font:600 12px system-ui;padding:6px 9px}
+#mutBody:has(.mutCombat) {display:flex;flex-direction:column}
+#mutBody .mutCombat {flex:1}
+#mutBody .mutCombat > div {display:flex;flex-direction:column}
+#mutBody .mutCombat .mutGrid {flex:1;align-items:center;row-gap:6px}
+#mutBody .mutCombat .mutGrid:last-child {flex:3}
+#mutBody .mutCombat .mutField {
+  padding:4px 10px;background:none;border:0;border-radius:0;
+  border-left:2px solid transparent;box-shadow:none
+}
+#mutBody .mutCombat .mutField.changed {border-left-color:var(--gold)}
+#mutBody .mutCombat .mutField strong {color:var(--ink)}
+#mutBody .mutField input[type=range] {box-shadow:none;border-radius:0;filter:none}
+#mutBody .mutAdjust input[type=range] {background:linear-gradient(to right,var(--gold) var(--fill),var(--line) var(--fill)) center / 100% 4px no-repeat}
+#mutBody .mutAdjust input[type=range]:focus-visible {outline:1px dotted var(--accent);outline-offset:1px}
+#mutBody .mutAdjust output {font-size:13px}
+@media (min-height:860px) {
+  #mutBody .mutCombat h3 {margin:15px 0 8px}
+  #mutBody .mutCombat .mutField strong {margin-bottom:5px}
+}

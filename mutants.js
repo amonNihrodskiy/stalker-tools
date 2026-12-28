@@ -26,12 +26,21 @@ const MutantLtx = (() => {
         throw Error('Проверьте кавычки и разделители в ' + f.key)
       lines[f.index] = f.prefix + value + f.suffix
     }
+    const created = new Map()
     const nl = lines.find(s=>/^[\r\n]+$/.test(s)) || '\r\n'
     for (const f of doc.overrides?.values() || []) {
       if (!edits.has(f.index)) continue
       const value = edits.get(f.index)
       if (/[;\r\n]/.test(value)) throw Error('Некорректное значение ' + f.key)
-      lines[f.after] += nl + f.key + ' = ' + value
+      const assignment = f.key + ' = ' + value
+      if (f.after==null) {
+        if (!created.has(f.section)) created.set(f.section,[])
+        created.get(f.section).push(assignment)
+      } else lines[f.after] += nl + assignment
+    }
+    for (const [key,fields] of created) {
+      if (!/^[a-z0-9_@.-]+$/i.test(key)) throw Error('Некорректное имя секции защиты')
+      lines.push(nl+nl+'['+key+']'+nl+fields.join(nl)+nl)
     }
     return lines.join('')
   }
@@ -86,7 +95,7 @@ if (typeof document !== 'undefined') (() => {
   const tabs = [...$('mutTabs').children]
   const tools = panel.querySelector('.mutTools')
   const value = f => current.edits.get(f.index) ?? f.value
-  const writable = doc => doc?.handle || doc?.src.root.kind === 'directory'
+  const writable = doc => doc?.src.root.kind === 'directory'
   function dispose() {
     release?.()
     release = null
@@ -106,22 +115,30 @@ if (typeof document !== 'undefined') (() => {
     doc.variant = doc.variants[0]
   }
   function resolve(key,seen=new Set()) {
-    const name = [...current.sections.keys()].find(k=>k.toLowerCase()===key.toLowerCase())
-    const fields = current.sections.get(name)
+    const name = [...current.sections.keys()].find(k=>k.toLowerCase()===key.toLowerCase()) || key
+    const fields = current.sections.get(name) || []
     const result = new Map()
-    if (!fields || seen.has(name)) return result
+    if (seen.has(name)) return result
     seen.add(name)
-    for (const parent of fields[0].parents.split(/\s*,\s*/).filter(Boolean))
+    for (const parent of (fields[0]?.parents || '').split(/\s*,\s*/).filter(Boolean))
       for (const [id,f] of resolve(parent,seen)) result.set(id,f)
     for (const f of fields) result.set(f.id,f)
     for (const f of current.overrides.values())
       if (f.section===name && current.edits.has(f.index)) result.set(f.id,f)
     return result
   }
-  function localField(f) {
-    if (f.section===current.variant) return f
-    const index = current.variant+'|'+f.id
-    const copy = {...f,section:current.variant,index,after:current.sections.get(current.variant).at(-1).index,value:value(f)}
+  const lootKey='spawn_inventory_item_section', chanceKey='spawn_inventory_item_probability'
+  const spelling = {health:'Health',maxhealthvalue:'MaxHealthValue',minspeed:'MinSpeed',maxspeed:'MaxSpeed',
+    minattackdist:'MinAttackDist',maxattackdist:'MaxAttackDist',[lootKey]:'Spawn_Inventory_Item_Section',
+    [chanceKey]:'Spawn_Inventory_Item_Probability'}
+  function missing(id) {
+    return {key:spelling[id] || id,id,label:names[id] || id,value:'',suffix:'',missing:true}
+  }
+  function localField(f,target=current.variant) {
+    if (f.section===target) return f
+    const index = target+'|'+f.id
+    if (current.edits.has(index)) return current.overrides.get(index)
+    const copy = {...f,section:target,index,after:current.sections.get(target)?.at(-1).index,value:value(f)}
     current.overrides.set(index,copy)
     return copy
   }
@@ -155,11 +172,11 @@ if (typeof document !== 'undefined') (() => {
     else if (!busy) render()
   }
   const folder = 'config/creatures/'
-  async function load(files,handles) {
+  async function load() {
     if (busy) return
     if (dirty() && !await compassPrompt('Сбросить несохранённые изменения во всех файлах мутантов?')) return
-    const root = files || gamedata.root
-    if (!root) { status.textContent = 'Подключите gamedata в настройках или откройте файлы LTX.'; return }
+    const root = gamedata.root
+    if (!root) { status.textContent = 'Подключите gamedata в настройках.'; return }
     const id = ++ticket
     busy = true
     controls()
@@ -180,27 +197,27 @@ if (typeof document !== 'undefined') (() => {
       const found = []
       let failed = 0
       await src.pool(paths, async path => {
-        if (!path.endsWith('.ltx') || (!files && !path.startsWith(folder))) return
+        if (!path.endsWith('.ltx') || !path.startsWith(folder)) return
         if (id !== ticket) return
         const file = path.split('/').pop()
         const stem = file.replace(/^m_/,'').replace(/\.ltx$/,'')
         const species = mutantTypes.find(([re])=>re.test(stem))?.[1]
-        if (!files && !species && !/^(m_|monst|mutant)/.test(file)) return
+        if (!species && !/^(m_|monst|mutant)/.test(file)) return
         try {
           const data = await src.read(path)
           let text, encoding = "utf-8"
           try { text = new TextDecoder(encoding,{fatal:true,ignoreBOM:true}).decode(data) }
           catch { encoding = "windows-1251"; text = new TextDecoder(encoding).decode(data) }
           const doc = MutantLtx.parse(text)
-          if (!doc.fields.length || (!files && !MutantLtx.isMutant(doc,stem,!!species))) return
+          if (!doc.fields.length || !MutantLtx.isMutant(doc,stem,!!species)) return
           Object.assign(doc,{src,path,file,title:species || (stem==='monsters'?'Общие настройки':stem),
-            encoding,bytes:new Uint8Array(data),edits:new Map(),handle:handles?.get(path)})
+            encoding,bytes:new Uint8Array(data),edits:new Map()})
           index(doc)
           found.push(doc)
         } catch { failed++ }
       })
       if (id !== ticket) return
-      if (!found.length) throw Error('Не удалось найти параметры мутантов. Откройте LTX вручную.')
+      if (!found.length) throw Error('Не удалось найти параметры мутантов. Проверьте папку config/creatures.')
       reset()
       docs = found.sort((a,b)=>a.title.localeCompare(b.title,'ru'))
       select(docs[0])
@@ -209,32 +226,14 @@ if (typeof document !== 'undefined') (() => {
     finally { busy = false; controls(); if (id===ticket) panel.querySelector('.npcLayout').inert = false }
   }
   $('mutReload').onclick = () => load()
-  $('mutOpen').onclick = async () => {
-    if (!window.showOpenFilePicker) return $('mutFiles').click()
-    try {
-      const handles = await showOpenFilePicker({multiple:true,types:[{description:'Конфигурации',accept:{'text/plain':['.ltx']}}]})
-      const files = new Map(), targets = new Map()
-      for (const h of handles) {
-        const path = h.name.toLowerCase()
-        if (files.has(path)) throw Error('Выберите файлы с разными именами.')
-        files.set(path,await h.getFile())
-        targets.set(path,h)
-      }
-      await load(files,targets)
-    } catch(e) { if (e.name!=='AbortError') status.textContent = e.message }
-  }
-  $('mutFiles').onchange = e => {
-    const files = new Map(Array.from(e.target.files,f=>[f.name.toLowerCase(),f]))
-    if (files.size) load(files)
-    e.target.value = ''
-  }
   function controls() {
-    $('mutOpen').disabled = $('mutReload').disabled = busy
+    $('mutReload').disabled = busy
     $('mutReset').disabled = busy || !current?.edits.size
     $('mutSave').disabled = busy || !current?.edits.size || !writable(current)
     if (current?.button) current.button.classList.toggle('changed',!!current.edits.size)
   }
   function select(doc) {
+    group=''
     current = doc
     for (const d of docs) {
       if (!d.button) {
@@ -250,7 +249,7 @@ if (typeof document !== 'undefined') (() => {
     for (const key of doc.sections.keys()) section.add(new Option(key,key))
     filter.value = ''
     page = doc.variant ? 0 : 2
-    status.textContent = writable(doc) ? '' : 'Только просмотр. Для записи подключите папку gamedata или откройте файл с доступом на запись.'
+    status.textContent = writable(doc) ? '' : 'Только просмотр. Для записи подключите папку gamedata.'
     render()
     controls()
   }
@@ -276,7 +275,7 @@ if (typeof document !== 'undefined') (() => {
     panic_threshold:'Порог, при котором мутант может запаниковать. Реакция зависит от логики вида.',
     eye_range:'Базовая дальность зрения в метрах. На обнаружение влияют также освещение и движение цели.',
     eye_fov:'Угол обзора в градусах. Чем больше угол, тем шире поле зрения.',
-    spawn_inventory_item_section:'Часть мутанта, которую можно найти при обыске. Выберите предмет по картинке.',
+    spawn_inventory_item_section:'Часть мутанта, которую можно найти при обыске. Выберите предмет по картинке. Если шанс не задан или равен нулю, при выборе предмета он станет 100 %. «Без добычи» отключает выпадение.',
     spawn_inventory_item_probability:'Шанс появления выбранной части. При 0 % она не появится, при 100 % будет выдана всегда.',
     visual:'Внешний вид живого мутанта. Выбирайте модель с совместимым скелетом и анимациями. Модель трупа задаётся отдельно.',
     variant:'Выберите разновидность. Изменения базовых параметров наследуют разновидности без своих значений.'
@@ -322,10 +321,6 @@ if (typeof document !== 'undefined') (() => {
       await visit(dir,folder)
     } catch {}
     return paths
-  }
-  function library(doc) {
-    if (!doc.handle || !gamedata.root) return doc.src
-    return doc.src.resourcesSource ??= new NpcSource(gamedata.root)
   }
   const partNames = {
     mutant_boar_leg:'Копыто кабана',mutant_dog_tail:'Хвост слепой собаки',mutant_flesh_eye:'Глаз плоти',
@@ -374,9 +369,11 @@ if (typeof document !== 'undefined') (() => {
     render()
   }
   function partButton(parent,f) {
-    const source=library(current)
-    const id=value(f).trim().toLowerCase()
-    const b=el(parent,'button',partNames[id] || 'Выбрать часть')
+    const source=current.src
+    const probability=localField(resolve(current.variant).get(chanceKey) || missing(chanceKey))
+    const off=value(probability)!=='' && Number(value(probability))===0
+    const id=off?'':value(f).trim().toLowerCase()
+    const b=el(parent,'button',partNames[id] || (id?'Выбрать часть':'Без добычи'))
     b.className='mutPart'
     b.disabled=!writable(current)
     const ready=source.mutParts ??= loadParts(source)
@@ -387,6 +384,12 @@ if (typeof document !== 'undefined') (() => {
     })
     b.onclick=async()=>{
       const d=popup('Части мутантов')
+      const none=el(d,'button','Без добычи')
+      none.classList.toggle('on',!id)
+      none.onclick=()=>{
+        if (!f.value) current.edits.delete(f.index)
+        choose(probability, f.value ? '0' : probability.value,d)
+      }
       const grid=el(d,'div','Загрузка предметов…')
       grid.className='mutTiles'
       const cat=await ready
@@ -404,12 +407,18 @@ if (typeof document !== 'undefined') (() => {
         const tile=el(grid,'button')
         tile.classList.toggle('on',key===id)
         partTile(tile,key,cat,source)
-        tile.onclick=()=>choose(f,key,d)
+        tile.onclick=()=>{
+          if (!Number(value(probability))) {
+            if (Number(probability.value)>0) current.edits.delete(probability.index)
+            else current.edits.set(probability.index,'1')
+          }
+          choose(f,key,d)
+        }
       }
     }
   }
   async function chooseModel(f) {
-    const source=library(current)
+    const source=current.src
     const d=popup('Модели мутантов')
     const search=el(d,'input')
     search.placeholder='Найти модель'
@@ -491,7 +500,7 @@ if (typeof document !== 'undefined') (() => {
       const choices=new Map(Object.entries(hitTypes))
       for (const doc of docs) for (const field of doc.fields)
         if (field.id==='hit_type' && !choices.has(field.value)) choices.set(field.value,field.value)
-      if (!choices.has(raw)) choices.set(raw,raw)
+      if (!choices.has(raw)) choices.set(raw,raw || 'Не задано')
       for (const [key,name] of choices) select.add(new Option(name,key))
       select.value=raw
       select.setAttribute('aria-label',f.label)
@@ -520,6 +529,7 @@ if (typeof document !== 'undefined') (() => {
     }
     slider.oninput=()=>{sync(slider.valueAsNumber);update(slider.value)}
     sync(Number(raw))
+    if (!raw) {output.textContent='—';slider.setAttribute('aria-valuetext','Не задано')}
   }
   function field(grid,f,advanced=false) {
     const label = el(grid,'div')
@@ -528,7 +538,7 @@ if (typeof document !== 'undefined') (() => {
     const caption=el(label,'strong',chance?'Шанс выпадения':f.label)
     if (!advanced && (tips[f.id] || page===1)) help(caption,f.id,f.label)
     label.classList.toggle('changed',current.edits.has(f.index))
-    if (!advanced && page===1 && (f.id==='hit_type' || (value(f).trim() && Number.isFinite(Number(value(f)))))) return combatField(label,f)
+    if (!advanced && page===1 && (f.id==='hit_type' || Number.isFinite(Number(value(f))))) return combatField(label,f)
     if (!advanced && f.id==='spawn_inventory_item_section') return partButton(label,f)
     const note = f.suffix.replace(/^\s*;+/,'').trim()
     if (advanced) label.title = [f.key,note].filter(Boolean).join(' · ')
@@ -538,20 +548,26 @@ if (typeof document !== 'undefined') (() => {
     const input = el(label,pair?'select':'input')
     if (pair) pair.forEach((k,i)=>input.add(new Option(i?'Нет':'Да',k===f.value.toLowerCase()?f.value:k)))
     input.setAttribute('aria-label',f.label)
+    if (input.tagName==='INPUT') input.placeholder='Не задано'
     const percent=chance && el(caption,'output')
     if (chance) { input.type='range';input.min=0;input.max=100;input.step=0.1 }
     input.value = chance ? +(Number(value(f))*100).toFixed(8) : value(f)
-    if (chance) percent.textContent=input.value+' %'
+    if (chance) percent.textContent=value(f)===''?'—':input.value+' %'
     input.oninput = () => {
       if (chance) percent.textContent=input.value+' %'
       const next = chance ? (input.value && input.validity.valid ? String(Number(input.value)/100) : '') : input.value
-      if (next===f.value || (chance && next && Number(next)===Number(f.value))) current.edits.delete(f.index)
+      if (next===f.value || (chance && next && f.value && Number(next)===Number(f.value))) current.edits.delete(f.index)
       else current.edits.set(f.index,next)
       label.classList.toggle('changed',current.edits.has(f.index))
       status.textContent = ''
       controls()
     }
     input.disabled = !writable(current)
+    if (chance) {
+      const part=resolve(current.variant).get(lootKey)
+      if (!part || !value(part)) {input.disabled=true;percent.textContent='0 %'}
+      input.onchange=render
+    }
   }
   async function preview(parent,path) {
     const stage = el(parent,'div')
@@ -559,7 +575,7 @@ if (typeof document !== 'undefined') (() => {
     const note = el(stage,'span','Загрузка модели…')
     if (!path) { note.textContent='Модель не указана';return }
     try {
-      const source = library(current)
+      const source = current.src
       const parts = await npcModelParts(source,path.trim().replace(/^"|"$/g,''))
       if (!stage.isConnected || panel.hidden) return
       const canvas = el(stage,'canvas')
@@ -573,20 +589,49 @@ if (typeof document !== 'undefined') (() => {
       note.title = e.message
     }
   }
+  const categories = [
+    ['Звуки',/sound|voice/],['Движение',/velocity|accel|speed|step|jump/],
+    ['Поведение',/morale|panic|satiety|eat_|sleep|aggress|terrain|vision|eye_|view|hear/],
+    ['Бой и защита',/attack|immun|damage|wound|hit_|health/],
+    ['Физика',/^ph_|bone|collision|restrictor/],['Прочее',/.*/]
+  ]
+  let group=''
   function render() {
     if (!current) return
     dispose()
     tabs.forEach((b,i)=>{b.classList.toggle('on',page===i); b.disabled=!current.variant && i!==2})
-    tools.hidden = page!==2
+    const bar=$('mutCategories')
+    bar.hidden=tools.hidden = page!==2
+    bar.replaceChildren()
     body.replaceChildren()
     body.scrollTop = 0
     if (page===2) {
       const query = filter.value.trim().toLowerCase()
-      const fields = [...current.fields,...[...current.overrides.values()].filter(f=>current.edits.has(f.index))]
+      const available=[...current.fields,...[...current.overrides.values()].filter(f=>current.edits.has(f.index))]
+      if (group==='Не задано') {
+        const variant=section.value || current.variant
+        if (current.variants.includes(variant)) {
+          const existing=resolve(variant)
+          const seen=new Set(existing.keys())
+          for (const doc of docs) for (const f of doc.fields) {
+            if (!doc.variants.includes(f.section) || seen.has(f.id)) continue
+            seen.add(f.id)
+            available.push(localField({...missing(f.id),key:f.key,custom:true},variant))
+          }
+          el(body,'small','Параметры из других разновидностей для '+variant+'. Заполняйте только те, которые поддерживает этот мутант.')
+        } else el(body,'small','Выберите секцию разновидности мутанта.')
+      }
+      const fields=available.filter(f=>(!section.value || section.value===f.section) &&
+          [f.section,f.label,f.key,f.suffix,value(f)].join(' ').toLowerCase().includes(query))
+      const category=f=>categories.find(([,re])=>re.test(f.id))[0]
+      for (const key of ['',...categories.map(c=>c[0]),'Не задано','Изменённые']) {
+        const button=el(bar,'button',key || 'Все')
+        button.classList.toggle('on',group===key)
+        button.onclick=()=>{group=key;render()}
+      }
       let last,grid
       for (const f of fields) {
-        if (section.value && section.value!==f.section) continue
-        if (![f.section,f.label,f.key,f.suffix,value(f)].join(' ').toLowerCase().includes(query)) continue
+        if (group==='Не задано' ? !f.custom || current.edits.has(f.index) : group==='Изменённые' ? !current.edits.has(f.index) : group && category(f)!==group) continue
         if (last!==f.section) {
           last=f.section
           el(body,'h3',last)
@@ -595,7 +640,7 @@ if (typeof document !== 'undefined') (() => {
         }
         field(grid,f,true)
       }
-      if (!last) el(body,'p','Нет подходящих параметров')
+      if (!last) el(body,'p',group==='Изменённые'?'Нет несохранённых изменений в выборке':'Нет подходящих параметров')
       return
     }
     const head = el(body,'div')
@@ -631,12 +676,12 @@ if (typeof document !== 'undefined') (() => {
     }
     const info=el(wrap,'div')
     function block(title,keys) {
-      const items=keys.split(' ').filter(k=>params.has(k))
+      const items=keys.split(' ')
       if (!items.length) return
       el(info,'h3',title)
       const grid=el(info,'div')
       grid.className='mutGrid'
-      for (const key of items) field(grid,localField(params.get(key)))
+      for (const key of items) field(grid,localField(params.get(key) || missing(key)))
     }
     if (page===0) {
       block('Характеристики','health maxhealthvalue ph_mass panic_threshold')
@@ -647,14 +692,38 @@ if (typeof document !== 'undefined') (() => {
       block('Прыжок','jump_min_dist jump_max_dist jump_delay')
       block('Передвижение','minspeed maxspeed going_speed search_speed')
       const immunity=params.get('immunities_sect')
-      const values=immunity ? resolve(value(immunity)) : params
-      const factors=[...values.values()].filter(f=>f.id.endsWith('_immunity'))
-      if (factors.length) {
-        el(info,'h3','Получаемый урон')
-        el(info,'small','100 % — полный урон. Меньше — защита, больше — уязвимость.'+(immunity?' Правки затронут всех, кто использует секцию '+value(immunity)+'.':''))
-        const grid=el(info,'div')
-        grid.className='mutGrid'
-        for (const f of factors) field(grid,f)
+      const linked=immunity && value(immunity).trim()
+      const pending=linked && [...current.overrides.values()].some(f=>f.section===linked && current.edits.has(f.index))
+      const target=linked && ([...current.sections.keys()].find(k=>k.toLowerCase()===linked.toLowerCase()) || (pending && linked))
+      const values=target ? resolve(target) : new Map()
+      const ids=new Set([...Object.keys(names),...values.keys()].filter(k=>k.endsWith('_immunity')))
+      el(info,'h3','Получаемый урон')
+      const external=linked && !target
+      el(info,'small',external ? 'Защита задана во внешней секции '+linked+'. Для неё доступен только просмотр.' :
+        '100 % — полный урон. Прочерк — параметр не задан.'+(target?' Изменения общие для секции '+target+'.':''))
+      const grid=el(info,'div')
+      grid.className='mutGrid'
+      let dest=target || current.variant+'_editor_immunities'
+      if (!target) while (current.sections.has(dest)) dest+='_new'
+      for (const id of ids) {
+        const f=localField(values.get(id) || missing(id),dest)
+        field(grid,f)
+        if (external) grid.lastChild.querySelector('input').disabled=true
+      }
+      if (!linked) grid.oninput=()=>{
+        const link=localField(immunity || missing('immunities_sect'))
+        current.edits.set(link.index,dest)
+        // X-Ray reads the full set of immunity coefficients from a new section.
+        for (const id of ids) {
+          const key=dest+'|'+id
+          if (!current.edits.has(key)) current.edits.set(key,'1')
+        }
+        for (const input of grid.querySelectorAll('input')) {
+          if (input.getAttribute('aria-valuetext')!=='Не задано') continue
+          input.value=1
+          input.dispatchEvent(new Event('input'))
+        }
+        controls()
       }
     }
     if (!info.children.length) el(info,'p','Другие параметры доступны во вкладке «Дополнительно».')
@@ -680,17 +749,14 @@ if (typeof document !== 'undefined') (() => {
         const n=value(f).trim()
         if (f.id==='spawn_inventory_item_probability' && !(n && Number(n)>=0 && Number(n)<=1))
           throw Error('Вероятность выпадения должна быть от 0 до 100 %.')
-        if (f.value.trim() && Number.isFinite(Number(f.value)) && (!n || !Number.isFinite(Number(n))))
+        if (((f.value.trim() && Number.isFinite(Number(f.value))) || (f.missing && !f.custom && !['hit_type','visual',lootKey,'immunities_sect'].includes(f.id))) && (!n || !Number.isFinite(Number(n))))
           throw Error('Введите число в поле «'+f.label+'»')
       }
       const text=MutantLtx.build(doc,doc.edits)
       const bytes=NpcXml.encode(text,doc.encoding)
-      await allow(doc.handle || doc.src.root,'readwrite')
-      let handle=doc.handle
-      if (!handle) {
-        const dir=await child(await child(doc.src.root,'config',true),'creatures',true)
-        handle=await child(dir,doc.file)
-      }
+      await allow(doc.src.root,'readwrite')
+      const dir=await child(await child(doc.src.root,'config',true),'creatures',true)
+      const handle=await child(dir,doc.file)
       await verify(handle,doc.bytes,'Файл изменился на диске. Запись отменена. Перечитайте конфигурации.')
       await writeChecked(handle,bytes)
       const variant=doc.variant
