@@ -165,6 +165,8 @@ if (typeof document !== 'undefined') (() => {
     ticket++
     docs = []
     current = undefined
+    page = 0
+    group = ''
     search.value = filter.value = status.textContent = ''
     for (const node of [section,list,body]) node.replaceChildren()
     controls()
@@ -250,7 +252,6 @@ if (typeof document !== 'undefined') (() => {
     if (current?.button) current.button.classList.toggle('changed',!!current.edits.size)
   }
   function select(doc) {
-    group=''
     current = doc
     for (const d of docs) {
       if (!d.button) {
@@ -265,7 +266,7 @@ if (typeof document !== 'undefined') (() => {
     section.value=''
     section.textContent='Все секции'
     filter.value = ''
-    page = doc.variant ? 0 : 2
+    if (!doc.variant) page = 2
     status.textContent = writable(doc) ? '' : 'Только просмотр. Для записи подключите папку gamedata.'
     render()
     controls()
