@@ -859,14 +859,81 @@ if (typeof document !== 'undefined') (() => {
     behavior['sleep_'+id]=[name+' во сне','Множитель скорости изменения показателя «'+name+'» во сне. При 1 скорость обычная, при 0,5 — вдвое ниже, при 2 — вдвое выше.',3,'×']
   for (const [key,[name]] of Object.entries(behavior)) names[key]=name
 
-  function behaviorControl(card,caption,f) {
-    const [name,hint,limit,unit='',low=0]=behavior[f.id]
-    const raw=value(f)
+  const battle = {
+    time_attack:['Нарастание эффекта','За сколько секунд эффект атаки достигает полной силы.',3,'с'],
+    as_step:['Шаг атаки','Шаг, используемый при расчёте атаки.',2],
+    health_hit_part:['Потеря здоровья','Какая доля удара отнимает здоровье.',1,'%'],
+    power_hit_part:['Потеря сил','Какая доля удара отнимает запас сил.',1,'%'],
+    radiation_health_v:['Урон от радиации','Скорость потери здоровья при облучении.',0.1],
+    psy_health_v:['Восстановление психики','Скорость восстановления пси-здоровья.',1],
+    wound_incarnation_v:['Заживление ран','Коэффициент изменения размера раны за игровую секунду.',1],
+    min_wound_size:['Минимальная рана','Раны меньше этого размера перестают учитываться.',1],
+    damagedthreshold:['Порог ранения','При каком остатке здоровья мутант переходит к движению раненого.',1,'%'],
+    critical_wound_threshold:['Критическое ранение','Порог накопленного урона для реакции на критическое ранение.',2],
+    critical_wound_decrease_quant:['Спад урона','На сколько уменьшается накопленный показатель критического ранения за шаг.',1],
+    gravi_speed:['Скорость волны','Как быстро волна движется к цели.',100,'м/с'],
+    gravi_step:['Шаг волны','Расстояние между соседними точками расчёта волны.',10,'м'],
+    gravi_time_to_hold:['Подготовка волны','Время удержания перед выпуском волны.',10000,'мс'],
+    gravi_radius:['Радиус волны','Как далеко от волны действует импульс.',30,'м'],
+    gravi_impulse_to_objects:['Импульс предметам','Сила отбрасывания предметов волной.',1000],
+    gravi_impulse_to_enemy:['Импульс противнику','Сила отбрасывания цели волной.',1000],
+    gravi_hit_power:['Урон волны','Сила попадания гравитационной волны.',5],
+    attack_effector:['Эффект атаки','Секция с настройками эффекта при атаке.'],
+    attack_params:['Набор атак','Секция с параметрами ударов для каждой анимации.'],
+    damage:['Урон по частям тела','Секция с коэффициентами урона для костей модели.'],
+    immunities_sect:['Профиль защиты','Секция сопротивлений. Коэффициенты меняются на основной вкладке «Бой и защита».'],
+    squad_attack_algorithm:['Тактика стаи','Номер алгоритма групповой атаки. Допустимые значения зависят от движка.']
+  }
+  for (const [id,part] of Object.entries({head:'голова',torso:'корпус',legs:'ноги'})) {
+    battle['critical_wound_anim_'+id]=['Анимация · '+part,'Название анимации при критическом попадании в эту область.']
+    battle['critical_wound_bones_'+id]=['Кости · '+part,'Секция со списком костей модели для этой области.']
+  }
+  for (const [key,[name]] of Object.entries(battle)) names[key]=name
+
+  function extraBattle(fields) {
+    if (!current.variants.length) return fields
+    const profiles=new Set(current.variants.map(v=>resolve(v).get('immunities_sect')).filter(Boolean).map(f=>value(f).trim().toLowerCase()))
+    return fields.filter(f=>{
+      if (/^(health|maxhealthvalue|minattackdist|maxattackdist|hit_type)$/.test(f.id) && current.variants.includes(f.section)) return false
+      return !f.id.endsWith('_immunity') || !profiles.has(f.section.toLowerCase())
+    })
+  }
+
+  const strikes=[
+    ['Момент удара','Доля анимации до попадания.',1,'%'],
+    ['Сила удара','Базовый урон при попадании.',2],
+    ['Импульс','Сила отбрасывания цели.',500],
+    ...['X','Y','Z'].map(axis=>['Направление '+axis,'Компонента направления импульса по оси '+axis+'.',1,'',-1]),
+    ...['Слева','Справа','Сверху','Снизу'].map(side=>[side,'Граница области проверки попадания относительно направления атаки.',5,'',-5]),
+    ['Дальность','Предельная дистанция проверки попадания.',10,'м']
+  ]
+  function strikeCard(card,caption,f) {
+    const parts=value(f).split(','), original=f.value.split(',')
+    if (parts.length!==strikes.length || original.length!==parts.length || parts.some(s=>!s.trim() || !Number.isFinite(+s))) return false
+    caption.textContent='Удар · '+f.key
+    help(caption,f.id,f.key,'Параметры одной анимации. Изменения затронут все разновидности с этим набором атак.')
+    card.classList.add('vector')
+    const grid=el(card,'div')
+    grid.className='mutGrid'
+    strikes.forEach((spec,i)=>{
+      const cell=el(grid,'div')
+      cell.className='mutField'
+      parameterControl(cell,el(cell,'strong',spec[0]),f,spec,parts[i],original[i],next=>{
+        parts[i]=+next===+original[i]?original[i]:parts[i].replace(/\S+/,next)
+        return parts.join(',')
+      },card)
+    })
+    return true
+  }
+
+  function parameterControl(card,caption,f,spec,raw=value(f),initial=f.value,combine=null,owner=card) {
+    const [name,hint,limit,unit='',low=0]=spec
     help(caption,f.id,name,hint)
     function update(next) {
-      if (next===f.value || (limit && f.value.trim() && Number(next)===Number(f.value))) current.edits.delete(f.index)
+      if (combine) next=combine(next)
+      if (next===f.value || (!combine && limit && f.value.trim() && Number(next)===Number(f.value))) current.edits.delete(f.index)
       else current.edits.set(f.index,next)
-      card.classList.toggle('changed',current.edits.has(f.index))
+      owner.classList.toggle('changed',current.edits.has(f.index))
       status.textContent=''
       controls()
     }
@@ -916,9 +983,9 @@ if (typeof document !== 'undefined') (() => {
     const slider=el(row,'input')
     slider.type='range'
     const switchable=f.id==='satiety_critical' && (+raw===-1 || +raw>=0)
-    slider.min=switchable ? -0.001 : Math.min(low,+raw,+f.value)
-    slider.max=Math.max(limit,+raw,+f.value)
-    slider.step=limit<1?limit/1000:unit==='%' || limit<=3?0.001:limit>=100?0.1:0.01
+    slider.min=switchable ? -0.001 : Math.min(low,+raw,+initial)
+    slider.max=Math.max(limit,+raw,+initial)
+    slider.step=limit<1?limit/1000:unit==='%' || limit<=3?0.001:unit==='мс'?1:limit>=100?0.1:0.01
     slider.disabled=!writable(current)
     slider.setAttribute('aria-label',name)
     const output=el(caption,'output')
@@ -938,8 +1005,15 @@ if (typeof document !== 'undefined') (() => {
     return true
   }
 
-  function behaviorPanel(fields) {
-    const groups=[
+  function groupedPanel(fields,combat=false) {
+    const groups=combat ? [
+      ['Урон и восстановление',/^(health_hit_part|power_hit_part|radiation_health_v|psy_health_v|wound_|min_wound|damagedthreshold)/],
+      ['Критические ранения',/^critical_wound/],
+      ['Гравитационная волна',/^gravi_/],
+      ['Настройки атаки и защиты',/^(as_step|attack_params|attack_effector|damage|immunities_sect|squad_attack_algorithm)$/],
+      ['Удары по анимациям',/attack_?\d+$/],
+      ['Другие параметры',/.*/]
+    ] : [
       ['Голод и питание',/satiety|eat_/],
       ['Мораль и паника',/morale|panic|aggress/],
       ['Зрение и слух',/vision|eye_|view|hear|visibility|visible|scan_|velocity_factor|luminocity|transparency|time_quant|decrease_value/],
@@ -975,16 +1049,27 @@ if (typeof document !== 'undefined') (() => {
     const note = f.suffix.replace(/^\s*;+/,'').trim()
     if (advanced) label.title = [f.key,note].filter(Boolean).join(' · ')
     if (advanced && f.id.startsWith('velocity_') && velocityCard(label,f)) return
-    if (advanced && Object.hasOwn(behavior,f.id) && behaviorControl(label,caption,f)) return
-    if (advanced && !Object.hasOwn(behavior,f.id) && tips[f.id]) help(caption,f.id,f.label)
+    if (advanced && /attack_?\d+$/.test(f.id) && strikeCard(label,caption,f)) return
+    const spec=Object.hasOwn(behavior,f.id)?behavior[f.id]:Object.hasOwn(battle,f.id)?battle[f.id]:null
+    if (advanced && spec && parameterControl(label,caption,f,spec)) return
+    if (advanced && !spec && tips[f.id]) help(caption,f.id,f.label)
     if (advanced && isSound(f)) return soundField(label,f)
     if (advanced && (f.id==='hit_type' || (value(f).trim() && Number.isFinite(Number(value(f))) &&
         /^distant_idle_sound_range$|^accel_|^jump_(factor|max_angle)$|_immunity$|_delay$|speed$|_probability$|^panic_threshold$|^eye_fov$|^eye_range$|^ph_mass$|^maxhealthvalue$|^health$|attackdist$|^jump_.*_dist$|^soundthreshold$/.test(f.id))))
       return combatField(label,f,true)
-    if (advanced && note) el(label,'small',note)
+    if (advanced && !spec && note) el(label,'small',note)
     if (f.value.split(',').length>4) label.classList.add('vector')
     const pair = [['true','false'],['on','off'],['yes','no']].find(p=>p.includes(f.value.toLowerCase()))
     const input = el(label,pair?'select':'input')
+    if (advanced && /^(attack_effector|attack_params|damage|immunities_sect|critical_wound_bones_.*)$/.test(f.id) && !pair) {
+      const choices=el(label,'datalist')
+      choices.id='mutRef'+f.index
+      input.setAttribute('list',choices.id)
+      const keys=new Set(current.fields.filter(item=>item.id===f.id).map(value))
+      for (const key of current.sections.keys())
+        if (key.toLowerCase().includes(f.id==='immunities_sect'?'immunit':f.id)) keys.add(key)
+      for (const key of keys) if (key) choices.append(new Option(key,key))
+    }
     if (pair) pair.forEach((k,i)=>input.add(new Option(i?'Нет':'Да',k===f.value.toLowerCase()?f.value:k)))
     input.setAttribute('aria-label',f.label)
     if (input.tagName==='INPUT') input.placeholder='Не задано'
@@ -1060,7 +1145,7 @@ if (typeof document !== 'undefined') (() => {
           el(body,'small','Параметры из других разновидностей для '+variant+'. Заполняйте только те, которые поддерживает этот мутант.')
         } else el(body,'small','Выберите секцию разновидности мутанта.')
       }
-      const fields=available.filter(f=>(!section.value || section.value===f.section) &&
+      const fields=(group==='Не задано'?available:extraBattle(available)).filter(f=>(!section.value || section.value===f.section) &&
           [f.section,f.label,f.key,f.suffix,value(f)].join(' ').toLowerCase().includes(query))
       const category=f=>f.id.startsWith('ph_')?'Физика':Object.hasOwn(behavior,f.id)?'Поведение':categories.find(([,re])=>re.test(f.id))[0]
       const counts=new Map()
@@ -1072,7 +1157,8 @@ if (typeof document !== 'undefined') (() => {
         if (key!=='Не задано') button.disabled=!counts.has(key)
         button.onclick=()=>{group=key;render()}
       }
-      if (group==='Поведение') return behaviorPanel(fields.filter(f=>category(f)===group))
+      if (group==='Бой и защита') return groupedPanel(fields.filter(f=>category(f)===group),true)
+      if (group==='Поведение') return groupedPanel(fields.filter(f=>category(f)===group))
       if (group==='Движение') return movementPanel(fields.filter(f=>category(f)===group))
       let last,grid
       for (const f of fields) {
