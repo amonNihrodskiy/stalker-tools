@@ -1,7 +1,7 @@
 // Keep edits local to the selected LTX section. Inherited properties become overrides.
 const GearLtx=(()=>{
   const header=/^\s*\[([^\]]+)\]/
-  function patch(text,base,id,changes) {
+  function patch(text,base,changes) {
     const nl=text.includes('\r\n')?'\r\n':'\n'
     const lines=text.split(nl)
     let start=-1,end=lines.length
@@ -11,15 +11,14 @@ const GearLtx=(()=>{
       if (key===base) {
         if (start!==-1) throw Error('Секция повторяется в файле.')
         start=i
-      } else if (key===id) throw Error('Этот код уже занят.')
-      else if (start>=0 && end===lines.length) end=i
+      } else if (start>=0 && end===lines.length) end=i
     }
     if (start<0) throw Error('Исходный предмет не найден.')
     const extra=[]
     for (const [key,value] of Object.entries(changes)) {
       if (/[;\r\n\0]/.test(value)) throw Error('Проверьте значение '+key+'.')
       let found=false
-      if (base===id) for (let i=start+1;i<end;i++) {
+      for (let i=start+1;i<end;i++) {
         const m=lines[i].match(/^(\s*([\w.$-]+)\s*=\s*)([^;]*?)(\s*(?:;.*)?)$/)
         if (m?.[2].toLowerCase()!==key) continue
         if (found) throw Error('В секции несколько значений '+key)
@@ -28,18 +27,132 @@ const GearLtx=(()=>{
       }
       if (!found) extra.push(key+' = '+value)
     }
-    if (base===id) lines.splice(start+1,0,...extra)
-    else {
-      if (!/^[a-z][a-z0-9_]*$/.test(id)) throw Error('Код должен начинаться с латинской буквы.')
-      if (lines.at(-1)!=='') lines.push('')
-      lines.push('['+id+']:'+base,...extra,'')
-    }
+    lines.splice(start+1,0,...extra)
     return lines.join(nl)
   }
+  const companions={hud:'hud',hit_absorbation_sect:'absorbation',immunities_sect:'immunities'}
+  function definitions(text) {
+    const result=new Map()
+    let row
+    for (const line of text.split(/\r*\n/)) {
+      const clean=line.split(';')[0].trim()
+      if (!clean || clean.startsWith('//') || clean.startsWith('#')) continue
+      const section=clean.match(/^\[([^\]]+)\]\s*(?::(.*))?/)
+      if (section) {
+        row={parents:(section[2]||'').toLowerCase().split(',').map(k=>k.trim()).filter(Boolean),values:new Map()}
+        result.set(section[1].toLowerCase().trim(),row)
+      } else if (row) {
+        const pair=clean.match(/^([^=]+?)\s*=\s*(.*)$/)
+        if (pair) row.values.set(pair[1].toLowerCase(),{key:pair[1],value:pair[2]})
+        else if (row.last?.value.endsWith(',')) row.last.value+=' '+clean
+        if (pair) row.last=row.values.get(pair[1].toLowerCase())
+      }
+    }
+    return result
+  }
+  function create(text,base,id,changes,defs,special={}) {
+    if (!/^[a-z][a-z0-9_.-]*$/.test(id)||defs.has(id)) throw Error('Проверьте код нового предмета.')
+    const nl=text.includes('\r\n')?'\r\n':'\n'
+    const blocks=[]
+    function copy(origin,target,edits,main) {
+      const values=new Map(),parents=new Set(),visiting=new Set()
+      function visit(key) {
+        if (visiting.has(key)) throw Error('Циклическое наследование секции '+key)
+        const row=defs.get(key)
+        if (!row) throw Error('Нет секции '+key)
+        visiting.add(key)
+        for (const parent of row.parents) {
+          if (defs.get(parent)?.values.size) visit(parent)
+          else parents.add(parent)
+        }
+        for (const [k,v] of row.values) values.set(k,v)
+        visiting.delete(key)
+      }
+      visit(origin)
+      if (main) {
+        const spawn=values.get('$spawn')?.value
+        if (spawn) edits.$spawn='"'+spawn.replaceAll('"','').replace(/[^\\/]+$/,target)+'"'
+        for (const [field,suffix] of Object.entries(companions)) {
+          const ref=values.get(field)?.value.replaceAll('"','').toLowerCase()
+          if (!ref || !defs.has(ref)) continue
+          const next=target+'_'+suffix
+          if (defs.has(next)) throw Error('Уже есть секция '+next)
+          copy(ref,next,special[field]||{},false)
+          edits[field]=next
+        }
+      }
+      for (const [key,value] of Object.entries(edits)) {
+        if (/[;\r\n\0]/.test(value)) throw Error('Недопустимое значение '+key)
+        values.set(key,{key:values.get(key)?.key||key,value})
+      }
+      const title='['+target+']'+(parents.size?':'+[...parents].join(', '):'')
+      blocks.unshift([title,...[...values.values()].map(v=>v.key+' = '+v.value)].join(nl))
+    }
+    copy(base,id,{...changes},true)
+    return text+(text.endsWith('\n')?'':nl)+nl+blocks.join(nl+nl)+nl
+  }
+  function remove(text,ids) {
+    let skip=false
+    return text.split(/(?<=\n)/).filter(line=>{
+      const name=line.match(header)?.[1]
+      if (name) skip=ids.has(name.trim().toLowerCase())
+      return !skip || /^\s*(?:#|;|\/\/)/.test(line) || !line.trim()
+    }).join('')
+  }
+  function spawnZone(text,id,base) {
+    let inside=false
+    const lines=text.split(/(?<=\n)/), nl=text.includes('\r\n')?'\r\n':'\n'
+    let copy=-1
+    for (const [i,line] of lines.entries()) {
+      const name=line.match(header)?.[1]
+      if (name) inside=name.toLowerCase()==='artefact_spawn_zones'
+      if (!inside) continue
+      const key=line.match(/^\s*([\w.-]+)\s*=/)?.[1].toLowerCase()
+      if (key===id) {
+        if (base) return text
+        lines[i]=''
+      }
+      if (base && key===base) copy=i
+    }
+    if (copy>=0) {
+      const value=lines[copy].split('=')[1].split(';')[0].trim()
+      if (!lines[copy].endsWith('\n')) lines[copy]+=nl
+      lines.splice(copy+1,0,id+' = '+value+nl)
+    }
+    return lines.join('')
+  }
+  function ranks(text,id,adding,base) {
+    let section='',last=-1,rank=-1,found=false
+    const lines=text.split('\n')
+    const records=[]
+    for (const [i,line] of lines.entries()) {
+      const name=line.match(header)?.[1]
+      if (name) {section=name.toLowerCase();continue}
+      const m=line.match(/^([ \t]*([\w.-]+)[ \t]*=[ \t]*)([^;\r]*?)([ \t]*(?:;[^\r]*)?\r*)$/)
+      if (!m) continue
+      const level=section.match(/^rank_(\d+)$/)
+      const pool=level && m[2].toLowerCase()==='available_items'
+      if (!pool && section!=='mp_item_groups') continue
+      const list=m[3].split(',').map(v=>v.trim()).filter(Boolean)
+      if (pool && Number(level[1])>=rank) {last=i;rank=Number(level[1])}
+      if (pool && list.includes(id)) found=true
+      records.push({i,m,list,pool})
+    }
+    if (adding && last<0) throw Error('В mp_ranks.ltx нет списка available_items для ранга.')
+    for (const {i,m,list,pool} of records) {
+      if (adding) {
+        if (list.includes(id)) continue
+        if (pool ? found || i!==last : !list.includes(base) && !list.includes('mp_'+base)) continue
+        lines[i]=m[1]+m[3].replace(/,\s*$/,'')+(list.length?', ':'')+id+m[4]
+      } else if (list.includes(id)) lines[i]=m[1]+list.filter(k=>k!==id).join(', ')+m[4]
+    }
+    return lines.join('\n')
+  }
   function type(id,cfg) {
+    if (id.startsWith('mp_')) return 'Мультиплеер'
     const cls=cfg.class||''
     if (/^(true|1|on|yes)$/i.test(cfg.quest_item)) return 'Квестовые предметы'
-    if (/^af_/i.test(id)||/^art_/i.test(cls)||cfg.af_rank!=null) return 'Артефакты'
+    if (/^af_/i.test(id)||/^art(?:_|efact)/i.test(cls)||cfg.af_rank!=null) return 'Артефакты'
     if (/outfit/i.test(id)||/^eq_.*(?:stlk|outfit|exo)/i.test(cls)||cfg.bones_koeff_protection||cfg.burn_protection!=null) return 'Броня'
     if (/^ammo_/.test(id)||/^am_/i.test(cls)||cfg.box_size!=null) return 'Боеприпасы'
     if (/^grenade_/.test(id)||/^g_/i.test(cls)) return 'Гранаты'
@@ -49,12 +162,13 @@ const GearLtx=(()=>{
     if (cfg.eat_satiety!=null||/food|bottle/i.test(cls)) return 'Еда и напитки'
     return 'Другие предметы'
   }
-  return {patch,type}
+  return {patch,type,create,definitions,remove,ranks,companions,spawnZone}
 })()
 if (typeof module!=='undefined') module.exports=GearLtx
 if (typeof document!=='undefined') (()=>{
   const panel=$('gear'), work=$('gearWork'), body=$('gearBody'), list=$('gearList')
   const search=$('gearSearch'), filter=$('gearType'), status=$('gearStatus')
+  const owners=new Map(),defs=new Map(),tables=new Map()
   let src, current, draft, initial, busy=false, rows=[], files=new Map(), strings, xmlPath
   const dirty=()=>!!draft && JSON.stringify(draft)!==initial
   const writable=()=>src?.root.kind==='directory'
@@ -72,6 +186,7 @@ if (typeof document!=='undefined') (()=>{
   }
   function controls() {
     work.inert=busy
+    $('gearDelete').disabled=busy||!current||!writable()||dirty()
     $('gearNew').disabled=busy||!current||!writable()||dirty()
     $('gearSave').disabled=busy||!dirty()||!writable()
     $('gearReset').disabled=busy||!dirty()
@@ -79,6 +194,8 @@ if (typeof document!=='undefined') (()=>{
   function reset() {
     src=current=draft=strings=xmlPath=null
     files.clear()
+    tables.clear()
+    filter.value=''
     rows=[]
     search.value=''
     for (const node of [body,list,filter,status]) node.replaceChildren()
@@ -117,10 +234,12 @@ if (typeof document!=='undefined') (()=>{
       for (const path of [...localized.keys()].sort()) {
         const bytes=localized.get(path)
         readXml(src.cat,path,decodeConfig(bytes))
-      }
-      for (const path of ['string_table_items','string_table_general'].map(k=>'config/text/rus/'+k+'.xml')) {
-        if (!localized.has(path)) continue
-        try {strings=NpcXml.open(localized.get(path));xmlPath=path;break} catch {}
+        if (/^config\/text\/rus\/string_table_(?:items|general|enc_zone|outfits|weapons|enc_weapons\d*)\.xml$/.test(path)) {
+          try {
+            const doc=NpcXml.open(bytes)
+            tables.set(path,{doc,keys:new Set(NpcXml.stringValues(doc).keys())})
+          } catch {}
+        }
       }
       rebuild()
       if (!rows.length) throw Error('В config не найдены предметы с параметрами инвентаря.')
@@ -137,12 +256,13 @@ if (typeof document!=='undefined') (()=>{
   function title(key) {return src.cat.strings.get(key?.toLowerCase())}
   function rebuild() {
     src.cat.sections.clear()
-    const owners=new Map()
+    owners.clear()
+    defs.clear()
     for (const path of [...files.keys()].sort()) {
       const {text}=files.get(path)
       readLtx(src.cat,text)
-      for (const m of text.matchAll(/^\s*\[([^\]]+)\]/gm)) {
-        const id=m[1].trim().toLowerCase()
+      for (const [id,definition] of GearLtx.definitions(text)) {
+        defs.set(id,definition)
         owners.set(id,owners.has(id)?null:path)
       }
     }
@@ -162,10 +282,80 @@ if (typeof document!=='undefined') (()=>{
       rows.push({id,path,cfg,name,category})
     }
     rows.sort((a,b)=>a.name.localeCompare(b.name,'ru'))
-    filter.replaceChildren(new Option('Все предметы · '+rows.length,''))
-    const counts=new Map()
-    for (const row of rows) counts.set(row.category,(counts.get(row.category)||0)+1)
-    for (const [key,count] of [...counts].sort()) filter.add(new Option(key+' · '+count,key))
+    filterLabel()
+  }
+  function filterLabel() {
+    const count=rows.filter(r=>!filter.value||filter.value===r.category).length
+    filter.textContent=(filter.value||'Все предметы')+' · '+count
+  }
+  function categories(create) {
+    const d=add(panel,'dialog',null,'gearChooser')
+    const head=add(d,'div',null,'gearHeading')
+    add(head,'h3',create?'Новый предмет · выберите категорию':'Категории предметов')
+    button(head,'Закрыть ×',()=>d.close())
+    const grid=add(d,'div',null,'gearGroups')
+    const groups=new Map()
+    for (const r of rows) {
+      if (!groups.has(r.category)) groups.set(r.category,[])
+      groups.get(r.category).push(r)
+    }
+    function group(key,options) {
+      const b=button(grid,null,()=>{
+        if (create) return templates(key,options)
+        filter.value=key
+        search.value=''
+        filterLabel()
+        list.scrollTop=0
+        index()
+        d.close()
+      })
+      b.setAttribute('aria-pressed',filter.value===key)
+      if (key) icon(b,(options.find(r=>sprite(r.cfg))||options[0]).cfg)
+      else add(b,'span','▦','gearAll')
+      add(b,'strong',key||'Все предметы')
+      add(b,'small',options.length)
+    }
+    function show() {
+      grid.replaceChildren()
+      if (!create) group('',rows)
+      for (const [key,options] of [...groups].sort(([a],[b])=>a.localeCompare(b,'ru'))) group(key,options)
+      if (create && !groups.has('Квестовые предметы') && rows.some(r=>!r.id.startsWith('mp_'))) group('Квестовые предметы',rows.filter(r=>!r.id.startsWith('mp_')))
+    }
+    function templates(key,options) {
+      const back=button(head,'← Категории',()=>{
+        back.remove()
+        find.remove()
+        head.firstChild.textContent='Новый предмет · выберите категорию'
+        show()
+      })
+      head.firstChild.textContent=key+' · выберите образец'
+      const find=add(d,'input')
+      find.type='search'
+      find.placeholder='Название или код образца'
+      grid.before(find)
+      find.oninput=()=>{
+        grid.replaceChildren()
+        for (const r of options) {
+          if (!(r.id+' '+r.name).toLowerCase().includes(find.value.toLowerCase().trim())) continue
+          const b=button(grid,null,()=>{
+            d.close()
+            select(r)
+            begin(key)
+          })
+          b.dataset.template=r.id
+          icon(b,r.cfg)
+          const label=add(b,'span')
+          add(label,'strong',r.name)
+          add(label,'small',r.id)
+        }
+        if (!grid.childElementCount) add(grid,'p','Ничего не найдено')
+      }
+      find.oninput()
+      find.focus()
+    }
+    show()
+    d.onclose=()=>d.remove()
+    d.showModal()
   }
   function sprite(cfg) {
     if (cfg.inv_grid_x==null || cfg.inv_grid_y==null) return null
@@ -197,17 +387,30 @@ if (typeof document!=='undefined') (()=>{
     list.scrollTop=offset
     if (!list.childElementCount) add(list,'p','Ничего не найдено','gearEmpty')
   }
-  search.oninput=filter.onchange=()=>{list.scrollTop=0;index()}
+  filter.onclick=()=>categories(false)
+  search.oninput=()=>{list.scrollTop=0;index()}
+  function chooseStrings(r) {
+    const preferred=({'Артефакты':'enc_zone','Броня':'outfits','Оружие':'weapons','Боеприпасы':'weapons'})[r.category]
+    const candidates=[...tables.keys()]
+    xmlPath=candidates.find(p=>tables.get(p).keys.has(r.cfg.inv_name) && r.cfg.inv_name?.startsWith('compass_')) ||
+      [preferred,'items','general'].filter(Boolean).map(k=>'config/text/rus/string_table_'+k+'.xml').find(p=>tables.has(p)) ||
+      candidates.find(p=>tables.get(p).keys.has(r.cfg.inv_name)) || candidates[0]
+    strings=tables.get(xmlPath)?.doc
+  }
   function select(r) {
+    chooseStrings(r)
     current=r
-    draft={id:r.id,create:false,name:r.name,description:title(r.cfg.description)||r.cfg.description||'',changes:{}}
+    draft={id:r.id,create:false,name:r.name,description:title(r.cfg.description)||r.cfg.description||'',changes:{},special:{}}
     initial=JSON.stringify(draft)
     index()
     render()
     controls()
   }
   $('gearReset').onclick=()=>select(current)
-  $('gearNew').onclick=()=>{
+  $('gearNew').onclick=()=>categories(true)
+  function begin(category) {
+    draft.category=category
+    if (category==='Квестовые предметы') draft.changes.quest_item='true'
     draft.create=true
     let id=current.id+'_new',i=2
     id=id.replace(/[^a-z0-9_]/g,'_')
@@ -249,15 +452,16 @@ if (typeof document!=='undefined') (()=>{
     const head=add(body,'div',null,'gearHeading')
     add(head,'h2',draft.create?'Новый предмет':current.name)
     add(head,'small',draft.create?'Основа · '+current.name:current.path)
-    if (draft.create) add(body,'p','Новый предмет наследует модель и свойства основы. Задайте уникальный код и измените нужные параметры.','gearHint')
+    if (draft.create) add(body,'p','Будет создана отдельная секция со свойствами образца. Модель и текстуры останутся общими.','gearHint')
     const form=add(body,'fieldset')
     form.disabled=!writable()
     const top=add(form,'div',null,'gearTop')
     const picture=add(top,'div',null,'gearCard gearPreview')
     icon(picture,cfg)
+    add(picture,'span',(cfg.inv_grid_width||1)+' × '+(cfg.inv_grid_height||1)+' · Размер в рюкзаке','gearSize')
     button(picture,'Сменить значок',gallery)
     const base=add(top,'div',null,'gearCard')
-    add(base,'h3',current.category)
+    add(base,'h3',draft.category||current.category)
     const fields=add(base,'div',null,'gearFields')
     field(fields,'Код предмета','id',draft.id,'text',true).readOnly=!draft.create
     field(fields,'Название','name',draft.name,'text',true)
@@ -280,11 +484,18 @@ if (typeof document!=='undefined') (()=>{
       description.value=''
       description.placeholder='Описание не найдено в переводах. Можно написать своё.'
     }
+    const fit=()=>{description.style.height='auto';description.style.height=description.scrollHeight+4+'px'}
+    description.addEventListener('input',fit)
+    fit()
+    if (draft.create && (weapon(current)||current.id.startsWith('mp_'))) {
+      const line=add(form,'small',files.has(rankPath)?'Регистрация оружия · config/mp/mp_ranks.ltx':'Для сохранения оружия подключите config/mp/mp_ranks.ltx.')
+      line.className='gearHint'
+    }
     if (cfg.ammo_class) ammoPicker(form,cfg.ammo_class)
     for (const [heading,labels] of sections) {
       const keys=Object.keys(labels).filter(k=>cfg[k]!=null)
       if (!keys.length) continue
-      const card=add(form,'div',null,'gearCard')
+      const card=add(form,'div',null,'gearCard gearStats')
       add(card,'h3',heading)
       const grid=add(card,'div',null,'gearFields')
       for (const k of keys) {
@@ -295,6 +506,34 @@ if (typeof document!=='undefined') (()=>{
           const inputs=values.map((v,i)=>field(box,['Новичок','Сталкер','Ветеран','Мастер'][i]||String(i+1),k,v,'number'))
           for (const input of inputs) input.oninput=()=>change(k,inputs.map(el=>el.value).join(', '))
         } else field(grid,labels[k],k,cfg[k],Number.isFinite(Number(cfg[k]))?'number':'text')
+      }
+    }
+    for (const key of ['hit_absorbation_sect','immunities_sect']) {
+      const ref=cfg[key]?.toLowerCase()
+      if (!ref || !owners.get(ref)) continue
+      const source=settingsFor(src.cat,ref)
+      const names={burn:'Огонь',strike:'Удары',shock:'Электричество',wound:'Раны',radiation:'Радиация',telepatic:'Пси-воздействие',chemical_burn:'Химический ожог',explosion:'Взрыв',fire_wound:'Пули'}
+      const types=Object.keys(names).filter(k=>source[k+'_immunity']!=null)
+      if (!types.length) continue
+      const card=add(form,'div',null,'gearCard gearStats')
+      const protect=key==='hit_absorbation_sect'
+      add(card,'h3',protect?'Урон с артефактом':'Износ от повреждений')
+      const shared=!draft.create && rows.some(r=>r!==current&&r.cfg[key]===cfg[key])
+      add(card,'small',shared?'Эту секцию используют несколько предметов. Для своих значений создайте копию.':
+        protect?'1 — обычный урон, 0,5 — половина урона, 0 — полная защита.':'Чем меньше значение, тем медленнее портится предмет.')
+      const grid=add(card,'div',null,'gearFields')
+      for (const k of types) {
+        const prop=k+'_immunity'
+        const input=field(grid,names[k],prop,draft.special[key]?.[prop]??source[prop],'number')
+        input.disabled=shared
+        input.required=true
+        input.oninput=()=>{
+          const edits=draft.special[key]??={}
+          if (input.value===source[prop]) delete edits[prop]
+          else edits[prop]=input.value
+          if (!Object.keys(edits).length) delete draft.special[key]
+          controls()
+        }
       }
     }
   }
@@ -383,6 +622,111 @@ if (typeof document!=='undefined') (()=>{
     await verify(handle,before,'Файл изменился на диске. Запись отменена. '+path)
     return {handle,before,after}
   }
+  const rankPath='config/mp/mp_ranks.ltx'
+  function weapon(r) {
+    return !!(r.cfg.ammo_mag_size || /^wp_/i.test(r.cfg.class||'') || /^((mp_)?wpn_(?!addon))/.test(r.id))
+  }
+  async function commit(updates,next) {
+    await allow(src.root,'readwrite')
+    const writes=[]
+    if (next!==strings) writes.push(await plan(xmlPath,strings.bytes,next.bytes))
+    const prepared=[]
+    for (const [path,text] of updates) {
+      const file=files.get(path)
+      if (text===file.text) continue
+      const bytes=NpcXml.encode(text,file.encoding)
+      writes.push(await plan(path,file.bytes,bytes))
+      prepared.push({file,text,bytes})
+    }
+    const done=[]
+    try {
+      for (const w of writes) {
+        await verify(w.handle,w.before,'Файл изменился на диске. '+w.handle.name)
+        await writeChecked(w.handle,w.after)
+        done.push(w)
+      }
+    } catch(e) {
+      const failed=[]
+      for (const w of done.reverse()) {
+        try {
+          await verify(w.handle,w.after,'Файл изменился.')
+          await writeChecked(w.handle,w.before)
+        } catch {failed.push(w.handle.name)}
+      }
+      if (failed.length) throw Error(e.message+' Не удалось отменить запись в '+failed.join(', '))
+      throw e
+    }
+    for (const {file,text,bytes} of prepared) Object.assign(file,{text,bytes})
+    if (next && next!==strings) tables.set(xmlPath,{doc:next,keys:new Set(NpcXml.stringValues(next).keys())})
+    strings=next
+  }
+  function registration(updates,id,adding) {
+    const zonePath=owners.get('artefact_spawn_zones')
+    if (zonePath && defs.get('artefact_spawn_zones').values.has(current.id)) {
+      const text=updates.get(zonePath)??files.get(zonePath).text
+      updates.set(zonePath,GearLtx.spawnZone(text,id,adding?current.id:null))
+    }
+    const file=files.get(rankPath)
+    if (adding && !weapon(current) && !id.startsWith('mp_') && !/^wpn_(?!addon)/.test(id)) return
+    if (!file) {
+      if (adding) throw Error('Для регистрации нужен config/mp/mp_ranks.ltx. Файлы не изменены.')
+      return
+    }
+    updates.set(rankPath,GearLtx.ranks(file.text,id,adding,current.id))
+  }
+  $('gearDelete').onclick=async()=>{
+    if (busy||dirty()||!current||!writable()) return
+    const {id,path,name,cfg}=current
+    const ids=new Set([id])
+    for (const [key,suffix] of Object.entries(GearLtx.companions)) {
+      const ref=id+'_'+suffix
+      if (cfg[key]===ref && owners.get(ref)===path) ids.add(ref)
+    }
+    const refs=[]
+    for (const [key,row] of defs) {
+      if (ids.has(key)) continue
+      const links=[...row.parents]
+      for (const k of ['hud','immunities_sect','hit_absorbation_sect','ammo_class','grenade_class','scope_name','silencer_name','grenade_launcher_name']) {
+        const v=row.values.get(k)?.value
+        if (v) links.push(...v.toLowerCase().replaceAll('"','').split(/\s*,\s*/))
+      }
+      if (links.includes(id)) refs.push(key)
+      for (const link of links) if (link!==id) ids.delete(link)
+    }
+    if (refs.length) return compassPrompt('Предмет используется в секциях '+refs.slice(0,6).join(', ')+'. Сначала измените их.',null)
+    if (!await compassPrompt('Удалить «'+name+'» ('+id+') из '+path+'? Изменения сразу запишутся в gamedata. Проверьте выдачу у НПС, торговцев, скрипты и спавн — ссылки там останутся.','Удалить предмет')) return
+    busy=true
+    controls()
+    try {
+      const text=GearLtx.remove(files.get(path).text,ids)
+      const updates=new Map([[path,text]])
+      registration(updates,id,false)
+      let next=strings
+      const keys=new Set([cfg.inv_name,cfg.inv_name_short,cfg.description].filter(k=>k?.startsWith('compass_'+id+'_')))
+      for (const r of rows) if (r!==current)
+        for (const k of [r.cfg.inv_name,r.cfg.inv_name_short,r.cfg.description]) keys.delete(k)
+      if (strings && keys.size) {
+        const nodes=strings.roots.find(n=>['string_table','xml'].includes(n.name))?.children||strings.roots
+        let content=strings.text
+        for (const n of [...nodes].reverse())
+          if (n.name==='string'&&keys.has(n.tag.match(/\sid\s*=\s*["']([^"']+)/)?.[1]))
+            content=content.slice(0,n.start)+content.slice(n.end)
+        if (content!==strings.text) next=NpcXml.open(NpcXml.encode(content,strings.encoding))
+      }
+      await commit(updates,next)
+      for (const k of keys) src.cat.strings.delete(k)
+      const removedTable={xmlPath,strings}
+      const pos=rows.indexOf(current)
+      current=draft=null
+      search.value=filter.value=''
+      rebuild()
+      if (rows.length) select(rows[Math.min(pos,rows.length-1)])
+      else {index();body.replaceChildren();add(body,'p','Нет предметов для редактирования.')}
+      window.dispatchEvent(new CustomEvent('gear-saved',{detail:{root:src.root,text,words:{},removed:ids,...removedTable}}))
+      status.textContent='Сохранено'
+    } catch(e) {status.textContent=e.message}
+    finally {busy=false;controls()}
+  }
   $('gearSave').onclick=async()=>{
     if (!writable()||busy||!dirty()) return
     const invalid=body.querySelector('input:invalid')
@@ -392,7 +736,7 @@ if (typeof document!=='undefined') (()=>{
     try {
       const id=draft.id.trim(), name=draft.name.trim()
       if (!name) throw Error('Введите название предмета.')
-      if (draft.create && (!/^[a-z][a-z0-9_]*$/.test(id)||src.cat.sections.has(id)))
+      if (draft.create && (!/^[a-z][a-z0-9_.-]*$/.test(id)||src.cat.sections.has(id)))
         throw Error('Нужен свободный код из строчных латинских букв, цифр и подчёркиваний. Начните с буквы.')
       const changes={...draft.changes}, words=Object.create(null)
       if (draft.create && /_(hud|immunities|bones|protection|animations|sounds|params|particles)$/.test(id))
@@ -412,41 +756,35 @@ if (typeof document!=='undefined') (()=>{
       }
       if (draft.create||name!==current.name)
         changes.inv_name=changes.inv_name_short=localize('inv_name',name)
-      if (draft.description!==JSON.parse(initial).description)
+      if (draft.description!==JSON.parse(initial).description || (draft.create && title(current.cfg.description)))
         changes.description=draft.description.trim()?localize('description',draft.description.trim()):'""'
       const path=current.path,file=files.get(path)
-      const text=GearLtx.patch(file.text,current.id,id,changes)
-      const bytes=NpcXml.encode(text,file.encoding)
+      if (draft.create && (draft.category==='Мультиплеер')!==id.startsWith('mp_'))
+        throw Error('Код предмета для мультиплеера должен начинаться с mp_. Для одиночной игры уберите этот префикс.')
+      let text=draft.create?GearLtx.create(file.text,current.id,id,changes,defs,draft.special):GearLtx.patch(file.text,current.id,changes)
+      const updates=new Map()
+      if (!draft.create) for (const [key,edits] of Object.entries(draft.special)) {
+        const ref=current.cfg[key].toLowerCase(),source=owners.get(ref)
+        if (!source) throw Error('Проверьте секцию '+ref)
+        if (source===path) text=GearLtx.patch(text,ref,edits)
+        else updates.set(source,GearLtx.patch(updates.get(source)||files.get(source).text,ref,edits))
+      }
       const next=Object.keys(words).length?NpcXml.translations(strings,null,words).result:strings
       const test=makeCatalog()
       readLtx(test,text)
       const output=test.sections.get(id)?.props
       if (!output || Object.entries(changes).some(([k,v])=>output[k]!==unquote(v)))
         throw Error('Не удалось проверить параметры предмета. Запись отменена.')
-      await allow(src.root,'readwrite')
-      const config=await plan(path,file.bytes,bytes)
-      const table=next!==strings?await plan(xmlPath,strings.bytes,next.bytes):null
-      if (table) await writeChecked(table.handle,table.after)
-      try {
-        if (text!==file.text) {
-          await verify(config.handle,file.bytes,'Конфигурация изменилась на диске.')
-          await writeChecked(config.handle,bytes)
-        }
-      } catch(e) {
-        if (table) {
-          await verify(table.handle,table.after,'Не удалось отменить изменение '+xmlPath)
-          await writeChecked(table.handle,table.before)
-        }
-        throw e
-      }
-      Object.assign(file,{bytes,text})
-      strings=next
+      updates.set(path,text)
+      if (draft.create) registration(updates,id,true)
+      await commit(updates,next)
       for (const [key,value] of Object.entries(words)) src.cat.strings.set(key,value)
-      search.value=''
+      const savedTable={xmlPath,strings}
+      search.value=filter.value=''
       rebuild()
       select(rows.find(r=>r.id===id))
       list.querySelector('.on')?.scrollIntoView({block:'nearest'})
-      window.dispatchEvent(new CustomEvent('gear-saved',{detail:{root:src.root,text,words,xmlPath,strings}}))
+      window.dispatchEvent(new CustomEvent('gear-saved',{detail:{root:src.root,text,words,...savedTable}}))
       status.textContent='Сохранено'
     } catch(e) {status.textContent=e.message}
     finally {busy=false;controls()}

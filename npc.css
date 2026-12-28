@@ -1225,3 +1225,31 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #gear .gearAmmo .npObjectIcon {width:44px;height:36px}
 #gear .gearTiles [aria-pressed=true] {border-color:var(--gold);color:var(--accent);background:var(--active)}
 #gear .gearHint {font-size:13px;color:var(--dim)}
+
+/* Equipment browser */
+#gearType {display:flex;align-items:center;gap:10px;padding:10px 12px;text-align:left;color:var(--accent);border-color:var(--gold);background:var(--active)}
+#gearType:before {content:'▦';font-size:20px;line-height:16px}
+#gearType:after {content:'⌄';margin-left:auto}
+#gear .gearGroups {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(228px,100%),1fr));gap:9px;margin-top:14px;max-height:60vh;overflow:auto}
+#gear .gearGroups button {display:grid;grid-template-columns:60px 1fr auto;gap:10px;align-items:center;padding:10px;text-align:left;white-space:normal;overflow-wrap:anywhere;background:var(--well);border-radius:6px}
+#gear .gearGroups button:hover,#gear .gearGroups button[aria-pressed=true] {background:var(--active);border-color:var(--gold);color:var(--accent)}
+#gear .gearGroups small {margin-top:4px;font-variant-numeric:tabular-nums}
+#gear .gearGroups .npObjectIcon,#gear .gearAll {height:44px;color:var(--accent);text-align:center;font-size:30px;line-height:44px}
+#gear .npDelete {color:#ffab93;border-color:#ab503f}
+#gear .npDelete:enabled:hover {background:#853326;color:white}
+#gear .gearPreview {background:radial-gradient(ellipse at 50% 42%,#b3995d24,transparent 69%),linear-gradient(#86806d0f 1px,transparent 1px),linear-gradient(90deg,#86806d0f 1px,transparent 1px),var(--well);background-size:auto,32px 32px,32px 32px,auto;grid-template-rows:minmax(110px,1fr) auto auto}
+#gear .gearPreview .npObjectIcon {background:none;filter:drop-shadow(0 6px 6px #0006)}
+#gear .gearSize {text-align:center;font-size:12px;color:var(--dim)}
+#gearBody .gearHeading {border-bottom:1px solid var(--line);padding-bottom:12px}
+#gear .gearCard h3 {display:flex;align-items:center;gap:10px;font-size:16px}
+#gear .gearCard h3:after {content:'';height:1px;flex:1;background:var(--line)}
+#gear .gearCard textarea {font:14px/1.6 system-ui;min-height:128px;field-sizing:content;resize:vertical}
+#gear .gearCard:has(textarea) label {font-size:16px;color:var(--accent)}
+#gear .gearCard textarea {color:var(--ink)}
+#gear .gearStats .gearFields {grid-template-columns:repeat(auto-fit,minmax(min(198px,100%),1fr));gap:8px}
+#gear .gearStats label {padding:10px;background:var(--card);border-radius:5px;gap:9px}
+#gear .gearStats input[data-key] {font-size:16px;font-weight:bold;color:var(--accent);font-variant-numeric:tabular-nums}
+#gear .gearCard .gearQuest {color:var(--dim)}
+#gear .gearCard .gearQuest:has(:checked) {color:var(--accent)}
+#gear .gearAmmo > span {border:1px solid var(--line);border-radius:5px}
+#gear .gearVector {margin-top:6px}

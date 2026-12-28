@@ -49,6 +49,7 @@ async function npcModelParts(source, path, images = source) {
   const group = ({community:id})=>communityTitle(id,src?.groupNames?.get(id) || src?.cat.strings.get(id))
   window.addEventListener('gear-saved',({detail})=>{
     if (!src || src.root!==detail.root) return
+    for (const id of detail.removed||[]) src.cat.sections.delete(id)
     readLtx(src.cat,detail.text)
     for (const [key,value] of Object.entries(detail.words)) src.cat.strings.set(key,value)
     if (detail.strings) src.russian.set(detail.xmlPath,{

@@ -1,19 +1,19 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
-const {patch,type}=require('./gear')
+const {patch,type,create,definitions,ranks,remove}=require('./gear')
 const original='[base]\r\ncost = 50 ; цена\r\n[child]:base\r\nweight = 1\r\n[next]\r\ncost = 300\r\n'
 test('Gear overrides stay in the chosen section and preserve line endings',()=>{
-  assert.equal(patch(original,'child','child',{cost:'5'}),original.replace(':base\r\n',':base\r\ncost = 5\r\n'))
-  assert.equal(patch(original,'base','base',{cost:'7'}),original.replace('50 ;','7 ;'))
+  assert.equal(patch(original,'child',{cost:'5'}),original.replace(':base\r\n',':base\r\ncost = 5\r\n'))
+  assert.equal(patch(original,'base',{cost:'7'}),original.replace('50 ;','7 ;'))
 })
-test('New gear inherits the selected item without altering its template',()=>{
-  const result=patch(original,'child','gift',{quest_item:'true',inv_name:'gift_name'})
-  assert.equal(result,original+'\r\n[gift]:child\r\nquest_item = true\r\ninv_name = gift_name\r\n')
+test('New gear expands inherited fields and does not depend on its template',()=>{
+  const result=create(original,'child','gift',{quest_item:'true',inv_name:'gift_name'},definitions(original))
+  assert.equal(result,original+'\r\n[gift]\r\ncost = 50\r\nweight = 1\r\nquest_item = true\r\ninv_name = gift_name\r\n')
 })
 test('Gear rejects duplicate IDs, duplicate keys and extra configuration lines',()=>{
-  assert.throws(()=>patch(original,'child','next',{}))
-  assert.throws(()=>patch(original,'base','copy',{description:'x\n[other]'}))
-  assert.throws(()=>patch('[a]\ncost=1\ncost=2','a','a',{cost:'4'}))
+  assert.throws(()=>create(original,'child','next',{},definitions(original)))
+  assert.throws(()=>patch(original,'base',{description:'x\n[other]'}))
+  assert.throws(()=>patch('[a]\ncost=1\ncost=2','a',{cost:'4'}))
 })
 test('Quest status takes priority, including items with nonstandard names',()=>{
   assert.equal(type('wpn_special',{quest_item:'1'}),'Квестовые предметы')
@@ -21,4 +21,35 @@ test('Quest status takes priority, including items with nonstandard names',()=>{
   assert.equal(type('custom',{burn_protection:'0.2'}),'Броня')
   assert.equal(type('af_spark',{}),'Артефакты')
   assert.equal(type('ammo_9x18',{}),'Боеприпасы')
+})
+test('mp_ belongs to multiplayer even for a quest weapon',()=>{
+  assert.equal(type('mp_wpn_ak74',{quest_item:'true'}),'Мультиплеер')
+})
+test('Weapon gets its own HUD with the same assets, original stays intact',()=>{
+  const raw='[wpn_one]\nhud = one_hud\nvisual = model.ogf\n[one_hud]\nvisual = hands.ogf\n'
+  const copy=create(raw,'wpn_one','wpn_new',{},definitions(raw))
+  assert.ok(copy.startsWith(raw))
+  assert.match(copy,/\[wpn_new\]\nhud = wpn_new_hud\nvisual = model.ogf/)
+  assert.match(copy,/\[wpn_new_hud\]\nvisual = hands.ogf/)
+  assert.equal(remove(copy,new Set(['wpn_new','wpn_new_hud'])).trim(),raw.trim())
+})
+test('Rank registration updates highest rank and correct group exactly once, before comments',()=>{
+  const raw='[mp_item_groups]\r\nwpn_auto = mp_wpn_one\r\n[rank_0]\r\navailable_items = a\r\n[rank_4]\r\navailable_items = b, c ; other\r\n'
+  const out=ranks(raw,'wpn_new',true,'wpn_one')
+  assert.equal(out,raw.replace('mp_wpn_one','mp_wpn_one, wpn_new').replace('b, c','b, c, wpn_new'))
+  assert.equal(ranks(out,'wpn_new',true,'wpn_one'),out)
+  assert.equal(ranks(out,'wpn_new',false),raw)
+  assert.throws(()=>ranks('[rank_base]','wpn_new',true,'wpn_one'))
+})
+test('Artefact copies have independent protection coefficients',()=>{
+  const raw='[af_one]\nhit_absorbation_sect = guard\n[guard]\nburn_immunity = 1'
+  const out=create(raw,'af_one','af_two',{},definitions(raw),{hit_absorbation_sect:{burn_immunity:'0.5'}})
+  assert.match(out,/\[af_two_absorbation\]\nburn_immunity = 0.5/)
+  assert.ok(out.startsWith(raw))
+})
+test('Artefact zone mapping is copied and removed without touching other sections',()=>{
+  const raw='[artefact_spawn_zones]\naf_old = zone, 2, 30\n[trade]\naf_old = 1\n'
+  const out=require('./gear').spawnZone(raw,'af_new','af_old')
+  assert.equal(out,raw.replace('[trade]','af_new = zone, 2, 30\n[trade]'))
+  assert.equal(require('./gear').spawnZone(out,'af_new',null),raw)
 })
