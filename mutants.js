@@ -507,29 +507,19 @@ if (typeof document !== 'undefined') (() => {
     slider.min=Math.min(0,Number(raw))
     slider.max=Math.max(factor?2:delay?10000:speed?15:10,Number(raw))
     slider.step=factor?'0.001':delay?'1':'0.01'
-    const number=el(row,'input')
-    number.type='number'
-    number.step='any'
-    number.value=raw
-    number.setAttribute('aria-label',f.label)
-    slider.setAttribute('aria-label','Регулировать · '+f.label)
-    slider.disabled=number.disabled=!writable(current)
-    const output=el(row,'output',factor?'':unit)
-    function sync() {
-      const n=number.valueAsNumber
-      if (factor) {
-        output.textContent=Number.isFinite(n)?+(n*100).toFixed(4)+' %':'—'
-        output.className=n>1?'vulnerable':n<1?'resistant':''
-      }
-      if (!Number.isFinite(n)) return
-      if (n>Number(slider.max)) slider.max=n
-      if (n<Number(slider.min)) slider.min=n
-      slider.value=n
+    slider.setAttribute('aria-label',f.label)
+    slider.disabled=!writable(current)
+    slider.value=raw
+    const output=el(row,'output')
+    const format=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:8})
+    function sync(n) {
+      output.textContent=factor ? format.format(n*100)+' %' : format.format(n)+' '+unit
+      if (factor) output.className=n>1?'vulnerable':n<1?'resistant':''
+      slider.setAttribute('aria-valuetext',output.textContent)
       slider.style.setProperty('--fill',100*(n-slider.min)/(slider.max-slider.min)+'%')
     }
-    slider.oninput=()=>{number.value=slider.value;sync();update(number.value)}
-    number.oninput=()=>{sync();update(number.value)}
-    sync()
+    slider.oninput=()=>{sync(slider.valueAsNumber);update(slider.value)}
+    sync(Number(raw))
   }
   function field(grid,f,advanced=false) {
     const label = el(grid,'div')

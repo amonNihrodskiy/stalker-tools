@@ -845,12 +845,12 @@ main:has(#mut:not([hidden])) {display:block}
 @container (max-width:640px) {
   .mutModel {position:static}
 }
-#mutBody .mutCombat .mutGrid {grid-template-columns:repeat(auto-fit,minmax(min(100%,248px),1fr))}
+#mutBody .mutCombat .mutGrid {grid-template-columns:repeat(auto-fit,minmax(min(100%,218px),1fr))}
 #mutBody .mutCombat h3 {display:flex;align-items:center;gap:12px}
 .mutCombat h3:after {content:"";height:1px;flex:1;background:var(--line)}
 #mut .mutCombat small {margin-bottom:10px}
 .mutAdjust {display:flex;align-items:center;gap:9px;margin-top:auto}
-#mutBody .mutAdjust input[type=number] {width:80px;text-align:center;margin:0;padding:7px 3px}
+
 #mutBody .mutAdjust input[type=range] {
   flex:1;margin:0;min-height:24px;cursor:pointer;appearance:none;
   background:linear-gradient(to right,var(--gold) var(--fill),var(--line) var(--fill)) center / 100% 5px no-repeat;
@@ -859,12 +859,31 @@ main:has(#mut:not([hidden])) {display:block}
   appearance:none;width:15px;height:15px;border-radius:50%;background:var(--gold);
   border:2px solid var(--well);box-shadow:0 0 0 1px var(--gold)
 }
-#mutBody .mutAdjust output {font:600 12px system-ui;white-space:nowrap;min-width:26px}
+#mutBody .mutAdjust output {font:600 12px system-ui;white-space:nowrap;min-width:57px;text-align:right;font-variant-numeric:tabular-nums}
 #mutBody .mutAdjust output.resistant {color:#9cdb80}
 #mutBody .mutAdjust output.vulnerable {color:#ff967a}
 .light #mutBody .mutAdjust output.resistant {color:#326824}
 .light #mutBody .mutAdjust output.vulnerable {color:#982f19}
-#mutBody .mutCombat .mutGrid:has(> :nth-child(4):last-child) {grid-template-columns:repeat(2,minmax(0,1fr))}
-@container (max-width:510px) {
-  #mutBody .mutCombat .mutGrid:has(> :nth-child(4):last-child) {grid-template-columns:1fr}
+#mutBody:has(.mutCombat) .mutHead {margin:9px 0}
+#mutBody .mutCombat h3 {margin:10px 0 6px}
+#mutBody .mutCombat .mutField {padding:5px 10px}
+#mutBody .mutCombat .mutField strong {margin-bottom:1px}
+#mutBody .mutAdjust select {padding:3px 7px}
+#mutBody .mutCombat .mutGrid {gap:6px}
+@container (min-width:680px) {
+  #mutBody .mutCombat .mutGrid {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container (min-width:740px) {
+  #mutBody .mutCombat .mutGrid:has(> :nth-child(4):last-child) {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@container (min-width:740px) and (max-width:900px) {
+  #mutBody .mutCombat .mutField strong {font-size:12px;gap:4px}
+  #mutBody .mutCombat .mutField {padding:4px 6px}
+}
+@media (max-height:830px) {
+  #mutBody:has(.mutCombat) .mutHead {margin:5px 0}
+  #mutBody .mutCombat h3 {margin:6px 0 4px}
+  #mutBody .mutCombat .mutGrid {gap:4px}
+  #mutBody .mutCombat .mutAdjust input[type=range] {min-height:20px}
+  #mut .mutCombat small {margin:2px 0 5px}
 }
