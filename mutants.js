@@ -891,6 +891,107 @@ if (typeof document !== 'undefined') (() => {
   }
   for (const [key,[name]] of Object.entries(battle)) names[key]=name
 
+  const combatRefs={
+    attack_effector:['Эффект атаки',/attack_effector/],
+    attack_params:['Набор атак',/attack_params/],
+    damage:['Урон по зонам',/(^|_)damage(_|$)/],
+    immunities_sect:['Защита',/immunities/],
+    bones:['Кости',/critical_wound_bones_/],
+    anim:['Реакция',null]
+  }
+  function combatReference(card,f,type) {
+    const [title,pattern]=combatRefs[type]
+    const selected=value(f).trim()
+    const region={head:'Голова',torso:'Корпус',legs:'Ноги'}
+    function describe(key) {
+      if (!key) return 'Не задано'
+      const words=key.toLowerCase().split('_')
+      const part=words.find(w=>Object.hasOwn(region,w))
+      if (part && (type==='anim'||type==='bones')) {
+        const n=words.at(-1)
+        return region[part]+(type==='anim' && /^\d+$/.test(n)?' · вариант '+(+n+1):'')
+      }
+      const labels={weak:'Слабый',normal:'Обычный',strong:'Сильный',arena:'Арена'}
+      const kind=words.find(w=>Object.hasOwn(labels,w))
+      return kind?title+' · '+labels[kind]:title
+    }
+    const trigger=el(card,'button',describe(selected))
+    trigger.className='mutRef'
+    trigger.setAttribute('aria-haspopup','dialog')
+    trigger.setAttribute('aria-label',f.label+' · '+describe(selected))
+    if (selected) el(trigger,'small',selected)
+    trigger.onclick=()=>{
+      const d=popup(f.label)
+      d.classList.add('mutChoices','mutRefDialog')
+      const ids=new Set([selected,f.value])
+      for (const item of current.fields)
+        if (item.id===f.id || item.id.startsWith('critical_wound_'+type+'_')) ids.add(value(item))
+      const bones=new Map()
+      let list
+      if (pattern) for (const line of current.lines) {
+        const header=line.match(/^\s*\[([^\]]+)\]/)
+        if (header) {
+          const key=header[1].trim()
+          if (pattern.test(key.toLowerCase())) ids.add(key)
+          list=[]
+          if (type==='bones') bones.set(key.toLowerCase(),list)
+        } else if (type==='bones' && list && /^\s*[\w.-]+\s*(;.*)?$/.test(line)) list.push(line.split(';')[0].trim())
+      }
+      function preview(key) {
+        if (type==='anim') return current.fields.filter(i=>i.id.startsWith('critical_wound_anim_') && value(i)===key)
+          .map(i=>region[i.id.split('_').at(-1)]).filter(Boolean).filter((p,i,a)=>a.indexOf(p)===i).join(', ')
+        if (type==='bones') return bones.get(key.toLowerCase())?.join(' · ')
+        const entries=[...resolve(key).values()]
+        if (type==='immunities_sect') return entries.filter(i=>i.id.endsWith('_immunity') && Number.isFinite(+value(i)))
+          .map(i=>i.label+' '+Number((+value(i)*100).toFixed(2))+' %').join(' · ')
+        if (type==='attack_effector') return entries.filter(i=>i.id==='time_attack'||i.id==='time_release'||i.id==='time')
+          .map(i=>({time_attack:'Нарастание',time_release:'Затухание',time:'Длительность'})[i.id]+' '+value(i)+' с').join(' · ')
+        return entries.length?(type==='damage'?'Зон':'Атак')+' · '+entries.length+' — '+entries.slice(0,3).map(i=>i.key).join(', '):''
+      }
+      const unique=new Map()
+      for (const id of ids) {
+        const key=id.trim()
+        if (key && !unique.has(key.toLowerCase())) unique.set(key.toLowerCase(),key)
+      }
+      const keys=[...unique.values()]
+      el(d,'small',type==='anim'?'Реакции из конфигурации этого мутанта. Проверьте совместимость с моделью.':
+        type==='immunities_sect'?'Показана доля получаемого урона. 100 % — полный урон.':'Варианты из файла '+current.file)
+      const search=keys.length>5?el(d,'input'):null
+      const grid=el(d,'div')
+      grid.className='mutRefList'
+      const apply=key=>{
+        const top=body.scrollTop
+        choose(f,key,d)
+        body.scrollTop=top
+      }
+      for (const key of keys) {
+        const b=el(grid,'button')
+        b.disabled=!writable(current)
+        b.classList.toggle('on',key===selected)
+        el(b,'strong',(key===selected?'✓ ':'')+describe(key))
+        el(b,'small',key)
+        const info=preview(key)
+        if (info) el(b,'span',info)
+        b.onclick=()=>apply(key)
+      }
+      if (search) {
+        search.placeholder='Поиск по названию или параметрам'
+        search.oninput=()=>{for (const b of grid.children) b.hidden=!b.textContent.toLowerCase().includes(search.value.trim().toLowerCase())}
+      }
+      if (!writable(current)) return
+      const row=el(d,'div')
+      row.className='mutRefCustom'
+      const input=el(row,'input')
+      input.placeholder=type==='anim'?'Своё имя анимации':'Своё имя секции'
+      input.setAttribute('aria-label',input.placeholder)
+      const ok=el(row,'button','Применить')
+      ok.disabled=true
+      input.oninput=()=>{ok.disabled=!input.value.trim() || /[;\[\]"]/.test(input.value)}
+      ok.onclick=()=>apply(input.value.trim())
+      input.onkeydown=e=>{if (e.key==='Enter') ok.click()}
+    }
+  }
+
   function extraBattle(fields) {
     if (!current.variants.length) return fields
     const profiles=new Set(current.variants.map(v=>resolve(v).get('immunities_sect')).filter(Boolean).map(f=>value(f).trim().toLowerCase()))
@@ -1053,6 +1154,8 @@ if (typeof document !== 'undefined') (() => {
     if (advanced && /attack_?\d+$/.test(f.id) && strikeCard(label,caption,f)) return
     const spec=Object.hasOwn(behavior,f.id)?behavior[f.id]:Object.hasOwn(battle,f.id)?battle[f.id]:null
     if (advanced && spec && parameterControl(label,caption,f,spec)) return
+    const ref=f.id.match(/^critical_wound_(anim|bones)_/)?.[1] || (spec && f.id)
+    if (advanced && Object.hasOwn(combatRefs,ref)) return combatReference(label,f,ref)
     if (advanced && !spec && tips[f.id]) help(caption,f.id,f.label)
     if (advanced && isSound(f)) return soundField(label,f)
     if (advanced && (f.id==='hit_type' || (value(f).trim() && Number.isFinite(Number(value(f))) &&
@@ -1062,15 +1165,6 @@ if (typeof document !== 'undefined') (() => {
     if (f.value.split(',').length>4) label.classList.add('vector')
     const pair = [['true','false'],['on','off'],['yes','no']].find(p=>p.includes(f.value.toLowerCase()))
     const input = el(label,pair?'select':'input')
-    if (advanced && /^(attack_effector|attack_params|damage|immunities_sect|critical_wound_bones_.*)$/.test(f.id) && !pair) {
-      const choices=el(label,'datalist')
-      choices.id='mutRef'+f.index
-      input.setAttribute('list',choices.id)
-      const keys=new Set(current.fields.filter(item=>item.id===f.id).map(value))
-      for (const key of current.sections.keys())
-        if (key.toLowerCase().includes(f.id==='immunities_sect'?'immunit':f.id)) keys.add(key)
-      for (const key of keys) if (key) choices.append(new Option(key,key))
-    }
     if (pair) pair.forEach((k,i)=>input.add(new Option(i?'Нет':'Да',k===f.value.toLowerCase()?f.value:k)))
     input.setAttribute('aria-label',f.label)
     if (input.tagName==='INPUT') input.placeholder='Не задано'
