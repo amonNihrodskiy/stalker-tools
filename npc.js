@@ -1529,32 +1529,6 @@
     }
   }
 
-  function samplePortrait(tile, key, title) {
-    const picker = el(tile,'input')
-    picker.type = 'file'
-    picker.hidden = true
-    picker.accept = 'image/jpeg,image/png,image/webp'
-    const button = btn(tile,'',() => picker.click())
-    button.className = 'npSample'
-    button.title = 'Выбрать портрет для предпросмотра · ' + title
-    const storageKey = 'npc.contact.' + key
-    const img = el(button,'img')
-    img.alt = title
-    let url
-    try { url = localStorage.getItem(storageKey) } catch {}
-    img.src = url || 'npc-avatars/' + key + '.jpg'
-    picker.onchange = () => {
-      if (!picker.files.length) return
-      const reader = new FileReader()
-      reader.onload = () => {
-        img.src = reader.result
-        try { localStorage.setItem(storageKey,reader.result) }
-        catch { message('Не удалось сохранить портрет в браузере. Выберите файл меньшего размера.') }
-      }
-      reader.readAsDataURL(picker.files[0])
-    }
-  }
-
   function contacts() {
     const screen = el(body,'div',undefined,'npcPda')
     function card(title, faction, reputation, relation, rank, key, approximate) {
@@ -1570,8 +1544,11 @@
           if (approximate) field.title = 'Оценка по умолчанию. В конфигурации нет данных для этой пары группировок.'
         }
       }
-      if (key) samplePortrait(tile,key,title)
-      else portrait(tile,v)
+      if (key) {
+        const img = el(el(tile,'div',undefined,'npcPortrait'),'img')
+        img.alt = title
+        img.src = 'npc-avatars/' + key + '.jpg'
+      } else portrait(tile,v)
     }
     card('Седьмое Марта','Монолит','Отлично','Друг','Легенда','march')
     card('Кирилл Левшин','Одиночка','Очень хорошо','Нейтрал','Мастер','kirill')
