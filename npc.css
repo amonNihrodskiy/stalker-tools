@@ -1321,7 +1321,11 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #gear .meterBar input[type=number]::-webkit-inner-spin-button {appearance:none}
 #gear .meterBar input[type=number]:last-child {width:82px}
 #gear .vulnerable .meterBar input[type=number] {color:#ff9982}
-#gear .gearMeter .gearDamageToggle {display:flex;align-items:center;gap:7px;padding:7px 0 0;border-top:1px solid var(--line);border-radius:0;color:var(--dim);font-size:12px;cursor:pointer}
-#gear .gearDamageToggle input {width:15px;height:15px;accent-color:#dc7259;cursor:pointer}
-#gear .gearMeter.vulnerable .gearDamageToggle {color:#ff9982}
 #gear .gearMeter.vulnerable input[type=range] {accent-color:#dc7259}
+#gear .gearPolarity {display:flex;align-items:center;gap:5px;border-top:1px solid var(--line);padding-top:7px}
+#gear .gearPolarity button {font: bold 18px system-ui;min-width:40px;padding:1px 8px}
+#gear .gearPolarity output {margin-left:auto;font-weight:bold;font-variant-numeric:tabular-nums}
+#gear .gearPolarity output,#gear .gearPolarity button[aria-pressed=true] {color:#a8e2a7}
+#gear .gearPolarity button[aria-pressed=true] {background:#243f2e;border-color:#83ad80}
+#gear .vulnerable .gearPolarity output,#gear .vulnerable .gearPolarity button[aria-pressed=true] {color:#ffad99}
+#gear .vulnerable .gearPolarity button[aria-pressed=true] {background:#512d27;border-color:#ce7966}

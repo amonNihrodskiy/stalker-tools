@@ -615,20 +615,28 @@ if (typeof document!=='undefined') (()=>{
     exact.setAttribute('aria-label',label+' · точное значение')
     if (!effect) add(bar,'span','%')
     const initial=Number(raw)
-    let damageToggle
-    if (artifact) {
-      const toggle=add(wrap,'label',null,'gearDamageToggle')
-      damageToggle=add(toggle,'input')
-      damageToggle.type='checkbox'
-      damageToggle.checked=initial>1
-      damageToggle.setAttribute('aria-label','Увеличить урон · '+label)
-      add(toggle,'span','Увеличить урон')
-      damageToggle.onchange=()=>{
-        exact.max=damageToggle.checked?Math.max(100,Math.abs(percent)):100
-        exact.oninput()
-      }
-    }
     const percent=GearLtx.displayedPercent(initial,artifact)
+    let negative=artifact && percent<0
+    let amount
+    if (artifact) {
+      const group=add(wrap,'div',null,'gearPolarity')
+      group.setAttribute('role','group')
+      group.setAttribute('aria-label','Тип воздействия · '+label)
+      for (const sign of [false,true]) {
+        const name=sign?'Отрицательное':'Положительное'
+        const option=button(group,sign?'−':'+',()=>{
+          if (sign===negative) return
+          negative=sign
+          for (const node of group.querySelectorAll('button')) node.setAttribute('aria-pressed',node===option)
+          exact.max=negative?Math.max(100,Math.abs(percent)):100
+          exact.oninput()
+        })
+        option.title=name
+        option.setAttribute('aria-label',name+' воздействие · '+label)
+        option.setAttribute('aria-pressed',sign===negative)
+      }
+      amount=add(group,'output')
+    }
     const bound={health:0.001,radiation:0.005,bleeding:0.02,power:0.01,satiety:0.005}[kind]
     slider.min=effect?-bound:0
     slider.max=effect?bound:100
@@ -643,7 +651,11 @@ if (typeof document!=='undefined') (()=>{
       if (effect) slider.min=-max
       slider.value=n
       slider.setAttribute('aria-valuetext',n+(effect?'':' %'))
-      wrap.classList.toggle('vulnerable',!!damageToggle?.checked)
+      wrap.classList.toggle('vulnerable',negative)
+      if (amount) {
+        amount.textContent=(n===0?'':negative?'−':'+')+Number((n/100).toFixed(10)).toLocaleString('ru-RU',{maximumFractionDigits:10})
+        slider.setAttribute('aria-valuetext',(negative?'Минус ':'Плюс ')+n+' %')
+      }
     }
     exact.value=effect?raw:String(artifact?Math.abs(percent):percent)
     paint(+exact.value)
@@ -651,7 +663,7 @@ if (typeof document!=='undefined') (()=>{
       if (!exact.validity.valid) return
       const n=+exact.value
       paint(n)
-      commit(effect?exact.value:GearLtx.coefficient(damageToggle?.checked?-n:n,artifact))
+      commit(effect?exact.value:GearLtx.coefficient(negative?-n:n,artifact))
     }
     slider.oninput=()=>{
       // Snap the main control to tens, while preserving precise LTX values in the number field.
@@ -768,8 +780,8 @@ if (typeof document!=='undefined') (()=>{
       const types=Object.keys(names)
       const card=add(form,'div',null,'gearCard gearStats')
       const protect=key==='hit_absorbation_sect'
-      add(card,'h3',protect?'Защита и уязвимости от артефакта':'Износ костюма')
-      add(card,'small',protect?'Без галочки урон снижается на выбранный процент. С галочкой — увеличивается. При 0 % урон не меняется.':
+      add(card,'h3',protect?'Воздействие артефакта':'Износ костюма')
+      add(card,'small',protect?'Выберите тип воздействия для каждого параметра. Плюс даёт защиту, минус — уязвимость. При 0 % воздействия нет.':
         'Как быстро повреждается сам костюм. Чем меньше коэффициент, тем меньше износ. При 0 костюм от этого воздействия не портится.')
       if (!ref || (!draft.create && sharedSection(key)))
         add(card,'small','При изменении редактор создаст отдельную секцию для этого предмета.')
