@@ -1191,11 +1191,8 @@
       }
       syncModels()
       syncZone()
-      const selectedZone = zones.get(item)
-      if (selectedZone && !selectedZone.userData.bounds.isEmpty()) {
-        outline.box.copy(selectedZone.userData.bounds).expandByScalar(0.04)
-        outline.visible = true
-      }
+      // Zones already draw their rotated edges. Keep the world bounds for HUD corners only.
+      if (zones.has(item)) outline.visible = false
       syncWaypoints()
       // AABB culling is much tighter than a bounding sphere for flat terrain.
       cam.updateMatrixWorld()

@@ -776,8 +776,8 @@ function openNew() {
     $('pickSection').disabled = !cards.size
     $('newForm').querySelector('.primary').disabled = !cards.size
     $('pickSection').onclick = () => selectionGallery([...cards.keys()], $('newClass'), null, cards)
-    $('newShape').parentElement.hidden = !['camp', 'anomaly', 'restrictor', 'transition'].includes(kind)
-    $('newModelArea').hidden = !$('newShape').parentElement.hidden
+    $('newShape').hidden = !['camp', 'anomaly', 'restrictor', 'transition'].includes(kind)
+    $('newModelArea').hidden = !$('newShape').hidden
     $('newProfile').parentElement.hidden = kind !== 'human'
     apply()
   }
@@ -830,7 +830,7 @@ function openNew() {
           .value.trim()
           .replace(/\.ogf$/i, ''),
         profile: $('newProfile').value.trim(),
-        shape: $('newShape').value,
+        shape: $('newForm').elements.zoneShape.value,
         ammo: sections.get(cls)?.ammo,
         scripted: /^zone_(mosquito|gravi|mincer|buzz|witches|zharka)/.test(cls),
       }

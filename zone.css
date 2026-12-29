@@ -733,9 +733,41 @@ body dialog#modelGallery {
   grid-column: 2;
   grid-row: 1;
 }
-#newForm .newGrid label:has(#newShape) {
+#newShape {
   grid-column: 1/-1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
 }
+#newShape:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#newShape legend { padding: 0 0 6px; font-weight: bold }
+#newForm #newShape label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 10px 4px;
+  background: linear-gradient(#36352d, #28271f);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+}
+#newShape input { position: absolute; opacity: 0; width: 1px; height: 1px }
+#newShape svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round }
+#newForm #newShape label:hover { border-color: var(--accent) }
+#newForm #newShape label:has(:checked) {
+  background: #493b23;
+  color: var(--accent);
+  border-color: currentColor;
+  box-shadow: inset 0 -2px currentColor;
+}
+#newShape label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px }
 .sectionArt {
   width: 74px;
   height: 68px;

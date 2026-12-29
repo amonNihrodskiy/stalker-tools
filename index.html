@@ -6,7 +6,7 @@
   <link rel="icon" href="compass.svg?v=2" type="image/svg+xml" />
   <title>COMPASS</title>
   <link rel="stylesheet" href="flight.css?v=9" />
-  <link rel="stylesheet" href="style.css?v=edit19" /><link rel="stylesheet" href="zone.css?v=edit19" /><link
+  <link rel="stylesheet" href="style.css?v=edit19" /><link rel="stylesheet" href="zone.css?v=edit20" /><link
     rel="stylesheet"
     href="npc.css?v=edit51"
   />
@@ -281,12 +281,25 @@
                   <input type="hidden" id="newClass" />
                   <button type="button" id="pickSection" aria-label="Выбрать объект" aria-haspopup="dialog"></button>
                   <label>Имя объекта<input id="newName" /></label>
-                  <label
-                    >Форма<select id="newShape">
-                      <option value="sphere">Сфера</option>
-                      <option value="box">Параллелепипед</option>
-                    </select></label
-                  >
+                  <fieldset id="newShape">
+                    <legend>Форма</legend>
+                    <label>
+                      <input type="radio" name="zoneShape" value="sphere" checked />
+                      <svg viewBox="0 0 32 32" aria-hidden="true">
+                        <circle cx="16" cy="16" r="13"/><ellipse cx="16" cy="16" rx="6" ry="13"/>
+                        <ellipse cx="16" cy="16" rx="13" ry="5"/>
+                      </svg>
+                      Сфера
+                    </label>
+                    <label>
+                      <input type="radio" name="zoneShape" value="box" />
+                      <svg viewBox="0 0 32 32" aria-hidden="true">
+                        <path d="M2 10 20 4 30 9V22L12 28 2 23ZM2 10 12 15 30 9M12 15V28"/>
+                        <path stroke-dasharray="2 3" d="M20 4V17L2 23M20 17 30 22"/>
+                      </svg>
+                      Параллелепипед
+                    </label>
+                  </fieldset>
                 </div>
                 <input type="hidden" id="newVisual" />
                 <datalist id="profiles"></datalist>
@@ -633,7 +646,7 @@
   <script src="properties.js"></script>
   <script src="map.js?v=2"></script>
   <script src="editor.js"></script>
-  <script src="create.js?v=edit14"></script>
+  <script src="create.js?v=edit15"></script>
   <script src="vertices.js?v=2"></script>
   <script src="navigation.js"></script>
   <script src="teleport.js"></script>
@@ -662,7 +675,7 @@
   <script src="ai-bake.js"></script>
   <script src="ai-grid.js?v=3"></script>
   <script src="anomaly-preview.js"></script>
-  <script src="flight.js?v=12"></script>
+  <script src="flight.js?v=13"></script>
   <dialog id="bugDialog" aria-labelledby="bugTitle">
     <form>
       <div class="npBar"><strong id="bugTitle">Сообщить об ошибке</strong><button id="bugClose" type="button">Закрыть ×</button></div>
