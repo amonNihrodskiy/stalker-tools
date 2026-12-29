@@ -797,3 +797,61 @@ dialog.qCallback {
 .qQuantity button {
   min-width: 35px;
 }
+.qRuleMenu {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 6px;
+  margin: 14px 0;
+}
+.qRuleMenu button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px;
+  text-align: left;
+}
+.qRuleMenu b {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 5px;
+  background: var(--well);
+  color: var(--accent);
+  font: 20px sans-serif;
+}
+.qRulePane {
+  border-top: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+.qRulePane .qQuantity {
+  padding: 12px;
+  background: var(--well);
+  justify-content: center;
+}
+.qRulePane .qQuantity output {
+  min-width: 90px;
+  color: var(--accent);
+}
+.qRulePane .qRuleList {
+  gap: 6px;
+  max-height: 28vh;
+}
+.qRuleObject {
+  width: 100%;
+  padding: 15px;
+}
+.qModes {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.qModes button {
+  flex: 1;
+  min-height: 34px;
+}
+.qModes button[aria-pressed='true'] {
+  background: var(--active);
+  border-color: var(--gold);
+  color: var(--accent);
+}

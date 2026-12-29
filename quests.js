@@ -110,6 +110,7 @@
     dialogs.clear()
     targets.clear()
     targetAreas.clear()
+    weatherCycles.clear()
     hints.clear()
     hintSources.clear()
     registeredInfos.clear()
@@ -314,8 +315,12 @@
         if (/<string\b/.test(texts.get(p)) || /<string_table\b/.test(texts.get(p))) tables.push(p)
       }
       check(tasks.size, 'Не найдены задания. Проверьте подключённую папку игры.')
-      callbacks = QuestLua.library(tasks, files)
-      await Promise.all([loadTargets(src), QuestLua.discover(src, callbacks)])
+      await Promise.all([loadTargets(src), QuestRules.load(src)])
+      try {
+        const text = decodeConfig(await src.read('config/weathers/environment.ltx'))
+        const body = text.split(/^\s*\[weathers\]/im)[1]?.split(/^\s*\[/m)[0] || ''
+        for (const m of body.matchAll(/^\s*([\w.-]+)\s*=/gm)) weatherCycles.add(m[1])
+      } catch {}
       const ordered = [...tasks.keys()].sort()
       openFile(ordered.find((p) => tasks.get(p).length) || ordered[0])
     } catch (e) {
@@ -417,7 +422,7 @@
     if (await discard()) select(original || tasks.get(path)[0] || null)
   }
   let labels, comments
-  function select(rec) {
+  function select(rec, stepIndex = 0) {
     const doc = files.get(path)
     comments = []
     const raw = rec
@@ -434,6 +439,7 @@
     removedGrants.clear()
     grant = ''
     task = parsed.documentElement
+    for (const obj of steps()) QuestRules.unwrap(obj)
     original = rec
     pending.clear()
     articleDrafts.clear()
@@ -441,7 +447,7 @@
     hints.clear()
     labels = new Map()
     if (!steps().length) append(task, 'objective')
-    current = steps()[0]
+    current = steps()[stepIndex] || steps()[0]
     drawList()
     render()
     controls()
@@ -576,45 +582,264 @@
   function pickInfoId(done) {
     pickInfo('', done, true, portionContext)
   }
-  let callbacks
-  function pickCallback(action, active, done) {
-    const d = logicPopup(action ? 'Действие после изменения статуса' : 'Условие задания')
+  const conditions = [
+    ['▣', 'Предметы', { has: 'В инвентаре', absent: 'Нет в инвентаре', equipped: 'В слоте экипировки' }],
+    ['⚑', 'Лагеря', { camp: 'Все сталкеры лагеря погибли' }],
+    [
+      '♙',
+      'Персонажи',
+      { alive: 'Персонаж жив', dead: 'Персонаж погиб', wounded: 'Персонаж ранен', enemy: 'Враждебен игроку' },
+    ],
+    [
+      '◎',
+      'Местоположение',
+      { location: 'На локации', inside: 'Внутри рестриктора', distance: 'Расстояние до объекта' },
+    ],
+    ['₽', 'Деньги', { money: 'Деньги игрока' }],
+    ['✚', 'Состояние игрока', { health: 'Здоровье', power: 'Выносливость', radiation: 'Радиация' }],
+    ['★', 'Отношения', { rank: 'Ранг', reputation: 'Репутация', goodwill: 'Отношение группировки' }],
+    ['◷', 'Время', { hour: 'Час суток', time: 'Минут с получения задания' }],
+    ['☷', 'Задания', { completed: 'Квест выполнен', fail: 'Квест провален', in_progress: 'Квест активен' }],
+    ['◆', 'Инфопорции', { info: 'Получена', missing: 'Отсутствует' }],
+    ['⌖', 'Убийства', { npc: 'Сталкеров убито игроком', monster: 'Мутантов убито игроком' }],
+    ['☂', 'Погода', { rain: 'Осадки', weather: 'Погодный цикл' }],
+  ]
+  const thresholds = {
+    health: [0, 100, 50, '%'],
+    power: [0, 100, 50, '%'],
+    radiation: [0, 100, 50, '%'],
+    money: [0, 10000000, 1000, '₽'],
+    rank: [0, 100000, 100, ''],
+    reputation: [-10000, 10000, 0, ''],
+    goodwill: [-10000, 10000, 0, ''],
+    hour: [0, 23, 12, 'ч'],
+    time: [1, 100800, 60, 'мин'],
+    npc: [1, 999, 5, ''],
+    monster: [1, 999, 5, ''],
+    distance: [1, 5000, 20, 'м'],
+  }
+  const weatherNames = {
+    default: 'Обычная',
+    rain: 'Дождливая',
+    indoor: 'В помещении',
+    indoor_x18: 'X18',
+    pripyat: 'Припять',
+    radar: 'Радар',
+    sarkofag: 'Саркофаг',
+    stancia: 'ЧАЭС-1',
+    stancia2: 'ЧАЭС-2',
+    yantar: 'Янтарь',
+    yantar_indoor: 'Янтарь · в помещении',
+  }
+  const weatherCycles = new Set()
+  function describeRule(r) {
+    const text = conditions.find((c) => Object.hasOwn(c[2], r.kind))?.[2][r.kind] || r.kind
+    return [text, r.label, thresholds[r.kind] ? r.op + ' ' + r.amount + ' ' + thresholds[r.kind][3] : '']
+      .filter(Boolean)
+      .join(' · ')
+  }
+  function pickCallback(action, active, done, infoDone) {
+    if (action) return pickItem(true, active, done, 'give')
+    const d = logicPopup('Условие задания')
     d.classList.add('qPicker', 'qCallback')
-    const tools = lv(d, 'div', '', 'qFilters')
-    const content = lv(d, 'div')
-    const spec = QuestLua.parse(active)
-    const groups = callbacks[Number(action)]
-    const itemTab = btn(tools, action ? '▣  Выдать предметы' : '▣  Предметы в инвентаре', () => show(true))
-    const scriptTab = btn(tools, action ? '⚙  Готовые действия' : '⚙  Готовые проверки', () => show(false))
-    help(
-      tools,
-      'Функции квеста',
+    const previous = QuestRules.rules.get(active)
+    const menu = lv(d, 'div', '', 'qRuleMenu')
+    const pane = lv(d, 'div', '', 'qRulePane')
+    function choose(value) {
+      d.close()
+      done(value)
+    }
+    function open(group) {
+      for (const b of menu.children) b.setAttribute('aria-pressed', String(b.value === group[1]))
+      pane.replaceChildren()
+      const tabs = lv(pane, 'div', '', 'qFilters')
+      const host = lv(pane, 'div')
+      function configure(kind) {
+        const r = previous?.kind === kind ? { ...previous } : { kind }
+        for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.value === kind))
+        host.replaceChildren()
+        if (['has', 'absent', 'equipped'].includes(kind)) {
+          btn(host, '▣  Выбрать предмет', () => pickItem(false, active, choose, kind), 'primary')
+          return
+        }
+        if (kind === 'info' || kind === 'missing') {
+          btn(
+            host,
+            '◆  Выбрать инфопорцию',
+            () =>
+              pickInfo(
+                r.value || '',
+                (v) => {
+                  if (kind === 'info') {
+                    d.close()
+                    infoDone(v)
+                  } else choose(QuestRules.add({ kind, value: v, label: v }))
+                },
+                true,
+                portionContext,
+              ),
+            'primary',
+          )
+          return
+        }
+        const objectKinds = {
+          camp: [6],
+          alive: [0],
+          dead: [0],
+          wounded: [0],
+          enemy: [0],
+          inside: [1],
+          distance: [0, 1, 2, 8, 9, 12],
+        }
+        const options = {
+          location: [...targetAreas],
+          rain: [
+            ['wet', 'Идёт дождь'],
+            ['dry', 'Без дождя'],
+          ],
+          weather: [...(weatherCycles.size ? weatherCycles : Object.keys(weatherNames))].map((v) => [
+            v,
+            weatherNames[v] || v,
+          ]),
+          goodwill: [
+            'stalker',
+            'bandit',
+            'dolg',
+            'freedom',
+            'military',
+            'killer',
+            'ecolog',
+            'monolith',
+            'zombied',
+          ].map((v) => [v, communityTitle(v)]),
+        }
+        if (['completed', 'fail', 'in_progress'].includes(kind))
+          options[kind] = [...tasks.values()]
+            .flat()
+            .filter((t) => t.id !== id())
+            .map((t) => [t.id, tr(t.title) || t.id])
+        const details = {
+          camp: 'Лагерь должен быть заселён. Учитываются замеченные сталкеры и подкрепление. Уход из лагеря не засчитывается как гибель. Для лагеря без Story ID проверка начинается при загрузке его локации.',
+          dead: 'Проверяется смерть объекта ALife. Отсутствие объекта не считается гибелью.',
+          wounded: 'Проверяется персонаж на загруженной локации.',
+          enemy: 'Проверяется персонаж на загруженной локации.',
+          distance: 'Расстояние проверяется до загруженного объекта.',
+          inside: 'Игрок должен находиться внутри выбранной зоны.',
+          npc: 'Учитываются личные убийства сталкеров любых группировок с момента получения задания.',
+          monster: 'Учитываются личные убийства мутантов с момента получения задания.',
+          hour: 'Сравнивается целый час игрового времени. Например, 15 означает интервал с 15:00 до 15:59.',
+        }
+        if (details[kind]) help(tabs, group[2][kind], details[kind])
+        if (objectKinds[kind]) {
+          const select = btn(
+            host,
+            r.label || '◎  Выбрать на карте',
+            () =>
+              pickTarget('', objectKinds[kind], (t) => {
+                r.value = kind === 'camp' ? t.name : String(t.sid)
+                if (kind === 'camp' && t.sid < 65535) r.sid = t.sid
+                else delete r.sid
+                r.label = t.title + ' · ' + t.level
+                select.textContent = r.label
+                refresh()
+              }),
+            'qRuleObject',
+          )
+        }
+        if (options[kind]) {
+          const list = lv(host, 'div', '', 'qTiles qRuleList')
+          for (const [value, label] of options[kind]) {
+            const b = btn(list, label, () => {
+              r.value = value
+              r.label = label
+              for (const item of list.children) item.setAttribute('aria-pressed', String(b === item))
+              refresh()
+            })
+            b.title = value
+            b.setAttribute('aria-pressed', String(value === r.value))
+          }
+        }
+        if (thresholds[kind]) {
+          const [min, max, start, unit] = thresholds[kind]
+          r.amount ??= start
+          r.op ??= kind === 'distance' ? '<=' : kind === 'hour' ? '==' : '>='
+          const ops = lv(host, 'div', '', 'qFilters')
+          for (const [i, op] of QuestRules.comparator.entries()) {
+            const b = btn(ops, ['Не менее', 'Не более', 'Ровно', 'Больше', 'Меньше'][i], () => {
+              r.op = op
+              for (const item of ops.children) item.setAttribute('aria-pressed', String(b === item))
+              refresh()
+            })
+            b.setAttribute('aria-pressed', String(r.op === op))
+          }
+          const counter = lv(host, 'div', '', 'qQuantity')
+          const out = document.createElement('output')
+          const increments = [1, 10, 100, 1000, 10000, 100000].filter((n) => n < max - min)
+          function adjust(n) {
+            r.amount = Math.max(min, Math.min(max, r.amount + n))
+            out.textContent = r.amount + ' ' + unit
+            refresh()
+          }
+          for (const n of [...increments.map((n) => -n).reverse(), ...increments]) {
+            if (n === 1) counter.append(out)
+            btn(counter, (n > 0 ? '+' : '') + n, () => adjust(n))
+          }
+          out.textContent = r.amount + ' ' + unit
+        }
+        const footer = lv(host, 'div', '', 'qLuaFooter')
+        const description = lv(footer, 'strong')
+        const accept = btn(footer, 'Выбрать', () => choose(QuestRules.add(r)), 'primary')
+        function refresh() {
+          accept.disabled = !!(options[kind] || objectKinds[kind]) && !r.value
+          description.textContent = describeRule(r)
+        }
+        refresh()
+      }
+      for (const [kind, title] of Object.entries(group[2]))
+        btn(tabs, title, () => {
+          tabs.querySelector('.qHelp')?.remove()
+          configure(kind)
+        }).value = kind
+      configure(previous && Object.hasOwn(group[2], previous.kind) ? previous.kind : Object.keys(group[2])[0])
+    }
+    for (const group of conditions) {
+      const b = btn(menu, '', () => open(group))
+      lv(b, 'b', group[0])
+      lv(b, 'strong', group[1])
+      b.value = group[1]
+    }
+    open(conditions.find((c) => Object.hasOwn(c[2], previous?.kind)) || conditions[0])
+  }
+  function pickItem(action, active, done, kind) {
+    const d = logicPopup(
       action
-        ? 'Выдача добавляет предметы игроку один раз при смене статуса. Редактор сохранит функцию в scripts/compass_quests.script. Готовые действия используют логику конкретных сюжетных заданий.'
-        : 'Проверяется текущее количество предметов в инвентаре. Для патронов считаются упаковки. Редактор сохранит функцию в scripts/compass_quests.script. Готовые проверки зависят от событий сюжета.',
+        ? 'Выдать предметы'
+        : kind === 'equipped'
+          ? 'Предмет в слоте экипировки'
+          : kind === 'absent'
+            ? 'Нет в инвентаре'
+            : 'Предметы в инвентаре',
     )
+    d.classList.add('qPicker', 'qCallback')
+    const content = lv(d, 'div')
+    const spec = QuestLua.parse(active) || { item: QuestRules.rules.get(active)?.value }
+    const quantityEnabled = action || kind === 'has'
     function choose(key) {
       d.close()
       done(key)
     }
-    function show(inventory) {
-      itemTab.setAttribute('aria-pressed', String(inventory))
-      scriptTab.setAttribute('aria-pressed', String(!inventory))
-      content.replaceChildren()
-      const options = inventory
-        ? QuestLua.items(src)
-        : [...groups].map(([cls, category]) => ({ cls, category, title: QuestLua.title(src, cls) }))
+    function show() {
+      const options = QuestLua.items(src).filter(
+        (o) =>
+          kind !== 'equipped' ||
+          settingsFor(src.cat, o.cls).slot != null ||
+          /^(wpn_|grenade_)|outfit/.test(o.cls),
+      )
       if (!options.length) {
-        lv(
-          content,
-          'p',
-          inventory
-            ? 'В подключённой gamedata не найдены описания предметов.'
-            : 'В подключённой gamedata не найдено подходящих функций.',
-        )
+        lv(content, 'p', 'В подключённой gamedata не найдены подходящие предметы.')
         return
       }
-      let selected = options.find((o) => o.cls === (inventory ? spec?.item : active))
+      let selected = options.find((o) => o.cls === spec?.item)
       let category =
         selected?.category ||
         options.find((o) => o.category === sectionLabel(path))?.category ||
@@ -624,7 +849,7 @@
       const tiles = lv(content, 'div', '', 'qTiles qLuaTiles')
       const footer = lv(content, 'div', '', 'qLuaFooter')
       const description = lv(footer, 'strong')
-      if (inventory) {
+      if (quantityEnabled) {
         const quantity = lv(footer, 'div', '', 'qQuantity')
         const output = document.createElement('output')
         function update(n) {
@@ -646,17 +871,18 @@
       const apply = btn(
         footer,
         'Выбрать',
-        () => choose(inventory ? QuestLua.itemKey(action, count, selected.cls) : selected.cls),
+        () =>
+          choose(
+            quantityEnabled
+              ? QuestLua.itemKey(action, count, selected.cls)
+              : QuestRules.add({ kind, value: selected.cls, label: selected.title }),
+          ),
         'primary',
       )
       function highlight() {
         description.textContent = selected
-          ? inventory
-            ? (action ? 'Выдать · ' : 'Не менее · ') + selected.title
-            : selected.title
-          : inventory
-            ? 'Выберите предмет'
-            : 'Выберите функцию'
+          ? (quantityEnabled ? (action ? 'Выдать · ' : 'Не менее · ') : '') + selected.title
+          : 'Выберите предмет'
         apply.disabled = !selected
         for (const b of tiles.children) b.setAttribute('aria-pressed', String(b.value === selected?.cls))
       }
@@ -669,7 +895,7 @@
             highlight()
           })
           card.value = item.cls
-          if (inventory) src.drawSprite(lv(card, 'span', '▣', 'qTargetIcon'), item.sprite)
+          src.drawSprite(lv(card, 'span', '▣', 'qTargetIcon'), item.sprite)
           const caption = lv(card, 'div')
           lv(caption, 'strong', item.title)
           card.title = item.cls
@@ -689,7 +915,7 @@
       }
       draw()
     }
-    show(!!spec || (!active && !groups.size))
+    show()
   }
   function outcomes(parent, suffix, title) {
     const box = block(parent, title)
@@ -697,12 +923,27 @@
     help(
       box.querySelector('h3'),
       title,
-      'Игра проверяет провал раньше завершения. Для выбранного исхода достаточно получить все перечисленные инфопорции или пройти все функции проверки. Пустой список сам по себе не срабатывает. Действия в двух нижних строках выполняются уже после изменения статуса.',
+      'Провал проверяется первым. Режим «Все» требует выполнения всех условий и наличия всех инфопорций. «Любое» требует хотя бы одного совпадения. В исходной схеме ТЧ срабатывает вся группа инфопорций или вся группа функций. Две нижние строки выполняются после изменения статуса.',
     )
+    const modes = lv(box, 'div', '', 'qModes')
+    const policy = QuestRules.mode(current, suffix)
+    const choices = [
+      ['all', 'Все условия'],
+      ['any', 'Любое условие'],
+    ]
+    if (policy === 'native') choices.push(['native', 'Как в ТЧ'])
+    for (const [mode, label] of choices) {
+      const b = btn(modes, label, () => {
+        QuestRules.setMode(current, suffix, mode)
+        change()
+        render()
+      })
+      b.setAttribute('aria-pressed', String(policy === mode))
+    }
     const side = suffix === 'complete' ? 'успеха' : 'провала'
     for (const [key, label, isInfo] of [
       ['infoportion_', 'Инфопорции', true],
-      ['function_', 'Функции проверки', false],
+      ['function_', 'Условия', false],
       ['infoportion_set_', 'Выдать инфопорции после ' + side, true],
       ['function_call_', 'Действия после ' + side, false],
     ]) {
@@ -713,31 +954,36 @@
         label,
         {
           infoportion_:
-            'Выберите отметки, которые должны быть у игрока одновременно. Можно создать новую инфопорцию здесь же.',
+            'Выберите полученные игроком инфопорции. Режим вверху блока определяет, нужны все или достаточно одной.',
           function_:
-            'Выберите проверку инвентаря или готовую функцию из игры. Все выбранные проверки должны выполниться одновременно.',
+            'Выберите категорию и настройте проверку. При сохранении редактор создаст нужные функции в scripts/compass_quests.script.',
           infoportion_set_: 'После изменения статуса игрок получит все перечисленные инфопорции.',
           function_call_:
-            'После изменения статуса игра выполнит выбранные действия по порядку. Можно выдать предметы или вызвать готовую функцию.',
+            'После изменения статуса игра выполнит выбранные действия по порядку. Выберите предмет и количество для выдачи.',
         }[key],
       )
       function choose(n) {
         const active = n?.textContent.trim() || ''
-        const accept = (value) => {
-          if (children(current, tag).some((other) => other !== n && other.textContent.trim() === value))
+        const accept = (value, field = tag) => {
+          QuestRules.setMode(current, suffix, policy)
+          if (children(current, field).some((other) => other !== n && other.textContent.trim() === value))
             return status('Этот пункт уже выбран.')
-          if (n) n.textContent = value
-          else append(current, tag, value)
+          if (n && tag === field) n.textContent = value
+          else {
+            n?.remove()
+            append(current, field, value)
+          }
           change()
           render()
         }
         if (isInfo) pickInfo(active, accept, true, portionContext)
-        else pickCallback(key === 'function_call_', active, accept)
+        else pickCallback(key === 'function_call_', active, accept, (v) => accept(v, 'infoportion_' + suffix))
       }
       btn(line, '＋ Выбрать', () => choose())
       if (isInfo)
         btn(line, '＋ Создать', () =>
           newInfo((value) => {
+            QuestRules.setMode(current, suffix, policy)
             append(current, tag, value)
             change()
             render()
@@ -748,7 +994,12 @@
         const key = n.textContent.trim()
         const chip = btn(
           r,
-          (isInfo ? '◆  ' : '⚙  ') + (isInfo ? key : QuestLua.title(src, key)),
+          (isInfo ? '◆  ' : '⚙  ') +
+            (isInfo
+              ? key
+              : QuestRules.rules.has(key)
+                ? describeRule(QuestRules.rules.get(key))
+                : QuestLua.title(src, key)),
           () => choose(n),
           'qChoice',
         )
@@ -1043,7 +1294,15 @@
       for (const r of rows) {
         const live = spawn === project && drafts.has(r) ? values(r) : null
         const sid = Number(live?.story_id ?? r.fields.get('story_id')?.value)
-        const key = registry.get(sid)
+        const isCamp = r.cls === 'smart_terrain'
+        if (
+          isCamp &&
+          /^\s*type\s*=\s*(?:general_lair|general_monster|monster_lair)\b/im.test(
+            live?.custom_data || r.fields.get('custom_data')?.value || '',
+          )
+        )
+          continue
+        const key = isCamp ? 'camp:' + area + ':' + r.id : registry.get(sid)
         if (!key || spawn.deleted?.has(r.id)) continue
         const meta = metadata(r, null, cat)
         const kind = categoryOf(r, r.fields.get('visual_name')?.value || '')
@@ -1052,13 +1311,13 @@
           .map(Number)
         const symbol = ['♙', '◇', '▣', '☀', '✧', '☢', '⚑', '⊕', '⇄', '⚙', '⌖', '▥', '⬡', '☣', '▤'][kind]
         add(key, {
-          sid,
+          sid: sid < 65535 ? sid : undefined,
           area,
           level,
           symbol,
           kind,
           sprite: meta.sprite,
-          title: objectTitles.get(sid) || meta.title,
+          title: objectTitles.get(sid) || (isCamp ? live?.name || r.name : meta.title),
           name: live?.name || r.name,
           pos: pos.length === 3 && pos.every(Number.isFinite) ? pos : null,
         })
@@ -1076,14 +1335,15 @@
     lv(text, 'strong', target.title || target.key)
     const detail = [
       target.level || 'Без привязки к локации',
-      target.title && target.title !== target.key && target.key,
+      target.kind !== 6 && target.title && target.title !== target.key && target.key,
     ]
       .filter(Boolean)
       .join(' · ')
     if (detail) lv(text, 'small', detail)
   }
-  function pickTarget(key) {
-    const d = logicPopup('Объект на карте')
+  function pickTarget(key, restrict, done) {
+    const camps = restrict?.includes(6)
+    const d = logicPopup(camps ? 'Выбор лагеря' : 'Объект на карте')
     d.classList.add('qPicker', 'qTargetBrowser')
     const search = lv(d, 'input')
     search.placeholder = 'Имя объекта, локация или Story ID'
@@ -1105,13 +1365,18 @@
       [9, ['Транспорт', 'M3 11l3-6h12l3 6v8H3zM3 11h18M6 15h2m8 0h2M5 19v2m14-2v2']],
       [12, ['Физ-объекты', 'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10']],
     ])
+    if (camps) types.set(6, ['Лагеря', 'M3 21V3l17 4-17 5'])
+    if (restrict) for (const k of types.keys()) if (!restrict.includes(k)) types.delete(k)
     const areas = [...targetAreas].sort(([a], [b]) => a.localeCompare(b))
     const pool = [...targets.values()]
       .filter((t) => types.has(t.kind) && targetAreas.has(t.area))
       .sort((a, b) => a.title.localeCompare(b.title, 'ru', { numeric: true }))
     const selectedTarget = pool.find((t) => t.key.toLowerCase() === key.toLowerCase())
-    let area = selectedTarget?.area || areas[0]?.[0],
-      kind = selectedTarget?.kind ?? 0,
+    let area =
+        selectedTarget?.area ||
+        (restrict && areas.find(([, title]) => title === sectionLabel(path))?.[0]) ||
+        areas[0]?.[0],
+      kind = selectedTarget?.kind ?? types.keys().next().value,
       previewed,
       buttons = new Map()
     async function background(area, config, size = 1024) {
@@ -1129,7 +1394,7 @@
       caption.textContent = target.level || 'Без привязки к локации'
       info.textContent = [
         target.name,
-        target.key,
+        target.kind !== 6 && target.key,
         target.sid != null ? 'Story ID ' + target.sid : '',
         target.pos ? 'X ' + Math.round(target.pos[0]) + ' · Z ' + Math.round(target.pos[2]) : '',
       ]
@@ -1234,6 +1499,11 @@
       }
     }
     function choose(target) {
+      if (done) {
+        d.close()
+        done(target)
+        return
+      }
       put(current, 'object_story_id', target.key)
       if (!get(current, 'map_location_type'))
         put(
@@ -1298,11 +1568,13 @@
         lv(
           grid,
           'p',
-          !pool.length
-            ? 'Нет доступных объектов со Story ID'
-            : search.value
-              ? 'Ничего не найдено'
-              : 'На этой локации нет объектов выбранного типа с зарегистрированным Story ID',
+          camps
+            ? 'На этой локации лагеря не найдены'
+            : !pool.length
+              ? 'Нет доступных объектов со Story ID'
+              : search.value
+                ? 'Ничего не найдено'
+                : 'На этой локации нет объектов выбранного типа с зарегистрированным Story ID',
         )
         if (search.value)
           btn(grid, 'Очистить поиск', () => {
@@ -1539,6 +1811,7 @@
         )
         seen.add(pair)
       }
+      for (const suffix of ['complete', 'fail']) QuestRules.compile(s, o, suffix)
       if (!i) return
       const marker = first(o, 'map_location_type')
       if (marker && hints.has(s)) {
@@ -1593,6 +1866,7 @@
       const words = {},
         updates = new Map()
       const tipWords = {}
+      QuestRules.blocks.clear()
       updates.set(path, taskEdit(words, tipWords))
       const used = new Set([
         grant,
@@ -1706,7 +1980,7 @@
         await verify(handle, before.bytes, 'На диске изменён файл ' + p)
         plans.push({ p, before, next, handle })
       }
-      const script = await QuestLua.plan(src.root, task)
+      const script = await QuestLua.plan(src.root, task, QuestRules.blocks)
       if (script) plans.push(script)
       await commitQuests(plans)
       const saved = id()
@@ -1728,7 +2002,10 @@
       }
       search.value = ''
       $('qFile').textContent = '▤  ' + sectionLabel(path) + ' · ' + tasks.get(path).length
-      select(tasks.get(path).find((t) => t.id === saved))
+      select(
+        tasks.get(path).find((t) => t.id === saved),
+        steps().indexOf(current),
+      )
       list.querySelector('.on')?.scrollIntoView({ block: 'nearest' })
       status('Сохранено · ' + saved)
     } catch (e) {

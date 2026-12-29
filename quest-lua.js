@@ -89,13 +89,15 @@ const QuestLua = (() => {
     if (!/^[\w.-]+$/.test(item) || !Number.isInteger(count) || count < 1 || count > 999)
       throw Error('Проверьте предмет и количество')
     const suffix = item.replace(/_/g, '_u').replace(/-/g, '_h').replace(/\./g, '_d')
-    return module + '.' + (action ? 'give_' : 'has_') + count + '_' + suffix
+    return module + '.' + (action ? 'give_' : 'count_') + count + '_' + suffix
   }
   function parse(key) {
-    const m = /^compass_quests\.(has|give)_([1-9]\d{0,2})_([a-zA-Z0-9_]+)$/.exec(key)
+    const m = /^compass_quests\.(has|count|give)_([1-9]\d{0,2})_([a-zA-Z0-9_]+)$/.exec(key)
     if (m) {
       const item = m[3].replace(/_([uhd])/g, (_, code) => ({ u: '_', h: '-', d: '.' })[code])
-      if (itemKey(m[1] === 'give', +m[2], item) === key)
+      if (
+        itemKey(m[1] === 'give', +m[2], item) === key.replace('compass_quests.has_', 'compass_quests.count_')
+      )
         return { action: m[1] === 'give', count: Number(m[2]), item }
     }
   }
@@ -118,22 +120,25 @@ const QuestLua = (() => {
           ]
         : [
             '    local n = 0',
-            '    actor:inventory_for_each(function(obj)',
+            key.startsWith('compass_quests.has_')
+              ? '    actor:inventory_for_each(function(obj)'
+              : '    actor:iterate_inventory(function(_,obj)',
             '        if obj:section() == "' + item + '" then n = n + 1 end',
-            '    end)',
+            key.startsWith('compass_quests.has_') ? '    end)' : '    end, actor)',
             '    return n >= ' + count,
           ]),
       'end',
       '',
     ].join('\r\n')
   }
-  async function plan(root, task) {
+  async function plan(root, task, blocks = new Map()) {
     const keys = new Set(
       [...task.querySelectorAll('*')]
         .filter((n) => /^function_(call_)?(complete|fail)$/.test(n.tagName))
         .map((n) => n.textContent.trim())
         .filter(parse),
     )
+    for (const key of blocks.keys()) keys.add(key)
     if (!keys.size) return
     const dir = await child(root, 'scripts', true).catch((e) => {
       if (e.name !== 'NotFoundError') throw e
@@ -152,7 +157,7 @@ const QuestLua = (() => {
     }
     let added = ''
     for (const key of keys) {
-      const block = generate(key)
+      const block = blocks.has(key) ? blocks.get(key).replace(/\r?\n/g, '\r\n') + '\r\n' : generate(key)
       if (text.replace(/\r?\n/g, '\r\n').includes(block)) continue
       check(!text.includes('function ' + key.split('.')[1] + '('), 'Функция изменена вручную · ' + key)
       added += '\r\n' + block
