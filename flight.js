@@ -57,6 +57,26 @@
       close()
     }
   }).observe($('workspace'), { attributes: true, subtree: true, attributeFilter: ['hidden'] })
+  const axes = { rotate: 'y', stretch: 'x' }
+  function updateTools() {
+    const scale = document.querySelector('[data-tool=scale]')
+    if (!routeMode()) {
+      scale.title = dialog.hidden ? 'Размер зоны' : 'Изменить размеры равномерно'
+      scale.setAttribute('aria-label', scale.title)
+    }
+    const bar = $('flightAxes')
+    bar.hidden = dialog.hidden || !axes[modeTool] || routeMode()
+    if (bar.hidden) return
+    const dimensions = { x: 'Ширина', y: 'Высота', z: 'Длина' }
+    for (const b of bar.children) {
+      const axis = b.dataset.axis
+      const active = axes[modeTool] === axis
+      b.classList.toggle('on', active)
+      b.setAttribute('aria-pressed', String(active))
+      b.title = (modeTool === 'stretch' ? dimensions[axis] : 'Поворот вокруг оси') + ' ' + axis.toUpperCase()
+      b.setAttribute('aria-label', b.title)
+    }
+  }
   function close() {
     if (dialog.hidden) return
     $('flightName').textContent = ($('location').selectedOptions[0]?.text || '') + ' · 2D'
@@ -70,6 +90,8 @@
       release?.()
     } finally {
       dialog.hidden = true
+      if (axes[modeTool]) document.querySelector('[data-tool=pick]').click()
+      updateTools()
       $('flightOpen').classList.remove('on')
       $('mapMode').classList.toggle('on', graphical)
       if (project && graphical) scheduleDraw()
@@ -116,6 +138,7 @@
     $('flightOpen').classList.add('on')
     $('mapMode').classList.remove('on')
     dialog.hidden = false
+    updateTools()
     hud.focus()
     try {
       const T = await engine()
@@ -785,6 +808,35 @@
       })
       scene.add(wayMesh)
     }
+    // Draw projected corner brackets in the HUD so the selection survives overlapping translucent zones.
+    function drawZoneSelection(bounds, w, h) {
+      let left = w, right = 0, top = h, bottom = 0
+      for (let i = 0; i < 8; i++) {
+        vector.set((i & 1 ? bounds.max : bounds.min).x, (i & 2 ? bounds.max : bounds.min).y,
+          (i & 4 ? bounds.max : bounds.min).z).project(cam)
+        if (vector.z < -1 || vector.z > 1) continue
+        const x = (1 + vector.x) * w / 2, y = (1 - vector.y) * h / 2
+        left = Math.min(left,x)
+        right = Math.max(right,x)
+        top = Math.min(top,y)
+        bottom = Math.max(bottom,y)
+      }
+      if (left >= right || top >= bottom) return
+      ctx.save()
+      ctx.beginPath()
+      for (const x of [left-6,right+6]) for (const y of [top-6,bottom+6]) {
+        ctx.moveTo(x + (x<left ? 1 : -1)*Math.min(19,(right-left)/3+3), y)
+        ctx.lineTo(x,y)
+        ctx.lineTo(x,y + (y<top ? 1 : -1)*Math.min(19,(bottom-top)/3+3))
+      }
+      ctx.strokeStyle = '#171105'
+      ctx.lineWidth = 6
+      ctx.stroke()
+      ctx.strokeStyle = '#ffda70'
+      ctx.lineWidth = 3
+      ctx.stroke()
+      ctx.restore()
+    }
     function syncZone() {
       const active = new Set()
       for (const it of pins) {
@@ -848,7 +900,11 @@
           zones.delete(it)
         }
     }
+    function hasBox() {
+      return item?.v.shapes?.split(',').some(key => item.v[key + ':type'] === 'box')
+    }
     function controls() {
+      updateTools()
       $('flightPick').hidden = !item
       $('flightFocus').disabled = !item
       $('flightMove').classList.toggle('on', mode)
@@ -864,8 +920,9 @@
         })
       }
       status.textContent = mode && !point ? 'Щёлкните по поверхности для переноса' : ''
-      if (level && modeTool === 'scale' && item && !mode && !placing) {
+      if (level && (modeTool === 'scale' || modeTool === 'stretch') && item && !mode && !placing) {
         if (!item.v.shapes) status.textContent = 'У объекта нет зоны'
+        else if (modeTool === 'stretch' && !hasBox()) status.textContent = 'Для сферы доступно только равномерное изменение размера'
         else $('flightObject').textContent += ' · Размер ' + (zoneScale ? zoneScale.label : '100 %')
       }
       request()
@@ -880,7 +937,7 @@
     }
     function turn(amount) {
       const a = angles || rotation(item)
-      a['XYZ'.indexOf($('flightAxis').value)] += (amount * Math.PI) / 180
+      a['xyz'.indexOf(axes.rotate)] += (amount * Math.PI) / 180
       angles = a
       controls()
     }
@@ -1134,6 +1191,11 @@
       }
       syncModels()
       syncZone()
+      const selectedZone = zones.get(item)
+      if (selectedZone && !selectedZone.userData.bounds.isEmpty()) {
+        outline.box.copy(selectedZone.userData.bounds).expandByScalar(0.04)
+        outline.visible = true
+      }
       syncWaypoints()
       // AABB culling is much tighter than a bounding sphere for flat terrain.
       cam.updateMatrixWorld()
@@ -1163,6 +1225,8 @@
         h = hud.height
       ctx.clearRect(0, 0, w, h)
       spots = []
+      const bounds = zones.get(item)?.userData.bounds
+      if (bounds && !bounds.isEmpty()) drawZoneSelection(bounds, w, h)
       for (const it of pins) {
         if (
           it !== item &&
@@ -1223,9 +1287,16 @@
     const listen = (target, type, fn, capture = false) =>
       target.addEventListener(type, fn, { signal: events.signal, capture })
     if (level) {
+      listen($('flightAxes'), 'click', (e) => {
+        if (!e.target.dataset.axis) return
+        axes[modeTool] = e.target.dataset.axis
+        controls()
+        hud.focus()
+      })
       listen($('mapTools'), 'click', (e) => {
         if (!e.target.closest('[data-tool]')) return
         cancelPlacement()
+        dragging = null
         mode = false
         controls()
       })
@@ -1405,7 +1476,7 @@
       if (following) return
       hud.setPointerCapture(e.pointerId)
       const gridOnly = ai.editing() && ai.painting()
-      const target = mode || placing || gridOnly || e.button === 1 ? null : pick(e)
+      const target = mode || placing || gridOnly || e.button !== 0 ? null : pick(e)
       if (target || mode || placing) ai.clearSelection()
       if (target && e.shiftKey && e.button === 0) {
         if (point || angles || zoneScale) status.textContent = 'Примените правки или отмените их'
@@ -1429,16 +1500,16 @@
         moved: false,
         target,
         resize:
-          (!ai.editing() || target) &&
+          target &&
           level &&
-          modeTool === 'scale' &&
+          (modeTool === 'scale' || (modeTool === 'stretch' && hasBox())) &&
           item?.v.shapes &&
           !placing &&
           !mode &&
           e.button === 0,
-        ratio: zoneScale?.ratios || { all: 1, x: 1, z: 1 },
-        axis: item?.v.shapes ? zoneAxis(item.v) : null,
-        turn: e.button === 2,
+        ratio: zoneScale?.ratios || { all: 1, x: 1, y: 1, z: 1 },
+        axis: modeTool === 'stretch' ? axes.stretch : 'all',
+        turn: modeTool === 'rotate',
       }
       if (target) {
         dragging.start = [...(point || target.xyz)]
@@ -1460,7 +1531,9 @@
       if (!dragging.moved && Math.hypot(dx, dy) < 3) return
       dragging.moved = true
       if (dragging.resize) {
-        const { axis, delta } = zoneGesture(dragging, dx, dy)
+        const axis = dragging.axis
+        dragging.vertical ??= Math.abs(dy) > Math.abs(dx)
+        const delta = dragging.vertical ? -dy : dx
         const { ratio } = dragging
         const factor = Math.max(0.05, Math.min(20, ratio[axis] * Math.exp(delta / (e.shiftKey ? 500 : 100))))
         const ratios = { ...ratio, [axis]: factor }
@@ -1510,7 +1583,7 @@
     })
     listen(hud, 'pointercancel', () => (dragging = null))
     listen(hud, 'pointerup', (e) => {
-      const click = e.button !== 1 && dragging && !dragging.moved && !dragging.target
+      const click = e.button === 0 && dragging && !dragging.moved && !dragging.target
       dragging = null
       if (!click) return
       if (ai.editing() && !mode && !placing && e.button === 0) {

@@ -23,7 +23,16 @@ const box = {
 }
 test('box resize follows a single local axis and preserves offset', () => {
   assert.deepEqual(scale(box, 'x', 2), { 'shape0:axis_x': '6,0,8' })
+  assert.deepEqual(scale(box, 'y', 1.5), { 'shape0:axis_y': '0,3,0' })
   assert.deepEqual(scale(box, 'z', 0.5), { 'shape0:axis_z': '-2,0,1.5' })
+})
+test('uniform resize scales all three dimensions and the offset together', () => {
+  assert.deepEqual(scale(box, 'all', 2), {
+    'shape0:axis_x': '6,0,8',
+    'shape0:axis_y': '0,4,0',
+    'shape0:axis_z': '-8,0,6',
+    'shape0:offset': '2,4,6',
+  })
 })
 test('sphere uses uniform scale even when a box axis is selected', () => {
   const sphere = { shapes: 'shape0', 'shape0:type': 'sphere', 'shape0:radius': '3' }

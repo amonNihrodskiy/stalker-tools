@@ -330,3 +330,11 @@
   width: 100%;
   accent-color: var(--gold);
 }
+#mapPanel:not(:has(#flight:not([hidden]))) .flightOnly,
+#mapPanel.routes .flightOnly,
+#mapPanel:has(#flight:not([hidden])) #zoneAxis {display:none}
+#flightAxes:not([hidden]) {display:flex;gap:2px;padding:2px;border-radius:5px;background:var(--well)}
+#mapTools #flightAxes button {width:29px;height:30px;font-weight:bold}
+#flightAxes [data-axis=x] {color:#ff9784}
+#flightAxes [data-axis=y] {color:#9bd785}
+#flightAxes [data-axis=z] {color:#86befe}

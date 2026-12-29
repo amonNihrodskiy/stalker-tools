@@ -120,16 +120,16 @@ function syncMap(keepWorld = false) {
     tab = 'alife'
   }
   for (const [b, a, w] of [
-    [$('addObject'), 'Добавить объект', 'Создать маршрут по образцу'],
+    [$('addObject'), 'Новый объект', 'Создать маршрут по образцу'],
     [$('removeMap'), 'Удалить объект', 'Удалить маршрут'],
-    [document.querySelector('[data-tool=scale]'), 'Размер зоны', 'Масштаб маршрута'],
+    [document.querySelector('[data-tool=scale]'), $('flight').hidden ? 'Размер зоны' : 'Изменить размеры равномерно', 'Масштаб маршрута'],
   ]) {
     b.title = routeMode() ? w : a
     b.setAttribute('aria-label', b.title)
   }
   $('mapPanel').classList.toggle('routes', routeMode())
   $('find').placeholder = 'Название, имя или ID'
-  if (routeMode() && modeTool === 'scale') document.querySelector('[data-tool=pick]').click()
+  if (routeMode() && ['scale','stretch','rotate'].includes(modeTool)) document.querySelector('[data-tool=pick]').click()
   $('mapMode').disabled = !entries(tab).length && !empty
   $('ltxMode').disabled = empty
   $('mapMode').classList.toggle('on', graphical && $('flight').hidden)
@@ -957,9 +957,12 @@ for (const button of document.querySelectorAll('[data-tool]'))
   button.onclick = () => {
     if (!placing) canvas.style.cursor = ''
     if (routeMode() && button.dataset.tool === 'scale') return routeDialog('scale')
-    modeTool = button.dataset.tool
+    modeTool = $('flight').hidden && button.classList.contains('flightOnly') ? 'pick' : button.dataset.tool
     $('zoneAxis').hidden = modeTool !== 'scale'
-    for (const b of document.querySelectorAll('[data-tool]')) b.classList.toggle('on', b === button)
+    for (const b of document.querySelectorAll('[data-tool]')) {
+      b.classList.toggle('on', b.dataset.tool === modeTool)
+      b.setAttribute('aria-pressed', String(b.dataset.tool === modeTool))
+    }
   }
 new ResizeObserver(draw).observe(canvas)
 new MutationObserver(() => scheduleDraw()).observe(document.documentElement, { attributeFilter: ['class'] })
