@@ -748,7 +748,7 @@ function mapTextures(key, configured) {
   return [...names].map((n) => 'textures/' + n + '.dds')
 }
 function levelLabel(cat, key) {
-  if (/^dead_?city$/i.test(key) && (!cat.maps.get(key)?.label || cat.maps.get(key).label === key))
+  if (/^(?:l09_)?dead_?city$/i.test(key) && (!cat.maps.get(key)?.label || cat.maps.get(key).label === key))
     return 'Мёртвый город'
   if (key === 'l10u_bunker') return 'Лаборатория X-10'
   if (key === 'l12u_sarcofag') return 'Саркофаг'

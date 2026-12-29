@@ -72,6 +72,22 @@
     help(lv(box, 'h3', title), title)
     return box
   }
+  function pictogram(host, path) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('aria-hidden', 'true')
+    svg.classList.add('qGlyph')
+    const shape = document.createElementNS(svg.namespaceURI, 'path')
+    shape.setAttribute('d', path)
+    svg.append(shape)
+    host.append(svg)
+  }
+  function removeButton(box, title, fn) {
+    const b = btn(box.querySelector('h3'), '', fn, 'qRemove')
+    b.title = title
+    b.setAttribute('aria-label', title)
+    pictogram(b, 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7')
+  }
   function controls() {
     $('qWork').inert = busy
     $('qNew').disabled = busy || !path
@@ -93,6 +109,7 @@
     for (const map of [files, infos, tasks, pending, articles, articleDrafts, registeredArticles]) map.clear()
     dialogs.clear()
     targets.clear()
+    targetAreas.clear()
     hints.clear()
     hintSources.clear()
     registeredInfos.clear()
@@ -850,7 +867,8 @@
     input.oninput = update
     sync()
   }
-  const targets = new Map(),
+  const targetAreas = new Map(),
+    targets = new Map(),
     hints = new Map(),
     hintSources = new Map()
   async function loadTargets(source) {
@@ -877,6 +895,8 @@
       }
     } catch {}
     if (source !== src) return
+    for (const code of source.cat.maps.keys())
+      if (!serviceLevel(code)) targetAreas.set(code, levelLabel(source.cat, code))
     const add = (key, item = {}) => {
       if (!key) return
       const data = { key, kind: kinds.length, area: 'unknown', ...item }
@@ -909,6 +929,7 @@
       if (!file.startsWith('alife_')) continue
       const area = file.slice(6, -4),
         level = levelLabel(cat, area)
+      if (!serviceLevel(area)) targetAreas.set(area, level)
       for (const r of rows) {
         const sid = Number(r.fields.get('story_id')?.value)
         const key = registry.get(sid)
@@ -965,22 +986,27 @@
     const info = lv(view, 'small')
     const source = src,
       cache = new Map()
-    const pool = [...targets.values()].sort(
-      (a, b) =>
-        a.kind - b.kind ||
-        (a.level || '').localeCompare(b.level || '', 'ru') ||
-        a.key.localeCompare(b.key, 'ru', { numeric: true }),
-    )
-    const areas = new Map(pool.map((t) => [t.area, t.level || 'Без локации']))
-    const labels = [...kinds.map((k) => k[0]), 'Без привязки']
-    let area = '',
-      kind = -1,
+    const types = new Map([
+      [0, ['Сталкеры', 'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a8 5 0 0 1 16 0v2z']],
+      [1, ['Рестрикторы', 'M12 2l10 10-10 10L2 12zM12 8v5m0 3v.3']],
+      [2, ['Ящики', 'M3 5h18v15H3zM3 10h18M10 9h4v4h-4zM7 14v6m10-6v6']],
+      [8, ['Переходы', 'M11 3H4v18h7M9 12h13m-5-5 5 5-5 5']],
+      [9, ['Транспорт', 'M3 11l3-6h12l3 6v8H3zM3 11h18M6 15h2m8 0h2M5 19v2m14-2v2']],
+      [12, ['Физ-объекты', 'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10']],
+    ])
+    const areas = [...targetAreas].sort(([a], [b]) => a.localeCompare(b))
+    const pool = [...targets.values()]
+      .filter((t) => types.has(t.kind) && targetAreas.has(t.area))
+      .sort((a, b) => a.title.localeCompare(b.title, 'ru', { numeric: true }))
+    const selectedTarget = pool.find((t) => t.key.toLowerCase() === key.toLowerCase())
+    let area = selectedTarget?.area || areas[0]?.[0],
+      kind = selectedTarget?.kind ?? 0,
       previewed,
       buttons = new Map()
-    async function background(area, config) {
-      for (const path of mapTextures(area, config.texture)) {
+    async function background(area, config, size = 1024) {
+      for (const path of mapTextures(area, config?.texture)) {
         try {
-          return dds(await source.read(path), true, 1024)
+          return dds(await source.read(path), true, size)
         } catch {}
       }
     }
@@ -1110,47 +1136,45 @@
       change()
       render()
     }
+    const typeButtons = new Map(),
+      locationButtons = new Map()
+    for (const [code, [title, icon]] of types) {
+      const b = btn(filters, '', () => {
+        kind = code
+        draw()
+      })
+      pictogram(b, icon)
+      lv(b, 'span', title)
+      typeButtons.set(code, b)
+    }
+    for (const [code, title] of areas) {
+      const b = btn(locations, '', () => {
+        area = code
+        draw()
+      })
+      const thumb = lv(b, 'span', '', 'qMapThumb')
+      pictogram(thumb, 'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17')
+      lv(b, 'span', title)
+      locationButtons.set(code, b)
+    }
+    async function thumbnails() {
+      for (const [code, b] of locationButtons) {
+        if (!d.isConnected) return
+        const image = await background(code, levelMap(source.cat, code), 128)
+        if (image) b.firstElementChild.replaceChildren(image)
+      }
+    }
+    thumbnails()
     function draw() {
       const terms = search.value.toLowerCase().trim().split(/\s+/)
-      const found = pool.filter((t) => terms.every((term) => t.search.includes(term)))
-      filters.replaceChildren()
-      locations.replaceChildren()
+      for (const [code, b] of typeButtons) b.setAttribute('aria-pressed', String(code === kind))
+      for (const [code, b] of locationButtons) b.setAttribute('aria-pressed', String(code === area))
       grid.replaceChildren()
       buttons.clear()
       previewed = null
-      function option(parent, label, count, active, fn) {
-        const b = btn(parent, '', fn)
-        b.setAttribute('aria-pressed', String(active))
-        lv(b, 'span', label)
-        lv(b, 'small', count)
-      }
-      const local = found.filter((t) => !area || area === t.area)
-      const typed = found.filter((t) => kind === -1 || kind === t.kind)
-      option(filters, 'Все типы', local.length, kind === -1, () => {
-        kind = -1
-        draw()
-      })
-      labels.forEach((label, i) => {
-        const count = local.filter((t) => t.kind === i).length
-        if (count || kind === i)
-          option(filters, label, count, kind === i, () => {
-            kind = i
-            draw()
-          })
-      })
-      option(locations, 'Все локации', typed.length, !area, () => {
-        area = ''
-        draw()
-      })
-      for (const [code, name] of [...areas].sort((a, b) => a[0].localeCompare(b[0]))) {
-        const count = typed.filter((t) => t.area === code).length
-        if (count || area === code)
-          option(locations, name, count, area === code, () => {
-            area = code
-            draw()
-          })
-      }
-      const matches = typed.filter((t) => !area || t.area === area)
+      const matches = pool.filter(
+        (t) => t.area === area && t.kind === kind && terms.every((term) => t.search.includes(term)),
+      )
       for (const t of matches) {
         const card = btn(grid, '', () => choose(t), 'qTarget')
         buttons.set(t, card)
@@ -1160,13 +1184,20 @@
       }
       view.hidden = !matches.length
       if (!matches.length) {
-        lv(grid, 'p', 'Объекты не найдены')
-        btn(grid, 'Сбросить фильтры', () => {
-          area = ''
-          kind = -1
-          search.value = ''
-          draw()
-        })
+        lv(
+          grid,
+          'p',
+          !pool.length
+            ? 'Нет доступных объектов со Story ID'
+            : search.value
+              ? 'Ничего не найдено'
+              : 'На этой локации нет объектов выбранного типа',
+        )
+        if (search.value)
+          btn(grid, 'Очистить поиск', () => {
+            search.value = ''
+            draw()
+          })
         return
       }
       grid.scrollTop = 0
@@ -1176,6 +1207,7 @@
     }
     search.oninput = draw
     draw()
+    locationButtons.get(area)?.scrollIntoView({ block: 'nearest' })
     search.focus()
   }
   function spotButton(host, key, fn) {
@@ -1220,7 +1252,7 @@
     )
     input.disabled = !kind
     if (kind || story)
-      btn(area, 'Убрать метку', () => {
+      removeButton(box, 'Убрать метку', () => {
         for (const k of ['map_location_type', 'object_story_id', 'map_location_hidden']) put(current, k, '')
         hints.delete(current)
         change()
@@ -1319,7 +1351,7 @@
         b.disabled = i + delta < 1 || i + delta >= steps().length
         b.title = delta < 0 ? 'Передвинуть выше' : 'Передвинуть ниже'
       }
-      btn(line, 'Удалить задачу', async () => {
+      removeButton(detail, 'Удалить задачу', async () => {
         if (!(await compassPrompt('Удалить задачу вместе с условиями?', 'Удалить'))) return
         labels.delete(current)
         current.remove()
