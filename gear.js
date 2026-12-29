@@ -211,11 +211,15 @@ const GearLtx=(()=>{
     })
     return {ref,text:patch(text,id,{[key]:ref})+nl+'['+ref+']'+nl+lines.join(nl)+nl}
   }
-  function coefficient(percent) {
+  function displayedPercent(value,artifact=false) {
+    return Number(((artifact===true?1-value:value)*100).toFixed(8))
+  }
+  function coefficient(percent,artifact=false) {
+    if (artifact===true) percent=100-percent
     const n=Number((percent/100).toFixed(10))
     return Number.isInteger(n)?n.toFixed(1):String(n)
   }
-  return {damageNames,addDamageSection,coefficient,figureCells,addons,addonKind,itemMesh,patch,damageSection,type,create,definitions,remove,ranks,companions,spawnZone}
+  return {damageNames,addDamageSection,displayedPercent,coefficient,figureCells,addons,addonKind,itemMesh,patch,damageSection,type,create,definitions,remove,ranks,companions,spawnZone}
 })()
 if (typeof module!=='undefined') module.exports=GearLtx
 if (typeof document!=='undefined') (()=>{
@@ -616,24 +620,25 @@ if (typeof document!=='undefined') (()=>{
     slider.max=effect?bound:100
     slider.step=effect?'0.0001':'any'
     if (!effect) {
-      exact.min=Math.min(0,initial*100)
-      if (!artifact) exact.max=Math.max(100,initial*100)
+      if (!artifact) exact.min=Math.min(0,initial*100)
+      exact.max=Math.max(100,GearLtx.displayedPercent(initial,artifact))
     }
     function paint(n) {
       const max=effect?Math.max(bound,Math.abs(n)):Math.max(100,n)
       slider.max=max
       if (effect) slider.min=-max
+      if (artifact) slider.min=Math.min(0,n)
       slider.value=n
       slider.setAttribute('aria-valuetext',n+(effect?'':' %'))
-      wrap.classList.toggle('vulnerable',artifact && n>100)
+      wrap.classList.toggle('vulnerable',artifact && n<0)
     }
-    exact.value=effect?raw:String(Number((initial*100).toFixed(8)))
+    exact.value=effect?raw:String(GearLtx.displayedPercent(initial,artifact))
     paint(+exact.value)
     exact.oninput=()=>{
       if (!exact.validity.valid) return
       const n=+exact.value
       paint(n)
-      commit(effect?exact.value:GearLtx.coefficient(n))
+      commit(effect?exact.value:GearLtx.coefficient(n,artifact))
     }
     slider.oninput=()=>{
       // Snap the main control to tens, while preserving precise LTX values in the number field.
@@ -751,7 +756,7 @@ if (typeof document!=='undefined') (()=>{
       const card=add(form,'div',null,'gearCard gearStats')
       const protect=key==='hit_absorbation_sect'
       add(card,'h3',protect?'Защита и уязвимости от артефакта':'Износ костюма')
-      add(card,'small',protect?'Входящий урон · 100 % — без изменений, 80 % — защита на 20 %. Для уязвимости введите значение выше 100 %.':
+      add(card,'small',protect?'0 % — без защиты, 30 % — урон снижается на 30 %. Для уязвимости введите отрицательное число.':
         'Как быстро повреждается сам костюм. Чем меньше коэффициент, тем меньше износ. При 0 костюм от этого воздействия не портится.')
       if (!ref || (!draft.create && sharedSection(key)))
         add(card,'small','При изменении редактор создаст отдельную секцию для этого предмета.')

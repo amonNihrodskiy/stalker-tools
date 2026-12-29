@@ -131,3 +131,12 @@ test('A missing artefact section gets independent neutral defaults without overw
   assert.equal(saved.get(ref).values.get('shock_immunity').value,'0.5')
   assert.equal(saved.get('af_one_absorbation').values.get('burn_immunity').value,'0.1')
 })
+test('Artefact protection reverses incoming damage without changing outfit percentages',()=>{
+  const {displayedPercent,coefficient}=require('./gear')
+  for (const [raw,percent] of [['1.0',0],['0.7',30],['0.0',100],['1.1',-10],['0.975',2.5]]) {
+    assert.equal(displayedPercent(+raw,true),percent)
+    assert.equal(coefficient(percent,true),raw)
+  }
+  assert.equal(displayedPercent(0.7),70)
+  assert.equal(coefficient(30),'0.3')
+})
