@@ -583,7 +583,9 @@ if (typeof document!=='undefined') (()=>{
     ['Прицеливание',{time_to_aim:'Время прицеливания, с',scope_zoom_factor:'Угол обзора, °'}],
     ['С глушителем',{silencer_hit_power:'Урон с глушителем',silencer_hit_impulse:'Импульс попадания',silencer_fire_distance:'Дальность, м',silencer_bullet_speed:'Скорость пули, м/с'}],
     ['Свойства патрона',{k_disp:'Разброс',k_impulse:'Импульс',k_dist:'Дальность',k_pierce:'Пробивное действие'}],
-    ['Защита владельца',{power_loss:'Расход сил',hit_fraction_actor:'Доля проходящего урона',burn_protection:'Огонь',shock_protection:'Электричество',strike_protection:'Удары',wound_protection:'Раны',radiation_protection:'Радиация',telepatic_protection:'Пси-воздействие',chemical_burn_protection:'Химический ожог',explosion_protection:'Взрыв',fire_wound_protection:'Пули',additional_inventory_weight:'Дополнительный вес, кг',additional_inventory_weight2:'Предел перегруза, кг'}],
+    ['Защита владельца',{power_loss:'Расход сил',hit_fraction_actor:'Доля проходящего урона',
+      ...Object.fromEntries(Object.entries(GearLtx.damageNames).map(([type,label])=>[type+'_protection',label])),
+      additional_inventory_weight:'Дополнительный вес, кг',additional_inventory_weight2:'Предел перегруза, кг'}],
     ['Эффекты',{health_restore_speed:'Здоровье',radiation_restore_speed:'Радиация',satiety_restore_speed:'Сытость',power_restore_speed:'Выносливость',bleeding_restore_speed:'Кровотечение',eat_health:'Здоровье',eat_satiety:'Сытость',eat_power:'Запас сил',eat_max_power:'Максимум сил',eat_radiation:'Радиация',eat_alcohol:'Опьянение',wounds_heal_perc:'Заживление ран',eat_portions_num:'Количество порций'}]
   ]
   function sharedSection(key) {
