@@ -156,6 +156,10 @@ const GearLtx=(()=>{
   }
   function type(id,cfg) {
     if (id.startsWith('mp_')) return 'Мультиплеер'
+    if (id.endsWith('_arena')) return 'Арена'
+    return itemType(id,cfg)
+  }
+  function itemType(id,cfg) {
     const cls=cfg.class||''
     if (/^mutant_|^monster_part_/i.test(id)) return 'Части мутантов'
     if (/^(true|1|on|yes)$/i.test(cfg.quest_item)) return 'Квестовые предметы'
@@ -171,7 +175,7 @@ const GearLtx=(()=>{
   }
   function damageSection(id,cfg) {
     const base=id.replace(/^mp_/,'')
-    const kind=type(base,{...cfg,quest_item:false})
+    const kind=itemType(base,{...cfg,quest_item:false})
     if (kind==='Артефакты'||cfg.hit_absorbation_sect) return 'hit_absorbation_sect'
     if (kind==='Броня') return 'immunities_sect'
     return null
@@ -226,7 +230,7 @@ const GearLtx=(()=>{
     // Positive in the UI always means beneficial to the player.
     return ['radiation_restore_speed','eat_radiation','eat_alcohol'].includes(key)?-1:1
   }
-  return {effectDirection,damageNames,addDamageSection,displayedPercent,coefficient,figureCells,addons,addonKind,itemMesh,patch,damageSection,type,create,definitions,remove,ranks,companions,spawnZone}
+  return {itemType,effectDirection,damageNames,addDamageSection,displayedPercent,coefficient,figureCells,addons,addonKind,itemMesh,patch,damageSection,type,create,definitions,remove,ranks,companions,spawnZone}
 })()
 if (typeof module!=='undefined') module.exports=GearLtx
 if (typeof document!=='undefined') (()=>{
@@ -345,10 +349,10 @@ if (typeof document!=='undefined') (()=>{
       if (!cfg.inv_name && !(cfg.inv_grid_x!=null && cfg.inv_weight!=null)) continue
       const name=title(cfg.inv_name)||fallbackNames[id]||cfg.inv_name||id
       let category=GearLtx.type(id,cfg)
-      if (!id.startsWith('mp_') && /\/monster_(parts|items)\.ltx$/i.test(path)) category='Части мутантов'
+      if (category!=='Арена' && !id.startsWith('mp_') && /\/monster_(parts|items)\.ltx$/i.test(path)) category='Части мутантов'
       if (category==='Другие предметы') {
         for (const base of src.cat.sections.get(id).parents) {
-          category=GearLtx.type(base,cfg)
+          category=GearLtx.itemType(base,cfg)
           if (category!=='Другие предметы') break
         }
       }
@@ -1030,7 +1034,7 @@ if (typeof document!=='undefined') (()=>{
     const card=add(form,'div',null,'gearCard')
     add(card,'h3','Боеприпасы')
     const selected=new Set(raw.split(',').map(k=>k.trim()).filter(Boolean))
-    const available=new Map(rows.filter(r=>r.category==='Боеприпасы').map(r=>[r.id,r]))
+    const available=new Map(rows.filter(r=>r.category==='Боеприпасы' || (r.category==='Арена' && GearLtx.itemType(r.id,r.cfg)==='Боеприпасы')).map(r=>[r.id,r]))
     const summary=add(card,'div',null,'gearAmmo')
     for (const id of selected) {
       const entry=available.get(id)
@@ -1356,6 +1360,8 @@ if (typeof document!=='undefined') (()=>{
       const path=current.path,file=files.get(path)
       if (draft.create && (draft.category==='Мультиплеер')!==id.startsWith('mp_'))
         throw Error('Код предмета для мультиплеера должен начинаться с mp_. Для одиночной игры уберите этот префикс.')
+      if (draft.create && draft.category==='Арена' && !id.endsWith('_arena'))
+        throw Error('Код предмета для арены должен заканчиваться на _arena.')
       let text=draft.create?GearLtx.create(file.text,current.id,id,changes,defs,draft.special):GearLtx.patch(file.text,current.id,changes)
       const updates=new Map()
       for (const [key,edits] of Object.entries(draft.special)) {

@@ -153,3 +153,12 @@ test('Positive and negative effects round-trip small rates and consumable percen
     assert.equal(Number(coefficient(percent*direction)),raw)
   }
 })
+test('Arena items share a category while retaining their item settings',()=>{
+  const {damageSection,itemType}=require('./gear')
+  assert.equal(type('wpn_ak74_arena',{}),'Арена')
+  assert.equal(type('ammo_9x18_arena',{}),'Арена')
+  assert.equal(itemType('ammo_9x18_arena',{}),'Боеприпасы')
+  assert.equal(damageSection('novice_outfit_arena',{}),'immunities_sect')
+  assert.equal(type('mp_wpn_ak74_arena',{}),'Мультиплеер')
+  assert.equal(type('wpn_arena_test',{}),'Оружие')
+})
