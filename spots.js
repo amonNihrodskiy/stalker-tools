@@ -66,11 +66,18 @@ function spotBytes(src, text) {
     return cp1251.get(c)
   })
 }
+function storyLabels(text) {
+  const labels = new Map()
+  for (const m of text.matchAll(/^[ \t]*(\d+)[ \t]*=[^\r\n]*?; COMPASS title: ([^\r\n]+)/gm))
+    labels.set(+m[1], m[2].trim())
+  return labels
+}
 function indexSpots(sources) {
   const result = parseSpots(sources.tasks.text)
   result.sources = sources
   const registry = sources.registry.text
   const section = /^[ \t]*\[(?:game_)?story_ids\][^\r\n]*/im.exec(registry.replace(/^\ufeff/, ' '))
+  result.labels = storyLabels(registry)
   const ids = (result.ids = new Set())
   if (section) {
     const from = section.index + section[0].length
@@ -326,22 +333,40 @@ function zoneSpotLogic(data, sid, enabled) {
 function canSetSpot(r) {
   return r.fields.has('story_id') && (r.cls === 'level_changer' || isEntryZone(r))
 }
+function freeStoryId(used) {
+  let sid = 10000
+  while (used.has(sid)) sid++
+  check(sid < 65535, 'Нет свободного Story ID')
+  return sid
+}
+function storyTargetKind(kind) {
+  return [0, 1, 2, 8, 9, 12].includes(kind)
+}
+function storyRequest(host) {
+  const label = document.createElement('section')
+  label.className = 'storyRequest'
+  label.innerHTML =
+    '<label><input type="checkbox"> Добавить в Story ID</label><input hidden maxlength="80" placeholder="Название для выбора в квестах" aria-label="Название для выбора в квестах">'
+  const [toggle, title] = label.querySelectorAll('input')
+  toggle.onchange = () => {
+    title.hidden = !toggle.checked
+  }
+  host.append(label)
+  return () => (!label.hidden && toggle.checked ? { register: true, title: title.value.trim() } : null)
+}
 function prepareSpot(r, changes) {
-  if (!canSetSpot(r)) return
-  const edit = $('spotPanel')?.readSpot?.()
-  if (!edit) return
+  const edit = canSetSpot(r) && $('spotPanel')?.readSpot?.()
+  const request = $('propSummary')?.readStory?.()
+  if (!edit && !request) return
   const { used, owners } = storyIndex(project, catalog)
   let sid = +values(r).story_id
-  if (sid === 4294967295 || sid === 65535) {
-    sid = 10000
-    while (used.has(sid)) sid++
-    check(sid < 65535, 'Нет свободного story_id')
-  } else check(owners.get(sid) === r, 'Проверьте story_id')
-  if (isEntryZone(r)) {
+  if (sid === 4294967295 || sid === 65535) sid = freeStoryId(used)
+  else check(owners.get(sid) === r, 'Проверьте story_id')
+  if (edit && isEntryZone(r)) {
     changes.custom_data = zoneSpotLogic(changes.custom_data ?? values(r).custom_data, sid, !!edit.type)
   }
   changes.story_id = String(sid)
-  return { ...edit, sid }
+  return { ...project.spotEdits.get(r.id), ...request, ...edit, sid }
 }
 function spotArgs(type, hint) {
   check(/^[\w.-]+$/.test(type) && !/[\x00-\x1f]/.test(hint), 'Недопустимая метка КПК')
@@ -402,7 +427,7 @@ function locationBlock(marks, nl, legacy = false) {
 function buildSpots(proj, cat) {
   const { owners } = storyIndex(proj, cat)
   const edits = [...proj.spotEdits].filter(
-    ([id, m]) => !proj.deleted.has(id) && (m.type || cat.spots?.marks.has(m.sid)),
+    ([id, m]) => !proj.deleted.has(id) && (m.register || m.type || cat.spots?.marks.has(m.sid)),
   )
   const purge = new Map()
   if (proj.purgedLevels?.size && cat.spots?.marks) {
@@ -420,7 +445,7 @@ function buildSpots(proj, cat) {
   if (!edits.length) return
   const src = cat.spots
   check(
-    src?.sources && src.start >= 0,
+    src?.sources && (src.start >= 0 || edits.every(([, m]) => m.type === undefined)),
     'Нужна функция add_lchanger_location в scripts/level_tasks.script. Откройте распакованную gamedata.',
   )
   const { tasks, registry, locations } = src.sources
@@ -430,22 +455,24 @@ function buildSpots(proj, cat) {
     custom = new Map(src.custom)
   const previousBlock = src.block?.trimEnd()
   const legacyBlock = previousBlock && previousBlock === locationBlock(src.custom, locations.nl, true)
-  let updateLocations = !!legacyBlock
-  for (const [id, { sid, type, hint }] of edits) {
+  let updateLocations = !!legacyBlock && edits.some(([, m]) => m.type !== undefined)
+  for (const [id, { sid, type, hint, register, title }] of edits) {
     const owner = owners.get(sid) || purge.get(sid)
     check(owner?.id === id, 'Проверьте story_id объекта #' + id)
+    if ((type || register) && !src.ids.has(sid)) {
+      check(src.registryEnd !== undefined, 'Нет секции [story_ids] в config/game_story_ids.ltx')
+      const base = (register ? 'compass_object_' : 'compass_spot_') + sid
+      let name = base,
+        i = 1
+      while (registry.text.toLowerCase().includes('"' + name + '"')) name = base + '_' + i++
+      const comment = title ? ' ; COMPASS title: ' + title.replace(/[\r\n]/g, ' ') : ''
+      registrations.push('  ' + sid + ' = "' + name + '"' + comment)
+    }
+    if (type === undefined) continue
     check(canSetSpot(owner), 'Метки доступны только для переходов и рестрикторов')
     const old = src.marks.get(sid)
     check(!old?.multiple, 'Несколько меток для story_id ' + sid)
     const transition = owner.cls === 'level_changer'
-    if (type && !src.ids.has(sid)) {
-      check(src.registryEnd !== undefined, 'Нет секции [story_ids] в config/game_story_ids.ltx')
-      const base = 'compass_spot_' + sid
-      let name = base,
-        i = 1
-      while (registry.text.toLowerCase().includes('"' + name + '"')) name = base + '_' + i++
-      registrations.push('  ' + sid + ' = "' + name + '"')
-    }
     if (old && !old.custom)
       patches.push({ ...old, replacement: transition && type ? old.prefix + spotArgs(type, hint) : 'do end' })
     if (old?.custom) {

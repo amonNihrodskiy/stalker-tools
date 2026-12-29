@@ -217,6 +217,7 @@ function undoChange() {
     check(project.added.at(-1) === r, 'Нарушен порядок добавления')
     rows.splice(rows.indexOf(r), 1)
     project.added.pop()
+    project.spotEdits.delete(r.id)
     drafts.delete(r)
   } else if (!r.template && action.before === renderSection(r)) drafts.delete(r)
   else drafts.set(r, action.before)
@@ -282,6 +283,12 @@ function templates() {
 }
 $('addObject').onclick = () => {
   if (routeMode()) return routeDialog('add')
+  for (const host of [$('newForm'), $('copyForm')]) {
+    host.querySelector('.storyRequest')?.remove()
+    host.readStory = storyRequest(host)
+    const before = host === $('newForm') ? $('newError') : $('templates')
+    host.insertBefore(host.lastElementChild, before)
+  }
   const library = templates()
   const groups = $('addCategory'),
     query = $('addQuery')
@@ -292,11 +299,15 @@ $('addObject').onclick = () => {
   }
   query.value = ''
   function render() {
+    const option = $('copyForm').querySelector('.storyRequest')
+    option.hidden = groups.value !== '' && !storyTargetKind(+groups.value)
     const q = query.value.toLowerCase().trim()
     const box = $('templates')
     box.replaceChildren()
+    const onlyTargets = !!$('copyForm').readStory()
     for (const { r, kind, meta, model } of library) {
       if (groups.value !== '' && kind !== +groups.value) continue
+      if (onlyTargets && !storyTargetKind(kind)) continue
       if (![meta.title, r.cls, r.name, model].some((s) => s.toLowerCase().includes(q))) continue
       const b = document.createElement('button'),
         label = document.createElement('span'),
@@ -309,7 +320,8 @@ $('addObject').onclick = () => {
       if (meta.sprite) placeIcon(meta.sprite, b)
       else b.prepend(sectionBadge({ index: kind, sign: meta.sign }))
       b.onclick = () => {
-        placing = r
+        const request = $('copyForm').readStory()
+        placing = request && storyTargetKind(kind) ? { ...r, storyRequest: request } : r
         $('library').close()
         $('placement').hidden = false
         $('placementText').textContent = placementHint(meta.title || r.name)
@@ -319,6 +331,7 @@ $('addObject').onclick = () => {
     }
     if (!box.childElementCount) box.textContent = 'Нет подходящих шаблонов'
   }
+  $('copyForm').querySelector('.storyRequest input').addEventListener('change', render)
   groups.onchange = query.oninput = render
   $('copyTab').onclick = () => {
     creationMode(false)
@@ -386,6 +399,11 @@ async function placeObject(e, hit) {
     Object.assign(changes, objectVertices(r, nums(position)))
     updateRow(r, changes)
     r.initial = content(r)
+    if (source.storyRequest && r.fields.has('story_id')) {
+      const sid = freeStoryId(storyIndex(project, catalog).used)
+      updateRow(r, { story_id: String(sid) })
+      project.spotEdits.set(r.id, { ...source.storyRequest, sid })
+    }
   } catch (error) {
     project.added.pop()
     project.groups.get(r.file).pop()

@@ -472,6 +472,9 @@ function renderSection(r) {
 const cp1251 = new Map()
 const encoding = new TextDecoder('windows-1251')
 for (let i = 0; i < 256; i++) cp1251.set(encoding.decode(Uint8Array.of(i)), i)
+function shapeFields(type) {
+  return type === 'box' ? ['axis_x', 'axis_y', 'axis_z', 'offset'] : ['offset', 'radius']
+}
 function sectionChanges(r, text) {
   const original = renderSection(r).split('\n'),
     lines = text.split('\n')
@@ -490,6 +493,38 @@ function sectionChanges(r, text) {
       if (v !== original.slice(i, a).join('\n')) change('custom_data', v)
       i = a + 1
       j = b + 1
+    } else if (
+      input !== line &&
+      /^shape\d+:type = /.test(line) &&
+      /^(space_restrictor|script_zone)/.test(r.cls)
+    ) {
+      const prefix = line.split('type = ')[0]
+      const type = input?.slice(line.indexOf(' = ') + 3)
+      check(['box', 'sphere'].includes(type) && input === prefix + 'type = ' + type, 'Проверьте форму зоны')
+      const previous = shapeFields(r.fields.get(prefix + 'type').value)
+      const first = r.fields.get(prefix + previous[0])
+      const last = r.fields.get(prefix + previous.at(-1))
+      i += previous.length
+      const data = new Uint8Array(type === 'box' ? 49 : 17)
+      data[0] = Number(type === 'box')
+      const view = new DataView(data.buffer)
+      let at = 1
+      for (const key of shapeFields(type)) {
+        const start = prefix + key + ' = '
+        const row = lines[j++]
+        check(row?.startsWith(start), 'Нет поля ' + start)
+        const parts = row.slice(start.length).split(',')
+        check(parts.length === (key === 'radius' ? 1 : 3), 'Проверьте ' + key)
+        for (const part of parts) {
+          check(
+            part.trim() && Number.isFinite(Math.fround(+part)) && (key !== 'radius' || +part > 0),
+            'Проверьте ' + key,
+          )
+          view.setFloat32(at, +part, true)
+          at += 4
+        }
+      }
+      changes.push({ pos: first.pos - 1, end: last.end, sizes: first.sizes, data })
     } else if (input !== line) {
       const at = line.indexOf(' = ')
       check(

@@ -334,7 +334,7 @@ function count() {
   $('removeLtx').hidden = tab !== 'alife' || !current
   if (project.deleted.size) $('drafts').textContent += ' · Удалено объектов — ' + project.deleted.size
   if (project.logicFiles.size) $('drafts').textContent += ' · Файлов логики — ' + project.logicFiles.size
-  if (project.spotEdits.size) $('drafts').textContent += ' · Меток КПК — ' + project.spotEdits.size
+  if (project.spotEdits.size) $('drafts').textContent += ' · Story ID и метки — ' + project.spotEdits.size
   $('reset').disabled = !drafts.has(current) && !(current?.packet && project.spotEdits.has(current.id))
   updateBuildState()
 }

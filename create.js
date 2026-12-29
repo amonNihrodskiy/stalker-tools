@@ -760,6 +760,8 @@ function openNew() {
   let cards
   function sync() {
     const kind = $('newKind').value
+    $('newForm').querySelector('.storyRequest').hidden =
+      !['restrictor', 'physical', 'human', 'transition', 'box'].includes(kind)
     const choices = [...sections.values()].filter((s) => s.kind === kind)
     const fallback = schemas[kind][1]
     const sorted = choices
@@ -850,6 +852,7 @@ function openNew() {
       )
       placing = freshPacket(spec)
       placing.newName = name
+      placing.storyRequest = $('newForm').readStory()
       $('library').close()
       $('placement').hidden = false
       $('placementText').textContent = placementHint(

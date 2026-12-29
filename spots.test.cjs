@@ -193,3 +193,30 @@ test('full level deletion removes linked PDA marks and preserves other IDs', () 
   assert.equal(cat.spots.marks.has(91), false)
   assert.ok(cat.spots.sources.registry.text.includes('reserved'))
 })
+test('story registration alone needs no marker script and stores a separate quest title', () => {
+  const [proj, cat] = fixture([91, 10002])
+  proj.groups.get('alife_test.ltx')[1].cls = 'physic_object'
+  cat.spots = indexSpots({ ...cat.spots.sources, tasks: spotSource() })
+  proj.spotEdits.set(1, { sid: 10002, register: true, title: 'Северный рычаг' })
+  const changes = buildSpots(proj, cat)
+  assert.deepEqual(
+    changes.map((c) => c.path),
+    ['config/game_story_ids.ltx'],
+  )
+  apply(cat, changes)
+  assert.equal(cat.spots.labels.get(10002), 'Северный рычаг')
+  assert.ok(cat.spots.ids.has(10002))
+  assert.equal(cat.spots.marks.size, 0)
+})
+test('entry marker shares the registered ID, even when removed and applied again', () => {
+  const [proj, cat] = fixture([91, 10002])
+  proj.spotEdits.set(1, { sid: 10002, register: true, title: 'База', type: 'green_location', hint: 'Вход' })
+  apply(cat, buildSpots(proj, cat))
+  for (const type of ['', 'blue_location']) {
+    proj.spotEdits.set(1, { sid: 10002, type, hint: 'Новый вход' })
+    apply(cat, buildSpots(proj, cat))
+  }
+  assert.equal(cat.spots.labels.get(10002), 'База')
+  assert.equal(cat.spots.marks.get(10002).type, 'blue_location')
+  assert.equal(cat.spots.sources.registry.text.match(/10002\s*=/g).length, 1)
+})

@@ -74,6 +74,18 @@ function updateRow(r, changes) {
     const start = lines.indexOf('custom_data = <<END') + 1
     lines.splice(start, lines.indexOf('END', start) - start, changes.custom_data)
   }
+  for (const key of (r.fields.get('shapes')?.value || '').split(',').filter(Boolean)) {
+    const type = changes[key + ':type']
+    if (!type) continue
+    const start = lines.indexOf(key + ':type = ' + type) + 1
+    let end = start
+    while (lines[end]?.startsWith(key + ':')) end++
+    lines.splice(
+      start,
+      end - start,
+      ...shapeFields(type).map((k) => key + ':' + k + ' = ' + changes[key + ':' + k]),
+    )
+  }
   const text = lines.join('\n')
   sectionChanges(r, text)
   if (!r.template && text === renderSection(r)) drafts.delete(r)
@@ -1115,9 +1127,13 @@ function properties(it, restored = {}) {
     max_power: 'Мощность',
   }
   const vectors = new Map()
-  function property(key, label, locked = false) {
+  function property(key, label, locked = false, value = v[key]) {
     const meta = r.fields.get(key)
-    if (meta?.count !== 3) return field(key, label, v[key], false, locked || !meta?.type)
+    // A converted shape may have fields absent in the original spawn packet.
+    if (/^shape\d+:radius$/.test(key)) return field(key, label, value)
+
+    if (meta?.count !== 3 && !/^shape\d+:axis_/.test(key))
+      return field(key, label, value, false, locked || !meta?.type)
     const wrap = document.createElement('div')
     wrap.className = 'xyz'
     wrap.dataset.field = key
@@ -1126,7 +1142,7 @@ function properties(it, restored = {}) {
     const caption = document.createElement('strong')
     caption.textContent = label
     wrap.append(caption)
-    const parts = v[key].split(',')
+    const parts = value.split(',')
     for (const [i, axis] of [...'XYZ'].entries()) {
       const id = key + '_' + axis
       field(id, axis, parts[i]?.trim() ?? '', false, locked)
@@ -1159,6 +1175,24 @@ function properties(it, restored = {}) {
     axis_z: 'вектор локальной оси Z · м',
     offset: 'смещение центра относительно объекта · м',
     radius: 'радиус · м',
+  }
+  if (isEntryZone(r)) {
+    for (const key of (v.shapes || '').split(',').filter(Boolean)) {
+      const radius =
+        v[key + ':radius'] ??
+        Math.max(...[...'xyz'].map((a) => Math.hypot(...nums(v[key + ':axis_' + a])))) / 2
+      for (const [i, a] of [...'xyz'].entries()) {
+        const k = key + ':axis_' + a
+        if (v[k] === undefined)
+          property(
+            k,
+            shapeLabels['axis_' + a],
+            false,
+            [0, 1, 2].map((n) => (n === i ? radius * 2 : 0)).join(','),
+          )
+      }
+      if (v[key + ':radius'] === undefined) field(key + ':radius', 'Радиус · м', String(radius))
+    }
   }
   for (const key of Object.keys(v)) {
     const shape = key.match(/^shape(\d+):(.+)$/)
@@ -1248,7 +1282,8 @@ function properties(it, restored = {}) {
     apply.disabled =
       !form.logicEditor?.dirty() &&
       ![...controls.values()].some(({ input, val }) => input.value !== val) &&
-      !$('spotPanel')?.readSpot?.()
+      !$('spotPanel')?.readSpot?.() &&
+      !$('propSummary')?.readStory?.()
   }
   form.oninput = form.onchange = syncApply
   syncApply()
@@ -1308,6 +1343,17 @@ function properties(it, restored = {}) {
         changes['upd:condition'] = String(Math.round(value * 255))
       }
       const before = content(r)
+      for (const key of (v.shapes || '').split(',').filter(Boolean)) {
+        const type = changes[key + ':type']
+        if (!type) continue
+        for (const part of shapeFields(type)) {
+          const name = key + ':' + part
+          changes[name] =
+            part === 'radius'
+              ? controls.get(name).input.value
+              : [...'XYZ'].map((a) => controls.get(name + '_' + a).input.value).join(',')
+        }
+      }
       const edit = prepareSpot(r, changes)
       updateRow(r, changes)
       if (edit) {
@@ -1315,7 +1361,7 @@ function properties(it, restored = {}) {
           file: r.file,
           id: r.id,
           before,
-          label: 'Метка КПК',
+          label: edit.type === undefined ? 'Story ID' : 'Метка КПК',
           spot: true,
           previous: project.spotEdits.get(r.id),
         })

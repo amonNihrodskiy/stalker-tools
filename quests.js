@@ -872,7 +872,8 @@
     hints = new Map(),
     hintSources = new Map()
   async function loadTargets(source) {
-    const registry = new Map()
+    const registry = new Map(),
+      objectTitles = new Map()
     try {
       readLtx(source.cat, decodeConfig(await source.read('config/game_maps_single.ltx')))
       finishMaps(source.cat)
@@ -880,6 +881,7 @@
     try {
       const text = decodeConfig(await source.read('config/game_story_ids.ltx'))
       for (const [sid, key] of questStoryIds(text)) registry.set(sid, key)
+      for (const [sid, title] of storyLabels(text)) objectTitles.set(sid, title)
     } catch {}
     let spawn
     try {
@@ -914,12 +916,13 @@
         level = levelLabel(cat, area)
       if (!serviceLevel(area)) targetAreas.set(area, level)
       for (const r of rows) {
-        const sid = Number(r.fields.get('story_id')?.value)
+        const live = spawn === project && drafts.has(r) ? values(r) : null
+        const sid = Number(live?.story_id ?? r.fields.get('story_id')?.value)
         const key = registry.get(sid)
-        if (!key || spawn.deleted?.has(r)) continue
+        if (!key || spawn.deleted?.has(r.id)) continue
         const meta = metadata(r, null, cat)
         const kind = categoryOf(r, r.fields.get('visual_name')?.value || '')
-        const pos = String(r.fields.get('position')?.value || '')
+        const pos = String(live?.position || r.fields.get('position')?.value || '')
           .split(',')
           .map(Number)
         const symbol = ['♙', '◇', '▣', '☀', '✧', '☢', '⚑', '⊕', '⇄', '⚙', '⌖', '▥', '⬡', '☣', '▤'][kind]
@@ -930,8 +933,8 @@
           symbol,
           kind,
           sprite: meta.sprite,
-          title: meta.title,
-          name: r.name,
+          title: objectTitles.get(sid) || meta.title,
+          name: live?.name || r.name,
           pos: pos.length === 3 && pos.every(Number.isFinite) ? pos : null,
         })
       }

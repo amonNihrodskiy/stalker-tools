@@ -1668,3 +1668,48 @@ body dialog.compassPrompt {
     background: linear-gradient(#fff4db91, #fff4dbed 42% 70%, #fff4db91);
   }
 }
+
+.light #newForm #newShape label {
+  color: var(--ink);
+  background: linear-gradient(var(--well), var(--card));
+}
+.light #newForm #newShape label:has(:checked),
+#properties .zoneTypeButtons button[aria-pressed="true"] {
+  background: var(--active);
+  color: var(--accent);
+  border-color: var(--gold);
+  box-shadow: inset 0 -2px var(--gold);
+}
+#objectCard:has(.storyRequest, .zoneTypeButtons) { overflow-y: auto; }
+#propSummary .zoneTypeButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  font: inherit;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.zoneTypeButtons button, .storyRequest label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.zoneTypeButtons button { justify-content: center; }
+.zoneTypeButtons svg {
+  width: 24px;
+  height: 24px;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  fill: none;
+}
+.storyRequest { margin: 10px 0; }
+.storyRequest label { cursor: pointer; color: var(--ink); }
+.storyRequest input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--gold); }
+.storyRequest > input { width: 100%; margin-top: 7px; }
+@media (max-width: 900px), (max-height: 700px) {
+  #objectCard #propSummary:has(.storyRequest,.zoneTypeButtons) {
+    display: block;
+    grid-column: 1/-1;
+    padding: 0;
+    margin: 0;
+  }
+}

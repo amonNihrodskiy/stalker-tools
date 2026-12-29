@@ -197,16 +197,48 @@ function propertyLayout(it, controls, restored) {
   summary.id = 'propSummary'
   $('objectCard').querySelector('#propSummary')?.remove()
   $('objectCard').append(summary)
-  const location = document.createElement('strong')
-  location.textContent = $('location').selectedOptions[0]?.text || ''
-  const coordinates = document.createElement('div')
-  summary.append(location, coordinates)
-  if (v.shapes && !model) zoneSketch(it, controls, panels.get('shape'), summary)
-  for (const [i, value] of it.xyz.entries()) {
-    const cell = document.createElement('span')
-    cell.textContent = 'XYZ'[i] + ' ' + value.toFixed(2)
-    coordinates.append(cell)
+  if (!isEntryZone(r)) {
+    lv(summary, 'strong', $('location').selectedOptions[0]?.text || '')
+    const coordinates = lv(summary, 'div')
+    for (const [i, value] of it.xyz.entries()) lv(coordinates, 'span', 'XYZ'[i] + ' ' + value.toFixed(2))
+  } else {
+    for (const key of (v.shapes || '').split(',').filter(Boolean)) {
+      const type = controls.get(key + ':type').input
+      const group = document.createElement('div')
+      group.className = 'zoneTypeButtons'
+      if (v.shapes.includes(',')) lv(summary, 'strong', 'Фигура ' + (Number(key.slice(5)) + 1))
+      for (const option of $('newShape').querySelectorAll('input')) {
+        const b = lvButton(group, '', () => {
+          type.value = option.value
+          refresh()
+          type.dispatchEvent(new Event('input', { bubbles: true }))
+        })
+        b.value = option.value
+        b.append(option.nextElementSibling.cloneNode(true), option.parentElement.textContent.trim())
+      }
+      function refresh() {
+        for (const b of group.children) b.setAttribute('aria-pressed', String(b.value === type.value))
+        type.refreshDimensions()
+      }
+      refresh()
+      summary.append(group)
+    }
   }
+  if (storyTargetKind(it.kind) && r.fields.has('story_id')) {
+    const sid = +v.story_id
+    const pending = project.spotEdits.get(r.id)
+    const assigned = ![4294967295, 65535].includes(sid)
+    if (assigned) {
+      lv(summary, 'p', 'Story ID · ' + sid)
+      const title = pending?.title || catalog.spots?.labels?.get(sid)
+      if (title) lv(summary, 'strong', title)
+    }
+    if (!assigned || (!pending && !catalog.spots?.ids?.has(sid))) {
+      summary.readStory = storyRequest(summary)
+      summary.oninput = () => form.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+  }
+  if (v.shapes && !model) zoneSketch(it, controls, panels.get('shape'), summary)
   if (canSetSpot(r)) spotPanel(it, panels.get('spot'), restored, controls, panels.get('dest'))
   const health = controls.get('health')?.input
   const sync =
@@ -249,13 +281,22 @@ function shapeDimensions(it, controls) {
       'Фигура ' + (Number(key.slice(5)) + 1) + ' · ' + (type.value === 'box' ? 'Параллелепипед' : 'Сфера')
     type.parentElement.hidden = true
     type.parentElement.after(heading)
-    if (type.value !== 'box') continue
+    if (type.value !== 'box' && !isEntryZone(it.r)) continue
     const dimensions = document.createElement('div')
     dimensions.className = 'xyz'
     const advanced = document.createElement('details')
     advanced.className = 'shapeVectors'
     advanced.innerHTML = '<summary>Векторы локальных осей</summary>'
     heading.after(dimensions, advanced)
+    type.refreshDimensions = () => {
+      const box = type.value === 'box'
+      dimensions.hidden = advanced.hidden = !box
+      for (const input of dimensions.querySelectorAll('input')) input.disabled = !box
+      const radius = controls.get(key + ':radius')?.input
+      if (radius) radius.parentElement.hidden = box
+      heading.textContent =
+        'Фигура ' + (Number(key.slice(5)) + 1) + ' · ' + (box ? 'Параллелепипед' : 'Сфера')
+    }
     const multiplier = it.meta.sign === 'ladder' ? 2 : 1
     for (const [axis, label] of Object.entries({ x: 'Ширина', y: 'Высота', z: 'Длина' })) {
       const values = [...'XYZ'].map((k) => controls.get(key + ':axis_' + axis + '_' + k).input)
@@ -308,7 +349,7 @@ function zoneSketch(it, controls, panel, host) {
       extentY = 0
     for (const key of it.v.shapes.split(',').filter(Boolean)) {
       const center = vector(key + ':offset')
-      if (it.v[key + ':type'] === 'sphere') {
+      if (controls.get(key + ':type').input.value === 'sphere') {
         const [x, y] = project(center),
           radius = Math.abs(Number(controls.get(key + ':radius').input.value))
         extentX = Math.max(extentX, Math.abs(x) + radius)
