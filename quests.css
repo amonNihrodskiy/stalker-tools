@@ -477,3 +477,97 @@ dialog.qPicker {
   font-size: 13px;
   color: #ffab85;
 }
+#quest .qTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#quest .qTabs button {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  width: 46px;
+  height: 40px;
+  padding: 0;
+  font-size: 22px;
+}
+#quest .qTabs button.on {
+  background: var(--active);
+  color: var(--accent);
+  border-color: var(--gold);
+  box-shadow: inset 0 -2px var(--gold);
+}
+.qTabs svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+}
+.qMarker {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1.25fr) minmax(115px, 0.65fr) minmax(0, 1fr);
+  align-items: stretch;
+}
+.qMarker button,
+.qTiles button.qTarget {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.qMarker button.qTarget,
+.qTiles button.qTarget {
+  justify-content: flex-start;
+  text-align: left;
+}
+.qMarker button:last-child {
+  grid-column: 1/-1;
+  justify-self: end;
+}
+.qMarker button > span:first-child,
+.qTargetIcon {
+  font-size: 24px;
+  flex: none;
+}
+.qTargetIcon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 48px;
+  background: var(--well);
+  border-radius: 4px;
+  color: var(--gold);
+}
+.qMarker canvas,
+.qTargetIcon canvas {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+.qMarker small,
+.qTarget small {
+  display: block;
+  font-weight: 400;
+  color: var(--dim);
+  font-size: 12px;
+  margin-top: 4px;
+}
+.qSpots {
+  margin-top: 12px;
+  overflow: auto;
+  max-height: 64vh;
+}
+@container (max-width:630px) {
+  .qMarker {
+    grid-template-columns: 1fr 1fr;
+  }
+  .qMarker label {
+    grid-column: 1/-1;
+  }
+}

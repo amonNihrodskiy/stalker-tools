@@ -393,8 +393,8 @@ async function loadCatalog(bytes, token) {
   await loadSpots(cat)
   return cat
 }
-function metadata(r, fields) {
-  const config = settingsFor(catalog, r.cls)
+function metadata(r, fields, cat = catalog) {
+  const config = settingsFor(cat, r.cls)
   const sign =
     typeof objectSign === 'function' &&
     objectSign(
@@ -405,8 +405,8 @@ function metadata(r, fields) {
   if (sign) return { title: objectSigns[sign][0], sprite: null, sign }
   if (/^zone_flame(?:_small)?$/.test(r.cls)) return { title: 'Костёр', sprite: null }
   const k = r.cls
-  const npc = characterInfo(catalog, r, fields, config)
-  const translate = (key) => catalog.strings.get(key) || (/[а-яё]/i.test(key || '') ? key : '')
+  const npc = characterInfo(cat, r, fields, config)
+  const translate = (key) => cat.strings.get(key) || (/[а-яё]/i.test(key || '') ? key : '')
   const title =
     npc?.name ||
     translate(config.inv_name) ||

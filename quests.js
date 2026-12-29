@@ -43,16 +43,16 @@
       'Приоритет определяет, какой квест игра сделает активным и к какой цели поведёт указатель. Чем меньше число, тем выше приоритет. Например, задание с 0 станет активным вместо задания с 250. При равных значениях текущее задание остаётся активным. «Авто» оставляет выбор значения движку. Можно ввести своё число справа.',
     'Выдача квеста':
       'Получив любую из этих инфопорций, игрок получит задание. Кнопка × убирает связь с квестом и сохраняет саму инфопорцию.',
-    'Статья в КПК':
+    'Описание квеста':
       'При выдаче задания игра добавит выбранную статью в КПК. Можно открыть статью для правки или создать новую. «Убрать» снимает привязку к заданию.',
     'Отметка на карте':
-      'Укажите Story ID из свойств объекта и тип метки из map_spots.xml, например green_location. Подсказка — ключ текста при наведении на метку. Без отметки оставьте все три поля пустыми.',
+      'Выберите объект и вид метки. Story ID связывает метку с объектом в игре. Подсказка появится при наведении в КПК. Введите её по-русски, редактор создаст ключ и сохранит перевод.',
     'Задание в КПК':
       'Для нового квеста достаточно уникального ID. Редактор создаст ключи названия и задач, а также записи в таблице строк. Нажмите на картинку, чтобы сменить значок.',
     'Весь квест':
       'Эти условия определяют исход всего задания. Отдельные этапы настраиваются на вкладках задач. Версия квеста и версия задач — номера редакций в XML. Если мод их не использует, оставьте поля пустыми.',
     'Статьи КПК':
-      'Выберите тип и группу или найдите статью по тексту. Новая статья создаётся для задания. Изменения существующей статьи увидят все задания, которые на неё ссылаются. Нажмите «Применить и выбрать», затем сохраните квест.',
+      'Выберите тип статьи или найдите статью по тексту. Новая статья создаётся для задания. Изменения существующей статьи увидят все задания, которые на неё ссылаются. Нажмите «Применить и выбрать», затем сохраните квест.',
   }
   function help(host, title, text = tips[title]) {
     if (!text) return
@@ -92,6 +92,9 @@
     src = path = task = original = current = null
     for (const map of [files, infos, tasks, pending, articles, articleDrafts, registeredArticles]) map.clear()
     dialogs.clear()
+    targets.clear()
+    hints.clear()
+    hintSources.clear()
     registeredInfos.clear()
     grant = ''
     tables = []
@@ -198,6 +201,7 @@
       const paths = new Set(
         [...src.paths.keys()].filter((p) => /^config\/(gameplay|text\/(rus|eng)|ui)\/.*\.xml$/.test(p)),
       )
+      for (const p of src.paths.keys()) if (/^config\/(misc|weapons)\/.*\.ltx$/.test(p)) paths.add(p)
       if (online) {
         paths.clear()
         for (const p of [...groups.game_tasks, ...groups.info_portions]) paths.add(p)
@@ -215,6 +219,7 @@
           'agroprom',
         ]) {
           paths.add('config/gameplay/tasks_' + name + '.xml')
+          paths.add('config/text/eng/string_table_mapspots_' + name + '.xml')
           paths.add('config/text/eng/string_table_tasks_' + name + '.xml')
         }
         for (const p of [
@@ -222,6 +227,7 @@
           'gameplay/info_l01escape',
           'gameplay/info_l03agroprom',
           'ui/ui_iconstotal',
+          'ui/map_spots',
         ])
           paths.add('config/' + p + '.xml')
       }
@@ -231,12 +237,17 @@
         try {
           const bytes = await src.read(p),
             text = decodeConfig(bytes)
+          if (p.endsWith('.ltx')) {
+            readLtx(src.cat, text)
+            return
+          }
           if (p.includes('/text/')) {
             texts.set(p, text)
             return
           }
+          if (/\/gameplay\/(?:character_desc|npc_profile)/.test(p)) readXml(src.cat, p, text)
           if (p.includes('/ui/')) {
-            if (text.includes('<file_name>')) {
+            if (text.includes('<file_name>') || p.includes('/map_spots')) {
               readXml(src.cat, p, text)
             }
             return
@@ -280,9 +291,12 @@
       }
       for (const p of [...texts.keys()].sort()) {
         readXml(src.cat, p, texts.get(p))
+        for (const m of texts.get(p).matchAll(/<string\b[^>]*?\bid\s*=\s*["']([^"']+)/gi))
+          hintSources.set(m[1], p)
         if (/<string\b/.test(texts.get(p)) || /<string_table\b/.test(texts.get(p))) tables.push(p)
       }
       check(tasks.size, 'Не найдены задания. Проверьте подключённую папку игры.')
+      await loadTargets(src)
       const ordered = [...tasks.keys()].sort()
       openFile(ordered.find((p) => tasks.get(p).length) || ordered[0])
     } catch (e) {
@@ -405,6 +419,7 @@
     pending.clear()
     articleDrafts.clear()
     changed = !rec
+    hints.clear()
     labels = new Map()
     if (!steps().length) append(task, 'objective')
     current = steps()[0]
@@ -460,14 +475,20 @@
         },
         current === n ? 'on' : '',
       )
-      lv(b, 'small', i ? 'Задача ' + i : 'Весь квест')
-      lv(b, 'strong', labelOf(n, 'text') || (i ? 'Новая задача' : labelOf(task, 'title') || questTitle(id())))
+      b.title = i ? 'Задача ' + i : 'Весь квест'
+      b.setAttribute('aria-label', b.title)
+      b.setAttribute('aria-pressed', String(current === n))
+      b.innerHTML = i
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H4v17h16V5h-4M8 3h8v4H8zM8 14l3 3 6-6"/></svg>'
     })
-    btn(host, '＋ Задача', () => {
+    const add = btn(host, '＋', () => {
       current = append(task, 'objective')
       change()
       render()
     })
+    add.title = 'Добавить задачу'
+    add.setAttribute('aria-label', add.title)
   }
   let grant = ''
   const removedGrants = new Set()
@@ -665,8 +686,7 @@
     const search = lv(top, 'input')
     search.placeholder = 'Поиск по названию или содержанию'
     const create = btn(top, '＋ Новая статья', () => edit(true))
-    const types = lv(d, 'div', '', 'qFilters'),
-      groups = lv(d, 'div', '', 'qFilters')
+    const types = lv(d, 'div', '', 'qFilters')
     const split = lv(d, 'div', '', 'qArticles')
     const results = lv(split, 'div', '', 'qResults'),
       preview = lv(split, 'div', '', 'qPreview')
@@ -689,25 +709,15 @@
     const error = lv(foot, 'span', '', 'qArticleError')
     const keys = [...new Set([...articles.keys(), ...articleDrafts.keys()])]
     const names = { task: 'Задания', journal: 'Журнал', encyclopedia: 'Энциклопедия', info: 'Сведения' }
-    const categories = {
-      tasks: 'Задания',
-      food: 'Еда',
-      weapons: 'Оружие',
-      mutants: 'Мутанты',
-      artifacts: 'Артефакты',
-      artefacts: 'Артефакты',
-      equipment: 'Снаряжение',
-      anomalies: 'Аномалии',
-      items: 'Предметы',
-      medkits: 'Медицина',
-    }
-    const category = (g) =>
-      tr(g) !== g ? tr(g) : categories[g.toLowerCase()] || g.replaceAll('_', ' ') || 'Без группы'
-    let type = '',
-      group = null,
+    const classify = (a) => (Object.hasOwn(names, a.type) ? a.type : 'other')
+    const available = new Set(keys.map((k) => classify(articleData(k))))
+    let type =
+        active && articleData(active)
+          ? classify(articleData(active))
+          : [...Object.keys(names), 'other'].find((k) => available.has(k)),
       previous
     function mode(editing) {
-      for (const el of [top, types, groups, results]) el.inert = editing
+      for (const el of [top, types, results]) el.inert = editing
       modify.hidden = editing
       cancel.hidden = !editing
       apply.textContent = editing ? 'Применить и выбрать' : 'Выбрать статью'
@@ -760,37 +770,22 @@
         done(active)
       }
       types.replaceChildren()
-      groups.replaceChildren()
+
       results.replaceChildren()
       preview.replaceChildren()
       const all = keys.map((k) => [k, articleData(k)])
       const filter = (parent, label, on, fn) => btn(parent, label, fn, on ? 'on' : '')
-      for (const [value, label] of Object.entries({ '': 'Все', ...names })) {
-        const count = all.filter(([, a]) => !value || a.type === value).length
-        if (count || !value)
+      for (const [value, label] of Object.entries({ ...names, other: 'Прочее' })) {
+        const count = all.filter(([, a]) => classify(a) === value).length
+        if (count)
           filter(types, label + ' · ' + count, type === value, () => {
             type = value
-            group = null
-            draw()
-          })
-      }
-      const pool = all.filter(([, a]) => !type || a.type === type)
-      const tags = [...new Set(pool.map(([, a]) => a.group))].sort()
-      if (tags.length > 1) {
-        filter(groups, 'Все группы', group === null, () => {
-          group = null
-          draw()
-        })
-        for (const g of tags)
-          filter(groups, category(g), group === g, () => {
-            group = g
             draw()
           })
       }
       const q = search.value.trim().toLowerCase()
-      const choices = pool.filter(
-        ([key, a]) =>
-          (group === null || group === a.group) && [key, a.title, a.text].join(' ').toLowerCase().includes(q),
+      const choices = all.filter(
+        ([key, a]) => classify(a) === type && [key, a.title, a.text].join(' ').toLowerCase().includes(q),
       )
       if (!choices.some(([key]) => key === active)) active = choices[0]?.[0]
       modify.disabled = apply.disabled = !active
@@ -854,6 +849,175 @@
     }
     input.oninput = update
     sync()
+  }
+  const targets = new Map(),
+    hints = new Map(),
+    hintSources = new Map()
+  async function loadTargets(source) {
+    const registry = new Map()
+    try {
+      const text = decodeConfig(await source.read('config/game_story_ids.ltx'))
+      for (const [sid, key] of questStoryIds(text)) registry.set(sid, key)
+    } catch {}
+    let spawn
+    try {
+      if (project && directory === source.root) spawn = project
+      else {
+        const bytes = new Uint8Array(await source.read('spawns/all.spawn'))
+        let vertices
+        try {
+          vertices = graphLevels(await source.read('game.graph'), bytes)
+        } catch {}
+        spawn = parse(bytes, vertices)
+      }
+    } catch {}
+    if (source !== src) return
+    const add = (key, item = {}) => {
+      if (key) targets.set(key.toLowerCase(), { key, ...item })
+    }
+    for (const [p, records] of tasks)
+      for (const { node } of records) {
+        const doc = files.get(p)
+        if (!doc) continue
+        for (const obj of node.children.filter((c) => c.name === 'objective')) {
+          const target = obj.children.find((n) => n.name === 'object_story_id')
+          if (target) add(doc.text.slice(target.body, target.close).trim())
+        }
+      }
+    for (const [sid, key] of registry) add(key, { sid })
+    if (!spawn) return
+    const cat = spawn === project ? catalog : source.cat
+    for (const [file, rows] of spawn.groups) {
+      if (!file.startsWith('alife_')) continue
+      const level = levelLabel(cat, file.slice(6, -4))
+      for (const r of rows) {
+        const sid = Number(r.fields.get('story_id')?.value)
+        const key = registry.get(sid)
+        if (!key || spawn.deleted?.has(r)) continue
+        const meta = metadata(r, null, cat)
+        const symbol = /stalker|trader|actor/.test(r.cls)
+          ? '♙'
+          : /restrictor|zone/.test(r.cls)
+            ? '◇'
+            : /^m_/.test(r.cls)
+              ? '☣'
+              : '▣'
+        add(key, { sid, level, symbol, sprite: meta.sprite, title: meta.title || r.name, name: r.name })
+      }
+    }
+  }
+  function targetCard(button, target) {
+    if (!target) {
+      button.textContent = '◎  Выбрать объект'
+      return
+    }
+    const icon = lv(button, 'span', target.symbol || '◎', 'qTargetIcon')
+    if (target.sprite) src.drawSprite(icon, target.sprite)
+    const text = lv(button, 'span')
+    lv(text, 'strong', target.title || target.key)
+    const detail = [target.level || 'Без привязки к локации', target.title && target.key]
+      .filter(Boolean)
+      .join(' · ')
+    if (detail) lv(text, 'small', detail)
+  }
+  function pickTarget(key) {
+    const d = logicPopup('Объект на карте')
+    d.classList.add('qPicker')
+    const search = lv(d, 'input')
+    search.placeholder = 'Имя, локация или Story ID'
+    const grid = lv(d, 'div', '', 'qTiles qTargets')
+    const pool = [...targets.values()].sort(
+      (a, b) => Number(!!b.level) - Number(!!a.level) || (a.level || '').localeCompare(b.level || '', 'ru'),
+    )
+    function draw() {
+      grid.replaceChildren()
+      const q = search.value.toLowerCase().trim()
+      for (const target of pool) {
+        if (
+          ![target.key, target.title, target.name, target.level, target.sid]
+            .join(' ')
+            .toLowerCase()
+            .includes(q)
+        )
+          continue
+        const b = btn(
+          grid,
+          '',
+          () => {
+            put(current, 'object_story_id', target.key)
+            if (!get(current, 'map_location_type'))
+              put(
+                current,
+                'map_location_type',
+                src.cat.spotTypes?.has('green_location')
+                  ? 'green_location'
+                  : src.cat.spotTypes?.keys().next().value || 'green_location',
+              )
+            d.close()
+            change()
+            render()
+          },
+          'qTarget',
+        )
+        b.setAttribute('aria-pressed', String(target.key === key))
+        targetCard(b, target)
+      }
+      if (!grid.childElementCount)
+        lv(grid, 'p', pool.length ? 'Объект не найден' : 'В подключённой игре нет объектов со Story ID.')
+      grid.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
+    }
+    search.oninput = draw
+    draw()
+    search.focus()
+  }
+  function spotButton(host, key, fn) {
+    const b = btn(host, '', fn)
+    const [symbol, title] = spotLabels[key] || ['◎', key.replaceAll('_', ' ') || 'Выбрать метку']
+    const icon = lv(b, 'span', symbol)
+    b.append(title)
+    const asset = src.cat.spotTypes?.get(key)
+    const sprite = typeof asset === 'string' ? src.cat.sprites.get(asset) : asset
+    if (sprite) src.drawSprite(icon, sprite)
+    return b
+  }
+  function markerPanel() {
+    const box = block(body, 'Отметка на карте')
+    const story = get(current, 'object_story_id'),
+      kind = get(current, 'map_location_type')
+    const area = lv(box, 'div', '', 'qMarker')
+    const target = btn(area, '', () => pickTarget(story), 'qTarget')
+    targetCard(target, targets.get(story.toLowerCase()) || (story ? { key: story } : null))
+    spotButton(area, kind, () => {
+      const d = logicPopup('Тип метки')
+      d.classList.add('qPicker')
+      const grid = lv(d, 'div', '', 'spotGrid qSpots')
+      const options = src.cat.spotTypes?.size ? src.cat.spotTypes.keys() : Object.keys(spotLabels)
+      for (const k of new Set([...options, kind].filter(Boolean))) {
+        const b = spotButton(grid, k, () => {
+          put(current, 'map_location_type', k)
+          d.close()
+          change()
+          render()
+        })
+        b.setAttribute('aria-pressed', String(k === kind))
+      }
+    })
+    const hint = first(current, 'map_location_type')?.getAttribute('hint')
+    const input = field(
+      area,
+      'Подсказка метки',
+      hints.get(current) ?? tr(hint),
+      (v) => hints.set(current, v),
+      'Текст при наведении',
+    )
+    input.disabled = !kind
+    if (kind || story)
+      btn(area, 'Убрать метку', () => {
+        for (const k of ['map_location_type', 'object_story_id', 'map_location_hidden']) put(current, k, '')
+        hints.delete(current)
+        change()
+        render()
+      })
   }
   function render() {
     const top = body.scrollTop
@@ -972,7 +1136,7 @@
     }
     const article = get(current, 'article')
     if (!i || article) {
-      const panel = block(body, 'Статья в КПК')
+      const panel = block(body, 'Описание квеста')
       const actions = row(panel)
       const preview = lv(actions, 'div', '', 'qPreview')
       articlePreview(preview, article)
@@ -984,24 +1148,13 @@
       btn(actions, article ? 'Сменить статью' : 'Выбрать статью', () => pickArticle(article, set))
       if (article) btn(actions, 'Убрать', () => set(''))
     }
-    const fields = lv(block(body, 'Отметка на карте'), 'div', '', 'qMap')
-    for (const [key, name] of [
-      ['object_story_id', 'Story ID объекта'],
-      ['map_location_type', 'Тип метки'],
-    ])
-      field(fields, name, get(current, key), (v) => put(current, key, v))
-    field(fields, 'Подсказка метки', first(current, 'map_location_type')?.getAttribute('hint'), (v) => {
-      const mark = first(current, 'map_location_type') || append(current, 'map_location_type')
-      if (v) mark.setAttribute('hint', v)
-      else mark.removeAttribute('hint')
-    })
-
+    if (i) markerPanel()
     const pair = grid(body)
     outcomes(pair, 'complete', '✓ Завершение')
     outcomes(pair, 'fail', '× Провал')
     body.scrollTop = top
   }
-  function taskEdit(words) {
+  function taskEdit(words, tipWords) {
     check(/^[\w.-]+$/.test(id()), 'Укажите ID квеста латиницей без пробелов.')
     if (!original)
       check(![...tasks.values()].flat().some((t) => t.id === id()), 'Квест с таким ID уже существует.')
@@ -1051,7 +1204,29 @@
         )
         seen.add(pair)
       }
-      if (first(o, 'map_location_type') || first(o, 'object_story_id'))
+      if (!i) return
+      const marker = first(o, 'map_location_type')
+      if (marker && hints.has(s)) {
+        const value = hints.get(s),
+          old = marker.getAttribute('hint')
+        if (!value) marker.removeAttribute('hint')
+        else if (value !== tr(old)) {
+          const base = id() + '_tips_' + i
+          const shared =
+            steps().some(
+              (other) => other !== s && first(other, 'map_location_type')?.getAttribute('hint') === base,
+            ) ||
+            [...tasks].some(([p, records]) =>
+              records.some(
+                (r) => r !== original && files.get(p).text.slice(r.node.start, r.node.end).includes(base),
+              ),
+            )
+          const key = questStringKey(base, src.cat.strings, tipWords, old === base && !shared)
+          marker.setAttribute('hint', key)
+          tipWords[key] = value
+        }
+      }
+      if (marker || first(o, 'object_story_id'))
         check(
           get(o, 'map_location_type') && get(o, 'object_story_id'),
           'Для метки укажите её тип и Story ID.',
@@ -1082,7 +1257,8 @@
     try {
       const words = {},
         updates = new Map()
-      updates.set(path, taskEdit(words))
+      const tipWords = {}
+      updates.set(path, taskEdit(words, tipWords))
       const used = new Set([
         grant,
         ...[...task.querySelectorAll('*')]
@@ -1153,25 +1329,33 @@
           prev && tr(prev.text).replaceAll('\\n', '\n') === draft.text ? null : makeKey('text', draft.text)
         updates.set(p, patchArticle(doc, node, key, title, text))
       }
-      let table
-      if (Object.keys(words).length) {
-        table =
-          tables.find((p) => p.endsWith('/rus/string_table_' + basename(path))) ||
-          tables.find((p) => p.includes('/rus/') && p.includes('task')) ||
-          tables.find((p) => p.includes('/rus/')) ||
-          tables[0]
-        check(table, 'Для названий нужна таблица строк в config/text/rus или eng.')
-        const doc = NpcXml.open(await src.read(table))
+      const table =
+        tables.find((p) => p.endsWith('/rus/string_table_' + basename(path))) ||
+        tables.find((p) => p.includes('/rus/') && p.includes('task')) ||
+        tables.find((p) => p.includes('/rus/')) ||
+        tables[0]
+      const translations = new Map()
+      function queue(target, key, value) {
+        check(target, 'Для сохранения нужна таблица строк в config/text/rus или eng.')
+        if (!translations.has(target)) translations.set(target, {})
+        translations.get(target)[key] = value
+      }
+      for (const [key, value] of Object.entries(words)) queue(table, key, value)
+      const localTips = questTipTable(path, tables, table)
+      for (const [key, value] of Object.entries(tipWords))
+        queue(hintSources.get(key) || localTips, key, value)
+      for (const [p, edits] of translations) {
+        const doc = NpcXml.open(await src.read(p))
         const reserved = NpcXml.stringValues(doc)
-        for (const key of Object.keys(words))
+        for (const key of Object.keys(edits))
           check(
             src.cat.strings.has(key)
               ? reserved.get(key)?.replaceAll('\\n', '\n') === src.cat.strings.get(key)
               : !reserved.has(key),
             'Таблица строк изменилась. Откройте редактор заново.',
           )
-        files.set(table, doc)
-        updates.set(table, NpcXml.translations(doc, null, words).result.text)
+        files.set(p, doc)
+        updates.set(p, NpcXml.translations(doc, null, edits).result.text)
       }
       await allow(src.root, 'readwrite')
       const plans = []
@@ -1190,7 +1374,8 @@
       await commitQuests(plans)
       const saved = id()
       for (const { p, next } of plans) {
-        if (p === table) {
+        if (translations.has(p)) {
+          for (const k of Object.keys(translations.get(p))) hintSources.set(k, p)
           files.delete(p)
           readXml(src.cat, p, next.text)
         } else index(p, next)
@@ -1198,8 +1383,9 @@
       if (project && catalog && directory === src.root) {
         logicInfoCache.delete(catalog)
         indexLogicXml(catalog, path, files.get(path).text)
-        for (const { p, next } of plans) if (p !== path && p !== table) indexLogicXml(catalog, p, next.text)
-        for (const [k, v] of Object.entries(words)) catalog.strings.set(k, v)
+        for (const { p, next } of plans)
+          if (p !== path && !translations.has(p)) indexLogicXml(catalog, p, next.text)
+        for (const [k, v] of Object.entries({ ...words, ...tipWords })) catalog.strings.set(k, v)
       }
       search.value = ''
       $('qFile').textContent = '▤  ' + sectionLabel(path) + ' · ' + tasks.get(path).length
@@ -1358,5 +1544,29 @@ function patchArticle(doc, node, key, title, text) {
   }
   return (
     doc.text.slice(0, node.start) + tag.replace(/\/>$/, '>') + body + '</article>' + doc.text.slice(node.end)
+  )
+}
+
+function questStoryIds(text) {
+  const result = new Map()
+  let active = false
+  for (const line of text.split(/\r?\n/)) {
+    if (/^\s*\[/.test(line)) active = /^\s*\[(?:game_)?story_ids\]/i.test(line)
+    const m = active && line.match(/^\s*(\d+)\s*=\s*["']?([\w.-]+)/)
+    if (m && +m[1] < 65535) result.set(+m[1], m[2])
+  }
+  return result
+}
+function questTipTable(path, tables, fallback) {
+  const suffix = path
+    .split('/')
+    .pop()
+    .replace(/^(?:game_)?tasks?_?/, '')
+  return (
+    tables.find((p) => p.endsWith('/rus/string_table_mapspots_' + suffix)) ||
+    tables.find((p) => p.endsWith('/rus/string_table_mapspots.xml')) ||
+    (fallback?.includes('/rus/')
+      ? fallback
+      : tables.find((p) => p.endsWith('/string_table_mapspots_' + suffix)) || fallback)
   )
 }

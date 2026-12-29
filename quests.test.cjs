@@ -110,3 +110,27 @@ test('editing an article keeps its ID, mod fields, picture, comments and other a
   const saved = patchArticle(doc, doc.roots[0].children[0], 'a', 'new_title', 'new_text')
   assert.equal(saved, raw.replace('name="old"', 'name="new_title"').replace('>body<', '>new_text<'))
 })
+const { questStoryIds, questTipTable } = Function(
+  code.slice(code.indexOf('function questStoryIds')) + '\nreturn {questStoryIds,questTipTable}',
+)()
+test('quest targets use the original spelling and ignore reserved Story IDs', () => {
+  assert.deepEqual(
+    [
+      ...questStoryIds(
+        '[story_ids]\n 006 = "Escape_novice_lager_volk" ; name\n65535="Invalid"\n[other]\n7=wrong',
+      ),
+    ],
+    [[6, 'Escape_novice_lager_volk']],
+  )
+})
+test('quest marker hints prefer the Russian mapspots table of the current level', () => {
+  const tables = [
+    'config/text/rus/string_table_mapspots_garbage.xml',
+    'config/text/rus/string_table_mapspots_escape.xml',
+    'config/text/rus/string_table_mapspots.xml',
+  ]
+  const path = 'config/gameplay/tasks_escape.xml'
+  assert.equal(questTipTable(path, tables, 'fallback'), tables[1])
+  assert.equal(questTipTable(path, tables.slice(2), 'fallback'), tables[2])
+  assert.equal(questTipTable(path, [], 'fallback'), 'fallback')
+})
