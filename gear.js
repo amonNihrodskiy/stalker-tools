@@ -197,7 +197,10 @@ const GearLtx=(()=>{
       return (x+2)*64<=width && (y+5)*64<=height
     })
   }
-  const damageNames={burn:'Огонь',strike:'Удары',shock:'Электричество',wound:'Раны',radiation:'Радиация',telepatic:'Пси-воздействие',chemical_burn:'Химический ожог',explosion:'Взрыв',fire_wound:'Пули'}
+  const damageNames={
+    burn:'Ожог',strike:'Удар',shock:'Электрошок',wound:'Разрыв',radiation:'Радиозащита',
+    telepatic:'Телепатия',chemical_burn:'Химический ожог',explosion:'Взрыв',fire_wound:'Пулестойкость'
+  }
   function addDamageSection(text,id,key,edits,defs) {
     const base=id+'_'+companions[key]
     let ref=base,n=2
@@ -280,6 +283,14 @@ if (typeof document!=='undefined') (()=>{
       if (!gamedata.root) throw Error('Подключите gamedata в настройках.')
       src=new NpcSource(gamedata.root)
       await src.index({equipment:true})
+      const uiFiles=[...src.paths.keys()].filter(path=>/^config\/ui\/.*\.xml$/.test(path))
+      await src.pool(uiFiles,async path=>{
+        try {
+          const xml=decodeConfig(await src.read(path))
+          if (/ui_inv_icon_|ui_icon_(radioactivity|endurance|blood)\b/i.test(xml) && /<file_name>/i.test(xml))
+            readXml(src.cat,path,xml)
+        } catch { /* Optional UI atlases may be missing in unpacked mods. */ }
+      })
       const paths=[...src.paths.keys()].filter(p=>/^config\/(?:text\/(?:rus|eng)\/.*\.xml|(?!text\/|scripts\/).*\.ltx)$/.test(p))
       const localized=new Map()
       await src.pool(paths,async path=>{
@@ -573,7 +584,7 @@ if (typeof document!=='undefined') (()=>{
     ['С глушителем',{silencer_hit_power:'Урон с глушителем',silencer_hit_impulse:'Импульс попадания',silencer_fire_distance:'Дальность, м',silencer_bullet_speed:'Скорость пули, м/с'}],
     ['Свойства патрона',{k_disp:'Разброс',k_impulse:'Импульс',k_dist:'Дальность',k_pierce:'Пробивное действие'}],
     ['Защита владельца',{power_loss:'Расход сил',hit_fraction_actor:'Доля проходящего урона',burn_protection:'Огонь',shock_protection:'Электричество',strike_protection:'Удары',wound_protection:'Раны',radiation_protection:'Радиация',telepatic_protection:'Пси-воздействие',chemical_burn_protection:'Химический ожог',explosion_protection:'Взрыв',fire_wound_protection:'Пули',additional_inventory_weight:'Дополнительный вес, кг',additional_inventory_weight2:'Предел перегруза, кг'}],
-    ['Эффекты',{health_restore_speed:'Восстановление здоровья',radiation_restore_speed:'Изменение радиации',power_restore_speed:'Восстановление сил',bleeding_restore_speed:'Заживление ран',satiety_restore_speed:'Восстановление сытости',eat_health:'Здоровье',eat_satiety:'Сытость',eat_power:'Запас сил',eat_max_power:'Максимум сил',eat_radiation:'Радиация',eat_alcohol:'Опьянение',wounds_heal_perc:'Заживление ран',eat_portions_num:'Количество порций'}]
+    ['Эффекты',{health_restore_speed:'Здоровье',radiation_restore_speed:'Радиация',satiety_restore_speed:'Сытость',power_restore_speed:'Выносливость',bleeding_restore_speed:'Кровотечение',eat_health:'Здоровье',eat_satiety:'Сытость',eat_power:'Запас сил',eat_max_power:'Максимум сил',eat_radiation:'Радиация',eat_alcohol:'Опьянение',wounds_heal_perc:'Заживление ран',eat_portions_num:'Количество порций'}]
   ]
   function sharedSection(key) {
     const ref=current.cfg[key].toLowerCase()
@@ -583,11 +594,6 @@ if (typeof document!=='undefined') (()=>{
       if (id!==current.id && row.values.get(key)?.value.replaceAll('"','').toLowerCase()===ref) return true
     }
     return false
-  }
-  const artifactProtection={
-    burn:'Огнезащита',strike:'Защита от ударов',shock:'Электрозащита',
-    wound:'Защита от ран',radiation:'Радиозащита',telepatic:'Пси-защита',
-    chemical_burn:'Химзащита',explosion:'Взрывозащита',fire_wound:'Пулезащита'
   }
   const statIcons={
     burn:'M12 2c1 6-7 8-7 13a7 7 0 0 0 14 0c0-3-1-5-3-7l-1 4c-3-2 0-6-3-10ZM12 14c-4 4-3 7 0 7s4-3 0-7Z',
@@ -619,6 +625,11 @@ if (typeof document!=='undefined') (()=>{
     const heading=add(wrap,'div',null,'gearCaption')
     const glyph=add(heading,'span',null,'statIcon')
     glyph.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+statIcons[kind]+'"/></svg>'
+    const iconKey=key.replace(/_protection$/,'_immunity')
+    const fallback={radiation_restore_speed:'ui_icon_radioactivity',power_restore_speed:'ui_icon_endurance',bleeding_restore_speed:'ui_icon_blood'}
+    const sprite=src.cat.sprites.get('ui_inv_icon_'+iconKey)||src.cat.sprites.get(fallback[iconKey])
+    if (sprite) src.drawSprite(glyph,sprite)
+    if (rate || key.endsWith('_immunity')) glyph.classList.add(rate?'effectIcon':'impactIcon')
     add(heading,'span',label)
     help(heading,label,key)
     const bar=add(wrap,'div',null,'meterBar')
@@ -808,7 +819,7 @@ if (typeof document!=='undefined') (()=>{
         const prop=k+'_immunity'
         const original=source[prop]??(protect||!ref?'1':'0')
         if (draft.create && protect) (draft.special[key]??={})[prop]??='1.0'
-        statSlider(grid,protect?artifactProtection[k]:names[k],prop,draft.special[key]?.[prop]??original,value=>{
+        statSlider(grid,names[k],prop,draft.special[key]?.[prop]??original,value=>{
           const edits=draft.special[key]??={}
           if (!draft.create && +value===+original) delete edits[prop]
           else edits[prop]=value

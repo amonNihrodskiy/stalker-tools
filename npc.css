@@ -1331,3 +1331,6 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #gear .vulnerable .gearPolarity button[aria-pressed=true] {background:#512d27;border-color:#ce7966}
 #gear .gearPolarity output {font-size:12px;overflow-wrap:anywhere;text-align:right}
 #gear .gearPolarity button {min-width:32px}
+#gear .statIcon canvas {width:20px;height:20px;object-fit:contain;image-rendering:pixelated}
+#gear .statIcon.effectIcon {color:#ff963e}
+#gear .statIcon.impactIcon {color:#74ca64}
