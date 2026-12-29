@@ -8,7 +8,9 @@
     infos = new Map(),
     tasks = new Map(),
     pending = new Map(),
-    articles = new Map()
+    articles = new Map(),
+    articleDrafts = new Map(),
+    registeredArticles = new Set()
   const status = (text) => ($('qStatus').textContent = text)
   let src,
     path,
@@ -36,9 +38,38 @@
   }
   const row = (p) => lv(p, 'div', '', 'qRow')
   const grid = (p) => lv(p, 'div', '', 'qGrid')
+  const tips = {
+    Приоритет:
+      'Приоритет определяет, какой квест игра сделает активным и к какой цели поведёт указатель. Чем меньше число, тем выше приоритет. Например, задание с 0 станет активным вместо задания с 250. При равных значениях текущее задание остаётся активным. «Авто» оставляет выбор значения движку. Можно ввести своё число справа.',
+    'Выдача квеста':
+      'Получив любую из этих инфопорций, игрок получит задание. Кнопка × убирает связь с квестом и сохраняет саму инфопорцию.',
+    'Статья в КПК':
+      'При выдаче задания игра добавит выбранную статью в КПК. Можно открыть статью для правки или создать новую. «Убрать» снимает привязку к заданию.',
+    'Отметка на карте':
+      'Укажите Story ID из свойств объекта и тип метки из map_spots.xml, например green_location. Подсказка — ключ текста при наведении на метку. Без отметки оставьте все три поля пустыми.',
+    'Задание в КПК':
+      'Для нового квеста достаточно уникального ID. Редактор создаст ключи названия и задач, а также записи в таблице строк. Нажмите на картинку, чтобы сменить значок.',
+    'Весь квест':
+      'Эти условия определяют исход всего задания. Отдельные этапы настраиваются на вкладках задач. Версия квеста и версия задач — номера редакций в XML. Если мод их не использует, оставьте поля пустыми.',
+    'Статьи КПК':
+      'Выберите тип и группу или найдите статью по тексту. Новая статья создаётся для задания. Изменения существующей статьи увидят все задания, которые на неё ссылаются. Нажмите «Применить и выбрать», затем сохраните квест.',
+  }
+  function help(host, title, text = tips[title]) {
+    if (!text) return
+    const b = btn(
+      host,
+      '?',
+      () => {
+        const d = logicPopup(title)
+        lv(d, 'p', text, 'qHelpText')
+      },
+      'qHelp',
+    )
+    b.setAttribute('aria-label', 'Справка · ' + title)
+  }
   const block = (p, title) => {
     const box = lv(p, 'section', '', 'qBlock')
-    lv(box, 'h3', title)
+    help(lv(box, 'h3', title), title)
     return box
   }
   function controls() {
@@ -59,7 +90,7 @@
   }
   function reset() {
     src = path = task = original = current = null
-    for (const map of [files, infos, tasks, pending, articles]) map.clear()
+    for (const map of [files, infos, tasks, pending, articles, articleDrafts, registeredArticles]) map.clear()
     dialogs.clear()
     registeredInfos.clear()
     grant = ''
@@ -130,6 +161,10 @@
         return child ? doc.text.slice(child.body, child.close).trim() : ''
       }
       articles.set(key, {
+        path,
+        node,
+        type: node.tag.match(/\sarticle_type\s*=\s*["']([^"']+)/)?.[1]?.toLowerCase() || 'encyclopedia',
+        group: node.tag.match(/\sgroup\s*=\s*["']([^"']+)/)?.[1] || '',
         title: node.tag.match(/\sname\s*=\s*["']([^"']+)/)?.[1] || content('name') || key,
         text: content('text'),
         icon: content('texture') || content('icon'),
@@ -145,7 +180,7 @@
       src = new NpcSource(gamedata.root)
       await src.index({ quests: true })
       const online = typeof src.root === 'string'
-      const groups = { game_tasks: new Set(), info_portions: new Set() }
+      const groups = { game_tasks: new Set(), info_portions: new Set(), encyclopedia: new Set() }
       try {
         const sys = logicDocument(decodeConfig(await src.read('config/system.ltx')))
         for (const [group, set] of Object.entries(groups))
@@ -217,7 +252,9 @@
           }
           included.set(p, links)
           if (
-            !/<(?:game_tasks?|info_portion|game_information_portions|article|dialog)\b/.test(clean) &&
+            !/<(?:game_tasks?|info_portion|game_information_portions|encyclopedia|article|dialog)\b/.test(
+              clean,
+            ) &&
             !/^(?:game_)?tasks?[_.]/.test(basename(p))
           )
             return
@@ -235,6 +272,7 @@
           }
           for (const link of included.get(p) || []) set.add(link)
         }
+        if (group === 'encyclopedia') for (const p of set) registeredArticles.add(p)
         if (group === 'info_portions' && [...set].some((p) => included.has(p))) {
           for (const p of set) registeredInfos.add(p)
           for (const [key, p] of infos) if (!set.has(p)) infos.delete(key)
@@ -365,6 +403,7 @@
     task = parsed.documentElement
     original = rec
     pending.clear()
+    articleDrafts.clear()
     changed = !rec
     labels = new Map()
     if (!steps().length) append(task, 'objective')
@@ -500,6 +539,11 @@
   function outcomes(parent, suffix, title) {
     const box = block(parent, title)
     box.classList.add(suffix)
+    help(
+      box.querySelector('h3'),
+      title,
+      'Игра проверяет провал раньше завершения. Для выбранного исхода достаточно получить все перечисленные инфопорции или пройти все функции проверки. Пустой список сам по себе не срабатывает. Действия в двух нижних строках выполняются уже после изменения статуса.',
+    )
     const side = suffix === 'complete' ? 'успеха' : 'провала'
     for (const [key, label, isInfo] of [
       ['infoportion_', 'Инфопорции', true],
@@ -509,7 +553,19 @@
     ]) {
       const tag = key + suffix
       const line = row(box)
-      lv(line, 'span', label)
+      help(
+        lv(line, 'span', label),
+        label,
+        {
+          infoportion_:
+            'Выберите отметки, которые должны быть у игрока одновременно. Можно создать новую инфопорцию здесь же.',
+          function_:
+            'Укажите имена Lua-функций без скобок. Игра передаёт ID квеста и номер задачи. Все функции должны вернуть true.',
+          infoportion_set_: 'После изменения статуса игрок получит все перечисленные инфопорции.',
+          function_call_:
+            'Игра вызовет эти Lua-функции после изменения статуса. Введите имя каждой функции без скобок.',
+        }[key],
+      )
       const add = (value) => {
         append(current, tag, value)
         change()
@@ -568,35 +624,55 @@
       lv(dialog, 'p', 'Не удалось найти изображения заданий в игровых текстурах.')
     gallery.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
   }
+  function articleData(key) {
+    const item = articleDrafts.get(key) || articles.get(key)
+    if (!item || articleDrafts.has(key)) return item
+    return { ...item, title: tr(item.title), text: tr(item.text) }
+  }
   function articlePreview(host, key) {
     host.replaceChildren()
-    const data = articles.get(key)
     if (!key) {
       lv(host, 'small', 'Статья не выбрана')
       return
     }
-    const sprite = src.cat.sprites.get(data?.icon.toLowerCase())
+    const data = articleData(key)
+    const sprite = src.cat.sprites.get(data?.icon?.toLowerCase())
     if (sprite) src.drawSprite(lv(host, 'span', '', 'questIcon'), sprite)
-    lv(host, 'strong', tr(data?.title || key))
-    const text = tr(data?.text)
+    lv(host, 'strong', data?.title || key)
     lv(
       host,
       'p',
-      text && !(text === data?.text && /^[\w.-]+$/.test(text))
-        ? text.replace(/%c\[[^\]]*\]/g, '').replaceAll('\\n', '\n')
-        : 'Текст статьи не найден в подключённых ресурсах.',
+      data?.text?.replace(/%c\[[^\]]*\]/g, '').replaceAll('\\n', '\n') || 'Текст статьи не найден.',
+    )
+  }
+  function articleTarget() {
+    const choices = [...files].filter(
+      ([p, f]) =>
+        (!registeredArticles.size || registeredArticles.has(p)) &&
+        (nodes(f, 'article').some(nodeId) || f.roots.some((n) => n.name === 'encyclopedia')),
+    )
+    return (
+      choices.find(([p]) => [...articles.values()].some((a) => a.path === p && a.type === 'task'))?.[0] ||
+      choices.find(([p]) => /encyclopedia_infos|storyline_info/.test(p))?.[0] ||
+      choices[0]?.[0]
     )
   }
   function pickArticle(active, done) {
     const d = logicPopup('Статьи КПК')
-    d.classList.add('qPicker')
-    const search = lv(d, 'input')
+    d.classList.add('qPicker', 'qLibrary')
+    help(d.querySelector('.lvBar'), 'Статьи КПК')
+    const top = row(d)
+    const search = lv(top, 'input')
     search.placeholder = 'Поиск по названию или содержанию'
+    const create = btn(top, '＋ Новая статья', () => edit(true))
+    const types = lv(d, 'div', '', 'qFilters'),
+      groups = lv(d, 'div', '', 'qFilters')
     const split = lv(d, 'div', '', 'qArticles')
-    const results = lv(split, 'div', '', 'qResults')
-    const preview = lv(split, 'div', '', 'qPreview')
+    const results = lv(split, 'div', '', 'qResults'),
+      preview = lv(split, 'div', '', 'qPreview')
+    const foot = row(d)
     const apply = btn(
-      d,
+      foot,
       'Выбрать статью',
       () => {
         d.close()
@@ -604,27 +680,133 @@
       },
       'primary',
     )
-    function draw() {
-      results.replaceChildren()
-      const q = search.value.trim().toLowerCase()
-      const choices = [...articles].filter(([key, a]) =>
-        [key, tr(a.title), tr(a.text)].join(' ').toLowerCase().includes(q),
-      )
-      if (!choices.some(([k]) => k === active)) active = choices[0]?.[0]
-      apply.disabled = !active
+    const modify = btn(foot, 'Изменить статью', () => edit(false))
+    const cancel = btn(foot, 'Отменить правку', () => {
+      active = previous
+      mode(false)
+      draw()
+    })
+    const error = lv(foot, 'span', '', 'qArticleError')
+    const keys = [...new Set([...articles.keys(), ...articleDrafts.keys()])]
+    const names = { task: 'Задания', journal: 'Журнал', encyclopedia: 'Энциклопедия', info: 'Сведения' }
+    const categories = {
+      tasks: 'Задания',
+      food: 'Еда',
+      weapons: 'Оружие',
+      mutants: 'Мутанты',
+      artifacts: 'Артефакты',
+      artefacts: 'Артефакты',
+      equipment: 'Снаряжение',
+      anomalies: 'Аномалии',
+      items: 'Предметы',
+      medkits: 'Медицина',
+    }
+    const category = (g) =>
+      tr(g) !== g ? tr(g) : categories[g.toLowerCase()] || g.replaceAll('_', ' ') || 'Без группы'
+    let type = '',
+      group = null,
+      previous
+    function mode(editing) {
+      for (const el of [top, types, groups, results]) el.inert = editing
+      modify.hidden = editing
+      cancel.hidden = !editing
+      apply.textContent = editing ? 'Применить и выбрать' : 'Выбрать статью'
+      error.textContent = ''
+    }
+    function edit(fresh) {
+      const target = fresh ? articleTarget() : articleData(active)?.path
+      if (!target) {
+        error.textContent = 'Нет доступного файла статей. Подключите энциклопедию игры.'
+        return
+      }
+      previous = active
+      mode(true)
+      apply.disabled = false
+      let item = articleData(active)
+      if (fresh) {
+        const base = (id() || 'quest') + '_article'
+        active = base
+        for (let i = 2; keys.includes(active); i++) active = base + '_' + i
+        item = { path: target, title: '', text: '', type: 'task', group: '', icon: '' }
+        results.querySelector('.on')?.classList.remove('on')
+      }
+      const entry = fresh ? btn(results, 'Новая статья', null, 'on') : results.querySelector('.on')
+      if (fresh) results.prepend(entry)
+      results.querySelector('.on')?.scrollIntoView({ block: 'nearest' })
       preview.replaceChildren()
+      const form = lv(preview, 'div', '', 'qArticleForm')
+      const title = lv(lv(form, 'label', 'Название статьи'), 'input')
+      title.value = item.title
+      title.oninput = () => {
+        if (entry) entry.textContent = title.value.trim() || 'Без названия'
+      }
+      const text = lv(lv(form, 'label', 'Текст статьи'), 'textarea')
+      text.value = item.text.replaceAll('\\n', '\n')
+      title.focus()
+      apply.onclick = () => {
+        if (!title.value.trim() || !text.value.trim()) {
+          error.textContent = 'Заполните название и текст.'
+          return
+        }
+        articleDrafts.set(active, { ...item, title: title.value.trim(), text: text.value.trim() })
+        change()
+        d.close()
+        done(active)
+      }
+    }
+    function draw() {
+      apply.onclick = () => {
+        d.close()
+        done(active)
+      }
+      types.replaceChildren()
+      groups.replaceChildren()
+      results.replaceChildren()
+      preview.replaceChildren()
+      const all = keys.map((k) => [k, articleData(k)])
+      const filter = (parent, label, on, fn) => btn(parent, label, fn, on ? 'on' : '')
+      for (const [value, label] of Object.entries({ '': 'Все', ...names })) {
+        const count = all.filter(([, a]) => !value || a.type === value).length
+        if (count || !value)
+          filter(types, label + ' · ' + count, type === value, () => {
+            type = value
+            group = null
+            draw()
+          })
+      }
+      const pool = all.filter(([, a]) => !type || a.type === type)
+      const tags = [...new Set(pool.map(([, a]) => a.group))].sort()
+      if (tags.length > 1) {
+        filter(groups, 'Все группы', group === null, () => {
+          group = null
+          draw()
+        })
+        for (const g of tags)
+          filter(groups, category(g), group === g, () => {
+            group = g
+            draw()
+          })
+      }
+      const q = search.value.trim().toLowerCase()
+      const choices = pool.filter(
+        ([key, a]) =>
+          (group === null || group === a.group) && [key, a.title, a.text].join(' ').toLowerCase().includes(q),
+      )
+      if (!choices.some(([key]) => key === active)) active = choices[0]?.[0]
+      modify.disabled = apply.disabled = !active
       if (!active) {
-        lv(results, 'p', articles.size ? 'Ничего не найдено' : 'Нет доступных статей')
+        lv(results, 'p', 'Нет совпадений')
         return
       }
       let selected
       for (const [key, a] of choices) {
-        const b = btn(results, tr(a.title), () => {
+        const b = btn(results, a.title, () => {
           selected?.classList.remove('on')
           selected = b
           active = key
           b.classList.add('on')
           articlePreview(preview, key)
+          preview.scrollTop = 0
         })
         if (key === active) {
           selected = b
@@ -635,12 +817,13 @@
       selected.scrollIntoView({ block: 'nearest' })
     }
     search.oninput = draw
+    mode(false)
     draw()
     search.focus()
   }
   function priority(host) {
     const bar = lv(host, 'div', '', 'qPriority')
-    lv(bar, 'strong', 'Приоритет')
+    help(lv(bar, 'strong', 'Приоритет'), 'Приоритет')
     const values = [
       ['', 'Авто'],
       ['0', 'Высокий'],
@@ -671,11 +854,6 @@
     }
     input.oninput = update
     sync()
-    lv(
-      host,
-      'small',
-      'Чем меньше число, тем выше приоритет. В режиме «Авто» игра использует значение по умолчанию.',
-    )
   }
   function render() {
     const top = body.scrollTop
@@ -711,7 +889,7 @@
     if (!original && !id()) keyInput.focus()
     priority(summary)
     const issue = row(summary)
-    lv(issue, 'span', 'Выдача квеста')
+    help(lv(issue, 'span', 'Выдача квеста'), 'Выдача квеста')
     for (const [p, f] of files) {
       if (!original || !f.text.includes('<task')) continue
       for (const n of nodes(f, 'info_portion'))
@@ -817,11 +995,7 @@
       if (v) mark.setAttribute('hint', v)
       else mark.removeAttribute('hint')
     })
-    lv(
-      body,
-      'small',
-      'Срабатывает полный набор инфопорций или все функции проверки. Провал проверяется первым. Функции Lua указывайте без скобок.',
-    )
+
     const pair = grid(body)
     outcomes(pair, 'complete', '✓ Завершение')
     outcomes(pair, 'fail', '× Провал')
@@ -958,6 +1132,27 @@
         check(link, 'Не найдена привязка ' + key)
         updates.set(p, doc.text.slice(0, link.start) + doc.text.slice(link.end))
       }
+      const linked = new Set(steps().map((s) => get(s, 'article')))
+      for (const records of newInfos.values())
+        for (const record of records)
+          for (const [tag, value] of record.fields) if (tag === 'article') linked.add(value)
+      for (const [key, draft] of articleDrafts) {
+        if (!linked.has(key) && !articles.has(key)) continue
+        const p = draft.path,
+          base = files.get(p)
+        const doc = updates.has(p) ? NpcXml.open(NpcXml.encode(updates.get(p), base.encoding)) : base
+        const node = nodes(doc, 'article').find((n) => nodeId(n) === key)
+        const prev = articles.get(key)
+        const makeKey = (suffix, value) => {
+          const k = questStringKey('article_' + key + '_' + suffix, src.cat.strings, words, false)
+          words[k] = value
+          return k
+        }
+        const title = prev && tr(prev.title) === draft.title ? null : makeKey('title', draft.title)
+        const text =
+          prev && tr(prev.text).replaceAll('\\n', '\n') === draft.text ? null : makeKey('text', draft.text)
+        updates.set(p, patchArticle(doc, node, key, title, text))
+      }
       let table
       if (Object.keys(words).length) {
         table =
@@ -1003,6 +1198,7 @@
       if (project && catalog && directory === src.root) {
         logicInfoCache.delete(catalog)
         indexLogicXml(catalog, path, files.get(path).text)
+        for (const { p, next } of plans) if (p !== path && p !== table) indexLogicXml(catalog, p, next.text)
         for (const [k, v] of Object.entries(words)) catalog.strings.set(k, v)
       }
       search.value = ''
@@ -1119,4 +1315,48 @@ function questStringKey(base, strings, words, owned) {
     i = 1
   while (strings.has(key) || Object.hasOwn(words, key)) key = base + '_' + i++
   return key
+}
+
+// Patch only the article's localization references, leaving the mod's markup in place.
+function patchArticle(doc, node, key, title, text) {
+  check(/^[\w.-]+$/.test(key), 'Проверьте ID статьи и квеста.')
+  const nl = doc.text.includes('\r\n') ? '\r\n' : '\n'
+  if (!node) {
+    const root = doc.roots.find(
+      (n) => n.name === 'encyclopedia' || n.name === 'xml' || n.children.some((c) => c.name === 'article'),
+    )
+    check(!root?.single, 'В файле статей нет открытого раздела.')
+    const at = root?.close ?? doc.text.length
+    const xml = [
+      '',
+      '\t<article id="' + key + '" name="' + title + '" group="Tasks" article_type="task">',
+      '\t\t<text>' + text + '</text>',
+      '\t</article>',
+      '',
+    ].join(nl)
+    return doc.text.slice(0, at) + xml + doc.text.slice(at)
+  }
+  let tag = node.tag,
+    body = doc.text.slice(node.body, node.close)
+  if (title) {
+    const name = /\sname\s*=\s*(?:"[^"]*"|'[^']*')/
+    tag = name.test(tag)
+      ? tag.replace(name, ' name="' + title + '"')
+      : tag.replace(/^<article/, '<article name="' + title + '"')
+  }
+  if (text) {
+    const child = node.children.find((n) => n.name === 'text')
+    if (child) {
+      check(!child.children.length, 'В тексте статьи есть вложенная разметка.')
+      const a = child.single ? child.start : child.body,
+        b = child.single ? child.end : child.close
+      body =
+        doc.text.slice(node.body, a) +
+        (child.single ? '<text>' + text + '</text>' : text) +
+        doc.text.slice(b, node.close)
+    } else body += '<text>' + text + '</text>'
+  }
+  return (
+    doc.text.slice(0, node.start) + tag.replace(/\/>$/, '>') + body + '</article>' + doc.text.slice(node.end)
+  )
 }

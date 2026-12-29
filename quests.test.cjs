@@ -87,3 +87,26 @@ test('generated quest names keep their own keys and avoid existing or shared str
   assert.equal(questStringKey('test_quest_title', strings, {}, false), 'test_quest_title_1')
   assert.equal(questStringKey('test_quest_name_1', strings, {}, false), 'test_quest_name_1')
 })
+const patchArticle = Function(
+  'check',
+  code.slice(code.indexOf('function patchArticle')) + '\nreturn patchArticle',
+)((ok, msg) => {
+  if (!ok) throw Error(msg)
+})
+test('new quest article is inserted inside the encyclopedia with the original line endings', () => {
+  const old = '<encyclopedia>\r\n<!-- custom -->\r\n</encyclopedia>'
+  const text = patchArticle(open(old), null, 'esc_note', 'esc_note_title', 'esc_note_text')
+  assert.ok(text.includes('<!-- custom -->'))
+  assert.ok(!text.replaceAll('\r\n', '').includes('\n'))
+  const article = open(text).roots[0].children[0]
+  assert.match(article.tag, /article_type="task"/)
+  assert.match(article.tag, /name="esc_note_title"/)
+  assert.ok(text.includes('<text>esc_note_text</text>'))
+})
+test('editing an article keeps its ID, mod fields, picture, comments and other articles', () => {
+  const raw =
+    '<encyclopedia><article id="a" group="Food" name="old" custom="42"><texture>icon</texture><!--note--><text>body</text></article><article id="b"/></encyclopedia>'
+  const doc = open(raw)
+  const saved = patchArticle(doc, doc.roots[0].children[0], 'a', 'new_title', 'new_text')
+  assert.equal(saved, raw.replace('name="old"', 'name="new_title"').replace('>body<', '>new_text<'))
+})

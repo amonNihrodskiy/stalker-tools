@@ -405,3 +405,75 @@ dialog.qPicker {
     grid-template-rows: 35% 1fr;
   }
 }
+#quest button.qHelp,
+.qLibrary button.qHelp {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  flex: none;
+  margin-left: 5px;
+  padding: 0;
+  width: 19px;
+  height: 19px;
+  min-height: 0;
+  border-radius: 50%;
+  font: bold 12px system-ui;
+  color: var(--accent);
+}
+.qHelpText {
+  line-height: 1.65;
+  margin: 12px 0 0;
+}
+.qLibrary .qFilters {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  max-height: 76px;
+  overflow: auto;
+}
+.qLibrary .qFilters button {
+  min-height: 28px;
+  padding: 4px 9px;
+  font-size: 13px;
+}
+.qLibrary .qFilters button.on {
+  background: var(--active);
+  color: var(--accent);
+  border-color: var(--gold);
+}
+.qLibrary .qFilters:empty {
+  display: none;
+}
+.qLibrary .qArticles {
+  height: clamp(230px, 46vh, 490px);
+}
+.qLibrary .qArticleForm {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.qArticleForm label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--accent);
+}
+.qArticleForm label:last-child,
+.qArticleForm textarea {
+  flex: 1;
+  min-height: 96px;
+}
+.qArticleForm textarea {
+  resize: none;
+  line-height: 1.5;
+  padding: 10px;
+}
+.qLibrary [inert] {
+  opacity: 0.62;
+}
+.qArticleError {
+  font-size: 13px;
+  color: #ffab85;
+}
