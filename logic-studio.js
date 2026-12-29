@@ -880,12 +880,7 @@ function openLogicStudio(it, dlg, seed) {
   }
   const boundaryLabels = { out_rest: 'Не выходить', in_rest: 'Не входить' }
   function boundaries() {
-    const side = page(
-      'Границы',
-      'Выберите зону в списке или нажмите на её центр. Шаг можно пропустить.',
-      true,
-      2,
-    )
+    const side = page('Границы', 'Выберите рестриктор из списка или нажмите на его центр на карте.', true, 2)
     const zones = entries('alife')
       .filter((r) => ['space_restrictor', 'script_zone'].includes(r.cls))
       .map((r) => refreshItem({ r }))
@@ -893,11 +888,15 @@ function openLogicStudio(it, dlg, seed) {
       .sort((a, b) => dist(a) - dist(b))
     let jobs = plan.jobs,
       key = 'out_rest'
+    el(side, 'strong', 'Для кого действуют границы')
     const scope = select(side, ['Весь лагерь', ...plan.jobs.map((j) => j.title)], 0, (v) => {
       jobs = +v ? [plan.jobs[v - 1]] : plan.jobs
       render()
     })
     scope.setAttribute('aria-label', 'Кому назначить границы')
+    scope.hidden = plan.jobs.length === 1
+    if (scope.hidden) el(side, 'span', 'Весь лагерь')
+    el(side, 'strong', 'Рестрикторы локации')
     const tabs = el(side, 'div', '', 'campTabs'),
       info = el(side, 'small'),
       search = el(side, 'input'),
@@ -951,7 +950,7 @@ function openLogicStudio(it, dlg, seed) {
           'p',
           zones.length
             ? 'Ничего не найдено'
-            : 'На локации нет зон. Добавьте рестриктор через «Добавить объект» или продолжите без границ.',
+            : 'На локации нет рестрикторов. Добавьте рестриктор через «Добавить объект» или продолжите без границ.',
         )
       for (const o of visible) {
         const row = el(list, 'div'),

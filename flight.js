@@ -125,7 +125,42 @@
     const buffer = await read('level.' + kind)
     return { level: await read('level'), [kind]: buffer }
   }
-  window.levelViewResources = {engine, geometry}
+  function flightCamera(T) {
+    return new T.PerspectiveCamera(63, 1, 0.12, 2500)
+  }
+  function fly(cam, key, fast, dt) {
+    const speed = dt * (fast ? 75 : 11)
+    cam.translateZ((key('S') - key('W')) * speed)
+    cam.translateX((key('D') - key('A')) * speed)
+    cam.position.y += (key('E') - key('Q')) * speed
+  }
+  function dolly(cam, e, top) {
+    cam.translateZ(Math.sign(e.deltaY) * (e.shiftKey ? 30 : Math.max(3, (cam.position.y - top) * 0.11)))
+  }
+  function turn(cam, pitch, yaw, dx, dy) {
+    cam.rotation.set(Math.max(-1.56, Math.min(1.56, pitch - dy * 0.004)), yaw - dx * 0.004, 0, 'YXZ')
+  }
+  function waypointMesh(T, cube, wayPaint, refs, paint) {
+    const bars = [
+      [0.019, 1.55, 0.019, 0.775],
+      [1.1, 0.019, 0.019, 1.02],
+      [0.019, 0.019, 1.1, 1.02],
+    ]
+    const wayMesh = new T.InstancedMesh(cube, wayPaint, bars.length * refs.length)
+    wayMesh.userData.barsPerPoint = bars.length
+    const matrix = new T.Matrix4()
+    refs.forEach(({ p }, i) => {
+      const [x, y, z] = p.xyz
+      const color = new T.Color(paint(refs[i]))
+      bars.forEach(([sx, sy, sz, h], j) => {
+        const index = i * bars.length + j
+        wayMesh.setMatrixAt(index, matrix.makeScale(sx, sy, sz).setPosition(x, y + h, -z))
+        wayMesh.setColorAt(index, color)
+      })
+    })
+    return wayMesh
+  }
+  window.levelViewResources = { engine, geometry, landscape, flightCamera, fly, dolly, turn, waypointMesh }
   async function open() {
     const id = ++serial,
       level = $('location').value
@@ -227,7 +262,7 @@
     tex.wrapS = tex.wrapT = T.RepeatWrapping
     return tex
   }
-  function landscape(T, scene, data, webgl2) {
+  function landscape(T, scene, data, webgl2, ceiling = null) {
     const mapped = webgl2 && data.layers?.length
     const mapping = mapped ? new T.BufferAttribute(data.mapping, 3) : null
     const positions = new T.BufferAttribute(data.positions, 3)
@@ -254,9 +289,10 @@
       terrainReady: { value: false },
       ready: { value: false },
     }
+    if (ceiling) uniforms.ceiling = ceiling
     const mat = new T.ShaderMaterial({
       uniforms,
-      defines: mapped ? { LEVEL_UV: 1 } : {},
+      defines: { ...(mapped ? { LEVEL_UV: 1 } : {}), ...(ceiling ? { CUT_LEVEL: 1 } : {}) },
       side: T.DoubleSide,
       vertexShader: `varying vec3 p; attribute float surfaceKind; varying float kind;
     #ifdef LEVEL_UV
@@ -281,7 +317,13 @@
    uniform vec4 bounds;
    uniform bool hasMap,detail;
    uniform float mist;
+   #ifdef CUT_LEVEL
+   uniform float ceiling;
+   #endif
    void main(){
+    #ifdef CUT_LEVEL
+    if(p.y>ceiling)discard;
+    #endif
     vec3 n=normalize(cross(dFdx(p),dFdy(p)));
     float light=.67+.15*n.y+.36*max(0.,dot(n,normalize(vec3(-.5,.8,.4))));
     float fog=smoothstep(mist*.56,mist,distance(cameraPosition,p));
@@ -383,7 +425,7 @@
     const gl = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
     view.prepend(gl.domElement)
     const scene = new T.Scene(),
-      cam = new T.PerspectiveCamera(63, 1, 0.12, 2500)
+      cam = flightCamera(T)
     scene.background = new T.Color(0xb5c4c7)
     const { meshes, mat, cutout, decal, uniforms, mapping } = landscape(
       T,
@@ -794,11 +836,6 @@
     const wayPaint = new T.MeshBasicMaterial({ toneMapped: false })
     zoneResources.push(wayPaint)
     let wayMesh, wayList, wayRoute, wayPoint, wayRefs
-    const bars = [
-      [0.019, 1.55, 0.019, 0.775],
-      [1.1, 0.019, 0.019, 1.02],
-      [0.019, 0.019, 1.1, 1.02],
-    ]
     function syncWaypoints() {
       const routes = routeMode() ? shownRoutes : null
       if (wayList === routes && wayRoute === routeSelection && wayPoint === pointSelection) return
@@ -812,19 +849,9 @@
       }
       wayRefs = (routes || []).flatMap((t) => t.points.map((p) => ({ t, p })))
       if (!wayRefs.length) return
-      wayMesh = new T.InstancedMesh(cube, wayPaint, bars.length * wayRefs.length)
-      const matrix = new T.Matrix4()
-      wayRefs.forEach(({ t, p }, i) => {
-        const [x, y, z] = p.xyz
-        const color = new T.Color(
-          p === pointSelection || selectedPoints.has(p) ? 0xffcc44 : t === routeSelection ? 0xa0ff55 : 0x35ef49,
-        )
-        bars.forEach(([sx, sy, sz, h], j) => {
-          const index = i * bars.length + j
-          wayMesh.setMatrixAt(index, matrix.makeScale(sx, sy, sz).setPosition(x, y + h, -z))
-          wayMesh.setColorAt(index, color)
-        })
-      })
+      wayMesh = waypointMesh(T, cube, wayPaint, wayRefs, ({ t, p }) =>
+        p === pointSelection || selectedPoints.has(p) ? 0xffcc44 : t === routeSelection ? 0xa0ff55 : 0x35ef49,
+      )
       scene.add(wayMesh)
     }
     // Draw projected corner brackets in the HUD so the selection survives overlapping translucent zones.
@@ -1190,10 +1217,7 @@
           cam.position.y += jump
         }
       } else {
-        const speed = dt * (fast ? 75 : 11)
-        cam.translateZ((key('S') - key('W')) * speed)
-        cam.translateX((key('D') - key('A')) * speed)
-        cam.position.y += (key('E') - key('Q')) * speed
+        fly(cam, key, fast, dt)
       }
       const far = Math.max(
         450,
@@ -1373,12 +1397,7 @@
     })
     listen(hud, 'mousemove', (e) => {
       if (!following || document.querySelector('dialog[open]')) return
-      cam.rotation.set(
-        Math.max(-1.56, Math.min(1.56, cam.rotation.x - e.movementY * 0.004)),
-        cam.rotation.y - e.movementX * 0.004,
-        0,
-        'YXZ',
-      )
+      turn(cam, cam.rotation.x, cam.rotation.y, e.movementX, e.movementY)
       request()
     })
     // Toggle on release so Ctrl+Z and other shortcuts keep their normal meaning.
@@ -1444,7 +1463,7 @@
     listen(hud, 'wheel', (e) => {
       e.preventDefault()
       if (walking) return
-      cam.translateZ(Math.sign(e.deltaY) * (e.shiftKey ? 30 : Math.max(3, (cam.position.y - hi[1]) * 0.11)))
+      dolly(cam, e, hi[1])
       request()
     })
     listen(hud, 'dblclick', (e) => {
@@ -1587,12 +1606,7 @@
         }
         return
       }
-      cam.rotation.set(
-        Math.max(-1.56, Math.min(1.56, dragging.pitch - dy * 0.004)),
-        dragging.yaw - dx * 0.004,
-        0,
-        'YXZ',
-      )
+      turn(cam, dragging.pitch, dragging.yaw, dx, dy)
       request()
     })
     listen(hud, 'pointercancel', () => (dragging = null))
@@ -1618,7 +1632,7 @@
         aim(e)
         const hit = ray.intersectObject(wayMesh, false)[0]
         if (hit && hit.distance <= (ray.intersectObjects(surfaces, false)[0]?.distance ?? Infinity) + 0.03) {
-          const { t, p } = wayRefs[Math.floor(hit.instanceId / bars.length)]
+          const { t, p } = wayRefs[Math.floor(hit.instanceId / wayMesh.userData.barsPerPoint)]
           if (e.shiftKey) togglePoints([p])
           else selectRoute(t, p)
         } else if (modeTool === 'move' && pointSelection) {

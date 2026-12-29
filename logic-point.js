@@ -1,4 +1,4 @@
-// Orbit the static level, cutting above the chosen floor. X-Ray +Z is Three.js -Z.
+// Fly through the level, cutting above the chosen floor. X-Ray +Z is Three.js -Z.
 async function logicPointScene(level, start, paths, probe, place, view, active, title) {
   const dialog = logicPopup(title + ' · 3D')
   dialog.classList.add('lsScene')
@@ -22,7 +22,9 @@ async function logicPointScene(level, start, paths, probe, place, view, active, 
   })
   confirm.className = 'primary'
   confirm.disabled = true
-  lv(dialog, 'small', 'ЛКМ — выбрать · Перетаскивание — поворот · ПКМ — перемещение · Колесо — масштаб')
+  const help =
+    'ЛКМ · выбрать　 Ctrl · обзор мышью　 WASD · полёт　 Q/E · высота　 Shift · ускорение　 Колесо · вперёд и назад'
+  const guide = lv(dialog, 'small', help)
   let clipped = view.clipped ?? false,
     selected,
     renderer,
@@ -42,7 +44,8 @@ async function logicPointScene(level, start, paths, probe, place, view, active, 
   tools.inert = true
   operation('Чтение геометрии…', null, dialog)
   try {
-    const { engine, geometry } = window.levelViewResources
+    const { engine, geometry, landscape, flightCamera, fly, turn, dolly, waypointMesh } =
+      window.levelViewResources
     const T = await engine()
     let data = view.data
     for (const kind of ['geom', 'geomx', 'cform']) {
@@ -72,67 +75,75 @@ async function logicPointScene(level, start, paths, probe, place, view, active, 
     if (!dialog.open) return
     view.data = data
     const scene = new T.Scene(),
-      cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.05, 2000)
+      cam = flightCamera(T)
     const center = new T.Vector3(start[0], start[1], -start[2])
     renderer = new T.WebGLRenderer({ canvas, antialias: true })
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
-    renderer.setClearColor(0x202721)
-    const sun = new T.DirectionalLight(0xffefd4, 2)
-    sun.position.set(2, 6, 4)
-    scene.add(sun, new T.HemisphereLight(0xfff5de, 0x5b625b, 1.5))
-    const positions = new T.BufferAttribute(data.positions, 3)
-    const mat = new T.MeshStandardMaterial({ color: 0xbcb5a3, flatShading: true, side: T.DoubleSide })
-    release.add(mat)
-    const meshes = []
-    data.tiles.forEach((tile, i) => {
-      if (data.vegetationTiles[i] || data.decalTiles[i]) return
-      const geo = new T.BufferGeometry()
-      geo.setAttribute('position', positions)
-      geo.setIndex(new T.BufferAttribute(tile, 1))
-      const bounds = new T.Box3(),
-        v = new T.Vector3()
-      for (const j of tile) bounds.expandByPoint(v.fromBufferAttribute(positions, j))
-      geo.boundingBox = bounds
-      geo.boundingSphere = bounds.getBoundingSphere(new T.Sphere())
-      const mesh = new T.Mesh(geo, mat)
-      meshes.push(mesh)
-      scene.add(mesh)
-      release.add(geo)
+    scene.background = new T.Color(0xb5c4c7)
+    const ceiling = { value: 1e9 }
+    const terrain = landscape(T, scene, data, renderer.capabilities.isWebGL2, ceiling)
+    for (const resource of [
+      terrain.mat,
+      terrain.cutout,
+      terrain.decal,
+      terrain.uniforms.turf.value,
+      terrain.uniforms.stone.value,
+    ])
+      release.add(resource)
+    const meshes = terrain.meshes.filter((mesh) => {
+      release.add(mesh.geometry)
+      mesh.frustumCulled = true
+      mesh.visible = !mesh.userData.foliage && !mesh.userData.decal
+      return mesh.visible
     })
-    function marker(color) {
-      const m = new T.Mesh(
-        new T.SphereGeometry(0.14, 12, 8),
-        new T.MeshBasicMaterial({ color, depthTest: false }),
-      )
-      m.renderOrder = 2
-      release.add(m.geometry)
-      release.add(m.material)
-      scene.add(m)
-      return m
+    const cube = new T.BoxGeometry(),
+      paint = new T.MeshBasicMaterial({ toneMapped: false })
+    release.add(cube)
+    release.add(paint)
+    let pins,
+      drag,
+      frame,
+      last,
+      following = false,
+      ctrl = false
+    function syncPins() {
+      if (pins) {
+        scene.remove(pins)
+        release.delete(pins)
+        pins.dispose()
+      }
+      const refs = paths.flatMap((t) => t.points.map((p) => ({ t, p })))
+      pins = waypointMesh(T, cube, paint, refs, ({ t }) => (t === active ? 0xa0ff55 : 0x35ef49))
+      release.add(pins)
+      scene.add(pins)
     }
-    const pins = paths.flatMap((p) =>
-      p.points.map(({ xyz: [x, y, z] }) => {
-        const pin = marker(p.look ? 0x8acbff : 0xffbf51)
-        pin.position.set(x, y + 0.1, -z)
-        return pin
-      }),
-    )
-    const cursor = marker(0x91ff68)
-    cursor.renderOrder = 3
+    const cursor = waypointMesh(T, cube, paint, [{ p: { xyz: [0, 0, 0] } }], () => 0xffffff)
+    cursor.material = paint.clone()
+    release.add(cursor.material)
+    release.add(cursor)
+    scene.add(cursor)
     cursor.visible = false
-    let yaw = view.yaw ?? 0,
-      pitch = view.pitch ?? 0.85,
-      span = view.span ?? 18,
-      drag
+    function home() {
+      cam.position.copy(center).add(new T.Vector3(0, 3, 6))
+      cam.rotation.order = 'YXZ'
+      cam.lookAt(center)
+    }
+    home()
+    if (view.position) {
+      cam.position.copy(view.position)
+      cam.rotation.copy(view.rotation)
+    }
+    lvButton(tools, '⌖', () => {
+      home()
+      draw()
+    }).title = 'Вернуться к точке'
+    syncPins()
     const more =
       active.multi &&
       lvButton(footer, 'Добавить и продолжить', () => {
         try {
           place(selected)
-          const pin = marker(0xffbf51)
-          const [x, y, z] = selected.xyz
-          pin.position.set(x, y + 0.1, -z)
-          pins.push(pin)
+          syncPins()
           updateCut()
           status.textContent = 'Точек · ' + active.points.length
         } catch (e) {
@@ -141,17 +152,13 @@ async function logicPointScene(level, start, paths, probe, place, view, active, 
       })
     footer.append(confirm)
     function draw() {
-      Object.assign(view, { yaw, pitch, span, clipped, height: Number(height.value) })
-      const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight)
-      cam.left = (-span * aspect) / 2
-      cam.right = -cam.left
-      cam.top = span / 2
-      cam.bottom = -cam.top
-      cam.position
-        .set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
-        .multiplyScalar(500)
-        .add(center)
-      cam.lookAt(center)
+      Object.assign(view, {
+        position: cam.position.clone(),
+        rotation: cam.rotation.clone(),
+        clipped,
+        height: Number(height.value),
+      })
+      cam.aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight)
       cam.updateProjectionMatrix()
       renderer.render(scene, cam)
     }
@@ -167,8 +174,9 @@ async function logicPointScene(level, start, paths, probe, place, view, active, 
       const y = Number(height.value)
       cut.setAttribute('aria-pressed', String(clipped))
       label.textContent = clipped ? 'Y ' + y.toFixed(1) + ' м' : 'Все этажи'
+      ceiling.value = clipped ? y : 1e9
       renderer.clippingPlanes = clipped ? [new T.Plane(new T.Vector3(0, -1, 0), y)] : []
-      for (const pin of pins) pin.visible = !clipped || pin.position.y <= y
+
       cursor.visible = false
       selected = null
       confirm.disabled = true
@@ -196,12 +204,18 @@ async function logicPointScene(level, start, paths, probe, place, view, active, 
         .intersectObjects(meshes, false)
         .find((h) => !clipped || h.point.y <= Number(height.value))
       const result =
-        hit && probe(hit.point.x, -hit.point.z, hit.point.y, Math.min(0.4, (span * 10) / canvas.clientHeight))
+        hit &&
+        probe(
+          hit.point.x,
+          -hit.point.z,
+          hit.point.y,
+          Math.min(0.4, (hit.distance * 12) / canvas.clientHeight),
+        )
       cursor.visible = !!result
       if (result) {
         const [x, y, z] = result.xyz
         cursor.position.set(x, y, -z)
-        cursor.material.color.set(result.color)
+        cursor.material.color.set(commit && !result.error ? 0xffcc44 : result.color)
       }
       status.textContent = result
         ? result.title +
@@ -214,48 +228,102 @@ async function logicPointScene(level, start, paths, probe, place, view, active, 
       }
       draw()
     }
+    const keys = new Set(),
+      events = new AbortController()
+    const listen = (target, type, fn) => target.addEventListener(type, fn, { signal: events.signal })
+    function move(now) {
+      frame = 0
+      if (!keys.size || !dialog.open) return
+      fly(
+        cam,
+        (k) => Number(keys.has('Key' + k)),
+        keys.has('ShiftLeft') || keys.has('ShiftRight'),
+        Math.min(0.05, (now - last) / 1000),
+      )
+      last = now
+      draw()
+      frame = requestAnimationFrame(move)
+    }
+    function follow(on) {
+      following = on
+      drag = null
+      if (on) {
+        canvas.focus()
+        try {
+          canvas.requestPointerLock?.()?.catch(() => {})
+        } catch {}
+      } else if (document.pointerLockElement === canvas) document.exitPointerLock()
+      guide.textContent = on
+        ? 'Ctrl · освободить курсор　 Мышь · обзор　 WASD · полёт　 Q/E · высота　 Shift · ускорение'
+        : help
+    }
+    canvas.tabIndex = 0
+    canvas.focus()
+    listen(document, 'pointerlockchange', () => {
+      if (following && document.pointerLockElement !== canvas) follow(false)
+    })
+    listen(dialog, 'keydown', (e) => {
+      if (!e.repeat) ctrl = e.key === 'Control' && !e.altKey && !e.shiftKey
+      if (e.key === 'Escape' && following) {
+        e.preventDefault()
+        follow(false)
+        return
+      }
+      if (!/^(Key[WASDQE]|ShiftLeft|ShiftRight)$/.test(e.code) || e.ctrlKey || e.altKey) return
+      e.preventDefault()
+      keys.add(e.code)
+      if (!frame) {
+        last = performance.now()
+        frame = requestAnimationFrame(move)
+      }
+    })
+    listen(dialog, 'keyup', (e) => {
+      keys.delete(e.code)
+      if (e.key === 'Control' && ctrl) {
+        ctrl = false
+        follow(!following)
+      }
+    })
+    function stop() {
+      keys.clear()
+      ctrl = false
+      follow(false)
+      cancelAnimationFrame(frame)
+      frame = 0
+    }
+    listen(window, 'blur', stop)
+    dialog.addEventListener('close', () => {
+      stop()
+      events.abort()
+    })
     canvas.oncontextmenu = (e) => e.preventDefault()
     canvas.onwheel = (e) => {
       e.preventDefault()
-      span = Math.max(2, Math.min(160, span * Math.exp(e.deltaY * 0.001)))
+      dolly(cam, e, data.max[1])
       draw()
     }
     canvas.onpointerdown = (e) => {
+      if (following) return
+      canvas.focus()
       canvas.setPointerCapture(e.pointerId)
-      drag = {
-        x: e.clientX,
-        y: e.clientY,
-        pan: e.button !== 0 || e.shiftKey,
-        center: center.clone(),
-        yaw,
-        pitch,
-      }
+      drag = { x: e.clientX, y: e.clientY, pitch: cam.rotation.x, yaw: cam.rotation.y }
     }
     canvas.onpointermove = (e) => {
-      if (!drag) {
-        if (!selected) pick(e, false)
-        return
-      }
-      const dx = e.clientX - drag.x,
-        dy = e.clientY - drag.y
-      if (drag.pan) {
-        const k = span / canvas.clientHeight
-        center
-          .copy(drag.center)
-          .add(
-            new T.Vector3(-dx * k, 0, (-dy * k) / Math.sin(pitch)).applyAxisAngle(
-              new T.Vector3(0, 1, 0),
-              yaw,
-            ),
-          )
-      } else {
-        yaw = drag.yaw - dx * 0.009
-        pitch = Math.min(1.56, Math.max(0.14, drag.pitch + dy * 0.009))
-      }
-      draw()
+      if (following) {
+        turn(cam, cam.rotation.x, cam.rotation.y, e.movementX, e.movementY)
+        draw()
+      } else if (drag) {
+        const dx = e.clientX - drag.x,
+          dy = e.clientY - drag.y
+        if (Math.hypot(dx, dy) >= 4) drag.moved = true
+        if (drag.moved) {
+          turn(cam, drag.pitch, drag.yaw, dx, dy)
+          draw()
+        }
+      } else if (!selected) pick(e, false)
     }
     canvas.onpointerup = (e) => {
-      if (drag && !drag.pan && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) pick(e, true)
+      if (drag && !drag.moved && e.button === 0) pick(e, true)
       drag = null
     }
     canvas.onpointercancel = () => (drag = null)
