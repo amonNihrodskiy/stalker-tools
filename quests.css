@@ -858,11 +858,18 @@ dialog.qCallback {
 .qNews {
   display: flex;
   gap: 10px;
-  align-items: center;
+  align-items: flex-end;
   flex-wrap: wrap;
 }
+#quest .qNews > button:not(.questIcon) { padding-inline: 9px; }
+#quest .qNews input,
+#quest .qNews > button:not(.questIcon) {
+  box-sizing: border-box;
+  height: 40px;
+}
 .qNews label {
-  flex: 1 1 230px;
+  flex: 1 1 160px;
+  min-width: 0;
 }
 .qNews .questIcon {
   flex: 0 0 98px;

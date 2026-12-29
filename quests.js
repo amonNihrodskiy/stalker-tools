@@ -1818,6 +1818,7 @@
     const picture = btn(card, '◎', () => pickQuestIcon(true), 'questIcon')
     picture.title = 'Сменить картинку сообщения'
     const caption = src.cat.strings.get('general_new_task') || 'Получено задание'
+    const defaultMessage = () => title.value.trim() || questTitle(id())
     let resetNews
     const message = field(
       card,
@@ -1825,7 +1826,7 @@
       newsText,
       newsDoc
         ? (v) => {
-            newsText = v
+            newsText = v === defaultMessage() ? '' : v
             resetNews.disabled = !newsArt && !newsText
           }
         : null,
@@ -1834,7 +1835,10 @@
       picture.replaceChildren()
       const holder = lv(picture, 'span', '◎')
       src.drawSprite(holder, questSprite(newsArt || defaultNews(), src.cat.sprites))
-      message.placeholder = title.value.trim() || questTitle(id())
+      if (!newsText) message.value = defaultMessage()
+    }
+    message.onblur = () => {
+      if (!newsText) message.value = defaultMessage()
     }
     drawNews()
     if (newsDoc) {
