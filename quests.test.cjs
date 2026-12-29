@@ -134,3 +134,17 @@ test('quest marker hints prefer the Russian mapspots table of the current level'
   assert.equal(questTipTable(path, tables.slice(2), 'fallback'), tables[2])
   assert.equal(questTipTable(path, [], 'fallback'), 'fallback')
 })
+
+const { questTargetTitle, targetBounds } = Function(
+  code.slice(code.indexOf('function questTargetTitle')) + '\nreturn {questTargetTitle,targetBounds}',
+)()
+test('quest targets prefer localized names and hints over technical IDs', () => {
+  const target = { kind: 1, key: 'unknown_zone', sid: 26 }
+  assert.equal(questTargetTitle({ ...target, title: 'Ангар' }, 'Вход'), 'Ангар')
+  assert.equal(questTargetTitle(target, 'Вход'), 'Вход')
+  assert.equal(questTargetTitle(target), 'Рестриктор №26')
+  assert.equal(questTargetTitle({ kind: 2, key: 'ros_secret_0019' }), 'Тайник №19')
+})
+test('target diagram uses X and Z with padding even for a single point', () => {
+  assert.deepEqual(targetBounds([{ pos: [10, 300, -5] }]), [-15, -30, 35, 20])
+})

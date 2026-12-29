@@ -854,7 +854,12 @@
     hints = new Map(),
     hintSources = new Map()
   async function loadTargets(source) {
-    const registry = new Map()
+    const registry = new Map(),
+      descriptions = new Map()
+    try {
+      readLtx(source.cat, decodeConfig(await source.read('config/game_maps_single.ltx')))
+      finishMaps(source.cat)
+    } catch {}
     try {
       const text = decodeConfig(await source.read('config/game_story_ids.ltx'))
       for (const [sid, key] of questStoryIds(text)) registry.set(sid, key)
@@ -873,7 +878,14 @@
     } catch {}
     if (source !== src) return
     const add = (key, item = {}) => {
-      if (key) targets.set(key.toLowerCase(), { key, ...item })
+      if (!key) return
+      const data = { key, kind: kinds.length, area: 'unknown', ...item }
+      const hint = descriptions.get(key.toLowerCase())
+      data.title = questTargetTitle(data, hint)
+      data.search = [key, data.name, data.title, data.level, data.area, data.sid, hint, kinds[data.kind]?.[0]]
+        .join(' ')
+        .toLowerCase()
+      targets.set(key.toLowerCase(), data)
     }
     for (const [p, records] of tasks)
       for (const { node } of records) {
@@ -881,7 +893,13 @@
         if (!doc) continue
         for (const obj of node.children.filter((c) => c.name === 'objective')) {
           const target = obj.children.find((n) => n.name === 'object_story_id')
-          if (target) add(doc.text.slice(target.body, target.close).trim())
+          if (target) {
+            const key = doc.text.slice(target.body, target.close).trim()
+            const marker = obj.children.find((n) => n.name === 'map_location_type')
+            const hint = marker?.tag.match(/\shint\s*=\s*["']([^"']+)/)?.[1]
+            if (hint && /[а-яё]/i.test(tr(hint))) descriptions.set(key.toLowerCase(), tr(hint))
+            add(key)
+          }
         }
       }
     for (const [sid, key] of registry) add(key, { sid })
@@ -889,20 +907,29 @@
     const cat = spawn === project ? catalog : source.cat
     for (const [file, rows] of spawn.groups) {
       if (!file.startsWith('alife_')) continue
-      const level = levelLabel(cat, file.slice(6, -4))
+      const area = file.slice(6, -4),
+        level = levelLabel(cat, area)
       for (const r of rows) {
         const sid = Number(r.fields.get('story_id')?.value)
         const key = registry.get(sid)
         if (!key || spawn.deleted?.has(r)) continue
         const meta = metadata(r, null, cat)
-        const symbol = /stalker|trader|actor/.test(r.cls)
-          ? '♙'
-          : /restrictor|zone/.test(r.cls)
-            ? '◇'
-            : /^m_/.test(r.cls)
-              ? '☣'
-              : '▣'
-        add(key, { sid, level, symbol, sprite: meta.sprite, title: meta.title || r.name, name: r.name })
+        const kind = categoryOf(r, r.fields.get('visual_name')?.value || '')
+        const pos = String(r.fields.get('position')?.value || '')
+          .split(',')
+          .map(Number)
+        const symbol = ['♙', '◇', '▣', '☀', '✧', '☢', '⚑', '⊕', '⇄', '⚙', '⌖', '▥', '⬡', '☣', '▤'][kind]
+        add(key, {
+          sid,
+          area,
+          level,
+          symbol,
+          kind,
+          sprite: meta.sprite,
+          title: meta.title,
+          name: r.name,
+          pos: pos.length === 3 && pos.every(Number.isFinite) ? pos : null,
+        })
       }
     }
   }
@@ -915,56 +942,237 @@
     if (target.sprite) src.drawSprite(icon, target.sprite)
     const text = lv(button, 'span')
     lv(text, 'strong', target.title || target.key)
-    const detail = [target.level || 'Без привязки к локации', target.title && target.key]
+    const detail = [
+      target.level || 'Без привязки к локации',
+      target.title && target.title !== target.key && target.key,
+    ]
       .filter(Boolean)
       .join(' · ')
     if (detail) lv(text, 'small', detail)
   }
   function pickTarget(key) {
     const d = logicPopup('Объект на карте')
-    d.classList.add('qPicker')
+    d.classList.add('qPicker', 'qTargetBrowser')
     const search = lv(d, 'input')
-    search.placeholder = 'Имя, локация или Story ID'
-    const grid = lv(d, 'div', '', 'qTiles qTargets')
+    search.placeholder = 'Имя, локация, подсказка или Story ID'
+    const filters = lv(d, 'div', '', 'qKinds')
+    const layout = lv(d, 'div', '', 'qTargetLayout')
+    const locations = lv(layout, 'div', '', 'qLocations')
+    const grid = lv(layout, 'div', '', 'qTiles qTargets')
+    const view = lv(layout, 'div', '', 'qTargetView')
+    const caption = lv(view, 'strong')
+    const map = lv(view, 'div', '', 'qMiniMap')
+    const info = lv(view, 'small')
+    const source = src,
+      cache = new Map()
     const pool = [...targets.values()].sort(
-      (a, b) => Number(!!b.level) - Number(!!a.level) || (a.level || '').localeCompare(b.level || '', 'ru'),
+      (a, b) =>
+        a.kind - b.kind ||
+        (a.level || '').localeCompare(b.level || '', 'ru') ||
+        a.key.localeCompare(b.key, 'ru', { numeric: true }),
     )
-    function draw() {
-      grid.replaceChildren()
-      const q = search.value.toLowerCase().trim()
-      for (const target of pool) {
-        if (
-          ![target.key, target.title, target.name, target.level, target.sid]
-            .join(' ')
-            .toLowerCase()
-            .includes(q)
-        )
-          continue
-        const b = btn(
-          grid,
-          '',
-          () => {
-            put(current, 'object_story_id', target.key)
-            if (!get(current, 'map_location_type'))
-              put(
-                current,
-                'map_location_type',
-                src.cat.spotTypes?.has('green_location')
-                  ? 'green_location'
-                  : src.cat.spotTypes?.keys().next().value || 'green_location',
-              )
-            d.close()
-            change()
-            render()
-          },
-          'qTarget',
-        )
-        b.setAttribute('aria-pressed', String(target.key === key))
-        targetCard(b, target)
+    const areas = new Map(pool.map((t) => [t.area, t.level || 'Без локации']))
+    const labels = [...kinds.map((k) => k[0]), 'Без привязки']
+    let area = '',
+      kind = -1,
+      previewed,
+      buttons = new Map()
+    async function background(area, config) {
+      for (const path of mapTextures(area, config.texture)) {
+        try {
+          return dds(await source.read(path), true, 1024)
+        } catch {}
       }
-      if (!grid.childElementCount)
-        lv(grid, 'p', pool.length ? 'Объект не найден' : 'В подключённой игре нет объектов со Story ID.')
-      grid.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
+    }
+    function preview(target) {
+      if (previewed === target) return
+      buttons.get(previewed)?.classList.remove('preview')
+      previewed = target
+      buttons.get(target)?.classList.add('preview')
+      caption.textContent = target.level || 'Без привязки к локации'
+      info.textContent = [
+        target.name,
+        target.key,
+        target.sid != null ? 'Story ID ' + target.sid : '',
+        target.pos ? 'X ' + Math.round(target.pos[0]) + ' · Z ' + Math.round(target.pos[2]) : '',
+      ]
+        .filter(Boolean)
+        .join('\n')
+      map.replaceChildren()
+      if (!target.pos) {
+        map.textContent = 'Положение неизвестно'
+        return
+      }
+      const local = levelMap(source.cat, target.area)
+      const terrain = validTerrain(local?.rect) ? local : null
+      const nearby = pool.filter((t) => t.area === target.area && t.pos)
+      const rect = terrain?.rect || targetBounds(nearby)
+      const [a, b, c, e] = rect
+      const canvas = lv(map, 'canvas')
+      canvas.width = 490
+      canvas.height = 600
+      const ctx = canvas.getContext('2d')
+      const scale = Math.min(462 / (c - a), 572 / (e - b))
+      const coords = (t) => [245 + (t.pos[0] - (a + c) / 2) * scale, 300 - (t.pos[2] - (b + e) / 2) * scale]
+      function paint(image) {
+        if (!canvas.isConnected) return
+        if (image)
+          ctx.drawImage(
+            image,
+            245 - ((c - a) * scale) / 2,
+            300 - ((e - b) * scale) / 2,
+            (c - a) * scale,
+            (e - b) * scale,
+          )
+        else {
+          ctx.fillStyle = '#141914'
+          ctx.fillRect(0, 0, 490, 600)
+          ctx.strokeStyle = '#353a30'
+          ctx.beginPath()
+          for (let j = 0; j < 600; j += 40) {
+            ctx.moveTo(0, j)
+            ctx.lineTo(490, j)
+            ctx.moveTo(j, 0)
+            ctx.lineTo(j, 600)
+          }
+          ctx.stroke()
+          ctx.fillStyle = '#cac8b5'
+          ctx.font = '21px sans-serif'
+          ctx.fillText('Схема · север ↑', 12, 29)
+        }
+        for (const t of nearby)
+          if (buttons.has(t)) {
+            ctx.beginPath()
+            ctx.arc(...coords(t), 6, 0, 2 * Math.PI)
+            ctx.fillStyle = '#eee9cf'
+            ctx.fill()
+            ctx.strokeStyle = '#171914'
+            ctx.lineWidth = 2
+            ctx.stroke()
+          }
+        const [x, y] = coords(target)
+        for (const r of [21, 8]) {
+          ctx.beginPath()
+          ctx.arc(x, y, r, 0, 2 * Math.PI)
+          ctx.strokeStyle = '#15120c'
+          ctx.lineWidth = 10
+          ctx.stroke()
+          ctx.strokeStyle = '#ffc14a'
+          ctx.lineWidth = 5
+          ctx.stroke()
+          if (r === 8) {
+            ctx.fillStyle = '#ffc14a'
+            ctx.fill()
+          }
+        }
+      }
+      paint()
+      if (terrain) {
+        if (!cache.has(target.area)) cache.set(target.area, background(target.area, terrain))
+        cache.get(target.area).then((image) => {
+          if (image) paint(image)
+        })
+      }
+      canvas.onclick = (event) => {
+        const bounds = canvas.getBoundingClientRect()
+        let best,
+          dist = 32
+        for (const t of nearby)
+          if (buttons.has(t)) {
+            const [x, y] = coords(t)
+            const delta = Math.hypot(
+              x - (event.offsetX * 490) / bounds.width,
+              y - (event.offsetY * 600) / bounds.height,
+            )
+            if (delta < dist) {
+              best = t
+              dist = delta
+            }
+          }
+        if (best) {
+          const card = buttons.get(best)
+          card.focus({ preventScroll: true })
+          card.scrollIntoView({ block: 'nearest' })
+        }
+      }
+    }
+    function choose(target) {
+      put(current, 'object_story_id', target.key)
+      if (!get(current, 'map_location_type'))
+        put(
+          current,
+          'map_location_type',
+          src.cat.spotTypes?.has('green_location')
+            ? 'green_location'
+            : src.cat.spotTypes?.keys().next().value || 'green_location',
+        )
+      d.close()
+      change()
+      render()
+    }
+    function draw() {
+      const terms = search.value.toLowerCase().trim().split(/\s+/)
+      const found = pool.filter((t) => terms.every((term) => t.search.includes(term)))
+      filters.replaceChildren()
+      locations.replaceChildren()
+      grid.replaceChildren()
+      buttons.clear()
+      previewed = null
+      function option(parent, label, count, active, fn) {
+        const b = btn(parent, '', fn)
+        b.setAttribute('aria-pressed', String(active))
+        lv(b, 'span', label)
+        lv(b, 'small', count)
+      }
+      const local = found.filter((t) => !area || area === t.area)
+      const typed = found.filter((t) => kind === -1 || kind === t.kind)
+      option(filters, 'Все типы', local.length, kind === -1, () => {
+        kind = -1
+        draw()
+      })
+      labels.forEach((label, i) => {
+        const count = local.filter((t) => t.kind === i).length
+        if (count || kind === i)
+          option(filters, label, count, kind === i, () => {
+            kind = i
+            draw()
+          })
+      })
+      option(locations, 'Все локации', typed.length, !area, () => {
+        area = ''
+        draw()
+      })
+      for (const [code, name] of [...areas].sort((a, b) => a[0].localeCompare(b[0]))) {
+        const count = typed.filter((t) => t.area === code).length
+        if (count || area === code)
+          option(locations, name, count, area === code, () => {
+            area = code
+            draw()
+          })
+      }
+      const matches = typed.filter((t) => !area || t.area === area)
+      for (const t of matches) {
+        const card = btn(grid, '', () => choose(t), 'qTarget')
+        buttons.set(t, card)
+        card.setAttribute('aria-pressed', String(t.key === key))
+        targetCard(card, t)
+        card.onmouseenter = card.onfocus = () => preview(t)
+      }
+      view.hidden = !matches.length
+      if (!matches.length) {
+        lv(grid, 'p', 'Объекты не найдены')
+        btn(grid, 'Сбросить фильтры', () => {
+          area = ''
+          kind = -1
+          search.value = ''
+          draw()
+        })
+        return
+      }
+      grid.scrollTop = 0
+      const initial = matches.find((t) => t.key === key) || matches[0]
+      preview(initial)
+      buttons.get(initial).scrollIntoView({ block: 'nearest' })
     }
     search.oninput = draw
     draw()
@@ -1569,4 +1777,35 @@ function questTipTable(path, tables, fallback) {
       ? fallback
       : tables.find((p) => p.endsWith('/string_table_mapspots_' + suffix)) || fallback)
   )
+}
+
+function questTargetTitle(t, hint) {
+  if (t.title && /[а-яё]/i.test(t.title)) return t.title
+  if (hint && hint.length < 70) return hint
+  const number = t.key.match(/(\d+)$/)?.[1]
+  if (t.kind === 2)
+    return (/secret|stash/i.test(t.key) ? 'Тайник' : 'Ящик') + (number ? ' №' + Number(number) : '')
+  if (t.kind === 1) {
+    const names = {
+      esc_bandits_factory: 'Фабрика бандитов',
+      esc_mill: 'Мельница',
+      esc_tutorial_secret_place: 'Тайное место',
+      gar_dolg_blockpost: 'Блокпост «Долга»',
+      gar_boars_nest: 'Логово кабанов',
+      gar_bandit_post: 'Пост бандитов',
+      gar_spot_swamp: 'Болото',
+      gar_spot_angar: 'Ангар',
+      gar_spot_tunnel: 'Тоннель',
+      gar_spot_car_graveyard: 'Кладбище техники',
+    }
+    if (Object.hasOwn(names, t.key)) return names[t.key]
+    return 'Рестриктор №' + t.sid
+  }
+  if (t.kind === 8) return 'Переход №' + t.sid
+  return t.title || t.name || t.key
+}
+function targetBounds(targets) {
+  const xs = targets.map((t) => t.pos[0]),
+    zs = targets.map((t) => t.pos[2])
+  return [Math.min(...xs) - 25, Math.min(...zs) - 25, Math.max(...xs) + 25, Math.max(...zs) + 25]
 }
