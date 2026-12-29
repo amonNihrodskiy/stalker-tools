@@ -138,10 +138,20 @@ test('quest marker hints prefer the Russian mapspots table of the current level'
 const { questTargetTitle, targetBounds } = Function(
   code.slice(code.indexOf('function questTargetTitle')) + '\nreturn {questTargetTitle,targetBounds}',
 )()
-test('quest targets prefer localized names and hints over technical IDs', () => {
+test('quest targets use object names independently of quest marker hints', () => {
   const target = { kind: 1, key: 'unknown_zone', sid: 26 }
   assert.equal(questTargetTitle({ ...target, title: 'Ангар' }, 'Вход'), 'Ангар')
-  assert.equal(questTargetTitle(target, 'Вход'), 'Вход')
+  assert.equal(
+    questTargetTitle({ ...target, key: 'esc_bandits_factory' }, 'Уничтожить бандитов на АТП'),
+    'Фабрика бандитов',
+  )
+  assert.equal(
+    questTargetTitle(
+      { kind: 0, name: 'esc_killer2', key: 'esc_leader_killers' },
+      'Группа неизвестных наемников.',
+    ),
+    'esc_killer2',
+  )
   assert.equal(questTargetTitle(target), 'Рестриктор №26')
   assert.equal(questTargetTitle({ kind: 2, key: 'ros_secret_0019' }), 'Тайник №19')
 })

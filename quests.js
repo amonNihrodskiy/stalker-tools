@@ -872,8 +872,7 @@
     hints = new Map(),
     hintSources = new Map()
   async function loadTargets(source) {
-    const registry = new Map(),
-      descriptions = new Map()
+    const registry = new Map()
     try {
       readLtx(source.cat, decodeConfig(await source.read('config/game_maps_single.ltx')))
       finishMaps(source.cat)
@@ -900,28 +899,12 @@
     const add = (key, item = {}) => {
       if (!key) return
       const data = { key, kind: kinds.length, area: 'unknown', ...item }
-      const hint = descriptions.get(key.toLowerCase())
-      data.title = questTargetTitle(data, hint)
-      data.search = [key, data.name, data.title, data.level, data.area, data.sid, hint, kinds[data.kind]?.[0]]
+      data.title = questTargetTitle(data)
+      data.search = [key, data.name, data.title, data.level, data.area, data.sid, kinds[data.kind]?.[0]]
         .join(' ')
         .toLowerCase()
       targets.set(key.toLowerCase(), data)
     }
-    for (const [p, records] of tasks)
-      for (const { node } of records) {
-        const doc = files.get(p)
-        if (!doc) continue
-        for (const obj of node.children.filter((c) => c.name === 'objective')) {
-          const target = obj.children.find((n) => n.name === 'object_story_id')
-          if (target) {
-            const key = doc.text.slice(target.body, target.close).trim()
-            const marker = obj.children.find((n) => n.name === 'map_location_type')
-            const hint = marker?.tag.match(/\shint\s*=\s*["']([^"']+)/)?.[1]
-            if (hint && /[а-яё]/i.test(tr(hint))) descriptions.set(key.toLowerCase(), tr(hint))
-            add(key)
-          }
-        }
-      }
     for (const [sid, key] of registry) add(key, { sid })
     if (!spawn) return
     const cat = spawn === project ? catalog : source.cat
@@ -975,7 +958,7 @@
     const d = logicPopup('Объект на карте')
     d.classList.add('qPicker', 'qTargetBrowser')
     const search = lv(d, 'input')
-    search.placeholder = 'Имя, локация, подсказка или Story ID'
+    search.placeholder = 'Имя объекта, локация или Story ID'
     const filters = lv(d, 'div', '', 'qKinds')
     const layout = lv(d, 'div', '', 'qTargetLayout')
     const locations = lv(layout, 'div', '', 'qLocations')
@@ -1191,7 +1174,7 @@
             ? 'Нет доступных объектов со Story ID'
             : search.value
               ? 'Ничего не найдено'
-              : 'На этой локации нет объектов выбранного типа',
+              : 'На этой локации нет объектов выбранного типа с зарегистрированным Story ID',
         )
         if (search.value)
           btn(grid, 'Очистить поиск', () => {
@@ -1811,9 +1794,8 @@ function questTipTable(path, tables, fallback) {
   )
 }
 
-function questTargetTitle(t, hint) {
-  if (t.title && /[а-яё]/i.test(t.title)) return t.title
-  if (hint && hint.length < 70) return hint
+function questTargetTitle(t) {
+  if (t.title) return t.title
   const number = t.key.match(/(\d+)$/)?.[1]
   if (t.kind === 2)
     return (/secret|stash/i.test(t.key) ? 'Тайник' : 'Ящик') + (number ? ' №' + Number(number) : '')
@@ -1834,7 +1816,7 @@ function questTargetTitle(t, hint) {
     return 'Рестриктор №' + t.sid
   }
   if (t.kind === 8) return 'Переход №' + t.sid
-  return t.title || t.name || t.key
+  return t.name || t.key
 }
 function targetBounds(targets) {
   const xs = targets.map((t) => t.pos[0]),
