@@ -140,3 +140,16 @@ test('Artefact protection reverses incoming damage without changing outfit perce
   assert.equal(displayedPercent(0.7),70)
   assert.equal(coefficient(30),'0.3')
 })
+test('Positive and negative effects round-trip small rates and consumable percentages',()=>{
+  const {coefficient,displayedPercent,effectDirection}=require('./gear')
+  for (const [key,raw,percent] of [
+    ['radiation_restore_speed',-0.002,0.2],['power_restore_speed',-0.001,-0.1],
+    ['health_restore_speed',0.0006,0.06],['bleeding_restore_speed',0.004,0.4],
+    ['eat_alcohol',0.1,-10],['eat_radiation',-0.3,30],['eat_health',-0.3,-30],
+    ['eat_max_power',0.2,20],['wounds_heal_perc',0.5,50]
+  ]) {
+    const direction=effectDirection(key)
+    assert.equal(displayedPercent(raw)*direction,percent)
+    assert.equal(Number(coefficient(percent*direction)),raw)
+  }
+})

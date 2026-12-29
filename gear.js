@@ -219,7 +219,11 @@ const GearLtx=(()=>{
     const n=Number((percent/100).toFixed(10))
     return Number.isInteger(n)?n.toFixed(1):String(n)
   }
-  return {damageNames,addDamageSection,displayedPercent,coefficient,figureCells,addons,addonKind,itemMesh,patch,damageSection,type,create,definitions,remove,ranks,companions,spawnZone}
+  function effectDirection(key) {
+    // Positive in the UI always means beneficial to the player.
+    return ['radiation_restore_speed','eat_radiation','eat_alcohol'].includes(key)?-1:1
+  }
+  return {effectDirection,damageNames,addDamageSection,displayedPercent,coefficient,figureCells,addons,addonKind,itemMesh,patch,damageSection,type,create,definitions,remove,ranks,companions,spawnZone}
 })()
 if (typeof module!=='undefined') module.exports=GearLtx
 if (typeof document!=='undefined') (()=>{
@@ -536,6 +540,7 @@ if (typeof document!=='undefined') (()=>{
     satiety_restore_speed:'Как ношение предмета влияет на сытость. Отрицательное значение ускоряет появление голода.',
     eat_health:'Изменение здоровья после использования одной порции. Отрицательное значение наносит урон.',
     eat_satiety:'Насколько одна порция утоляет голод. Чем больше число, тем сытнее еда.',
+    eat_max_power:'Изменение максимального запаса сил после использования предмета.',
     eat_power:'Изменение запаса выносливости после использования предмета.',
     eat_radiation:'Как меняется радиация после использования. Отрицательное число снижает заражение.',
     eat_alcohol:'Изменение опьянения после употребления одной порции.',
@@ -568,7 +573,7 @@ if (typeof document!=='undefined') (()=>{
     ['С глушителем',{silencer_hit_power:'Урон с глушителем',silencer_hit_impulse:'Импульс попадания',silencer_fire_distance:'Дальность, м',silencer_bullet_speed:'Скорость пули, м/с'}],
     ['Свойства патрона',{k_disp:'Разброс',k_impulse:'Импульс',k_dist:'Дальность',k_pierce:'Пробивное действие'}],
     ['Защита владельца',{power_loss:'Расход сил',hit_fraction_actor:'Доля проходящего урона',burn_protection:'Огонь',shock_protection:'Электричество',strike_protection:'Удары',wound_protection:'Раны',radiation_protection:'Радиация',telepatic_protection:'Пси-воздействие',chemical_burn_protection:'Химический ожог',explosion_protection:'Взрыв',fire_wound_protection:'Пули',additional_inventory_weight:'Дополнительный вес, кг',additional_inventory_weight2:'Предел перегруза, кг'}],
-    ['Эффекты',{health_restore_speed:'Восстановление здоровья',radiation_restore_speed:'Изменение радиации',power_restore_speed:'Восстановление сил',bleeding_restore_speed:'Заживление ран',satiety_restore_speed:'Восстановление сытости',eat_health:'Здоровье',eat_satiety:'Сытость',eat_power:'Запас сил',eat_radiation:'Радиация',eat_alcohol:'Опьянение',wounds_heal_perc:'Заживление ран',eat_portions_num:'Количество порций'}]
+    ['Эффекты',{health_restore_speed:'Восстановление здоровья',radiation_restore_speed:'Изменение радиации',power_restore_speed:'Восстановление сил',bleeding_restore_speed:'Заживление ран',satiety_restore_speed:'Восстановление сытости',eat_health:'Здоровье',eat_satiety:'Сытость',eat_power:'Запас сил',eat_max_power:'Максимум сил',eat_radiation:'Радиация',eat_alcohol:'Опьянение',wounds_heal_perc:'Заживление ран',eat_portions_num:'Количество порций'}]
   ]
   function sharedSection(key) {
     const ref=current.cfg[key].toLowerCase()
@@ -589,14 +594,22 @@ if (typeof document!=='undefined') (()=>{
     chemical_burn:'M8 3h8M10 3v6L3 20q0 1 2 1h14q2 0 2-1L14 9V3M7 14h10M10 17h1m3 1h1',
     explosion:'M12 2l2 6 7-3-4 6 5 3-7 1 1 7-5-5-6 4 2-7-5-4 7-1Z',
     fire_wound:'M4 15 14 5l7-2-2 7L9 20ZM12 7l5 5M3 18l3 3',
+    alcohol:'M9 2h6v6l3 4v10H6V12l3-4ZM9 5h6M6 14h12M6 19h12',
     health:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z',
     power:'M3 7h16v10H3ZM21 10v4M6 10v4m4-4v4m4-4v4',
     bleeding:'M3 14 14 3q2-2 4 0l3 3q2 2 0 4L10 21q-2 2-4 0l-3-3q-2-2 0-4ZM8 9l7 7M12 5l7 7',
     satiety:'M4 3v6q3 4 6 0V3M7 3v18M18 21V3q-5 2-4 11h4'
   }
   function statSlider(grid,label,key,raw,commit,artifact=false) {
-    const effect=key.endsWith('_restore_speed')
-    const kind=key.replace(/_(protection|immunity|restore_speed)$/,'')
+    const rate=key.endsWith('_restore_speed')
+    const effect=rate || key.startsWith('eat_') || key==='wounds_heal_perc'
+    const signed=effect||artifact
+    const kind=key.replace(/_(protection|immunity|restore_speed)$/,'').replace(/^eat_(max_)?/,'').replace('wounds_heal_perc','bleeding')
+    const words=artifact?['Защита','Урон']:{
+      health:['Лечение','Урон'],radiation:['Очищение','Облучение'],power:['Прилив сил','Упадок сил'],
+      bleeding:['Заживление','Кровотечение'],satiety:['Насыщение','Голод'],alcohol:['Отрезвление','Опьянение']
+    }[kind]
+    const direction=GearLtx.effectDirection(key)
     const wrap=add(grid,'div',null,'gearMeter')
     const heading=add(wrap,'div',null,'gearCaption')
     const glyph=add(heading,'span',null,'statIcon')
@@ -613,12 +626,12 @@ if (typeof document!=='undefined') (()=>{
     exact.step='any'
     exact.required=true
     exact.setAttribute('aria-label',label+' · точное значение')
-    if (!effect) add(bar,'span','%')
+    add(bar,'span','%')
     const initial=Number(raw)
-    const percent=GearLtx.displayedPercent(initial,artifact)
-    let negative=artifact && percent<0
+    const percent=GearLtx.displayedPercent(initial,artifact)*direction
+    let negative=signed && percent<0
     let amount
-    if (artifact) {
+    if (signed) {
       const group=add(wrap,'div',null,'gearPolarity')
       group.setAttribute('role','group')
       group.setAttribute('aria-label','Тип воздействия · '+label)
@@ -628,7 +641,7 @@ if (typeof document!=='undefined') (()=>{
           if (sign===negative) return
           negative=sign
           for (const node of group.querySelectorAll('button')) node.setAttribute('aria-pressed',node===option)
-          exact.max=negative?Math.max(100,Math.abs(percent)):100
+          if (artifact) exact.max=negative?Math.max(100,Math.abs(percent)):100
           exact.oninput()
         })
         option.title=name
@@ -637,43 +650,41 @@ if (typeof document!=='undefined') (()=>{
       }
       amount=add(group,'output')
     }
-    const bound={health:0.001,radiation:0.005,bleeding:0.02,power:0.01,satiety:0.005}[kind]
-    slider.min=effect?-bound:0
-    slider.max=effect?bound:100
-    slider.step=effect?'0.0001':'any'
-    if (!effect) {
-      exact.min=artifact?0:Math.min(0,initial*100)
-      exact.max=Math.max(100,artifact?Math.abs(percent):percent)
-    }
+    // Continuous rates use smaller ranges than single-use items. Exact input can extend the scale.
+    const bound=rate?{health:0.1,radiation:0.5,bleeding:2,power:1,satiety:0.5}[kind]:100
+    slider.min=0
+    slider.step='any'
+    exact.min=signed?0:Math.min(0,percent)
+    if (!effect) exact.max=Math.max(100,artifact?Math.abs(percent):percent)
     function paint(n) {
-      const max=effect?Math.max(bound,Math.abs(n)):Math.max(100,n)
-      slider.max=max
-      if (effect) slider.min=-max
+      slider.max=Math.max(bound,n,Math.abs(percent))
       slider.value=n
-      slider.setAttribute('aria-valuetext',n+(effect?'':' %'))
+      slider.setAttribute('aria-valuetext',n+' %')
       wrap.classList.toggle('vulnerable',negative)
       if (amount) {
-        amount.textContent=(n===0?'':negative?'−':'+')+Number((n/100).toFixed(10)).toLocaleString('ru-RU',{maximumFractionDigits:10})
-        slider.setAttribute('aria-valuetext',(negative?'Минус ':'Плюс ')+n+' %')
+        amount.textContent=words[negative?1:0]
+        slider.setAttribute('aria-valuetext',amount.textContent+' '+n+' %')
       }
     }
-    exact.value=effect?raw:String(artifact?Math.abs(percent):percent)
+    exact.value=String(signed?Math.abs(percent):percent)
     paint(+exact.value)
     exact.oninput=()=>{
       if (!exact.validity.valid) return
       const n=+exact.value
       paint(n)
-      commit(effect?exact.value:GearLtx.coefficient(negative?-n:n,artifact))
+      commit(GearLtx.coefficient(direction*(negative?-n:n),artifact))
     }
     slider.oninput=()=>{
       // Snap the main control to tens, while preserving precise LTX values in the number field.
-      exact.value=effect?slider.value:Math.round(+slider.value/10)*10
+      const step=rate?0.01:effect?1:10
+      exact.value=Number((Math.round(+slider.value/step)*step).toFixed(8))
       exact.oninput()
     }
-    if (!effect) slider.onkeydown=e=>{
+    slider.onkeydown=e=>{
       if (!['ArrowLeft','ArrowDown','ArrowUp','ArrowRight'].includes(e.key)) return
       e.preventDefault()
-      slider.value=+slider.value+(['ArrowUp','ArrowRight'].includes(e.key)?10:-10)
+      const step=rate?0.01:effect?1:10
+      slider.value=+slider.value+(['ArrowUp','ArrowRight'].includes(e.key)?step:-step)
       slider.oninput()
     }
   }
@@ -756,7 +767,7 @@ if (typeof document!=='undefined') (()=>{
       add(card,'h3',heading)
       const grid=add(card,'div',null,'gearFields')
       for (const k of keys) {
-        if (k.endsWith('_protection') || (damage && k.endsWith('_restore_speed'))) {
+        if (k.endsWith('_protection') || (heading==='Эффекты' && k!=='eat_portions_num')) {
           statSlider(grid,labels[k],k,cfg[k]??'0',v=>change(k,v))
           continue
         }
