@@ -50,7 +50,7 @@
     'Задание в КПК':
       'Для нового квеста достаточно уникального ID. Редактор создаст ключи названия и задач, а также записи в таблице строк. Нажмите на картинку, чтобы сменить значок.',
     'Весь квест':
-      'Эти условия определяют исход всего задания. Отдельные этапы настраиваются на вкладках задач. Версия квеста и версия задач — номера редакций в XML. Если мод их не использует, оставьте поля пустыми.',
+      'Эти условия определяют исход всего задания. Отдельные этапы настраиваются на вкладках задач.',
     'Статьи КПК':
       'Выберите тип статьи или найдите статью по тексту. Новая статья создаётся для задания. Изменения существующей статьи увидят все задания, которые на неё ссылаются. Нажмите «Применить и выбрать», затем сохраните квест.',
   }
@@ -221,6 +221,7 @@
       for (const p of src.paths.keys()) if (/^config\/(misc|weapons)\/.*\.ltx$/.test(p)) paths.add(p)
       if (online) {
         paths.clear()
+        for (const p of src.paths.keys()) if (/^config\/(misc|weapons)\/.*\.ltx$/.test(p)) paths.add(p)
         for (const p of [...groups.game_tasks, ...groups.info_portions]) paths.add(p)
         for (const name of [
           'escape',
@@ -313,7 +314,8 @@
         if (/<string\b/.test(texts.get(p)) || /<string_table\b/.test(texts.get(p))) tables.push(p)
       }
       check(tasks.size, 'Не найдены задания. Проверьте подключённую папку игры.')
-      await loadTargets(src)
+      callbacks = QuestLua.library(tasks, files)
+      await Promise.all([loadTargets(src), QuestLua.discover(src, callbacks)])
       const ordered = [...tasks.keys()].sort()
       openFile(ordered.find((p) => tasks.get(p).length) || ordered[0])
     } catch (e) {
@@ -574,6 +576,121 @@
   function pickInfoId(done) {
     pickInfo('', done, true, portionContext)
   }
+  let callbacks
+  function pickCallback(action, active, done) {
+    const d = logicPopup(action ? 'Действие после изменения статуса' : 'Условие задания')
+    d.classList.add('qPicker', 'qCallback')
+    const tools = lv(d, 'div', '', 'qFilters')
+    const content = lv(d, 'div')
+    const spec = QuestLua.parse(active)
+    const groups = callbacks[Number(action)]
+    const itemTab = btn(tools, action ? '▣  Выдать предметы' : '▣  Предметы в инвентаре', () => show(true))
+    const scriptTab = btn(tools, action ? '⚙  Готовые действия' : '⚙  Готовые проверки', () => show(false))
+    help(
+      tools,
+      'Функции квеста',
+      action
+        ? 'Выдача добавляет предметы игроку один раз при смене статуса. Редактор сохранит функцию в scripts/compass_quests.script. Готовые действия используют логику конкретных сюжетных заданий.'
+        : 'Проверяется текущее количество предметов в инвентаре. Для патронов считаются упаковки. Редактор сохранит функцию в scripts/compass_quests.script. Готовые проверки зависят от событий сюжета.',
+    )
+    function choose(key) {
+      d.close()
+      done(key)
+    }
+    function show(inventory) {
+      itemTab.setAttribute('aria-pressed', String(inventory))
+      scriptTab.setAttribute('aria-pressed', String(!inventory))
+      content.replaceChildren()
+      const options = inventory
+        ? QuestLua.items(src)
+        : [...groups].map(([cls, category]) => ({ cls, category, title: QuestLua.title(src, cls) }))
+      if (!options.length) {
+        lv(
+          content,
+          'p',
+          inventory
+            ? 'В подключённой gamedata не найдены описания предметов.'
+            : 'В подключённой gamedata не найдено подходящих функций.',
+        )
+        return
+      }
+      let selected = options.find((o) => o.cls === (inventory ? spec?.item : active))
+      let category =
+        selected?.category ||
+        options.find((o) => o.category === sectionLabel(path))?.category ||
+        options[0].category
+      let count = spec?.count || 1
+      const categories = lv(content, 'div', '', 'qFilters')
+      const tiles = lv(content, 'div', '', 'qTiles qLuaTiles')
+      const footer = lv(content, 'div', '', 'qLuaFooter')
+      const description = lv(footer, 'strong')
+      if (inventory) {
+        const quantity = lv(footer, 'div', '', 'qQuantity')
+        const output = document.createElement('output')
+        function update(n) {
+          count = Math.max(1, Math.min(999, n))
+          output.textContent = count
+          for (const b of quantity.querySelectorAll('button'))
+            b.disabled = count + Number(b.value) < 1 || count + Number(b.value) > 999
+        }
+        for (const step of [-10, -1, 1, 10]) {
+          if (step === 1) quantity.append(output)
+          const b = btn(quantity, step === 1 ? '+' : step === -1 ? '−' : step > 0 ? '+10' : '−10', () =>
+            update(count + step),
+          )
+          b.value = step
+          b.title = (step > 0 ? 'Добавить ' : 'Убрать ') + Math.abs(step)
+        }
+        update(count)
+      }
+      const apply = btn(
+        footer,
+        'Выбрать',
+        () => choose(inventory ? QuestLua.itemKey(action, count, selected.cls) : selected.cls),
+        'primary',
+      )
+      function highlight() {
+        description.textContent = selected
+          ? inventory
+            ? (action ? 'Выдать · ' : 'Не менее · ') + selected.title
+            : selected.title
+          : inventory
+            ? 'Выберите предмет'
+            : 'Выберите функцию'
+        apply.disabled = !selected
+        for (const b of tiles.children) b.setAttribute('aria-pressed', String(b.value === selected?.cls))
+      }
+      function draw() {
+        for (const b of categories.children) b.setAttribute('aria-pressed', String(b.value === category))
+        tiles.replaceChildren()
+        for (const item of options.filter((o) => o.category === category)) {
+          const card = btn(tiles, '', () => {
+            selected = item
+            highlight()
+          })
+          card.value = item.cls
+          if (inventory) src.drawSprite(lv(card, 'span', '▣', 'qTargetIcon'), item.sprite)
+          const caption = lv(card, 'div')
+          lv(caption, 'strong', item.title)
+          card.title = item.cls
+        }
+        highlight()
+        tiles.scrollTop = 0
+        tiles.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
+      }
+      for (const group of [...new Set(options.map((o) => o.category))].sort((a, b) =>
+        a.localeCompare(b, 'ru'),
+      )) {
+        btn(categories, group, () => {
+          category = group
+          selected = null
+          draw()
+        }).value = group
+      }
+      draw()
+    }
+    show(!!spec || (!active && !groups.size))
+  }
   function outcomes(parent, suffix, title) {
     const box = block(parent, title)
     box.classList.add(suffix)
@@ -586,8 +703,8 @@
     for (const [key, label, isInfo] of [
       ['infoportion_', 'Инфопорции', true],
       ['function_', 'Функции проверки', false],
-      ['infoportion_set_', 'Выдать после ' + side, true],
-      ['function_call_', 'Вызвать после ' + side, false],
+      ['infoportion_set_', 'Выдать инфопорции после ' + side, true],
+      ['function_call_', 'Действия после ' + side, false],
     ]) {
       const tag = key + suffix
       const line = row(box)
@@ -598,36 +715,44 @@
           infoportion_:
             'Выберите отметки, которые должны быть у игрока одновременно. Можно создать новую инфопорцию здесь же.',
           function_:
-            'Укажите имена Lua-функций без скобок. Игра передаёт ID квеста и номер задачи. Все функции должны вернуть true.',
+            'Выберите проверку инвентаря или готовую функцию из игры. Все выбранные проверки должны выполниться одновременно.',
           infoportion_set_: 'После изменения статуса игрок получит все перечисленные инфопорции.',
           function_call_:
-            'Игра вызовет эти Lua-функции после изменения статуса. Введите имя каждой функции без скобок.',
+            'После изменения статуса игра выполнит выбранные действия по порядку. Можно выдать предметы или вызвать готовую функцию.',
         }[key],
       )
-      const add = (value) => {
-        append(current, tag, value)
-        change()
-        render()
+      function choose(n) {
+        const active = n?.textContent.trim() || ''
+        const accept = (value) => {
+          if (children(current, tag).some((other) => other !== n && other.textContent.trim() === value))
+            return status('Этот пункт уже выбран.')
+          if (n) n.textContent = value
+          else append(current, tag, value)
+          change()
+          render()
+        }
+        if (isInfo) pickInfo(active, accept, true, portionContext)
+        else pickCallback(key === 'function_call_', active, accept)
       }
-      btn(line, isInfo ? '＋ Выбрать' : '＋ Lua', () => (isInfo ? pickInfoId(add) : add('')))
-      if (isInfo) btn(line, '＋ Создать', () => newInfo(add))
+      btn(line, '＋ Выбрать', () => choose())
+      if (isInfo)
+        btn(line, '＋ Создать', () =>
+          newInfo((value) => {
+            append(current, tag, value)
+            change()
+            render()
+          }),
+        )
       for (const n of children(current, tag)) {
         const r = row(box)
-        const input = lv(r, 'input')
-        input.value = n.textContent.trim()
-        input.placeholder = isInfo ? 'ID инфопорции' : 'escape_tasks.check_task'
-        input.oninput = () => {
-          n.textContent = input.value.trim()
-          change()
-        }
-        if (isInfo)
-          btn(r, '…', () =>
-            pickInfoId((v) => {
-              n.textContent = v
-              change()
-              render()
-            }),
-          ).title = 'Заменить инфопорцию'
+        const key = n.textContent.trim()
+        const chip = btn(
+          r,
+          (isInfo ? '◆  ' : '⚙  ') + (isInfo ? key : QuestLua.title(src, key)),
+          () => choose(n),
+          'qChoice',
+        )
+        chip.title = 'Заменить · ' + key
         btn(r, '×', () => {
           n.remove()
           change()
@@ -1346,20 +1471,6 @@
         render()
       })
     }
-    if (!i) {
-      const versions = grid(detail)
-      for (const [key, title] of [
-        ['version', 'Версия квеста'],
-        ['objectives_version', 'Версия задач'],
-      ])
-        field(
-          versions,
-          title,
-          task.getAttribute(key),
-          (v) => (v ? task.setAttribute(key, v) : task.removeAttribute(key)),
-          'По умолчанию',
-        )
-    }
     const article = get(current, 'article')
     if (!i || article) {
       const panel = block(body, 'Описание квеста')
@@ -1386,8 +1497,6 @@
       check(![...tasks.values()].flat().some((t) => t.id === id()), 'Квест с таким ID уже существует.')
     const prio = Number(task.getAttribute('prio'))
     check(Number.isInteger(prio) && prio >= -1 && prio <= 4294967295, 'Проверьте приоритет квеста.')
-    for (const key of ['version', 'objectives_version'])
-      check(/^\d+$/.test(task.getAttribute(key) ?? '0'), 'Версия должна быть целым неотрицательным числом.')
     const clone = task.cloneNode(true)
     const writeLabel = (node, target, key, suffix, fallback) => {
       const value =
@@ -1597,9 +1706,12 @@
         await verify(handle, before.bytes, 'На диске изменён файл ' + p)
         plans.push({ p, before, next, handle })
       }
+      const script = await QuestLua.plan(src.root, task)
+      if (script) plans.push(script)
       await commitQuests(plans)
       const saved = id()
       for (const { p, next } of plans) {
+        if (p.endsWith('.script')) continue
         if (translations.has(p)) {
           for (const k of Object.keys(translations.get(p))) hintSources.set(k, p)
           files.delete(p)
@@ -1610,7 +1722,8 @@
         logicInfoCache.delete(catalog)
         indexLogicXml(catalog, path, files.get(path).text)
         for (const { p, next } of plans)
-          if (p !== path && !translations.has(p)) indexLogicXml(catalog, p, next.text)
+          if (p !== path && !p.endsWith('.script') && !translations.has(p))
+            indexLogicXml(catalog, p, next.text)
         for (const [k, v] of Object.entries({ ...words, ...tipWords })) catalog.strings.set(k, v)
       }
       search.value = ''
@@ -1646,7 +1759,16 @@ async function commitQuests(plans) {
           continue
         } catch {}
         await verify(plan.handle, plan.next.bytes, 'Конфликт')
-        await writeChecked(plan.handle, plan.before.bytes)
+        if (!plan.created) await writeChecked(plan.handle, plan.before.bytes)
+      } catch {
+        errors.push(plan.p)
+      }
+    }
+    for (const plan of done.filter((p) => p.created)) {
+      try {
+        const size = (await plan.handle.getFile()).size
+        if (size) await verify(plan.handle, plan.next.bytes, 'Конфликт')
+        await plan.dir.removeEntry(plan.handle.name)
       } catch {
         errors.push(plan.p)
       }
@@ -1669,6 +1791,8 @@ function sectionLabel(path) {
     garbage: 'Свалка',
     agroprom: 'Агропром',
     darkvalley: 'Тёмная долина',
+    dark_valley: 'Тёмная долина',
+    dark_valley_u: 'Лаборатория X18',
     bar: 'Бар',
     rostok: 'Дикая территория',
     yantar: 'Янтарь',

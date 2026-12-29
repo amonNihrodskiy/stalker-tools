@@ -158,3 +158,35 @@ test('quest targets use object names independently of quest marker hints', () =>
 test('target diagram uses X and Z with padding even for a single point', () => {
   assert.deepEqual(targetBounds([{ pos: [10, 300, -5] }]), [-15, -30, 35, 20])
 })
+
+test('failed XML publish removes only the newly created callback script', async () => {
+  const removed = []
+  const script = {
+    p: 'scripts/compass_quests.script',
+    created: true,
+    dir: { removeEntry: (name) => removed.push(name) },
+    handle: {
+      name: 'compass_quests.script',
+      data: 0,
+      getFile() {
+        return { size: this.data }
+      },
+    },
+    before: { bytes: 0 },
+    next: { bytes: 1 },
+  }
+  const quest = { p: 'quest', handle: { data: 2 }, before: { bytes: 2 }, next: { bytes: 3 } }
+  const commit = Function(
+    'verify',
+    'writeChecked',
+    code.slice(code.indexOf('async function commitQuests')) + '\nreturn commitQuests',
+  )(
+    (h, data) => assert.equal(h.data, data),
+    (h, data) => {
+      if (h === quest.handle) throw Error('write failed')
+      h.data = data
+    },
+  )
+  await assert.rejects(commit([quest, script]), /write failed/)
+  assert.deepEqual(removed, ['compass_quests.script'])
+})

@@ -405,7 +405,8 @@ dialog.qPicker {
   }
 }
 #quest button.qHelp,
-.qLibrary button.qHelp {
+.qLibrary button.qHelp,
+.qCallback button.qHelp {
   display: inline-grid;
   place-items: center;
   vertical-align: middle;
@@ -723,4 +724,76 @@ dialog.qTargetBrowser {
 .qTargets p {
   grid-column: 1/-1;
   color: var(--dim);
+}
+
+#quest .qRow .qChoice {
+  flex: 1;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  color: var(--accent);
+  background: var(--well);
+  padding: 10px 12px;
+}
+dialog.qCallback {
+  width: min(940px, 95vw);
+}
+.qCallback .qFilters,
+.qLuaFooter,
+.qQuantity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.qCallback .qFilters {
+  margin: 12px 0;
+}
+.qCallback .qFilters button:not(.qHelp) {
+  padding: 8px 12px;
+}
+.qCallback > .qFilters button:not(.qHelp) {
+  flex: 1;
+  min-height: 44px;
+}
+.qCallback button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--active);
+  border-color: var(--gold);
+}
+.qCallback .qLuaTiles {
+  gap: 7px;
+  max-height: 45vh;
+  padding: 2px;
+}
+.qLuaTiles button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 78px;
+}
+.qLuaTiles small {
+  display: block;
+  margin-top: 5px;
+  color: var(--dim);
+}
+.qLuaFooter {
+  border-top: 1px solid var(--line);
+  margin-top: 15px;
+  padding-top: 12px;
+}
+.qLuaFooter strong {
+  flex: 1;
+  min-width: 140px;
+  color: var(--accent);
+}
+.qQuantity output {
+  min-width: 48px;
+  text-align: center;
+  font:
+    20px Russo,
+    sans-serif;
+}
+.qQuantity button {
+  min-width: 35px;
 }

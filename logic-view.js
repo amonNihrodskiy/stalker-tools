@@ -35,7 +35,7 @@ async function pickInfo(value, done, allowCreate = true, context = null) {
   const left = lv(layout, 'section'),
     right = lv(layout, 'section')
   lv(left, 'strong', context ? 'Разделы' : 'Файлы игры')
-  const all = context ? 'Все разделы' : 'Все файлы'
+  const all = context ? 'Раздел не выбран' : 'Все файлы'
   const heading = lv(right, 'strong', all)
   function query(box, label) {
     const field = lv(box, 'input')
@@ -56,7 +56,7 @@ async function pickInfo(value, done, allowCreate = true, context = null) {
     if (!d.open) return
     const files = [...byFile.keys()].sort((a, b) => a.localeCompare(b, 'ru', { numeric: true }))
     const short = context?.label || ((path) => path.replace(/^config\/gameplay\//, ''))
-    let selected = ids.get(value) || ''
+    let selected = ids.get(value) || (context ? files.find((p) => byFile.get(p).size) || files[0] : '')
     const create = allowCreate
       ? lvButton(d.querySelector('.lvBar'), '＋ Создать инфопорцию', () => {
           if (context) return context.create(selected, (id) => { done(id); d.close() })
@@ -83,7 +83,7 @@ async function pickInfo(value, done, allowCreate = true, context = null) {
       lv(b, 'small', String(count))
       buttons.set(path, b)
     }
-    source('', all, ids.size)
+    if (!context) source('', all, ids.size)
     for (const file of files) source(file, short(file), byFile.get(file).size)
     const none = lv(sources, 'small', context ? 'Раздел не найден' : 'Файл не найден')
     none.hidden = true
