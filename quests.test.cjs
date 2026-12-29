@@ -209,10 +209,12 @@ test('SoC task sheets keep separate rectangles and deduplicate matching objectiv
   assert.equal(choices.length, 2)
   assert.deepEqual(choices[1][1].rect, [0, 0, 50, 50])
 })
-test('issuance picker includes named news artwork only for known quests and the default', () => {
+test('shared gallery merges journal and issuance artwork without duplicate IDs or unrelated UI', () => {
   const icons = Function(code.slice(code.indexOf('function questIcons')) + '\nreturn questIcons')()
-  const sprites = new Map(['ui_iconstotal_test', 'ui_iconstotal_locations', 'ui_iconstotal_menu'].map(k => [k,k]))
-  const groups = new Map([['mil', [{id:'test'}]]])
-  assert.deepEqual(icons(groups, sprites), [])
-  assert.deepEqual(icons(groups, sprites, true).map(entry => entry[0]), ['ui_iconsTotal_test','ui_iconsTotal_locations'])
+  const names = ['journal', 'ui_iconstotal_test', 'ui_iconstotal_locations', 'ui_iconstotal_menu']
+  const sprites = new Map(names.map((k) => [k, k]))
+  const groups = new Map([['mil', [{ id: 'test', icon: 'journal' }, { id: 'other', icon: 'Journal' }]]])
+  assert.deepEqual(icons(groups, sprites).map(([id]) => id), [
+    'journal', 'ui_iconsTotal_test', 'ui_iconsTotal_locations',
+  ])
 })

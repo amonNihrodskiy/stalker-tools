@@ -1115,7 +1115,7 @@
     dialog.classList.add('qPicker', 'qArtPicker')
     const gallery = lv(dialog, 'div', '', 'qTiles qGallery')
     const currentIcon = artKey(message ? newsArt || defaultNews() : artwork(steps()[0]))
-    const options = questIcons(tasks, src.cat.sprites, message)
+    const options = questIcons(tasks, src.cat.sprites)
     await Promise.all(
       options.map(async ([id, sprite, rect], i) => {
         const selected = artKey({ icon: id, rect }) === currentIcon
@@ -2401,7 +2401,7 @@ function sectionLabel(path) {
 }
 
 // Only illustrations referenced by the loaded quests belong in this gallery.
-function questIcons(tasks, sprites, includeNews = false) {
+function questIcons(tasks, sprites) {
   const icons = new Map()
   for (const records of tasks.values()) {
     for (const rec of records)
@@ -2414,14 +2414,14 @@ function questIcons(tasks, sprites, includeNews = false) {
         if (key && sprites.has(key) && !icons.has(key)) icons.set(key, [icon.trim(), sprites.get(key)])
       }
   }
-  if (includeNews) {
-    const add = (name) => {
-      const k = name.toLowerCase()
-      if (sprites.has(k) && !icons.has(k)) icons.set(k, [name, sprites.get(k)])
-    }
-    for (const records of tasks.values()) for (const rec of records) add('ui_iconsTotal_' + rec.id)
-    add('ui_iconsTotal_locations')
+  const add = (name) => {
+    const k = name.toLowerCase()
+    if (sprites.has(k) && !icons.has(k)) icons.set(k, [name, sprites.get(k)])
   }
+  for (const records of tasks.values()) {
+    for (const rec of records) if (rec.id) add('ui_iconsTotal_' + rec.id)
+  }
+  add('ui_iconsTotal_locations')
   return [...icons.values()]
 }
 
