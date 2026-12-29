@@ -122,7 +122,19 @@
     }
     for (const node of nodes(doc, 'info_portion')) infos.set(nodeId(node), path)
     for (const node of nodes(doc, 'dialog')) if (nodeId(node)) dialogs.set(nodeId(node), path)
-    for (const node of nodes(doc, 'article')) if (nodeId(node)) articles.set(nodeId(node), path)
+    for (const node of nodes(doc, 'article')) {
+      const key = nodeId(node)
+      if (!key) continue
+      const content = (name) => {
+        const child = node.children.find((c) => c.name === name)
+        return child ? doc.text.slice(child.body, child.close).trim() : ''
+      }
+      articles.set(key, {
+        title: node.tag.match(/\sname\s*=\s*["']([^"']+)/)?.[1] || content('name') || key,
+        text: content('text'),
+        icon: content('texture') || content('icon'),
+      })
+    }
   }
   async function load() {
     busy = true
@@ -339,7 +351,7 @@
     comments = []
     const raw = rec
       ? doc.text.slice(rec.node.start, rec.node.end)
-      : '<game_task id=""><title></title><objective><text></text></objective></game_task>'
+      : '<game_task id="">\n\t\t<title></title>\n\t\t<objective><text></text></objective>\n\t\t<objective><text></text></objective>\n\t</game_task>'
     const parsed = new DOMParser().parseFromString(
       raw.replace(/<!--[\s\S]*?-->/g, (m) => '<!--qref' + (comments.push(m) - 1) + '-->'),
       'application/xml',
@@ -410,7 +422,7 @@
         current === n ? 'on' : '',
       )
       lv(b, 'small', i ? 'Задача ' + i : 'Весь квест')
-      lv(b, 'strong', labelOf(n, 'text') || labelOf(task, 'title') || 'Без названия')
+      lv(b, 'strong', labelOf(n, 'text') || (i ? 'Новая задача' : labelOf(task, 'title') || questTitle(id())))
     })
     btn(host, '＋ Задача', () => {
       current = append(task, 'objective')
@@ -460,9 +472,10 @@
         if (!original && id()) choices.unshift([id(), labelOf(task, 'title') || id()])
         return picker('Выдать задание', choices, done)
       }
-      const records = kind === 'article' ? articles : dialogs
+      if (kind === 'article') return pickArticle('', done)
+      const records = dialogs
       picker(
-        kind === 'article' ? 'Статьи КПК' : 'Темы диалогов',
+        'Темы диалогов',
         [...records.keys()].map((key) => [key, tr(key)]),
         done,
       )
@@ -535,22 +548,134 @@
     const gallery = lv(dialog, 'div', '', 'qTiles qGallery')
     const currentIcon = get(steps()[0], 'icon').toLowerCase()
     const options = questIcons(tasks, src.cat.sprites)
-    await Promise.all(options.map(async ([id, sprite], i) => {
-      const tile = btn(gallery, '', () => {
-        dialog.close()
-        if (id.toLowerCase() === currentIcon) return
-        put(steps()[0], 'icon', id)
-        change()
-        render()
-      })
-      tile.setAttribute('aria-label', 'Иллюстрация ' + (i + 1))
-      tile.setAttribute('aria-pressed', String(id.toLowerCase() === currentIcon))
-      tile.disabled = true
-      await src.drawSprite(tile, sprite, tile)
-      if (tile.disabled) tile.remove()
-    }))
-    if (!gallery.childElementCount) lv(dialog, 'p', 'Не удалось найти изображения заданий в игровых текстурах.')
-    gallery.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+    await Promise.all(
+      options.map(async ([id, sprite], i) => {
+        const tile = btn(gallery, '', () => {
+          dialog.close()
+          if (id.toLowerCase() === currentIcon) return
+          put(steps()[0], 'icon', id)
+          change()
+          render()
+        })
+        tile.setAttribute('aria-label', 'Иллюстрация ' + (i + 1))
+        tile.setAttribute('aria-pressed', String(id.toLowerCase() === currentIcon))
+        tile.disabled = true
+        await src.drawSprite(tile, sprite, tile)
+        if (tile.disabled) tile.remove()
+      }),
+    )
+    if (!gallery.childElementCount)
+      lv(dialog, 'p', 'Не удалось найти изображения заданий в игровых текстурах.')
+    gallery.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
+  }
+  function articlePreview(host, key) {
+    host.replaceChildren()
+    const data = articles.get(key)
+    if (!key) {
+      lv(host, 'small', 'Статья не выбрана')
+      return
+    }
+    const sprite = src.cat.sprites.get(data?.icon.toLowerCase())
+    if (sprite) src.drawSprite(lv(host, 'span', '', 'questIcon'), sprite)
+    lv(host, 'strong', tr(data?.title || key))
+    const text = tr(data?.text)
+    lv(
+      host,
+      'p',
+      text && !(text === data?.text && /^[\w.-]+$/.test(text))
+        ? text.replace(/%c\[[^\]]*\]/g, '').replaceAll('\\n', '\n')
+        : 'Текст статьи не найден в подключённых ресурсах.',
+    )
+  }
+  function pickArticle(active, done) {
+    const d = logicPopup('Статьи КПК')
+    d.classList.add('qPicker')
+    const search = lv(d, 'input')
+    search.placeholder = 'Поиск по названию или содержанию'
+    const split = lv(d, 'div', '', 'qArticles')
+    const results = lv(split, 'div', '', 'qResults')
+    const preview = lv(split, 'div', '', 'qPreview')
+    const apply = btn(
+      d,
+      'Выбрать статью',
+      () => {
+        d.close()
+        done(active)
+      },
+      'primary',
+    )
+    function draw() {
+      results.replaceChildren()
+      const q = search.value.trim().toLowerCase()
+      const choices = [...articles].filter(([key, a]) =>
+        [key, tr(a.title), tr(a.text)].join(' ').toLowerCase().includes(q),
+      )
+      if (!choices.some(([k]) => k === active)) active = choices[0]?.[0]
+      apply.disabled = !active
+      preview.replaceChildren()
+      if (!active) {
+        lv(results, 'p', articles.size ? 'Ничего не найдено' : 'Нет доступных статей')
+        return
+      }
+      let selected
+      for (const [key, a] of choices) {
+        const b = btn(results, tr(a.title), () => {
+          selected?.classList.remove('on')
+          selected = b
+          active = key
+          b.classList.add('on')
+          articlePreview(preview, key)
+        })
+        if (key === active) {
+          selected = b
+          b.classList.add('on')
+        }
+      }
+      articlePreview(preview, active)
+      selected.scrollIntoView({ block: 'nearest' })
+    }
+    search.oninput = draw
+    draw()
+    search.focus()
+  }
+  function priority(host) {
+    const bar = lv(host, 'div', '', 'qPriority')
+    lv(bar, 'strong', 'Приоритет')
+    const values = [
+      ['', 'Авто'],
+      ['0', 'Высокий'],
+      ['250', 'Обычный'],
+      ['500', 'Низкий'],
+    ]
+    const controls = values.map(([value, label]) =>
+      btn(bar, label, () => {
+        input.value = value
+        update()
+      }),
+    )
+    const input = lv(bar, 'input')
+    input.type = 'number'
+    input.min = '-1'
+    input.max = '4294967295'
+    input.setAttribute('aria-label', 'Точный приоритет')
+    input.placeholder = 'Авто'
+    input.value = task.getAttribute('prio') || ''
+    function sync() {
+      controls.forEach((b, i) => b.setAttribute('aria-pressed', String(input.value === values[i][0])))
+    }
+    function update() {
+      if (input.value) task.setAttribute('prio', input.value)
+      else task.removeAttribute('prio')
+      sync()
+      change()
+    }
+    input.oninput = update
+    sync()
+    lv(
+      host,
+      'small',
+      'Чем меньше число, тем выше приоритет. В режиме «Авто» игра использует значение по умолчанию.',
+    )
   }
   function render() {
     const top = body.scrollTop
@@ -560,7 +685,20 @@
     const icon = btn(head, '◎', pickQuestIcon, 'questIcon')
     icon.title = 'Выбрать значок из игровых текстур'
     src.drawSprite(icon, src.cat.sprites.get(get(steps()[0], 'icon').toLowerCase()))
-    field(
+    const keyInput = field(
+      head,
+      'ID квеста',
+      id(),
+      original
+        ? null
+        : (v) => {
+            task.setAttribute('id', v)
+            title.placeholder = questTitle(v)
+            nav(tabs)
+          },
+      'test_quest',
+    )
+    const title = field(
       head,
       'Название',
       labelOf(task, 'title'),
@@ -568,16 +706,10 @@
         labels.set(task, v)
         nav(tabs)
       },
-      'Название квеста',
+      questTitle(id()),
     )
-    field(head, 'ID квеста', id(), original ? null : (v) => task.setAttribute('id', v), 'esc_my_quest')
-    field(
-      head,
-      'Приоритет',
-      task.getAttribute('prio'),
-      (v) => (v ? task.setAttribute('prio', v) : task.removeAttribute('prio')),
-      'По умолчанию',
-    )
+    if (!original && !id()) keyInput.focus()
+    priority(summary)
     const issue = row(summary)
     lv(issue, 'span', 'Выдача квеста')
     for (const [p, f] of files) {
@@ -646,50 +778,47 @@
         render()
       })
     }
-    const more = lv(detail, 'details')
-    lv(more, 'summary', 'Значок, статья и отметка на карте')
-    const fields = grid(more)
     if (!i) {
+      const versions = grid(detail)
       for (const [key, title] of [
         ['version', 'Версия квеста'],
         ['objectives_version', 'Версия задач'],
       ])
         field(
-          fields,
+          versions,
           title,
           task.getAttribute(key),
           (v) => (v ? task.setAttribute(key, v) : task.removeAttribute(key)),
           'По умолчанию',
         )
     }
+    const article = get(current, 'article')
+    if (!i || article) {
+      const panel = block(body, 'Статья в КПК')
+      const actions = row(panel)
+      const preview = lv(actions, 'div', '', 'qPreview')
+      articlePreview(preview, article)
+      const set = (value) => {
+        put(current, 'article', value)
+        change()
+        render()
+      }
+      btn(actions, article ? 'Сменить статью' : 'Выбрать статью', () => pickArticle(article, set))
+      if (article) btn(actions, 'Убрать', () => set(''))
+    }
+    const fields = lv(block(body, 'Отметка на карте'), 'div', '', 'qMap')
     for (const [key, name] of [
-      ['icon', 'ID значка'],
-      ['article', 'Статья в КПК'],
       ['object_story_id', 'Story ID объекта'],
       ['map_location_type', 'Тип метки'],
-    ]) {
-      if (i && key === 'icon') continue
-      const input = field(fields, name, get(current, key), (v) => put(current, key, v))
-      if (key === 'article' && articles.size)
-        btn(input.parentElement, 'Выбрать статью', () =>
-          picker(
-            'Статья',
-            [...articles].map(([k, p]) => [k, sectionLabel(p)]),
-            (v) => {
-              put(current, key, v)
-              change()
-              render()
-            },
-          ),
-        )
-    }
+    ])
+      field(fields, name, get(current, key), (v) => put(current, key, v))
     field(fields, 'Подсказка метки', first(current, 'map_location_type')?.getAttribute('hint'), (v) => {
       const mark = first(current, 'map_location_type') || append(current, 'map_location_type')
       if (v) mark.setAttribute('hint', v)
       else mark.removeAttribute('hint')
     })
     lv(
-      detail,
+      body,
       'small',
       'Срабатывает полный набор инфопорций или все функции проверки. Провал проверяется первым. Функции Lua указывайте без скобок.',
     )
@@ -702,22 +831,32 @@
     check(/^[\w.-]+$/.test(id()), 'Укажите ID квеста латиницей без пробелов.')
     if (!original)
       check(![...tasks.values()].flat().some((t) => t.id === id()), 'Квест с таким ID уже существует.')
-    check(/^-?\d+$/.test(task.getAttribute('prio') ?? '0'), 'Приоритет должен быть целым числом.')
+    const prio = Number(task.getAttribute('prio'))
+    check(Number.isInteger(prio) && prio >= -1 && prio <= 4294967295, 'Проверьте приоритет квеста.')
     for (const key of ['version', 'objectives_version'])
       check(/^\d+$/.test(task.getAttribute(key) ?? '0'), 'Версия должна быть целым неотрицательным числом.')
     const clone = task.cloneNode(true)
     const writeLabel = (node, target, key, suffix, fallback) => {
-      const value = labelOf(node, key)
+      const value =
+        labelOf(node, key) ||
+        (key === 'title' ? questTitle(id()) : fallback ? '' : 'Задача ' + steps().indexOf(node))
       if (!value && fallback) {
         put(target, key, fallback)
         return
       }
       check(value, 'Заполните название и тексты задач.')
       if (value === tr(get(node, key))) return
-      const base = 'compass_' + id() + '_' + suffix
-      let next = base,
-        n = 1
-      while (src.cat.strings.has(next) || words[next]) next = base + '_' + n++
+      const base = id() + '_' + suffix
+      const owner = original && get(node, key) === base
+      const shared =
+        owner &&
+        [...tasks.values()].some((records) =>
+          records.some(
+            (other) =>
+              other !== original && (other.title === base || other.steps?.some((step) => step.text === base)),
+          ),
+        )
+      const next = questStringKey(base, src.cat.strings, words, owner && !shared)
       words[next] = value
       put(target, key, next)
     }
@@ -726,7 +865,7 @@
     steps().forEach((s, i) => {
       const o = objs[i]
       if (!i && get(s, 'text') === get(task, 'title') && !labels.has(s)) put(o, 'text', get(clone, 'title'))
-      else writeLabel(s, o, 'text', 'step_' + i, !i && get(clone, 'title'))
+      else writeLabel(s, o, 'text', i ? 'name_' + i : 'description', !i && get(clone, 'title'))
       const seen = new Set()
       for (const n of o.children) {
         if (!/^(infoportion|function)_(?:set_|call_)?(?:complete|fail)$/.test(n.tagName)) continue
@@ -830,7 +969,12 @@
         const doc = NpcXml.open(await src.read(table))
         const reserved = NpcXml.stringValues(doc)
         for (const key of Object.keys(words))
-          check(!reserved.has(key), 'Таблица строк изменилась. Откройте редактор заново.')
+          check(
+            src.cat.strings.has(key)
+              ? reserved.get(key)?.replaceAll('\\n', '\n') === src.cat.strings.get(key)
+              : !reserved.has(key),
+            'Таблица строк изменилась. Откройте редактор заново.',
+          )
         files.set(table, doc)
         updates.set(table, NpcXml.translations(doc, null, words).result.text)
       }
@@ -956,10 +1100,23 @@ function sectionLabel(path) {
 function questIcons(tasks, sprites) {
   const icons = new Map()
   for (const records of tasks.values()) {
-    for (const {icon} of records) {
+    for (const { icon } of records) {
       const key = icon?.trim().toLowerCase()
       if (key && sprites.has(key) && !icons.has(key)) icons.set(key, [icon.trim(), sprites.get(key)])
     }
   }
   return [...icons.values()]
+}
+
+function questTitle(key) {
+  const text = key.replace(/[_-]+/g, ' ').trim()
+  return text ? text[0].toUpperCase() + text.slice(1) : 'Новый квест'
+}
+
+function questStringKey(base, strings, words, owned) {
+  if (owned && !Object.hasOwn(words, base)) return base
+  let key = base,
+    i = 1
+  while (strings.has(key) || Object.hasOwn(words, key)) key = base + '_' + i++
+  return key
 }

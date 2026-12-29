@@ -312,3 +312,96 @@ dialog.qPicker {
   height: 100%;
   object-fit: contain;
 }
+#quest .qHead {
+  grid-template-columns: auto minmax(130px, 1fr) minmax(160px, 1.5fr);
+}
+.qPriority,
+.qMap {
+  display: grid;
+  align-items: center;
+  gap: 7px;
+}
+.qPriority {
+  margin-top: 14px;
+  grid-template-columns: auto repeat(4, 1fr) 94px;
+}
+.qPriority button[aria-pressed='true'],
+.qResults button.on {
+  color: var(--accent);
+  background: var(--active);
+  border-color: var(--gold);
+  box-shadow: inset 0 -2px var(--gold);
+}
+.qMap {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.qBlock > .qRow + .qGrid,
+#qBody > small + .qGrid {
+  margin-top: 12px;
+}
+.qArticles {
+  display: grid;
+  grid-template-columns: minmax(190px, 35%) 1fr;
+  gap: 12px;
+  margin: 12px 0;
+  height: min(450px, 54vh);
+}
+.qResults,
+.qPreview {
+  overflow: auto;
+  min-width: 0;
+}
+.qResults button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.qPreview {
+  background: var(--well);
+  padding: 14px;
+  line-height: 1.5;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+}
+.qPreview strong {
+  color: var(--accent);
+}
+.qPreview .questIcon {
+  float: left;
+  margin: 0 12px 6px 0;
+}
+.qPreview p {
+  white-space: pre-wrap;
+  margin: 6px 0 0;
+}
+.qRow .qPreview {
+  flex: 1 1 230px;
+  background: none;
+  padding: 0;
+  border: none;
+  max-height: 130px;
+}
+@container (max-width:640px) {
+  .qPriority {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qMap {
+    grid-template-columns: 1fr;
+  }
+  #quest .qHead {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .qHead label:last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 600px) {
+  .qArticles {
+    grid-template-columns: 1fr;
+    grid-template-rows: 35% 1fr;
+  }
+}

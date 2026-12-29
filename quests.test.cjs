@@ -60,14 +60,30 @@ test('quest and info section labels hide XML paths and distinguish vendor tasks'
     info_l01escape: 'Кордон',
     tasks_sarcofag: 'Саркофаг',
     tasks_custom_area: 'Custom area',
-  })) assert.equal(label('config/gameplay/' + key + '.xml'), title)
+  }))
+    assert.equal(label('config/gameplay/' + key + '.xml'), title)
 })
 test('quest gallery only shows referenced icons across sections, preserving custom IDs once', () => {
   const icons = Function(code.slice(code.indexOf('function questIcons')) + '\nreturn questIcons')()
-  const sprites = new Map(['ui_cur_task', 'ui_icons_pda_subtask_active', 'ui_asus_01', 'custom', 'escape'].map(k => [k,k]))
+  const sprites = new Map(
+    ['ui_cur_task', 'ui_icons_pda_subtask_active', 'ui_asus_01', 'custom', 'escape'].map((k) => [k, k]),
+  )
   const groups = new Map([
-    ['escape', [{icon:'Escape'}, {icon:'missing'}]],
-    ['bar', [{icon:'escape'}, {icon:'Custom'}, {}]],
+    ['escape', [{ icon: 'Escape' }, { icon: 'missing' }]],
+    ['bar', [{ icon: 'escape' }, { icon: 'Custom' }, {}]],
   ])
-  assert.deepEqual(icons(groups, sprites), [['Escape', 'escape'], ['Custom', 'custom']])
+  assert.deepEqual(icons(groups, sprites), [
+    ['Escape', 'escape'],
+    ['Custom', 'custom'],
+  ])
+})
+test('generated quest names keep their own keys and avoid existing or shared strings', () => {
+  const { questTitle, questStringKey } = Function(
+    code.slice(code.indexOf('function questTitle')) + '\nreturn {questTitle,questStringKey}',
+  )()
+  const strings = new Map([['test_quest_title', 'Test quest']])
+  assert.equal(questTitle('test_quest'), 'Test quest')
+  assert.equal(questStringKey('test_quest_title', strings, {}, true), 'test_quest_title')
+  assert.equal(questStringKey('test_quest_title', strings, {}, false), 'test_quest_title_1')
+  assert.equal(questStringKey('test_quest_name_1', strings, {}, false), 'test_quest_name_1')
 })
