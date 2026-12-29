@@ -28,14 +28,15 @@ function logicPopup(title) {
   d.showModal()
   return d
 }
-async function pickInfo(value, done, allowCreate = true) {
+async function pickInfo(value, done, allowCreate = true, context = null) {
   const d = logicPopup('Инфопорции игры')
   d.classList.add('infoBrowser')
   const layout = lv(d, 'div', '', 'infoLayout')
   const left = lv(layout, 'section'),
     right = lv(layout, 'section')
-  lv(left, 'strong', 'Файлы игры')
-  const heading = lv(right, 'strong', 'Все файлы')
+  lv(left, 'strong', context ? 'Разделы' : 'Файлы игры')
+  const all = context ? 'Все разделы' : 'Все файлы'
+  const heading = lv(right, 'strong', all)
   function query(box, label) {
     const field = lv(box, 'input')
     field.type = 'search'
@@ -43,7 +44,7 @@ async function pickInfo(value, done, allowCreate = true) {
     field.setAttribute('aria-label', label)
     return field
   }
-  const filter = query(left, 'Найти XML-файл…'),
+  const filter = query(left, context ? 'Найти раздел…' : 'Найти XML-файл…'),
     search = query(right, 'Найти инфопорцию…')
   const sources = lv(left, 'div', '', 'infoSources')
   const list = lv(right, 'div', '', 'lvInfo')
@@ -51,13 +52,14 @@ async function pickInfo(value, done, allowCreate = true) {
   note.setAttribute('aria-live', 'polite')
   search.focus()
   try {
-    const { ids, byFile, missing } = await logicInfos()
+    const { ids, byFile, missing } = context ? context.index() : await logicInfos()
     if (!d.open) return
     const files = [...byFile.keys()].sort((a, b) => a.localeCompare(b, 'ru', { numeric: true }))
-    const short = (path) => path.replace(/^config\/gameplay\//, '')
+    const short = context?.label || ((path) => path.replace(/^config\/gameplay\//, ''))
     let selected = ids.get(value) || ''
     const create = allowCreate
       ? lvButton(d.querySelector('.lvBar'), '＋ Создать инфопорцию', () => {
+          if (context) return context.create(selected, (id) => { done(id); d.close() })
           if (!selected) {
             note.textContent = 'Выберите файл слева, в котором сохранить инфопорцию.'
             filter.focus()
@@ -76,14 +78,14 @@ async function pickInfo(value, done, allowCreate = true) {
         selected = path
         draw()
       })
-      b.title = path || 'Искать во всех доступных файлах'
+      b.title = context ? label : path || 'Искать во всех доступных файлах'
       lv(b, 'span', label)
       lv(b, 'small', String(count))
       buttons.set(path, b)
     }
-    source('', 'Все файлы', ids.size)
+    source('', all, ids.size)
     for (const file of files) source(file, short(file), byFile.get(file).size)
-    const none = lv(sources, 'small', 'Файл не найден')
+    const none = lv(sources, 'small', context ? 'Раздел не найден' : 'Файл не найден')
     none.hidden = true
     filter.oninput = () => {
       const q = filter.value.toLowerCase().trim()
@@ -92,12 +94,12 @@ async function pickInfo(value, done, allowCreate = true) {
     }
     function draw() {
       for (const [file, b] of buttons) b.setAttribute('aria-pressed', file === selected)
-      heading.textContent = selected ? short(selected) : 'Все файлы'
+      heading.textContent = selected ? short(selected) : all
       const q = search.value.trim().toLowerCase()
       const pool = selected ? byFile.get(selected) : ids
       const matches = [...pool.keys()].filter((id) => id.toLowerCase().includes(q)).sort()
       if (create)
-        create.title = selected ? 'Добавить в ' + short(selected) : 'Сначала выберите XML-файл слева'
+        create.title = selected ? 'Добавить в ' + short(selected) : context ? 'Выбрать раздел' : 'Сначала выберите XML-файл слева'
       list.replaceChildren()
       list.scrollTop = 0
       note.replaceChildren()
@@ -126,7 +128,7 @@ async function pickInfo(value, done, allowCreate = true) {
             d.close()
           })
           lv(b, 'span', id)
-          if (!selected) lv(b, 'small', short(ids.get(id)))
+          if (!selected && !context) lv(b, 'small', short(ids.get(id)))
           b.setAttribute('aria-pressed', id === value)
         }
         count = list.children.length

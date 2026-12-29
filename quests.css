@@ -285,3 +285,13 @@ dialog.qPicker {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.qTiles button[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: var(--active);
+  color: var(--accent);
+  box-shadow: inset 3px 0 var(--gold);
+}
+.qTiles button:has(small) {
+  display: grid;
+  gap: 4px;
+}

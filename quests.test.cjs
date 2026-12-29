@@ -51,3 +51,14 @@ test('failed quest write restores the previously saved localization and info fil
     [1, 1, 1],
   )
 })
+test('quest and info section labels hide XML paths and distinguish vendor tasks', () => {
+  const label = Function(code.slice(code.indexOf('function sectionLabel')) + '\nreturn sectionLabel')()
+  for (const [key, title] of Object.entries({
+    game_tasks: 'Основные задания',
+    game_tasks_by_vendor: 'Задания торговцев',
+    tasks_escape: 'Кордон',
+    info_l01escape: 'Кордон',
+    tasks_sarcofag: 'Саркофаг',
+    tasks_custom_area: 'Custom area',
+  })) assert.equal(label('config/gameplay/' + key + '.xml'), title)
+})

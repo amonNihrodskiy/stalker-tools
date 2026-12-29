@@ -172,10 +172,10 @@ function insertPortions(xml, records) {
   }
   return xml.slice(0, end) + nl + lines.join(nl) + nl + xml.slice(end)
 }
-async function createPortion(path, done) {
+async function createPortion(path, done, context = null) {
   const d = logicPopup('Новая инфопорция')
   d.classList.add('portionEditor')
-  lv(d, 'small', path)
+  lv(d, 'small', context ? context.label(path) : path)
   const name = lv(d, 'input')
   name.placeholder = 'Уникальный ID, например esc_found_cache'
   name.focus()
@@ -204,7 +204,7 @@ async function createPortion(path, done) {
       input.placeholder = 'Имя функции, например dialogs.check_task'
       input.oninput = () => (item[1] = input.value.trim())
     } else {
-      const rec = catalog.logicResources?.[portionKinds[key][1]]?.get(val)
+      const rec = !context && catalog.logicResources?.[portionKinds[key][1]]?.get(val)
       if (rec) resourceCard(content, rec)
       else lv(content, 'strong', val)
     }
@@ -217,7 +217,8 @@ async function createPortion(path, done) {
   const buttons = lv(d, 'div', '', 'portionButtons')
   function choose(key) {
     const kind = portionKinds[key][1]
-    if (kind === 'info') pickInfo('', (v) => add(key, v), false)
+    if (context && kind !== 'script') context.pick(kind, (v) => add(key, v))
+    else if (kind === 'info') pickInfo('', (v) => add(key, v), false)
     else if (kind === 'script') add(key, '')
     else pickResource(kind, (v) => add(key, v))
   }
@@ -227,11 +228,29 @@ async function createPortion(path, done) {
   lv(extra, 'summary', 'Дополнительные действия')
   lv(extra, 'p', 'Тема диалога станет доступна при разговоре. Инфопорция сама разговор не запускает.')
   const more = lv(extra, 'div', '', 'portionButtons')
-  for (const key of ['dialog', 'disable', 'article_disable', 'give_info', 'disable_info']) lvButton(more, portionKinds[key][0], () => choose(key))
-  const note = lv(d, 'p', 'Создание добавит запись в проект. На диск она попадёт при компиляции all.spawn.')
+  for (const key of ['dialog', 'disable', 'article_disable', 'give_info', 'disable_info'])
+    lvButton(more, portionKinds[key][0], () => choose(key))
+  const note = lv(
+    d,
+    'p',
+    context
+      ? 'Инфопорция будет записана при сохранении квеста.'
+      : 'Создание добавит запись в проект. На диск она попадёт при компиляции all.spawn.',
+  )
   const save = lvButton(d, 'Создать и выбрать', async () => {
     save.disabled = true
     try {
+      if (context) {
+        const id = name.value.trim()
+        context.stage(
+          path,
+          id,
+          rows.map((r) => r.slice()),
+        )
+        d.close()
+        done(id)
+        return
+      }
       check(local && directory, 'Для создания подключите локальную папку игры')
       const id = name.value.trim(),
         index = await logicInfos()

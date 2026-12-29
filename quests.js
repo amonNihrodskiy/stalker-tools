@@ -17,9 +17,9 @@
     current,
     busy = false,
     changed = false,
-    tables = [],
-    warnings = []
-  const registeredInfos = new Set()
+    tables = []
+  const registeredInfos = new Set(),
+    dialogs = new Map()
   const dirty = () => changed
   const xml = new XMLSerializer()
   const tr = (k) => src.cat.strings.get(k) || src.cat.strings.get(k?.toLowerCase()) || k || ''
@@ -61,17 +61,17 @@
     src = path = task = original = current = null
     for (const map of [files, infos, tasks, pending, articles]) map.clear()
     spriteNames.clear()
+    dialogs.clear()
     registeredInfos.clear()
     grant = ''
     tables = []
-    warnings = []
     changed = false
     search.value = ''
     list.replaceChildren()
     body.replaceChildren()
     status('')
     $('questIntro').hidden = false
-    $('qFile').textContent = 'Файлы квестов'
+    $('qFile').textContent = 'Разделы квестов'
     controls()
   }
   const editor = { name: 'Редактор квестов', reset, dirty, busy: () => busy }
@@ -108,7 +108,7 @@
     const entries = nodes(doc, 'game_task')
     if (
       entries.length ||
-      /^tasks?[_\.]/.test(basename(path)) ||
+      /^(?:game_)?tasks?[_.]/.test(basename(path)) ||
       doc.roots.some((n) => n.name === 'game_tasks')
     ) {
       const cat = {}
@@ -122,6 +122,7 @@
       )
     }
     for (const node of nodes(doc, 'info_portion')) infos.set(nodeId(node), path)
+    for (const node of nodes(doc, 'dialog')) if (nodeId(node)) dialogs.set(nodeId(node), path)
     for (const node of nodes(doc, 'article')) if (nodeId(node)) articles.set(nodeId(node), path)
   }
   async function load() {
@@ -154,11 +155,28 @@
       if (online) {
         paths.clear()
         for (const p of [...groups.game_tasks, ...groups.info_portions]) paths.add(p)
-        for (const name of ['escape', 'bar', 'yantar']) {
+        for (const name of [
+          'escape',
+          'bar',
+          'yantar',
+          'sarcofag',
+          'military',
+          'radar',
+          'garbage',
+          'deadcity',
+          'darkvalley',
+          'aes',
+          'agroprom',
+        ]) {
           paths.add('config/gameplay/tasks_' + name + '.xml')
           paths.add('config/text/eng/string_table_tasks_' + name + '.xml')
         }
-        for (const p of ['gameplay/info_l01escape', 'gameplay/info_l03agroprom', 'ui/ui_iconstotal'])
+        for (const p of [
+          'gameplay/game_tasks_by_vendor',
+          'gameplay/info_l01escape',
+          'gameplay/info_l03agroprom',
+          'ui/ui_iconstotal',
+        ])
           paths.add('config/' + p + '.xml')
       }
       const texts = new Map(),
@@ -180,18 +198,23 @@
             return
           }
           const clean = text.replace(/<!--[\s\S]*?-->/g, '')
-          const links = [...clean.matchAll(/^\s*#include\s+"([^"]+)"/gm)].map((m) =>
-            logicPath(p, m[1]).toLowerCase(),
-          )
+          const links = []
+          for (const match of clean.matchAll(/^\s*#include\s+["']([^"']+)["']/gm)) {
+            try {
+              links.push(logicPath(p, match[1]))
+            } catch {
+              /* A custom include must not hide the tasks defined in this file. */
+            }
+          }
           included.set(p, links)
           if (
-            !/<(?:game_tasks?|info_portion|game_information_portions|article)\b/.test(clean) &&
-            !/^tasks?[_.]/.test(basename(p))
+            !/<(?:game_tasks?|info_portion|game_information_portions|article|dialog)\b/.test(clean) &&
+            !/^(?:game_)?tasks?[_.]/.test(basename(p))
           )
             return
           index(p, NpcXml.open(bytes))
         } catch (e) {
-          if (!online && p.includes('/gameplay/')) warnings.push(basename(p) + ' · ' + e.message)
+          if (!online) console.debug('Пропущен ресурс', p, e.message)
         }
       }
       await src.pool([...paths], read)
@@ -203,23 +226,18 @@
           }
           for (const link of included.get(p) || []) set.add(link)
         }
-        if ([...set].some((p) => included.has(p))) {
-          if (group === 'info_portions') {
-            for (const p of set) registeredInfos.add(p)
-            for (const [key, p] of infos) if (!set.has(p)) infos.delete(key)
-          }
-          if (group === 'game_tasks' && [...set].some((p) => tasks.get(p)?.length))
-            for (const p of tasks.keys()) if (!set.has(p)) tasks.delete(p)
+        if (group === 'info_portions' && [...set].some((p) => included.has(p))) {
+          for (const p of set) registeredInfos.add(p)
+          for (const [key, p] of infos) if (!set.has(p)) infos.delete(key)
         }
       }
       for (const p of [...texts.keys()].sort()) {
         readXml(src.cat, p, texts.get(p))
         if (/<string\b/.test(texts.get(p)) || /<string_table\b/.test(texts.get(p))) tables.push(p)
       }
-      check(tasks.size, 'Не найдены файлы заданий в config/gameplay. ' + warnings.join(' · '))
+      check(tasks.size, 'Не найдены задания. Проверьте подключённую папку игры.')
       const ordered = [...tasks.keys()].sort()
       openFile(ordered.find((p) => tasks.get(p).length) || ordered[0])
-      if (warnings.length) status('Пропущены файлы · ' + warnings.join(' · '))
     } catch (e) {
       reset()
       $('questIntro').hidden = true
@@ -233,7 +251,7 @@
     const d = logicPopup(title)
     d.classList.add('qPicker')
     const input = lv(d, 'input')
-    input.placeholder = 'Поиск по названию или ID'
+    input.placeholder = title.startsWith('Раздел') ? 'Найти раздел…' : 'Поиск по названию или ID'
     if (extra) extra(d)
     const items = lv(d, 'div', '', 'qTiles')
     function draw() {
@@ -249,9 +267,9 @@
             done(k)
           })
           if (sprite) src.drawSprite(lv(b, 'span', '', 'questIcon'), sprite)
-          const file = k.includes('/')
-          lv(b, 'strong', file ? s : k)
-          if (s && s !== k) lv(b, 'small', file ? k : s)
+          lv(b, 'strong', s || k)
+          if (!k.includes('/') && s && s !== k) lv(b, 'small', k)
+          if (k === path) b.setAttribute('aria-pressed', 'true')
         }
         i += 60
         if (i < found.length) {
@@ -272,8 +290,8 @@
     !changed || (await compassPrompt('Сбросить несохранённые изменения квеста и инфопорций?', 'Сбросить'))
   $('qFile').onclick = () =>
     picker(
-      'Файлы квестов',
-      [...tasks].sort().map(([k, v]) => [k, '▤  ' + basename(k) + ' · ' + v.length]),
+      'Разделы квестов',
+      [...tasks].sort().map(([k, v]) => [k, '▤  ' + sectionLabel(k) + ' · ' + v.length]),
       async (p) => {
         if (p !== path && (await discard())) openFile(p)
       },
@@ -281,7 +299,7 @@
   function openFile(p) {
     path = p
     search.value = ''
-    $('qFile').textContent = '▤  ' + basename(p) + ' · ' + tasks.get(p).length
+    $('qFile').textContent = '▤  ' + sectionLabel(p) + ' · ' + tasks.get(p).length
     select(tasks.get(p)[0] || null)
   }
   function drawList() {
@@ -407,55 +425,69 @@
   let grant = ''
   const removedGrants = new Set(),
     spriteNames = new Map()
+  function infoIndex() {
+    const ids = new Map(infos),
+      byFile = new Map()
+    for (const [key, record] of pending) ids.set(key, record.path)
+    for (const [p, doc] of files)
+      if (
+        (!registeredInfos.size || registeredInfos.has(p)) &&
+        doc.roots.some((n) => n.name === 'game_information_portions' && !n.single)
+      )
+        byFile.set(p, new Set())
+    for (const [key, p] of ids) {
+      if (!byFile.has(p)) byFile.set(p, new Set())
+      byFile.get(p).add(key)
+    }
+    return { ids, byFile, missing: [] }
+  }
+  const portionContext = {
+    label: sectionLabel,
+    index: infoIndex,
+    create(selected, done) {
+      const options = [...infoIndex().byFile.keys()].filter((p) =>
+        files.get(p).roots.some((n) => n.name === 'game_information_portions' && !n.single),
+      )
+      const open = (p) => createPortion(p, done, portionContext)
+      if (options.includes(selected)) return open(selected)
+      if (!options.length) return status('Нет доступных разделов для записи инфопорций.')
+      if (options.length === 1) return open(options[0])
+      picker(
+        'Раздел для новой инфопорции',
+        options.sort().map((p) => [p, sectionLabel(p)]),
+        open,
+      )
+    },
+    pick(kind, done) {
+      if (kind === 'info') return pickInfo('', done, false, portionContext)
+      if (kind === 'task') {
+        const choices = [...tasks.values()].flat().map((t) => [t.id, tr(t.title) || t.id])
+        if (!original && id()) choices.unshift([id(), labelOf(task, 'title') || id()])
+        return picker('Выдать задание', choices, done)
+      }
+      const records = kind === 'article' ? articles : dialogs
+      picker(
+        kind === 'article' ? 'Статьи КПК' : 'Темы диалогов',
+        [...records.keys()].map((key) => [key, tr(key)]),
+        done,
+      )
+    },
+    stage(p, key, fields) {
+      check(
+        !infos.has(key) &&
+          !pending.has(key) &&
+          ![...(project?.logicFiles?.values() || [])].some((f) => f.portions?.some((v) => v.id === key)),
+        'Такая инфопорция уже существует.',
+      )
+      insertPortions(files.get(p).text, [{ id: key, fields }])
+      pending.set(key, { path: p, fields })
+    },
+  }
   function newInfo(done) {
-    const d = logicPopup('Новая инфопорция')
-    const name = lv(d, 'input')
-    name.placeholder = 'Уникальный ID · esc_found_cache'
-    const choices = lv(d, 'div', '', 'qTiles')
-    const note = lv(d, 'p', 'Выберите файл. Инфопорция будет записана при сохранении квеста.')
-    const available = [...files].filter(
-      ([p, f]) =>
-        f.roots.some((n) => n.name === 'game_information_portions' && !n.single) &&
-        (!registeredInfos.size || registeredInfos.has(p)),
-    )
-    if (!available.length) note.textContent = 'Не найден доступный XML с корнем game_information_portions.'
-    for (const [p] of available)
-      btn(choices, basename(p), () => {
-        const key = name.value.trim()
-        if (
-          !/^[a-zA-Z_][\w.-]*$/.test(key) ||
-          infos.has(key) ||
-          pending.has(key) ||
-          [...(project?.logicFiles?.values() || [])].some((f) => f.portions?.some((v) => v.id === key))
-        ) {
-          note.textContent = 'Укажите уникальный ID латиницей без пробелов.'
-          name.focus()
-          return
-        }
-        pending.set(key, p)
-        d.close()
-        done(key)
-        change()
-        render()
-      })
-    name.focus()
+    portionContext.create('', done)
   }
   function pickInfoId(done) {
-    picker(
-      'Выбрать инфопорцию',
-      [...pending, ...infos].map(([key, p]) => [key, basename(p)]),
-      done,
-      (d) =>
-        btn(
-          d,
-          '＋ Создать инфопорцию',
-          () => {
-            d.close()
-            newInfo(done)
-          },
-          'primary',
-        ),
-    )
+    pickInfo('', done, true, portionContext)
   }
   function outcomes(parent, suffix, title) {
     const box = block(parent, title)
@@ -640,7 +672,7 @@
         btn(input.parentElement, 'Выбрать статью', () =>
           picker(
             'Статья',
-            [...articles].map(([k, p]) => [k, basename(p)]),
+            [...articles].map(([k, p]) => [k, sectionLabel(p)]),
             (v) => {
               put(current, key, v)
               change()
@@ -743,11 +775,17 @@
           .map((n) => n.textContent.trim()),
       ])
       const newInfos = new Map()
-      for (const [key, p] of pending)
-        if (used.has(key)) {
-          if (!newInfos.has(p)) newInfos.set(p, [])
-          newInfos.get(p).push({ id: key, fields: key === grant ? [['task', id()]] : [] })
-        }
+      for (const key of used) {
+        const record = pending.get(key)
+        if (!record) continue
+        const p = record.path,
+          fields = record.fields.slice()
+        for (const [tag, value] of fields) if (portionKinds[tag][1] === 'info') used.add(value)
+        if (key === grant && !fields.some(([tag, value]) => tag === 'task' && value === id()))
+          fields.push(['task', id()])
+        if (!newInfos.has(p)) newInfos.set(p, [])
+        newInfos.get(p).push({ id: key, fields })
+      }
       if (grant && !pending.has(grant)) {
         const p = infos.get(grant),
           doc = files.get(p),
@@ -822,7 +860,7 @@
         for (const [k, v] of Object.entries(words)) catalog.strings.set(k, v)
       }
       search.value = ''
-      $('qFile').textContent = '▤  ' + basename(path) + ' · ' + tasks.get(path).length
+      $('qFile').textContent = '▤  ' + sectionLabel(path) + ' · ' + tasks.get(path).length
       select(tasks.get(path).find((t) => t.id === saved))
       list.querySelector('.on')?.scrollIntoView({ block: 'nearest' })
       status('Сохранено · ' + saved)
@@ -861,4 +899,53 @@ async function commitQuests(plans) {
     }
     throw errors.length ? Error(e.message + ' · Проверьте файлы ' + errors.join(', ')) : e
   }
+}
+
+function sectionLabel(path) {
+  const key = path
+    .split('/')
+    .pop()
+    .replace(/\.xml$/i, '')
+    .toLowerCase()
+  const names = {
+    game_tasks: 'Основные задания',
+    game_tasks_by_vendor: 'Задания торговцев',
+    tasks: 'Общие задания',
+    escape: 'Кордон',
+    garbage: 'Свалка',
+    agroprom: 'Агропром',
+    darkvalley: 'Тёмная долина',
+    bar: 'Бар',
+    rostok: 'Дикая территория',
+    yantar: 'Янтарь',
+    military: 'Армейские склады',
+    radar: 'Радар',
+    pripyat: 'Припять',
+    aes: 'ЧАЭС',
+    aes2: 'ЧАЭС · второй блок',
+    sarcofag: 'Саркофаг',
+    sarcofag2: 'Саркофаг · второй уровень',
+    deadcity: 'Мёртвый город',
+    darkscape: 'Тёмная Лощина',
+    agroprom_underground: 'Подземелья Агропрома',
+    labx18: 'Лаборатория X18',
+    labx16: 'Лаборатория X16',
+    bunker: 'Бункер',
+    stancia: 'ЧАЭС',
+    portions: 'Общие инфопорции',
+    portions_light: 'Освещение',
+    portions_test: 'Тестовые отметки',
+    known_objects: 'Известные объекты',
+    level_tips: 'Подсказки',
+    lchanger_ico: 'Переходы',
+    stories: 'Истории',
+    storyline_info_taskmanager: 'Сюжетные задания',
+    storyline_info_radar: 'Сюжет · Радар',
+  }
+  const part = key.replace(/^(?:tasks?|info|encyclopedia)_/, '').replace(/^l\d{1,2}_?/, '')
+  return (
+    (Object.hasOwn(names, key) && names[key]) ||
+    (Object.hasOwn(names, part) && names[part]) ||
+    part.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase())
+  )
 }
