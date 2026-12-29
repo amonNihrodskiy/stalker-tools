@@ -1311,3 +1311,13 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
   #gear .gearSocket .gearCaption {font-size:12px}
   #gear .socketNote small {font-size:12px}
 }
+#gear .gearMeter {display:grid;align-content:space-between;gap:10px;min-width:0;padding:10px;background:var(--card);border-radius:5px}
+#gear .gearMeter .gearCaption {font-size:13px;font-weight:700;line-height:1.25}
+#gear .statIcon {display:grid;place-items:center;flex:0 0 29px;height:29px;color:var(--accent);background:var(--well);border-radius:5px}
+#gear .statIcon svg {width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#gear .meterBar {display:flex;align-items:center;gap:6px;color:var(--dim)}
+#gear .meterBar input[type=range] {flex:1;min-width:0;width:100%;height:30px;padding:0;border:0;background:none;box-shadow:none;accent-color:var(--gold);cursor:pointer}
+#gear .meterBar input[type=number] {width:72px;padding:6px 4px;text-align:center;color:var(--accent);font-weight:bold;appearance:textfield}
+#gear .meterBar input[type=number]::-webkit-inner-spin-button {appearance:none}
+#gear .meterBar input[type=number]:last-child {width:82px}
+#gear .vulnerable .meterBar input[type=number] {color:#ff9982}

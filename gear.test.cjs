@@ -116,3 +116,18 @@ test('Full-height outfit tiles skip portrait rows, deduplicate and bound custom 
   assert.deepEqual(figureCells(128,704,[]),['0,6'])
   assert.ok(figureCells(2048,1024,['18,6']).includes('18,6'))
 })
+test('Gear percentage conversion preserves fractional wear and artefact vulnerability',()=>{
+  const {coefficient}=require('./gear')
+  assert.deepEqual([0,0.5,10,50,100,110].map(coefficient),['0.0','0.005','0.1','0.5','1.0','1.1'])
+})
+test('A missing artefact section gets independent neutral defaults without overwriting other sections',()=>{
+  const {addDamageSection}=require('./gear')
+  const raw='[af_one]\r\ninv_name = first\r\n[af_one_absorbation]\r\nburn_immunity = 0.1\r\n'
+  const {ref,text}=addDamageSection(raw,'af_one','hit_absorbation_sect',{shock_immunity:'0.5'},definitions(raw))
+  const saved=definitions(text)
+  assert.equal(saved.get('af_one').values.get('hit_absorbation_sect').value,ref)
+  assert.equal(saved.get(ref).values.size,9)
+  assert.equal(saved.get(ref).values.get('burn_immunity').value,'1.0')
+  assert.equal(saved.get(ref).values.get('shock_immunity').value,'0.5')
+  assert.equal(saved.get('af_one_absorbation').values.get('burn_immunity').value,'0.1')
+})

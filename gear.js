@@ -197,7 +197,25 @@ const GearLtx=(()=>{
       return (x+2)*64<=width && (y+5)*64<=height
     })
   }
-  return {figureCells,addons,addonKind,itemMesh,patch,damageSection,type,create,definitions,remove,ranks,companions,spawnZone}
+  const damageNames={burn:'Огонь',strike:'Удары',shock:'Электричество',wound:'Раны',radiation:'Радиация',telepatic:'Пси-воздействие',chemical_burn:'Химический ожог',explosion:'Взрыв',fire_wound:'Пули'}
+  function addDamageSection(text,id,key,edits,defs) {
+    const base=id+'_'+companions[key]
+    let ref=base,n=2
+    while (defs.has(ref)) ref=base+'_'+n++
+    const nl=text.includes('\r\n')?'\r\n':'\n'
+    const lines=Object.keys(damageNames).map(type=>{
+      const k=type+'_immunity'
+      const value=edits[k]??'1.0'
+      if (!Number.isFinite(Number(value))) throw Error('Проверьте значение '+k)
+      return k+' = '+value
+    })
+    return {ref,text:patch(text,id,{[key]:ref})+nl+'['+ref+']'+nl+lines.join(nl)+nl}
+  }
+  function coefficient(percent) {
+    const n=Number((percent/100).toFixed(10))
+    return Number.isInteger(n)?n.toFixed(1):String(n)
+  }
+  return {damageNames,addDamageSection,coefficient,figureCells,addons,addonKind,itemMesh,patch,damageSection,type,create,definitions,remove,ranks,companions,spawnZone}
 })()
 if (typeof module!=='undefined') module.exports=GearLtx
 if (typeof document!=='undefined') (()=>{
@@ -550,11 +568,84 @@ if (typeof document!=='undefined') (()=>{
   ]
   function sharedSection(key) {
     const ref=current.cfg[key].toLowerCase()
+    if (/^(sect_)?identity_immunities$/.test(ref)) return true
     if (!defs.get(current.id).values.has(key)) return true
     for (const [id,row] of defs) {
       if (id!==current.id && row.values.get(key)?.value.replaceAll('"','').toLowerCase()===ref) return true
     }
     return false
+  }
+  const statIcons={
+    burn:'M12 2c1 6-7 8-7 13a7 7 0 0 0 14 0c0-3-1-5-3-7l-1 4c-3-2 0-6-3-10ZM12 14c-4 4-3 7 0 7s4-3 0-7Z',
+    strike:'M3 15V9h4v5-9h4v8-10h4v10-8h4v8l2-3 1 2-5 9H8Z',
+    shock:'M14 2 4 14h7l-1 8 10-13h-7Z',
+    wound:'M12 2C10 7 5 11 5 15a7 7 0 0 0 14 0c0-4-5-8-7-13ZM8 15q0 3 3 4',
+    radiation:'M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0ZM8 12H2a10 10 0 0 1 5-9l3 5ZM16 12h6a10 10 0 0 0-5-9l-3 5ZM10 16l-3 5a11 11 0 0 0 10 0l-3-5Z',
+    telepatic:'M2 5h3v5a7 7 0 0 0 14 0V5h3M12 3v18M9 3h6M9 21h6',
+    chemical_burn:'M8 3h8M10 3v6L3 20q0 1 2 1h14q2 0 2-1L14 9V3M7 14h10M10 17h1m3 1h1',
+    explosion:'M12 2l2 6 7-3-4 6 5 3-7 1 1 7-5-5-6 4 2-7-5-4 7-1Z',
+    fire_wound:'M4 15 14 5l7-2-2 7L9 20ZM12 7l5 5M3 18l3 3',
+    health:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z',
+    power:'M3 7h16v10H3ZM21 10v4M6 10v4m4-4v4m4-4v4',
+    bleeding:'M3 14 14 3q2-2 4 0l3 3q2 2 0 4L10 21q-2 2-4 0l-3-3q-2-2 0-4ZM8 9l7 7M12 5l7 7',
+    satiety:'M4 3v6q3 4 6 0V3M7 3v18M18 21V3q-5 2-4 11h4'
+  }
+  function statSlider(grid,label,key,raw,commit,artifact=false) {
+    const effect=key.endsWith('_restore_speed')
+    const kind=key.replace(/_(protection|immunity|restore_speed)$/,'')
+    const wrap=add(grid,'div',null,'gearMeter')
+    const heading=add(wrap,'div',null,'gearCaption')
+    const glyph=add(heading,'span',null,'statIcon')
+    glyph.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+statIcons[kind]+'"/></svg>'
+    add(heading,'span',label)
+    help(heading,label,key)
+    const bar=add(wrap,'div',null,'meterBar')
+    const slider=add(bar,'input')
+    slider.type='range'
+    slider.dataset.key=key
+    slider.setAttribute('aria-label',label)
+    const exact=add(bar,'input')
+    exact.type='number'
+    exact.step='any'
+    exact.required=true
+    exact.setAttribute('aria-label',label+' · точное значение')
+    if (!effect) add(bar,'span','%')
+    const initial=Number(raw)
+    const bound={health:0.001,radiation:0.005,bleeding:0.02,power:0.01,satiety:0.005}[kind]
+    slider.min=effect?-bound:0
+    slider.max=effect?bound:100
+    slider.step=effect?'0.0001':'any'
+    if (!effect) {
+      exact.min=Math.min(0,initial*100)
+      if (!artifact) exact.max=Math.max(100,initial*100)
+    }
+    function paint(n) {
+      const max=effect?Math.max(bound,Math.abs(n)):Math.max(100,n)
+      slider.max=max
+      if (effect) slider.min=-max
+      slider.value=n
+      slider.setAttribute('aria-valuetext',n+(effect?'':' %'))
+      wrap.classList.toggle('vulnerable',artifact && n>100)
+    }
+    exact.value=effect?raw:String(Number((initial*100).toFixed(8)))
+    paint(+exact.value)
+    exact.oninput=()=>{
+      if (!exact.validity.valid) return
+      const n=+exact.value
+      paint(n)
+      commit(effect?exact.value:GearLtx.coefficient(n))
+    }
+    slider.oninput=()=>{
+      // Snap the main control to tens, while preserving precise LTX values in the number field.
+      exact.value=effect?slider.value:Math.round(+slider.value/10)*10
+      exact.oninput()
+    }
+    if (!effect) slider.onkeydown=e=>{
+      if (!['ArrowLeft','ArrowDown','ArrowUp','ArrowRight'].includes(e.key)) return
+      e.preventDefault()
+      slider.value=+slider.value+(['ArrowUp','ArrowRight'].includes(e.key)?10:-10)
+      slider.oninput()
+    }
   }
   function render() {
     body.replaceChildren()
@@ -627,12 +718,18 @@ if (typeof document!=='undefined') (()=>{
     if (weapon(current) && !GearLtx.addonKind(current.id,cfg) && (cfg.ammo_mag_size!=null || cfg.scope_status!=null)) attachments(form,cfg)
     for (const [heading,labels] of sections) {
       if (heading==='Защита владельца' && damage!=='immunities_sect') continue
-      const keys=Object.keys(labels).filter(k=>cfg[k]!=null)
+      const keys=Object.keys(labels).filter(k=>cfg[k]!=null ||
+        (damage && k.endsWith('_restore_speed')) ||
+        (damage==='immunities_sect' && k.endsWith('_protection')))
       if (!keys.length) continue
       const card=add(form,'div',null,'gearCard gearStats')
       add(card,'h3',heading)
       const grid=add(card,'div',null,'gearFields')
       for (const k of keys) {
+        if (k.endsWith('_protection') || (damage && k.endsWith('_restore_speed'))) {
+          statSlider(grid,labels[k],k,cfg[k]??'0',v=>change(k,v))
+          continue
+        }
         const values=cfg[k].split(',').map(v=>v.trim())
         if (values.length>1) {
           const box=add(grid,'div',null,'gearVector')
@@ -644,37 +741,34 @@ if (typeof document!=='undefined') (()=>{
     }
     for (const key of damage?[damage]:[]) {
       const ref=cfg[key]?.toLowerCase()
-      if (!ref || /^(sect_)?identity_immunities$/i.test(ref) || !owners.get(ref)) continue
-      const source=settingsFor(src.cat,ref)
-      const names={burn:'Огонь',strike:'Удары',shock:'Электричество',wound:'Раны',radiation:'Радиация',telepatic:'Пси-воздействие',chemical_burn:'Химический ожог',explosion:'Взрыв',fire_wound:'Пули'}
-      const types=Object.keys(names).filter(k=>source[k+'_immunity']!=null)
-      if (!types.length) continue
+      if (ref && !owners.get(ref)) {
+        add(form,'small','Не удалось однозначно найти секцию '+ref+' в gamedata.')
+        continue
+      }
+      const source=ref?settingsFor(src.cat,ref):{}
+      const names=GearLtx.damageNames
+      const types=Object.keys(names)
       const card=add(form,'div',null,'gearCard gearStats')
       const protect=key==='hit_absorbation_sect'
       add(card,'h3',protect?'Защита и уязвимости от артефакта':'Износ костюма')
-      add(card,'small',protect?'Множитель входящего урона при ношении артефакта. При 1 урон обычный, при 0,8 он ниже на 20 %, при 1,2 — выше на 20 %.':
+      add(card,'small',protect?'Входящий урон · 100 % — без изменений, 80 % — защита на 20 %. Для уязвимости введите значение выше 100 %.':
         'Как быстро повреждается сам костюм. Чем меньше коэффициент, тем меньше износ. При 0 костюм от этого воздействия не портится.')
-      if (!draft.create && sharedSection(key))
+      if (!ref || (!draft.create && sharedSection(key)))
         add(card,'small','При изменении редактор создаст отдельную секцию для этого предмета.')
-      if (!draft.create && rows.some(r=>r!==current && r.cfg[key]===cfg[key] && defs.get(r.id).parents.includes(current.id) && !defs.get(r.id).values.has(key)))
+      if (ref && !draft.create && rows.some(r=>r!==current && r.cfg[key]===cfg[key] && defs.get(r.id).parents.includes(current.id) && !defs.get(r.id).values.has(key)))
         add(card,'small','Изменения также получат варианты, наследующие настройки этого предмета.')
       const grid=add(card,'div',null,'gearFields')
       for (const k of types) {
         const prop=k+'_immunity'
-        const input=field(grid,names[k],prop,draft.special[key]?.[prop]??source[prop],'number')
-        if (draft.create && protect) {
+        const original=source[prop]??(protect||!ref?'1':'0')
+        if (draft.create && protect) (draft.special[key]??={})[prop]??='1.0'
+        statSlider(grid,names[k],prop,draft.special[key]?.[prop]??original,value=>{
           const edits=draft.special[key]??={}
-          edits[prop]??='1'
-          input.value=edits[prop]
-        }
-        input.required=true
-        input.oninput=()=>{
-          const edits=draft.special[key]??={}
-          if (!draft.create && input.value===source[prop]) delete edits[prop]
-          else edits[prop]=input.value
+          if (!draft.create && +value===+original) delete edits[prop]
+          else edits[prop]=value
           if (!Object.keys(edits).length) delete draft.special[key]
           controls()
-        }
+        },protect)
       }
     }
     if (!writable()) for (const node of form.querySelectorAll('input,textarea,button:not(.gearHelp)')) node.disabled=true
@@ -772,7 +866,7 @@ if (typeof document!=='undefined') (()=>{
       add(nv.parentNode,'small','ПНВ наследуется. Удаление строки вернёт настройку родительской секции.')
     } else if (!effects.size) add(nv.parentNode,'small','В gamedata не найдены эффекты ПНВ.')
     for (const [key,label] of [['sprint_allowed','Спринт'],['helmet_available','Отдельный шлем']]) {
-      if (cfg[key]!=null) choice(grid,label,key,/^(1|on|true|yes)$/i.test(cfg[key])?'true':'false',
+      if (key==='sprint_allowed'||cfg[key]!=null) choice(grid,label,key,/^(1|on|true|yes)$/i.test(cfg[key]??'true')?'true':'false',
         [['true','Разрешён'],['false','Запрещён']],v=>change(key,v))
     }
   }
@@ -1177,6 +1271,8 @@ if (typeof document!=='undefined') (()=>{
       const changes={...draft.changes}, words=Object.create(null)
       if (draft.create && /_(hud|immunities|bones|protection|animations|sounds|params|particles)$/.test(id))
         throw Error('Это окончание кода используется для служебных секций.')
+      if (GearLtx.damageSection(current.id,current.cfg)==='immunities_sect' &&
+          current.cfg.sprint_allowed==null && changes.sprint_allowed==null) changes.sprint_allowed='true'
       const config={...current.cfg,...changes}
       for (const [key,label] of Object.entries(GearLtx.addons)) {
         if (changes[key+'_status']==='2' && !config[key+'_name']) throw Error('Выберите обвес «'+label+'».')
@@ -1203,7 +1299,14 @@ if (typeof document!=='undefined') (()=>{
         throw Error('Код предмета для мультиплеера должен начинаться с mp_. Для одиночной игры уберите этот префикс.')
       let text=draft.create?GearLtx.create(file.text,current.id,id,changes,defs,draft.special):GearLtx.patch(file.text,current.id,changes)
       const updates=new Map()
-      if (!draft.create) for (const [key,edits] of Object.entries(draft.special)) {
+      for (const [key,edits] of Object.entries(draft.special)) {
+        if (!current.cfg[key]) {
+          const created=GearLtx.addDamageSection(text,id,key,edits,defs)
+          changes[key]=created.ref
+          text=created.text
+          continue
+        }
+        if (draft.create) continue
         const ref=current.cfg[key].toLowerCase(),source=owners.get(ref)
         if (!source) throw Error('Проверьте секцию '+ref)
         if (sharedSection(key)) {
