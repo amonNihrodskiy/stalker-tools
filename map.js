@@ -501,7 +501,7 @@ function shape(it, test = null) {
   const angle = nums(v.direction || '0,0,0')[1]
   ctx.save()
   ctx.translate(px(x), py(z))
-  ctx.rotate(angle)
+  ctx.rotate(-angle)
   const color = kinds[it.kind][1]
   ctx.strokeStyle = inBatch(it) || it === selected ? 'white' : color
   ctx.fillStyle = color + '20'
@@ -677,7 +677,7 @@ function draw() {
 function boxHandle(it, e) {
   if (!it?.v.shapes) return
   const v = it.v,
-    angle = nums(v.direction || '0,0,0')[1],
+    angle = -nums(v.direction || '0,0,0')[1],
     c = Math.cos(angle),
     s = Math.sin(angle)
   const project = ([x, , z]) => [scale * (x * c + z * s), scale * (x * s - z * c)]

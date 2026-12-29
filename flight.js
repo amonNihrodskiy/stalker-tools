@@ -493,6 +493,11 @@
         request()
       }
     }
+    // X-Ray setXYZ uses setHPB(y, x, z). With Z mirrored by world() and
+    // scale.z = -1, the corresponding Three.js Euler angles are x, y, -z.
+    function setSpawnRotation(obj, [x, y, z]) {
+      obj.rotation.set(x, y, -z, 'YXZ')
+    }
     function syncModels() {
       const nearby = []
       for (const it of pins) {
@@ -529,8 +534,7 @@
         }
         const obj = models.get(it)
         obj.position.copy(world(it === item && point ? point : it.xyz))
-        const [x, y, z] = it === item && angles ? angles : rotation(it)
-        obj.rotation.set(-x, -y, z, 'YXZ')
+        setSpawnRotation(obj, it === item && angles ? angles : rotation(it))
         if (it === item) {
           outline.box.setFromObject(obj)
           outline.visible = true
@@ -888,9 +892,7 @@
           continue
         }
         group.userData.preview = !!preview
-        const [x, y, z] = chosen && angles ? angles : rotation(it)
-        if (it.meta.sign === 'ladder') group.rotation.set(x, y, -z, 'YXZ')
-        else group.rotation.set(-x, -y, z, 'YXZ')
+        setSpawnRotation(group, chosen && angles ? angles : rotation(it))
         group.scale.set(1, 1, -1)
         group.position.copy(world(chosen && point ? point : it.xyz))
         group.userData.bounds = new T.Box3().setFromObject(group)
