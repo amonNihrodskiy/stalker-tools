@@ -14,7 +14,6 @@
 #questIntro {
   overflow: hidden;
   background: #171812;
-  padding-block: clamp(34px, 8vh, 120px);
 }
 #questIntro img.editorScene {
   height: 100%;

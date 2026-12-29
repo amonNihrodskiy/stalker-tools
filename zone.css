@@ -177,7 +177,9 @@ dialog::backdrop {
   isolation: isolate;
   color: #f7eed7;
   background: #171a15 url(exclusion.webp) center/cover;
-  padding-block: clamp(52px, 11vh, 150px);
+  min-height: clamp(380px, 45vh, 500px);
+  padding-block: 18px;
+  align-content: center;
   text-shadow: 0 2px 5px #000;
 }
 .editorIntro:before {
