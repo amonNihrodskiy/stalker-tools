@@ -270,6 +270,7 @@
           if (p.includes('/ui/')) {
             if (text.includes('<file_name>') || p.includes('/map_spots')) {
               readXml(src.cat, p, text)
+              if (p === QuestAtlas.path) files.set(p, NpcXml.open(bytes))
             }
             return
           }
@@ -501,7 +502,11 @@
     for (const obj of steps()) QuestRules.unwrap(obj)
     original = rec
     const news = rec && newsDoc?.entries.get(rec.id)
-    newsArt = news?.art
+    newsArt =
+      news?.art ||
+      (rec && QuestAtlas.read(files.get(QuestAtlas.path), rec.id)?.marker
+        ? { icon: QuestAtlas.name(rec.id) }
+        : undefined)
     newsText = news?.key ? tr(news.key) : ''
     pending.clear()
     articleDrafts.clear()
@@ -1097,7 +1102,12 @@
   const artwork = (o) => ({ icon: get(o, 'icon'), rect: questRect(first(o, 'icon')) })
   const artKey = ({ icon, rect }) => icon.toLowerCase() + '/' + (rect || '')
   function defaultNews() {
-    const icon = 'ui_iconsTotal_' + id()
+    const icon = QuestAtlas.name(id())
+    const data = QuestAtlas.read(files.get(QuestAtlas.path), id())
+    if (data?.marker)
+      return data.marker[1] === 'new'
+        ? { icon: 'ui_iconsTotal_locations' }
+        : { icon: data.texture, rect: data.marker[1].split(',').map(Number) }
     return { icon: src.cat.sprites.has(icon.toLowerCase()) ? icon : 'ui_iconsTotal_locations' }
   }
   async function pickQuestIcon(message = false) {
@@ -1812,7 +1822,7 @@
     help(
       notification.querySelector('h3'),
       'Сообщение при получении квеста',
-      'Игра показывает заголовок и название задания. Здесь можно заменить картинку и вторую строку только при выдаче этого квеста. При сохранении обновится scripts/news_manager.script. Пустое поле возвращает название задания.',
+      'Игра показывает заголовок и название задания. Картинка сообщения сохраняется в ui_iconstotal.xml. Для картинки из другой DDS или отдельного текста нужен стандартный news_manager.script. Смена картинки в XML действует также при завершении и провале. Пустое поле возвращает название задания.',
     )
     const card = lv(notification, 'div', '', 'qNews')
     const picture = btn(card, '◎', () => pickQuestIcon(true), 'questIcon')
@@ -1841,7 +1851,7 @@
       if (!newsText) message.value = defaultMessage()
     }
     drawNews()
-    if (newsDoc) {
+    if (newsDoc || files.has(QuestAtlas.path)) {
       btn(card, 'Сменить картинку', () => pickQuestIcon(true))
       btn(card, 'Как в КПК', () => {
         newsArt = artwork(steps()[0])
@@ -1857,7 +1867,7 @@
       resetNews.disabled = !newsArt && !newsText
     } else {
       picture.disabled = true
-      lv(card, 'small', 'Для изменения нужен совместимый scripts/news_manager.script из ТЧ.')
+      lv(card, 'small', 'Не найден ui_iconstotal.xml или совместимый news_manager.script.')
     }
     const tabs = lv(body, 'div', '', 'qTabs')
     nav(tabs)
@@ -2014,6 +2024,47 @@
     const start = node?.start ?? root?.close ?? doc.text.length
     return doc.text.slice(0, start) + (node ? raw : nl + '\t' + raw + nl) + doc.text.slice(node?.end ?? start)
   }
+  // Preserve every journal reference to the old rectangle, including other tasks.
+  function stageArtwork(updates, key, art) {
+    const atlas = files.get(QuestAtlas.path)
+    const target = QuestAtlas.name(key).toLowerCase()
+    const sprite = art && questSprite(art, src.cat.sprites)
+    if (art && !sprite) return art
+    if (!atlas || (!art && !QuestAtlas.read(atlas, key)?.marker)) return art
+    const refs = new Map()
+    for (const p of tasks.keys()) {
+      const before = files.get(p)
+      const doc = updates.has(p) ? NpcXml.open(NpcXml.encode(updates.get(p), before.encoding)) : before
+      if (!doc.text.toLowerCase().includes(target)) continue
+      const links = nodes(doc, 'game_task')
+        .flatMap((task) => [task, ...task.children.filter((n) => n.name === 'objective')])
+        .flatMap((n) =>
+          n.children.filter(
+            (c) => c.name === 'icon' && doc.text.slice(c.body, c.close).trim().toLowerCase() === target,
+          ),
+        )
+      if (links.length) refs.set(p, { doc, links })
+    }
+    const result = QuestAtlas.plan(atlas, key, sprite, src.cat.sprites, refs.size > 0)
+    if (!result) return art
+    if (result.journal)
+      for (const [p, { doc, links }] of refs) {
+        let text = doc.text
+        for (const n of links.sort((a, b) => b.body - a.body))
+          text = text.slice(0, n.body) + result.journal + text.slice(n.close)
+        updates.set(p, text)
+      }
+    if (result.text !== atlas.text) updates.set(QuestAtlas.path, result.text)
+  }
+  function refreshXml(p, next, key) {
+    if (p !== QuestAtlas.path) return index(p, next)
+    files.set(p, next)
+    for (const cat of [src.cat, project && directory === src.root && catalog]) {
+      if (!cat) continue
+      cat.sprites.delete(QuestAtlas.name(key).toLowerCase())
+      readXml(cat, p, next.text)
+    }
+  }
   async function xmlPlans(updates) {
     await allow(src.root, 'readwrite')
     const plans = []
@@ -2077,11 +2128,12 @@
             text = text.slice(0, n.start) + text.slice(n.end)
           updates.set(p, text)
         }
+        stageArtwork(updates, rec.id)
         const plans = await xmlPlans(updates)
         const updatedNews = await addNewsPlan(plans, rec.id, undefined)
         await commitQuests(plans)
         if (updatedNews) newsDoc = updatedNews
-        for (const { p, next } of plans) if (p !== QuestNews.path) index(p, next)
+        for (const { p, next } of plans) if (p !== QuestNews.path) refreshXml(p, next, rec.id)
         for (const cat of [src.cat, project && directory === src.root && catalog]) {
           if (!cat) continue
           cat.logicResources?.task.delete(rec.id)
@@ -2211,11 +2263,16 @@
         files.set(p, doc)
         updates.set(p, NpcXml.translations(doc, null, edits).result.text)
       }
+      const scriptArt = stageArtwork(updates, id(), newsArt)
+      check(
+        !scriptArt || newsDoc,
+        'Эта картинка требует совместимого news_manager.script. Выберите изображение из ui_iconsTotal.dds.',
+      )
       const plans = await xmlPlans(updates)
       const updatedNews = await addNewsPlan(
         plans,
         id(),
-        newsArt || newsKey ? { art: newsArt, key: newsKey } : undefined,
+        scriptArt || newsKey ? { art: scriptArt, key: newsKey } : undefined,
       )
       const script = await QuestLua.plan(src.root, task, QuestRules.blocks)
       if (script) plans.push(script)
@@ -2228,7 +2285,7 @@
           for (const k of Object.keys(translations.get(p))) hintSources.set(k, p)
           files.delete(p)
           readXml(src.cat, p, next.text)
-        } else index(p, next)
+        } else refreshXml(p, next, saved)
       }
       if (project && catalog && directory === src.root) {
         logicInfoCache.delete(catalog)
