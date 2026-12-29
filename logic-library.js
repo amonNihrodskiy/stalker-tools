@@ -17,6 +17,7 @@ function indexLogicXml(cat, path, text) {
     const steps = [...el.querySelectorAll(':scope > objective')].map((o) => ({
       text: get(o, 'text'),
       icon: get(o, 'icon'),
+      rect: questRect(o.querySelector(':scope > icon')),
       article: get(o, 'article'),
     }))
     library[kind].set(id, {
@@ -46,7 +47,8 @@ function resourceCard(host, record) {
     record.kind === 'task' ? '◎' : record.kind === 'article' ? '▤' : '…',
     'questIcon',
   )
-  const sprite = catalog.sprites.get(record.icon.toLowerCase())
+  const sprite =
+    questSprite(record.steps?.[0], catalog.sprites) || catalog.sprites.get(record.icon.toLowerCase())
   if (sprite)
     spriteImage(sprite)
       .then((img) => {
@@ -272,4 +274,13 @@ async function createPortion(path, done, context = null) {
     }
   })
   save.className = 'primary'
+}
+
+function questRect(el) {
+  if (el?.textContent.trim().toLowerCase() !== 'ui\\ui_icons_task') return
+  const rect = ['x', 'y', 'width', 'height'].map((k) => Number(el.getAttribute(k)))
+  if (rect.every(Number.isFinite) && rect[2] > 0 && rect[3] > 0) return rect
+}
+function questSprite(step, sprites) {
+  return step?.rect ? { name: step.icon, rect: step.rect } : sprites.get(step?.icon?.toLowerCase())
 }

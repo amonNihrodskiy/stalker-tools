@@ -108,8 +108,8 @@ function spawnVersion() {
 }
 function buildNotice(message, state, step) {
   const box = $('buildNotice')
-  if ((state === 'saved' || state === 'error') && (box.dataset.state !== state || box.title !== message))
-    operation(message)
+  if (state === 'busy' || box.dataset.state !== state || box.title !== message)
+    operation(message, state === 'busy' ? step * 100 / $('buildProgress').max : undefined, box)
   box.dataset.state = state
   box.title = message
   $('buildMessage').textContent = message
@@ -674,55 +674,80 @@ function compassPrompt(message, action = 'Продолжить') {
 }
 
 // A fixed activity surface is shared by the game editors, including fullscreen.
-let activityTimer
-function operation(text, percent) {
-  const el = $('operation'),
-    bar = el.querySelector('progress')
-  clearTimeout(activityTimer)
-  if (!text) {
+// New tools can call operation(message, percent, owner), or use role=status.
+// null means unknown duration, undefined is a transient notification.
+const activities = new Map()
+const journal = $('projectLog').querySelector('ol')
+function operation(text, percent, owner = 'main') {
+  clearTimeout(activities.get(owner)?.timer)
+  activities.delete(owner)
+  if (text) {
+    const item = { text, percent }
+    if (percent === undefined) item.timer = setTimeout(() => operation('', undefined, owner), 4500)
+    activities.set(owner, item)
+    if (text !== journal.firstElementChild?.dataset.message) {
+      const row = document.createElement('li')
+      row.dataset.message = text
+      row.textContent = new Date().toLocaleTimeString('ru-RU') + '  ' + text
+      journal.prepend(row)
+      if (journal.children.length > 80) journal.lastElementChild.remove()
+    }
+  }
+  const el = $('operation'), bar = el.querySelector('progress')
+  const active = [...activities.values()].at(-1)
+  if (!active) {
+    el.hidePopover?.()
     el.hidden = true
     return
   }
   const parent = document.fullscreenElement || document.body
   if (el.parentElement !== parent) parent.append(el)
   el.hidden = false
-  el.firstElementChild.textContent = text
-  bar.hidden = percent === undefined
-  if (percent === null) bar.removeAttribute('value')
-  else if (percent !== undefined) bar.value = percent
-  if (percent === undefined) activityTimer = setTimeout(() => (el.hidden = true), 4500)
+  el.firstElementChild.textContent = active.text
+  bar.hidden = active.percent === undefined
+  if (active.percent === null) bar.removeAttribute('value')
+  else if (!bar.hidden) bar.value = active.percent
+  if (el.showPopover) {
+    if (el.matches(':popover-open') && document.querySelector('dialog:modal')) el.hidePopover()
+    if (!el.matches(':popover-open')) el.showPopover()
+  }
 }
-const journal = $('projectLog').querySelector('ol')
-for (const id of [
-  'status',
-  'mapWarning',
-  'resume',
-  'worldNote',
-  'npcStatus',
-  'mutStatus',
-  'facStatus',
-  'gearStatus',
-  'buildMessage',
-  'flightStatus',
-]) {
-  const el = $(id)
-  new MutationObserver(() => {
-    const message = el.textContent.trim()
-    if (
-      !message ||
-      (message === journal.firstElementChild?.dataset.message && !['npcStatus','mutStatus', 'facStatus','gearStatus'].includes(id)) ||
-      message.startsWith('Не забудьте сохранить')
-    )
-      return
-    const row = document.createElement('li')
-    row.dataset.message = message
-    row.textContent = new Date().toLocaleTimeString('ru-RU') + '  ' + message
-    journal.prepend(row)
-    if (journal.children.length > 80) journal.lastElementChild.remove()
-    if (
-      ['status', 'resume', 'worldNote', 'mapWarning', 'npcStatus', 'mutStatus', 'facStatus','gearStatus'].includes(id) &&
-      ($('operation').hidden || $('operation').querySelector('progress').hidden)
-    )
-      operation(message)
-  }).observe(el, { childList: true, characterData: true, subtree: true })
-}
+const statusSource = '[role="status"],[role="alert"],[data-operation],[id$="Status"],#resume,#mapWarning,#newError,#propError,#gridNote'
+const progressSources = new Map([['gridProgress','gridNote'],['importProgress','importNote']])
+const loadingText = /^(Чтение|Загрузка|Подготовка|Проверка|Восстановление|Сохранение|Удаление|Обработка).*…$/
+new MutationObserver(records => {
+  const sources = new Set()
+  for (const record of records) {
+    const target = record.target.nodeType === 3 ? record.target.parentElement : record.target
+    if (!target || target.closest('#operation,#projectLog,#buildNotice,#selectionCount,#folderNote')) continue
+    if (record.type === 'attributes') {
+      if (progressSources.has(target.id)) sources.add($(progressSources.get(target.id)))
+      continue
+    }
+    const source = target.closest(statusSource)
+    if (source) sources.add(source)
+    else if (target.hasAttribute('data-loading') || loadingText.test(target.firstChild?.nodeValue)) sources.add(target)
+    for (const node of record.addedNodes) {
+      if (node.nodeType !== 1 || node.id === 'operation') continue
+      if (node.matches(statusSource) || loadingText.test(node.firstChild?.nodeValue)) sources.add(node)
+      if (node.childElementCount) for (const s of node.querySelectorAll(statusSource)) sources.add(s)
+    }
+  }
+  for (const el of activities.keys())
+    if (el instanceof Element && !el.isConnected) operation('', undefined, el)
+  for (const el of sources) {
+    if (!el.isConnected || el.matches('#operation,#buildNotice,#selectionCount,#folderNote')) continue
+    const bar = el.id === 'gridNote' ? $('gridProgress') : el.id === 'importNote' ? $('importProgress') : null
+    const explicit = el.matches(statusSource) && el.id !== 'gridNote'
+    const loading = !el.matches('button,option,textarea,script,style') && !el.childElementCount && loadingText.test(el.textContent.trim())
+    el.toggleAttribute('data-loading', loading || !!bar && !bar.hidden)
+    if (!explicit && !el.hasAttribute('data-loading')) {
+      if (activities.has(el)) operation('', undefined, el)
+      continue
+    }
+    const text = el.textContent.trim()
+    const percent = bar && !bar.hidden ? 100 * bar.position : loading ? null : undefined
+    const prev = activities.get(el)
+    if (text !== (prev?.text || '') || percent !== prev?.percent) operation(text, percent, el)
+  }
+}).observe(document.body, {childList:true, subtree:true, characterData:true, attributeFilter:['value','max','hidden']})

@@ -1713,3 +1713,9 @@ body dialog.compassPrompt {
     margin: 0;
   }
 }
+
+/* Operation sources feed the shared top-layer notification, never page layout. */
+:is([role="status"], [role="alert"], [data-operation], [id$="Status"], [data-loading],
+    #resume, #mapWarning, #newError, #propError, #gridProgress, #importProgress):not(#operation,#folderNote,#selectionCount) {display:none!important}
+#operation { inset:auto 20px 18px auto; margin:0; width:fit-content; }
+#operation[hidden], #operation progress[hidden] {display:none!important}

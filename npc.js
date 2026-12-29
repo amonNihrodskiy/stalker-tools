@@ -160,7 +160,7 @@ async function npcModelParts(source, path, images = source) {
         file.add(new Option(path.slice('config/gameplay/'.length) + ' · ' + d.people.length, path))
       file.value = [...src.docs.keys()].find((p) => p.endsWith('character_desc_escape.xml')) || file.value
       switchFile()
-      const hint = el($('npcSource'), 'span', '   ·   загрузка ресурсов…')
+      message('Загрузка ресурсов…')
       next
         .resources()
         .then(() => {
@@ -168,7 +168,7 @@ async function npcModelParts(source, path, images = source) {
           if (next.latestFactions) next.syncFactions(next.latestFactions)
           next.ready = true
           controls()
-          hint.remove()
+          message('')
           list()
           if (page === 0 || page === 2 || page === 3 || page === 4 || (!dirty() && !body.contains(document.activeElement)))
             render()
@@ -179,7 +179,7 @@ async function npcModelParts(source, path, images = source) {
           next.ready = true
           controls()
           if (person && !dirty()) render()
-          hint.textContent = ' · ' + e.message
+          message(e)
         })
     } catch (e) {
       if (ticket === loading) message(e)
@@ -494,10 +494,11 @@ async function npcModelParts(source, path, images = source) {
   async function voices() {
     const source = src
     if (source.scanVoice) {
-      const loading = popup('Чтение реплик…', true)
-      await (source.voiceReady ??= source.scanVoice())
-      if (!loading.open || source !== src) return
-      loading.close()
+      operation('Чтение реплик…', null, source)
+      try {
+        await (source.voiceReady ??= source.scanVoice())
+      } finally { operation('', undefined, source) }
+      if (source !== src) return
     }
     const d = popup('Голос персонажа')
     const norm = s => s.toLowerCase().replaceAll('/', '\\').replace(/\\*$/, '\\')

@@ -190,3 +190,22 @@ test('failed XML publish removes only the newly created callback script', async 
   await assert.rejects(commit([quest, script]), /write failed/)
   assert.deepEqual(removed, ['compass_quests.script'])
 })
+
+test('SoC task sheets keep separate rectangles and deduplicate matching objective icons', () => {
+  const icons = Function(code.slice(code.indexOf('function questIcons')) + '\nreturn questIcons')()
+  const lib = read('logic-library.js')
+  const { questRect, questSprite } = Function(
+    lib.slice(lib.indexOf('function questRect')) + '\nreturn {questRect,questSprite}',
+  )()
+  const icon = 'ui\\ui_icons_task'
+  const node = { textContent: icon, getAttribute: (k) => ({ x: '50', y: '0', width: '50', height: '50' })[k] }
+  const step = { icon, rect: questRect(node) }
+  assert.deepEqual(questSprite(step, new Map()), { name: icon, rect: [50, 0, 50, 50] })
+  assert.equal(questRect({ ...node, textContent: 'ui_named_sprite' }), undefined)
+  const choices = icons(
+    new Map([['mil', [{ steps: [step, step, { icon, rect: [0, 0, 50, 50] }] }]]]),
+    new Map(),
+  )
+  assert.equal(choices.length, 2)
+  assert.deepEqual(choices[1][1].rect, [0, 0, 50, 50])
+})

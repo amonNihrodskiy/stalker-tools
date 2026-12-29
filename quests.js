@@ -12,6 +12,7 @@
     articleDrafts = new Map(),
     registeredArticles = new Set()
   const status = (text) => ($('qStatus').textContent = text)
+  let standardNews = false
   let src,
     path,
     task,
@@ -158,6 +159,7 @@
     files.set(path, doc)
     const entries = nodes(doc, 'game_task')
     if (
+      tasks.has(path) ||
       entries.length ||
       /^(?:game_)?tasks?[_.]/.test(basename(path)) ||
       doc.roots.some((n) => n.name === 'game_tasks')
@@ -293,7 +295,14 @@
           if (!online) console.debug('Пропущен ресурс', p, e.message)
         }
       }
-      await src.pool([...paths], read)
+      let completed = 0
+      await src.pool([...paths], async (p) => {
+        await read(p)
+        const percent = Math.floor((100 * ++completed) / paths.size)
+        if (percent !== Math.floor((100 * (completed - 1)) / paths.size))
+          operation('Чтение заданий и инфопорций…', percent, $('qStatus'))
+      })
+      status('Подготовка объектов и условий…')
       for (const [group, set] of Object.entries(groups)) {
         for (const p of set) {
           if (online && !paths.has(p)) {
@@ -320,6 +329,14 @@
         const text = decodeConfig(await src.read('config/weathers/environment.ltx'))
         const body = text.split(/^\s*\[weathers\]/im)[1]?.split(/^\s*\[/m)[0] || ''
         for (const m of body.matchAll(/^\s*([\w.-]+)\s*=/gm)) weatherCycles.add(m[1])
+      } catch {}
+      standardNews = false
+      try {
+        const news = decodeConfig(await src.read('scripts/news_manager.script'))
+        standardNews =
+          /^\s*local\s+task_texture\s*,\s*task_rect\s*=\s*get_texture_info\(\s*"ui_iconsTotal_"\s*\.\.\s*task:get_id\(\)\s*,\s*"ui_iconsTotal_locations"/m.test(
+            news,
+          )
       } catch {}
       const ordered = [...tasks.keys()].sort()
       openFile(ordered.find((p) => tasks.get(p).length) || ordered[0])
@@ -380,11 +397,21 @@
         if (p !== path && (await discard())) openFile(p)
       },
     )
-  function openFile(p) {
+  function openFile(p, pos = 0) {
     path = p
     search.value = ''
     $('qFile').textContent = '▤  ' + sectionLabel(p) + ' · ' + tasks.get(p).length
-    select(tasks.get(p)[0] || null)
+    const records = tasks.get(p)
+    if (records.length) return select(records[Math.min(pos, records.length - 1)])
+    original = task = current = null
+    pending.clear()
+    articleDrafts.clear()
+    changed = false
+    drawList()
+    body.replaceChildren()
+    lv(body, 'p', 'В разделе нет квестов. Нажмите «Новый квест», чтобы добавить задание.')
+    controls()
+    status('')
   }
   function drawList() {
     list.replaceChildren()
@@ -405,7 +432,10 @@
         },
         'questCard' + (original === rec ? ' on' : ''),
       )
-      src.drawSprite(lv(b, 'span', '◎', 'questIcon'), src.cat.sprites.get(rec.icon?.toLowerCase()))
+      src.drawSprite(
+        lv(b, 'span', '◎', 'questIcon'),
+        questSprite(rec.steps?.[0], src.cat.sprites) || src.cat.sprites.get(rec.icon?.toLowerCase()),
+      )
       const info = lv(b, 'div')
       lv(info, 'strong', title)
       lv(info, 'small', rec.id)
@@ -419,7 +449,7 @@
     if (await discard()) select(null)
   }
   $('qReset').onclick = async () => {
-    if (await discard()) select(original || tasks.get(path)[0] || null)
+    if (await discard()) original ? select(original) : openFile(path)
   }
   let labels, comments
   function select(rec, stepIndex = 0) {
@@ -1012,23 +1042,50 @@
       }
     }
   }
+  const artwork = (o) => ({ icon: get(o, 'icon'), rect: questRect(first(o, 'icon')) })
+  const artKey = ({ icon, rect }) => icon.toLowerCase() + '/' + (rect || '')
   async function pickQuestIcon() {
     const dialog = logicPopup('Значок задания')
     dialog.classList.add('qPicker')
+    if (standardNews) {
+      const news = row(dialog)
+      const badge = lv(news, 'span', '◎', 'questIcon')
+      src.drawSprite(
+        badge,
+        src.cat.sprites.get('ui_iconstotal_' + id().toLowerCase()) ||
+          src.cat.sprites.get('ui_iconstotal_locations'),
+      )
+      lv(news, 'strong', 'Сообщение о выдаче')
+      help(
+        news,
+        'Значок сообщения',
+        'В ТЧ news_manager.script ищет ui_iconsTotal_' +
+          id() +
+          ' и при отсутствии использует ui_iconsTotal_locations. Выбор ниже меняет значок в журнале. Скрипт игры остаётся без изменений.',
+      )
+    }
     const gallery = lv(dialog, 'div', '', 'qTiles qGallery')
-    const currentIcon = get(steps()[0], 'icon').toLowerCase()
+    const currentIcon = artKey(artwork(steps()[0]))
     const options = questIcons(tasks, src.cat.sprites)
     await Promise.all(
-      options.map(async ([id, sprite], i) => {
+      options.map(async ([id, sprite, rect], i) => {
+        const selected = artKey({ icon: id, rect }) === currentIcon
         const tile = btn(gallery, '', () => {
           dialog.close()
-          if (id.toLowerCase() === currentIcon) return
-          put(steps()[0], 'icon', id)
+          if (selected) return
+          for (const [index, o] of steps().entries()) {
+            if (index && (!get(o, 'icon') || artKey(artwork(o)) !== currentIcon)) continue
+            put(o, 'icon', id)
+            const el = first(o, 'icon')
+            ;['x', 'y', 'width', 'height'].forEach((k, j) =>
+              rect ? el.setAttribute(k, rect[j]) : el.removeAttribute(k),
+            )
+          }
           change()
           render()
         })
         tile.setAttribute('aria-label', 'Иллюстрация ' + (i + 1))
-        tile.setAttribute('aria-pressed', String(id.toLowerCase() === currentIcon))
+        tile.setAttribute('aria-pressed', String(selected))
         tile.disabled = true
         await src.drawSprite(tile, sprite, tile)
         if (tile.disabled) tile.remove()
@@ -1649,7 +1706,7 @@
     const head = lv(summary, 'div', '', 'qHead')
     const icon = btn(head, '◎', pickQuestIcon, 'questIcon')
     icon.title = 'Выбрать значок из игровых текстур'
-    src.drawSprite(icon, src.cat.sprites.get(get(steps()[0], 'icon').toLowerCase()))
+    src.drawSprite(icon, questSprite(artwork(steps()[0]), src.cat.sprites))
     const keyInput = field(
       head,
       'ID квеста',
@@ -1742,7 +1799,7 @@
         change()
         render()
       })
-    }
+    } else if (!original || src.root.kind === 'directory') removeButton(detail, 'Удалить квест', deleteQuest)
     const article = get(current, 'article')
     if (!i || article) {
       const panel = block(body, 'Описание квеста')
@@ -1859,7 +1916,82 @@
     const start = node?.start ?? root?.close ?? doc.text.length
     return doc.text.slice(0, start) + (node ? raw : nl + '\t' + raw + nl) + doc.text.slice(node?.end ?? start)
   }
+  async function xmlPlans(updates) {
+    await allow(src.root, 'readwrite')
+    const plans = []
+    for (const [p, text] of updates) {
+      check(!project?.logicFiles?.has(p), 'Сначала сохраните изменения этого файла в мини-СДК · ' + p)
+      const before = files.get(p)
+      if (before.text === text) continue
+      const next = NpcXml.open(NpcXml.encode(text, before.encoding))
+      let handle = src.root
+      const parts = p.split('/')
+      for (const part of parts.slice(0, -1)) handle = await child(handle, part, true)
+      handle = await child(handle, parts.at(-1))
+      await verify(handle, before.bytes, 'На диске изменён файл ' + p)
+      plans.push({ p, before, next, handle })
+    }
+
+    return plans
+  }
+  async function deleteQuest() {
+    const rec = original,
+      p0 = path
+    if (
+      busy ||
+      !(await compassPrompt(
+        rec
+          ? 'Удалить квест «' +
+              tr(rec.title || rec.id) +
+              '» и его выдачу из инфопорций? Изменения запишутся на диск сразу. Ссылки в Lua нужно проверить отдельно.'
+          : 'Удалить черновик квеста?',
+        'Удалить',
+      ))
+    )
+      return
+    if (busy || original !== rec || path !== p0) return
+    busy = true
+    controls()
+    try {
+      const pos = tasks.get(path).indexOf(rec)
+      if (rec) {
+        status('Удаление квеста…')
+        check(
+          [...tasks.values()].flat().filter((t) => t.id === rec.id).length === 1,
+          'Найдено несколько квестов с одинаковым ID. Проверьте привязки выдачи.',
+        )
+        const updates = new Map()
+        for (const [p, doc] of files) {
+          const cuts = p === path ? [rec.node] : []
+          for (const info of nodes(doc, 'info_portion'))
+            for (const n of info.children)
+              if (n.name === 'task' && doc.text.slice(n.body, n.close).trim() === rec.id) cuts.push(n)
+          if (!cuts.length) continue
+          let text = doc.text
+          for (const n of cuts.sort((a, b) => b.start - a.start))
+            text = text.slice(0, n.start) + text.slice(n.end)
+          updates.set(p, text)
+        }
+        const plans = await xmlPlans(updates)
+        await commitQuests(plans)
+        for (const { p, next } of plans) index(p, next)
+        for (const cat of [src.cat, project && directory === src.root && catalog]) {
+          if (!cat) continue
+          cat.logicResources?.task.delete(rec.id)
+          logicInfoCache.delete(cat)
+        }
+      }
+      openFile(path, Math.max(0, pos))
+      status(rec ? 'Удалён квест · ' + rec.id : 'Черновик удалён')
+    } catch (e) {
+      status(e.message)
+    } finally {
+      busy = false
+      controls()
+    }
+  }
   async function save() {
+    status('Сохранение квеста…')
     busy = true
     controls()
     try {
@@ -1966,20 +2098,7 @@
         files.set(p, doc)
         updates.set(p, NpcXml.translations(doc, null, edits).result.text)
       }
-      await allow(src.root, 'readwrite')
-      const plans = []
-      for (const [p, text] of updates) {
-        check(!project?.logicFiles?.has(p), 'Сначала сохраните изменения этого файла в мини-СДК · ' + p)
-        const before = files.get(p)
-        if (before.text === text) continue
-        const next = NpcXml.open(NpcXml.encode(text, before.encoding))
-        let handle = src.root
-        const parts = p.split('/')
-        for (const part of parts.slice(0, -1)) handle = await child(handle, part, true)
-        handle = await child(handle, parts.at(-1))
-        await verify(handle, before.bytes, 'На диске изменён файл ' + p)
-        plans.push({ p, before, next, handle })
-      }
+      const plans = await xmlPlans(updates)
       const script = await QuestLua.plan(src.root, task, QuestRules.blocks)
       if (script) plans.push(script)
       await commitQuests(plans)
@@ -2109,10 +2228,15 @@ function sectionLabel(path) {
 function questIcons(tasks, sprites) {
   const icons = new Map()
   for (const records of tasks.values()) {
-    for (const { icon } of records) {
-      const key = icon?.trim().toLowerCase()
-      if (key && sprites.has(key) && !icons.has(key)) icons.set(key, [icon.trim(), sprites.get(key)])
-    }
+    for (const rec of records)
+      for (const { icon, rect } of rec.steps?.length ? rec.steps : [rec]) {
+        if (rect) {
+          icons.set(icon.toLowerCase() + '/' + rect, [icon, { name: icon, rect }, rect])
+          continue
+        }
+        const key = icon?.trim().toLowerCase()
+        if (key && sprites.has(key) && !icons.has(key)) icons.set(key, [icon.trim(), sprites.get(key)])
+      }
   }
   return [...icons.values()]
 }
