@@ -12,7 +12,7 @@
     articleDrafts = new Map(),
     registeredArticles = new Set()
   const status = (text) => ($('qStatus').textContent = text)
-  let standardNews = false
+  let newsDoc, newsArt, newsText, factions
   let src,
     path,
     task,
@@ -330,14 +330,43 @@
         const body = text.split(/^\s*\[weathers\]/im)[1]?.split(/^\s*\[/m)[0] || ''
         for (const m of body.matchAll(/^\s*([\w.-]+)\s*=/gm)) weatherCycles.add(m[1])
       } catch {}
-      standardNews = false
+      newsDoc = null
       try {
-        const news = decodeConfig(await src.read('scripts/news_manager.script'))
-        standardNews =
-          /^\s*local\s+task_texture\s*,\s*task_rect\s*=\s*get_texture_info\(\s*"ui_iconsTotal_"\s*\.\.\s*task:get_id\(\)\s*,\s*"ui_iconsTotal_locations"/m.test(
-            news,
-          )
+        newsDoc = QuestNews.parse(await src.read(QuestNews.path))
       } catch {}
+      factions = new Map()
+      try {
+        const text = decodeConfig(await src.read('config/creatures/game_relations.ltx'))
+        const cat = makeCatalog()
+        readLtx(cat, text)
+        const custom = new Map([...text.matchAll(/^; COMPASS name (\w+) = (.+)$/gm)].map((m) => [m[1], m[2]]))
+        const pairs = settingsFor(cat, 'game_relations').communities.split(/\s*,\s*/)
+        for (let i = 0; i < pairs.length; i += 2) {
+          const code = pairs[i].trim().toLowerCase()
+          if (code) factions.set(code, communityTitle(code, src.cat.strings.get(code) || custom.get(code)))
+        }
+      } catch {}
+      if (!factions.size) {
+        const codes = new Set([
+          'actor',
+          'stalker',
+          'bandit',
+          'dolg',
+          'freedom',
+          'military',
+          'killer',
+          'ecolog',
+          'monolith',
+          'zombied',
+          'trader',
+          'arena_enemy',
+          'stranger',
+          'actor_dolg',
+          'actor_freedom',
+        ])
+        for (const p of src.cat.portraits.values()) if (p.community) codes.add(p.community)
+        for (const code of codes) factions.set(code, communityTitle(code, src.cat.strings.get(code)))
+      }
       const ordered = [...tasks.keys()].sort()
       openFile(ordered.find((p) => tasks.get(p).length) || ordered[0])
     } catch (e) {
@@ -471,6 +500,9 @@
     task = parsed.documentElement
     for (const obj of steps()) QuestRules.unwrap(obj)
     original = rec
+    const news = rec && newsDoc?.entries.get(rec.id)
+    newsArt = news?.art
+    newsText = news?.key ? tr(news.key) : ''
     pending.clear()
     articleDrafts.clear()
     changed = !rec
@@ -613,26 +645,54 @@
     pickInfo('', done, true, portionContext)
   }
   const conditions = [
-    ['▣', 'Предметы', { has: 'В инвентаре', absent: 'Нет в инвентаре', equipped: 'В слоте экипировки' }],
-    ['⚑', 'Лагеря', { camp: 'Все сталкеры лагеря погибли' }],
     [
-      '♙',
+      'M3 7 12 2 21 7 12 12Z M3 7v10l9 5 9-5V7 M12 12v10 M7 5l9 5',
+      'Предметы',
+      { has: 'В инвентаре', absent: 'Нет в инвентаре', equipped: 'В слоте экипировки' },
+    ],
+    ['M2 20 12 4l10 16H2 M9 2l3 5 3-5 M8 20l4-7 4 7', 'Лагеря', { camp: 'Все сталкеры лагеря погибли' }],
+    [
+      'M8 7a4 4 0 1 1 8 0 4 4 0 0 1-8 0 M4 21v-2a8 6 0 0 1 16 0v2Z',
       'Персонажи',
       { alive: 'Персонаж жив', dead: 'Персонаж погиб', wounded: 'Персонаж ранен', enemy: 'Враждебен игроку' },
     ],
     [
-      '◎',
+      'M4 10a8 8 0 1 1 16 0q0 5-8 12-8-7-8-12 M9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
       'Местоположение',
       { location: 'На локации', inside: 'Внутри рестриктора', distance: 'Расстояние до объекта' },
     ],
-    ['₽', 'Деньги', { money: 'Деньги игрока' }],
-    ['✚', 'Состояние игрока', { health: 'Здоровье', power: 'Выносливость', radiation: 'Радиация' }],
-    ['★', 'Отношения', { rank: 'Ранг', reputation: 'Репутация', goodwill: 'Отношение группировки' }],
-    ['◷', 'Время', { hour: 'Час суток', time: 'Минут с получения задания' }],
-    ['☷', 'Задания', { completed: 'Квест выполнен', fail: 'Квест провален', in_progress: 'Квест активен' }],
-    ['◆', 'Инфопорции', { info: 'Получена', missing: 'Отсутствует' }],
-    ['⌖', 'Убийства', { npc: 'Сталкеров убито игроком', monster: 'Мутантов убито игроком' }],
-    ['☂', 'Погода', { rain: 'Осадки', weather: 'Погодный цикл' }],
+    ['M8 21V3h6a5 5 0 1 1 0 10H4 M4 17h10', 'Деньги', { money: 'Деньги игрока' }],
+    [
+      'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z',
+      'Состояние игрока',
+      { health: 'Здоровье', power: 'Выносливость', radiation: 'Радиация' },
+    ],
+    [
+      'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z',
+      'Отношения',
+      { rank: 'Ранг', reputation: 'Репутация', goodwill: 'Отношение группировки' },
+    ],
+    [
+      'M2 12a10 10 0 1 1 20 0 10 10 0 0 1-20 0 M12 6v6l4 2',
+      'Время',
+      { hour: 'Час суток', time: 'Минут с получения задания' },
+    ],
+    [
+      'M3 6l2 2 4-5 M12 6h9 M3 16l2 2 4-5 M12 16h9',
+      'Задания',
+      { completed: 'Квест выполнен', fail: 'Квест провален', in_progress: 'Квест активен' },
+    ],
+    ['M2 12 12 2 22 12 12 22Z M12 11v5 M12 8v.2', 'Инфопорции', { info: 'Получена', missing: 'Отсутствует' }],
+    [
+      'M4 12a8 8 0 1 1 16 0 8 8 0 1 1-16 0 M12 1v6 M12 17v6 M1 12h6 M17 12h6',
+      'Убийства',
+      { npc: 'Сталкеров убито игроком', monster: 'Мутантов убито игроком' },
+    ],
+    [
+      'M5 15a4 4 0 0 1 0-8 7 7 0 0 1 13 1 3.5 3.5 0 0 1 0 7H5 M9 18l-1 3 M15 18l-1 3',
+      'Погода',
+      { rain: 'Осадки', weather: 'Погодный цикл' },
+    ],
   ]
   const thresholds = {
     health: [0, 100, 50, '%'],
@@ -673,6 +733,7 @@
     const d = logicPopup('Условие задания')
     d.classList.add('qPicker', 'qCallback')
     const previous = QuestRules.rules.get(active)
+    d.classList.add('qConditions')
     const menu = lv(d, 'div', '', 'qRuleMenu')
     const pane = lv(d, 'div', '', 'qRulePane')
     function choose(value) {
@@ -731,17 +792,7 @@
             v,
             weatherNames[v] || v,
           ]),
-          goodwill: [
-            'stalker',
-            'bandit',
-            'dolg',
-            'freedom',
-            'military',
-            'killer',
-            'ecolog',
-            'monolith',
-            'zombied',
-          ].map((v) => [v, communityTitle(v)]),
+          goodwill: [...factions],
         }
         if (['completed', 'fail', 'in_progress'].includes(kind))
           options[kind] = [...tasks.values()]
@@ -778,6 +829,7 @@
         }
         if (options[kind]) {
           const list = lv(host, 'div', '', 'qTiles qRuleList')
+          if (kind === 'goodwill') list.classList.add('qFactions')
           for (const [value, label] of options[kind]) {
             const b = btn(list, label, () => {
               r.value = value
@@ -834,7 +886,7 @@
     }
     for (const group of conditions) {
       const b = btn(menu, '', () => open(group))
-      lv(b, 'b', group[0])
+      pictogram(lv(b, 'b'), group[0])
       lv(b, 'strong', group[1])
       b.value = group[1]
     }
@@ -1044,35 +1096,28 @@
   }
   const artwork = (o) => ({ icon: get(o, 'icon'), rect: questRect(first(o, 'icon')) })
   const artKey = ({ icon, rect }) => icon.toLowerCase() + '/' + (rect || '')
-  async function pickQuestIcon() {
-    const dialog = logicPopup('Значок задания')
-    dialog.classList.add('qPicker')
-    if (standardNews) {
-      const news = row(dialog)
-      const badge = lv(news, 'span', '◎', 'questIcon')
-      src.drawSprite(
-        badge,
-        src.cat.sprites.get('ui_iconstotal_' + id().toLowerCase()) ||
-          src.cat.sprites.get('ui_iconstotal_locations'),
-      )
-      lv(news, 'strong', 'Сообщение о выдаче')
-      help(
-        news,
-        'Значок сообщения',
-        'В ТЧ news_manager.script ищет ui_iconsTotal_' +
-          id() +
-          ' и при отсутствии использует ui_iconsTotal_locations. Выбор ниже меняет значок в журнале. Скрипт игры остаётся без изменений.',
-      )
-    }
+  function defaultNews() {
+    const icon = 'ui_iconsTotal_' + id()
+    return { icon: src.cat.sprites.has(icon.toLowerCase()) ? icon : 'ui_iconsTotal_locations' }
+  }
+  async function pickQuestIcon(message = false) {
+    const dialog = logicPopup(message ? 'Значок сообщения' : 'Значок задания')
+    dialog.classList.add('qPicker', 'qArtPicker')
     const gallery = lv(dialog, 'div', '', 'qTiles qGallery')
-    const currentIcon = artKey(artwork(steps()[0]))
-    const options = questIcons(tasks, src.cat.sprites)
+    const currentIcon = artKey(message ? newsArt || defaultNews() : artwork(steps()[0]))
+    const options = questIcons(tasks, src.cat.sprites, message)
     await Promise.all(
       options.map(async ([id, sprite, rect], i) => {
         const selected = artKey({ icon: id, rect }) === currentIcon
         const tile = btn(gallery, '', () => {
           dialog.close()
           if (selected) return
+          if (message) {
+            newsArt = { icon: id, rect }
+            change()
+            render()
+            return
+          }
           for (const [index, o] of steps().entries()) {
             if (index && (!get(o, 'icon') || artKey(artwork(o)) !== currentIcon)) continue
             put(o, 'icon', id)
@@ -1704,7 +1749,7 @@
     body.replaceChildren()
     const summary = block(body, 'Задание в КПК')
     const head = lv(summary, 'div', '', 'qHead')
-    const icon = btn(head, '◎', pickQuestIcon, 'questIcon')
+    const icon = btn(head, '◎', () => pickQuestIcon(), 'questIcon')
     icon.title = 'Выбрать значок из игровых текстур'
     src.drawSprite(icon, questSprite(artwork(steps()[0]), src.cat.sprites))
     const keyInput = field(
@@ -1716,6 +1761,7 @@
         : (v) => {
             task.setAttribute('id', v)
             title.placeholder = questTitle(v)
+            drawNews()
             nav(tabs)
           },
       'test_quest',
@@ -1726,6 +1772,7 @@
       labelOf(task, 'title'),
       (v) => {
         labels.set(task, v)
+        drawNews()
         nav(tabs)
       },
       questTitle(id()),
@@ -1761,6 +1808,53 @@
           render()
         }),
       )
+    const notification = block(body, 'Сообщение при получении квеста')
+    help(
+      notification.querySelector('h3'),
+      'Сообщение при получении квеста',
+      'Игра показывает заголовок и название задания. Здесь можно заменить картинку и вторую строку только при выдаче этого квеста. При сохранении обновится scripts/news_manager.script. Пустое поле возвращает название задания.',
+    )
+    const card = lv(notification, 'div', '', 'qNews')
+    const picture = btn(card, '◎', () => pickQuestIcon(true), 'questIcon')
+    picture.title = 'Сменить картинку сообщения'
+    const caption = src.cat.strings.get('general_new_task') || 'Получено задание'
+    let resetNews
+    const message = field(
+      card,
+      caption,
+      newsText,
+      newsDoc
+        ? (v) => {
+            newsText = v
+            resetNews.disabled = !newsArt && !newsText
+          }
+        : null,
+    )
+    function drawNews() {
+      picture.replaceChildren()
+      const holder = lv(picture, 'span', '◎')
+      src.drawSprite(holder, questSprite(newsArt || defaultNews(), src.cat.sprites))
+      message.placeholder = title.value.trim() || questTitle(id())
+    }
+    drawNews()
+    if (newsDoc) {
+      btn(card, 'Сменить картинку', () => pickQuestIcon(true))
+      btn(card, 'Как в КПК', () => {
+        newsArt = artwork(steps()[0])
+        change()
+        render()
+      }).disabled = !get(steps()[0], 'icon')
+      resetNews = btn(card, 'По умолчанию', () => {
+        newsArt = undefined
+        newsText = ''
+        change()
+        render()
+      })
+      resetNews.disabled = !newsArt && !newsText
+    } else {
+      picture.disabled = true
+      lv(card, 'small', 'Для изменения нужен совместимый scripts/news_manager.script из ТЧ.')
+    }
     const tabs = lv(body, 'div', '', 'qTabs')
     nav(tabs)
     const i = steps().indexOf(current)
@@ -1934,6 +2028,13 @@
 
     return plans
   }
+  async function addNewsPlan(plans, key, data) {
+    if (!newsDoc || JSON.stringify(newsDoc.entries.get(key)) === JSON.stringify(data)) return
+    const handle = await child(await child(src.root, 'scripts', true), 'news_manager.script')
+    const next = QuestNews.patch(newsDoc, key, data)
+    plans.push({ p: QuestNews.path, before: newsDoc, next, handle })
+    return next
+  }
   async function deleteQuest() {
     const rec = original,
       p0 = path
@@ -1973,8 +2074,10 @@
           updates.set(p, text)
         }
         const plans = await xmlPlans(updates)
+        const updatedNews = await addNewsPlan(plans, rec.id, undefined)
         await commitQuests(plans)
-        for (const { p, next } of plans) index(p, next)
+        if (updatedNews) newsDoc = updatedNews
+        for (const { p, next } of plans) if (p !== QuestNews.path) index(p, next)
         for (const cat of [src.cat, project && directory === src.root && catalog]) {
           if (!cat) continue
           cat.logicResources?.task.delete(rec.id)
@@ -2082,6 +2185,12 @@
         translations.get(target)[key] = value
       }
       for (const [key, value] of Object.entries(words)) queue(table, key, value)
+      const oldNews = newsDoc?.entries.get(id())
+      const newsKey = newsText
+        ? oldNews?.key || questStringKey(id() + '_news', src.cat.strings, words, false)
+        : undefined
+      if (newsKey && src.cat.strings.get(newsKey) !== newsText)
+        queue(hintSources.get(newsKey) || table, newsKey, newsText)
       const localTips = questTipTable(path, tables, table)
       for (const [key, value] of Object.entries(tipWords))
         queue(hintSources.get(key) || localTips, key, value)
@@ -2099,9 +2208,15 @@
         updates.set(p, NpcXml.translations(doc, null, edits).result.text)
       }
       const plans = await xmlPlans(updates)
+      const updatedNews = await addNewsPlan(
+        plans,
+        id(),
+        newsArt || newsKey ? { art: newsArt, key: newsKey } : undefined,
+      )
       const script = await QuestLua.plan(src.root, task, QuestRules.blocks)
       if (script) plans.push(script)
       await commitQuests(plans)
+      if (updatedNews) newsDoc = updatedNews
       const saved = id()
       for (const { p, next } of plans) {
         if (p.endsWith('.script')) continue
@@ -2225,7 +2340,7 @@ function sectionLabel(path) {
 }
 
 // Only illustrations referenced by the loaded quests belong in this gallery.
-function questIcons(tasks, sprites) {
+function questIcons(tasks, sprites, includeNews = false) {
   const icons = new Map()
   for (const records of tasks.values()) {
     for (const rec of records)
@@ -2237,6 +2352,14 @@ function questIcons(tasks, sprites) {
         const key = icon?.trim().toLowerCase()
         if (key && sprites.has(key) && !icons.has(key)) icons.set(key, [icon.trim(), sprites.get(key)])
       }
+  }
+  if (includeNews) {
+    const add = (name) => {
+      const k = name.toLowerCase()
+      if (sprites.has(k) && !icons.has(k)) icons.set(k, [name, sprites.get(k)])
+    }
+    for (const records of tasks.values()) for (const rec of records) add('ui_iconsTotal_' + rec.id)
+    add('ui_iconsTotal_locations')
   }
   return [...icons.values()]
 }
