@@ -196,6 +196,9 @@ const schemas = {
 }
 function inferKind(cls, config = {}) {
   if (cls === 'smart_terrain') return 'camp'
+  // Names of behaviour and damage tables also start with the creature's name.
+  if (!config.class && !config.$spawn &&
+      /(?:^|_)(?:terrain|immunit(?:ies|es|y)|attack_params|step_params|damage|effector|bone_protection|hud)(?:_|$)/i.test(cls)) return
   if (cls === 'level_changer') return 'transition'
   if (cls === 'space_restrictor' || cls === 'script_zone') return 'restrictor'
   if (cls === 'inventory_box') return 'box'
@@ -207,13 +210,14 @@ function inferKind(cls, config = {}) {
     (/^stalker(?:$|_)/.test(cls) && !cls.endsWith('_outfit') && !config.inv_name)
   )
     return 'human'
+  if (/^SM_/i.test(config.class || '') && config.visual && /^monsters[\\/]/i.test(config.visual) && cls !== 'm_crow' && !/[\\/]old[\\/]/i.test(config.$spawn||'')) return 'monster'
   if (/^ammo_/.test(cls)) return 'ammo'
   if (/^wpn_(bm16|toz34)$/.test(cls)) return 'shotgun'
   if (/^wpn_/.test(cls) && !/^wpn_addon/.test(cls)) return 'weapon'
   if (/(^outfit_|_outfit$)/.test(cls)) return 'outfit'
   if (/^zone_/.test(cls) && !/^zone_burning_fuzz/.test(cls)) return 'anomaly'
   if (
-    /^(dog|boar|flesh|bloodsucker|pseudodog|snork|zombie|burer|controller|chimera|tushkano|cat|giant)_/.test(
+    /^(dog|boar|flesh|bloodsucker|pseudodog|psy_dog|snork|zombie|burer|controller|chimera|tushkano|cat|giant|gigant|poltergeist|fracture|izlom)_/.test(
       cls,
     )
   )
@@ -313,7 +317,7 @@ function projectOptions() {
     const visual = cfg.visual?.replace(/\.ogf$/i, '')
     if (visual) models.add(visual)
     const kind = inferKind(key, cfg)
-    if (kind && !key.endsWith('_base'))
+    if (kind && !key.endsWith('_base') && (kind !== 'monster' || (visual && (cfg.class || cfg.$spawn))))
       sections.set(key, { cls: key, kind, visual, ammo: +cfg.box_size || 1 })
   }
   for (const [file, rows] of project.groups)
@@ -326,7 +330,9 @@ function projectOptions() {
         const kind =
           r.fields.has('character_profile') && r.fields.has('g_team') && r.cls !== 'actor'
             ? 'human'
-            : inferKind(r.cls)
+            : r.fields.has('g_team') && r.cls !== 'actor' && r.cls !== 'm_crow'
+              ? 'monster'
+              : inferKind(r.cls)
         if (kind && !sections.get(r.cls)?.visual)
           sections.set(r.cls, {
             cls: r.cls,

@@ -3,7 +3,6 @@ function logicPlan({ name, camp, roles, mode, flag, delay, condition, hit, death
   const paths = [],
     jobs = [],
     sections = []
-  let fireCenter
   const type = 'compass_' + name
   const beast = (kind) => kind === 'home' || kind === 'monster'
   const den = !!camp && beast(roles[0]?.day)
@@ -38,12 +37,13 @@ function logicPlan({ name, camp, roles, mode, flag, delay, condition, hit, death
             : 'День') +
       ' · ' +
       logicKinds[kind]
-    const route = (field, opt) => path(key, field, title, opt)
+    const shifts = role.night === 'same' ? 3 : shift === 'day' ? 1 : 2
+    const route = (field, opt) => path(key, field, title, { shifts, ...opt })
     let scheme = 'walker',
       body
     if (kind === 'fire') {
       scheme = 'kamp'
-      const center = (fireCenter ??= route('center_point'))
+      const center = route('center_point')
       body = 'center_point = ' + center + '\npath_walk = ' + route('path_walk') + '\nradius = 2'
     } else if (kind === 'sleep') {
       scheme = 'sleeper'
@@ -307,4 +307,39 @@ async function stageCamps(dir, proj, before, writes, progress) {
       before.set(p, raw[i])
       writes.set(p, LevelImport.encodeLike(raw[i], texts[i]))
     })
+}
+
+// Shift bits are the two mutually exclusive states of the smart terrain.
+function sleepConflict(paths, path, xyz) {
+  return (
+    path.field === 'path_main' &&
+    paths.find(
+      (other) =>
+        other !== path &&
+        other.field === 'path_main' &&
+        path.shifts & other.shifts &&
+        other.points.some(
+          (pt) =>
+            Math.abs(pt.xyz[1] - xyz[1]) < 1.3 && Math.hypot(pt.xyz[0] - xyz[0], pt.xyz[2] - xyz[2]) < 0.45,
+        ),
+    )
+  )
+}
+function mergeCampCenters(plan, ltx, paths) {
+  const centers = new Map()
+  const kept = paths.filter((p) => {
+    if (p.field !== 'center_point') return true
+    const key = p.points[0].xyz.join(',')
+    const name = p.name.slice(plan.name.length + 1)
+    if (!centers.has(key)) {
+      centers.set(key, name)
+      return true
+    }
+    ltx = ltx
+      .split('\n')
+      .map((line) => (line === 'center_point = ' + name ? 'center_point = ' + centers.get(key) : line))
+      .join('\n')
+    return false
+  })
+  return { ltx, paths: kept }
 }

@@ -59,6 +59,7 @@ test('SoC cross-table lookup checks floors, graph IDs and GUIDs', () => {
   }
   const index = () => levelIndex(ai.buffer, g.buffer, spawn, 'esc', ['esc', 'esc', 'gar'])
   const find = index()
+  assert.deepEqual(find.layers([1, 0, 1]), [0, find.height(1)])
   assert.deepEqual(find([1, 5, 1]), { game_vertex_id: 1, level_vertex_id: 1, distance: 2 })
   assert.equal(find([1, 0, 1]).level_vertex_id, 0)
   assert.equal(find([1, 0, 2]), undefined)

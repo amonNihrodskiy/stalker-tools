@@ -125,6 +125,7 @@
     const buffer = await read('level.' + kind)
     return { level: await read('level'), [kind]: buffer }
   }
+  window.levelViewResources = {engine, geometry}
   async function open() {
     const id = ++serial,
       level = $('location').value

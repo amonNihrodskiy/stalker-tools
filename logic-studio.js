@@ -127,6 +127,7 @@ function openLogicStudio(it, dlg, seed) {
     cz = it.xyz[2],
     zoom = 9
   let highlighted
+  const view3D = {}
   function map(side, pick) {
     const canvas = el(body, 'canvas'),
       g = canvas.getContext('2d')
@@ -184,27 +185,33 @@ function openLogicStudio(it, dlg, seed) {
           }
           g.beginPath()
           for (const pt of p.points) g.lineTo(X(pt.xyz[0]), Y(pt.xyz[2]))
+          if (p.multi && !p.reverse && p.points.length > 2) g.closePath()
           g.strokeStyle = '#ffd87a'
           g.stroke()
           p.points.forEach((pt, j) => dot(pt, i === index ? '#9dff71' : '#b2d6fc', String(j + 1)))
         }
-      if (cursor) dot(cursor, cursor.color, cursor.title)
+      if (cursor) {
+        // Keep the validity hint visible near the edges of a zoomed map.
+        dot(cursor, cursor.color, '')
+        g.font = 'bold 13px sans-serif'
+        const label = cursor.title
+        const w = Math.min(canvas.width - 8, g.measureText(label).width + 14)
+        const x = Math.max(4, Math.min(canvas.width - w - 4, X(cursor.xyz[0]) + 12))
+        const y = Math.max(4, Math.min(canvas.height - 29, Y(cursor.xyz[2]) - 32))
+        g.fillStyle = '#101710ed'
+        g.fillRect(x, y, w, 24)
+        g.fillStyle = cursor.color
+        g.fillText(label, x + 7, y + 16, w - 14)
+      }
+    }
+    function candidate(e) {
+      const x = cx + (e.offsetX - canvas.width / 2) / zoom,
+        z = cz - (e.offsetY - canvas.height / 2) / zoom
+      return pick.probe(x, z, undefined, Math.min(1, 9 / zoom))
     }
     function hintCursor(e) {
-      if (!camp || !pick || !nav.lookup) return
-      const path = plan.paths[index]
-      if (path.look || path.field === 'center_point') return
-      const xyz = [
-        cx + (e.offsetX - canvas.width / 2) / zoom,
-        it.xyz[1],
-        cz - (e.offsetY - canvas.height / 2) / zoom,
-      ]
-      const valid = nav.lookup(xyz)
-      cursor = {
-        xyz,
-        color: valid ? '#9dff71' : '#ff8466',
-        title: valid ? 'Можно поставить' : 'Нет AI-сетки',
-      }
+      if (!pick) return
+      cursor = candidate(e)
     }
     canvas.onwheel = (e) => {
       e.preventDefault()
@@ -254,8 +261,7 @@ function openLogicStudio(it, dlg, seed) {
       drag = null
       if (!d || Math.hypot(e.offsetX - d.x, e.offsetY - d.y) > 4) return
       run(() => {
-        if (pick)
-          pick(cx + (e.offsetX - canvas.width / 2) / zoom, cz - (e.offsetY - canvas.height / 2) / zoom)
+        if (pick) pick(candidate(e))
         else {
           const o = nearest(e)
           if (o) {
@@ -295,10 +301,19 @@ function openLogicStudio(it, dlg, seed) {
     const portrait = el(parent, 'span', '', 'campPortrait')
     portrait.dataset.fallback = '♙'
     if (o.kind === 13) {
-      portrait.dataset.fallback = ({
-        'Ворона': '🐦', 'Кабан': '🐗', 'Плоть': '🐖', 'Кот': '🐈', 'Крыса': '🐀', 'Тушкан': '🐁',
-        'Пси-собака': '🐺', 'Псевдособака': '🐺', 'Слепая собака': '🐕', 'Зомби': '🧟',
-      })[o.subgroup] || '🐾'
+      portrait.dataset.fallback =
+        {
+          Ворона: '🐦',
+          Кабан: '🐗',
+          Плоть: '🐖',
+          Кот: '🐈',
+          Крыса: '🐀',
+          Тушкан: '🐁',
+          'Пси-собака': '🐺',
+          Псевдособака: '🐺',
+          'Слепая собака': '🐕',
+          Зомби: '🧟',
+        }[o.subgroup] || '🐾'
       mapModel(o, portrait)
     } else if (o.meta.sprite) placeIcon(o.meta.sprite, portrait)
     const text = el(parent, 'span', '', 'campName')
@@ -308,12 +323,7 @@ function openLogicStudio(it, dlg, seed) {
   }
   function members() {
     highlighted = null
-    const side = page(
-      '',
-      den ? '' : 'Выберите сталкеров на карте или в списке.',
-      true,
-      0,
-    )
+    const side = page('', den ? '' : 'Выберите сталкеров на карте или в списке.', true, 0)
     side.className = 'campPeople'
     const types = el(side, 'div', '', 'campTabs campTypes')
     side.prepend(types)
@@ -367,7 +377,10 @@ function openLogicStudio(it, dlg, seed) {
       const q = search.value.trim().toLowerCase()
       let matches = 0
       for (const o of available) {
-        o.card.hidden = (only && !o.input.checked) || !o.search.includes(q) || !!(species?.value && species.value !== o.subgroup)
+        o.card.hidden =
+          (only && !o.input.checked) ||
+          !o.search.includes(q) ||
+          !!(species?.value && species.value !== o.subgroup)
         if (!o.card.hidden) matches++
       }
       empty.hidden = !!matches
@@ -624,6 +637,48 @@ function openLogicStudio(it, dlg, seed) {
         'Нужна интерактивная модель соответствующего типа. Для кодового замка подходит physics\\door\\codedoor_key.',
       )
   }
+  function roleChoice(parent, opts, value, change, help = {}) {
+    const glyph = {
+      same: '↻',
+      guard: '♜',
+      ward: '♛',
+      sit: '◨',
+      fire: '♨',
+      patrol: '⇄',
+      sleep: '☾',
+      binocular: '◉',
+      wait: '♙',
+      home: '⌂',
+      monster: '↝',
+    }
+    const control = btn(parent, '', () => {
+      const dialog = logicPopup(control.getAttribute('aria-label') || 'Выберите роль')
+      dialog.classList.add('lsRoleDialog')
+      const grid = el(dialog, 'div', '', 'lsRoleGrid')
+      for (const [k, title] of Object.entries(opts)) {
+        const card = btn(grid, '', () => {
+          value = k
+          paint()
+          change(k)
+          dialog.close()
+        })
+        card.setAttribute('aria-pressed', String(k === value))
+        el(card, 'b', glyph[k])
+        const caption = el(card, 'span')
+        el(caption, 'strong', title)
+        if (help[k]) el(caption, 'small', help[k])
+      }
+    })
+    control.className = 'lsRoleChoice'
+    function paint() {
+      control.replaceChildren()
+      el(control, 'b', glyph[value])
+      el(control, 'span', opts[value])
+      el(control, 'span', '▾')
+    }
+    paint()
+    return control
+  }
   function roles() {
     const side = page(
       den ? 'Поведение стаи' : camp ? 'Чем займутся сталкеры?' : 'Поведение объекта',
@@ -665,7 +720,7 @@ function openLogicStudio(it, dlg, seed) {
           person(who, r.o)
           const help = {
             home: 'Выберите центр логова на следующем шаге. Радиусы задаются в метрах.',
-            monster: 'Задайте на карте минимум две точки для замкнутого обхода.',
+            monster: 'Задайте на карте минимум две точки и выберите способ обхода.',
             guard: 'Охраняет пост и смотрит в указанную сторону.',
             ward: 'Стоит на посту лидера.',
             sit: 'Сидит на выбранном месте.',
@@ -680,11 +735,17 @@ function openLogicStudio(it, dlg, seed) {
             const block = el(line, 'div', '', 'campShift')
             const day = shift === 'day'
             el(block, 'strong', day ? '☀  День · 06–21' : '☾  Ночь · 21–06')
-            const control = select(block, day ? opts : { same: 'Как днём', ...opts }, r[shift], (v) => {
-              r[shift] = v
-              note.textContent = help[v]
-              if (den) settings.hidden = v !== 'home'
-            })
+            const control = roleChoice(
+              block,
+              day ? opts : { same: 'Как днём', ...opts },
+              r[shift],
+              (v) => {
+                r[shift] = v
+                note.textContent = help[v]
+                if (den) settings.hidden = v !== 'home'
+              },
+              help,
+            )
             control.setAttribute('aria-label', r.name + (day ? ' · День' : ' · Ночь'))
             const note = el(block, 'small', help[r[shift]])
             let settings
@@ -716,13 +777,13 @@ function openLogicStudio(it, dlg, seed) {
         }
         el(line, 'strong', r.name)
         if (monster) {
-          el(line, 'span', 'Замкнутый маршрут мутанта')
+          el(line, 'span', 'Маршрут мутанта')
           continue
         }
         el(line, 'span', byInfo ? 'До' : 'День')
-        select(line, opts, r.day, (v) => (r.day = v))
+        roleChoice(line, opts, r.day, (v) => (r.day = v))
         el(line, 'span', byInfo ? 'После' : 'Ночь')
-        select(line, { same: byInfo ? 'Без смены' : 'Как днём', ...opts }, r.night, (v) => (r.night = v))
+        roleChoice(line, { same: byInfo ? 'Без смены' : 'Как днём', ...opts }, r.night, (v) => (r.night = v))
       }
       if (human) {
         const more = el(side, 'details')
@@ -799,7 +860,9 @@ function openLogicStudio(it, dlg, seed) {
             next.logic = next.logic.replaceAll(' = ' + original, ' = ' + p.name)
           }
           check(!names.has(p.name.toLowerCase()), 'Путь уже существует · ' + p.name)
-          p.points = plan?.paths.find((old) => old.name === p.name && old.title === p.title)?.points || []
+          const old = plan?.paths.find((old) => old.name === p.name && old.title === p.title)
+          p.points = old?.points || []
+          p.reverse = old?.reverse || false
         }
         plan = next
         index = 0
@@ -830,53 +893,97 @@ function openLogicStudio(it, dlg, seed) {
       return step()
     }
     const side = page((camp ? 'Шаг ' : 'Точка ') + (index + 1) + ' / ' + plan.paths.length, p.title, true, 2)
-    el(
-      side,
-      'strong',
-      camp
-        ? p.look
-          ? 'Куда смотреть'
-          : p.multi
-            ? 'Путь патруля'
-            : p.field === 'center_point'
-              ? 'Центр костра'
-              : p.field === 'path_main'
-                ? 'Место для сна'
-                : p.field === 'path_home'
-                  ? 'Центр логова'
-                  : 'Место сталкера'
-        : p.field,
-    ).title = p.field
+    const title = p.look
+      ? 'Куда смотреть'
+      : p.multi
+        ? 'Путь патруля'
+        : {
+            center_point: 'Центр костра',
+            path_main: 'Место для сна',
+            path_home: 'Центр логова',
+            point1: 'Выход',
+            path_walk: 'Место сталкера',
+          }[p.field] || p.field
+    el(side, 'strong', title).title = p.field
+    const tools = el(side, 'div', '', 'campTabs lsPlacement')
     el(
       side,
       'p',
       p.look
-        ? 'Укажите направление взгляда для каждой остановки.'
+        ? 'Укажите направление взгляда. Чтобы перенести точку, нажмите в другом месте.'
         : p.multi
-          ? 'Нажимайте на карту по порядку. Последняя точка соединится с первой.'
+          ? 'В 3D нажимайте «Добавить и продолжить» для промежуточных точек.'
           : p.field === 'center_point'
             ? 'Укажите центр существующего костра.'
             : p.field === 'path_home'
               ? 'Нажмите на доступную точку. Круги покажут радиусы ' + p.min + ' и ' + p.max + ' м.'
               : 'Укажите позицию на AI-сетке.',
     )
-    const info = el(side, 'div'),
-      list = el(side, 'div', '', 'lsMembers')
-    let redraw
+    let editing = null,
+      redraw
+    if (p.multi) {
+      const modes = el(side, 'div', '', 'campTabs')
+      for (const [v, title] of [
+        [false, '↻ По кругу'],
+        [true, '⇄ Туда и обратно'],
+      ]) {
+        const b = btn(modes, title, () => {
+          p.reverse = v
+          for (const c of modes.children) c.setAttribute('aria-pressed', String(c === b))
+          redraw()
+        })
+        b.setAttribute('aria-pressed', String(!!p.reverse === v))
+        b.title = v ? '1 → 2 → 3 → 2 → 1' : '1 → 2 → 3 → 1'
+      }
+    }
+    const info = el(side, 'div')
+    const list = el(side, 'div', '', 'lsMembers')
+    const shareType = (path) => (path.look ? 'look' : path.field)
+    const candidatesForReuse =
+      camp && (p.look || ['path_main', 'center_point'].includes(p.field))
+        ? plan.paths
+            .filter((other) => other !== p && shareType(other) === shareType(p))
+            .flatMap((other) => other.points.map((pt) => ({ xyz: pt.xyz, title: other.title })))
+        : []
+    const shared = [...new Map(candidatesForReuse.map((a) => [a.xyz.join(), a])).values()]
+    const slot = () =>
+      editing ?? (p.multi ? p.points.length : targets ? Math.min(p.points.length, targets.length - 1) : 0)
     function sync() {
+      const scroll = list.scrollTop
       list.replaceChildren()
       info.textContent = targets
         ? 'Взглядов ' +
           p.points.length +
           ' из ' +
           targets.length +
-          (targets[p.points.length]
-            ? ' · Для точки №' + (prev.points.indexOf(targets[p.points.length]) + 1)
-            : '')
-        : 'Точек · ' + p.points.length
+          (targets[slot()] ? ' · Для точки №' + (prev.points.indexOf(targets[slot()]) + 1) : '')
+        : editing !== null
+          ? 'Перенос точки №' + (editing + 1)
+          : 'Точек · ' + p.points.length
       p.points.forEach((pt, i) => {
         const line = el(list, 'div', '', 'lsPoint')
-        el(line, 'small', i + 1 + ' · X ' + pt.xyz[0].toFixed(2) + '   Z ' + pt.xyz[2].toFixed(2))
+        const label = btn(
+          line,
+          i + 1 + ' · ' + pt.xyz.map((v, j) => 'XYZ'[j] + ' ' + v.toFixed(2)).join('  '),
+          () => {
+            editing = editing === i ? null : i
+            cx = pt.xyz[0]
+            cz = pt.xyz[2]
+            sync()
+          },
+        )
+        label.className = 'lsMove'
+        label.title = 'Выбрать точку для переноса'
+        label.setAttribute('aria-pressed', String(i === slot()))
+        const floors = nav.lookup?.layers(pt.xyz) || []
+        if (floors.length > 1) {
+          const levels = el(line, 'div', '', 'campTabs')
+          for (const h of floors)
+            btn(levels, 'Y ' + h.toFixed(2), () => {
+              const next = probe(pt.xyz[0], pt.xyz[2], h, 0, i)
+              place(next)
+            }).setAttribute('aria-pressed', String(h === pt.xyz[1]))
+        }
         if (p.multi && p.paired) {
           select(
             line,
@@ -903,43 +1010,119 @@ function openLogicStudio(it, dlg, seed) {
           }
         }
       })
+      list.scrollTop = scroll
       redraw?.()
     }
-    redraw = map(side, (x, z) => {
-      check(
-        !targets || p.points.length < targets.length,
-        'Все направления заданы. Для замены отмените последнюю точку.',
-      )
-      const xyz = [x, it.xyz[1], z],
-        node = movedVertices(xyz, '', !!p.look || p.field === 'center_point')
-      check(Number.isInteger(node.level_vertex_id), 'Нет навигации рядом с точкой')
-      if (nav.lookup) xyz[1] = nav.lookup.height(node.level_vertex_id)
-      if (p.look) {
-        const anchor = targets?.[p.points.length] || prev.points[0]
-        check(
-          Math.hypot(anchor.xyz[0] - x, anchor.xyz[2] - z) > 0.1,
-          'Укажите направление в стороне от позиции',
-        )
+    function probe(x, z, y, snap = 0, i = slot()) {
+      const reuse =
+        snap &&
+        shared
+          .map((a) => ({ ...a, d: Math.hypot(a.xyz[0] - x, a.xyz[2] - z) }))
+          .filter((a) => a.d <= snap && (y === undefined || Math.abs(a.xyz[1] - y) < 0.6))
+          .sort((a, b) => a.d - b.d)[0]
+      const xyz = reuse ? [...reuse.xyz] : [x, y ?? p.points[i]?.xyz[1] ?? it.xyz[1], z]
+      try {
+        check(!nav.loading, 'Загрузка навигации…')
+        const offGrid = p.look || p.field === 'center_point'
+        const node = nav.lookup ? logicVertex(nav.lookup, xyz, offGrid) : null
+        if (nav.lookup) {
+          check(node, 'Нет AI-сетки')
+          const h = nav.lookup.height(node.level_vertex_id)
+          if (y !== undefined && !offGrid) check(Math.abs(y - h) < 1.3, 'Нет AI-сетки на этом этаже')
+          const surface = (y !== undefined || reuse) && (offGrid || p.field === 'path_main')
+          if (!surface) xyz[1] = h
+        }
+        const anchor = targets?.[i] || prev?.points[0]
+        if (p.look)
+          check(
+            anchor && Math.hypot(anchor.xyz[0] - xyz[0], anchor.xyz[2] - xyz[2]) > 0.1,
+            'Слишком близко к позиции',
+          )
+        if (p.multi)
+          check(
+            !p.points.some((a, j) => j !== i && Math.hypot(...xyz.map((v, k) => a.xyz[k] - v)) < 0.1),
+            'Точка уже есть',
+          )
+        check(i < 32, 'Максимум 32 точки')
+        const conflict = sleepConflict(plan.paths, p, xyz)
+        check(!conflict, 'Занято · ' + (conflict?.title || ''))
+        return {
+          xyz,
+          node,
+          i,
+          color: '#9dff71',
+          title:
+            (reuse ? 'Использовать точку' : nav.lookup ? 'Можно поставить' : 'Приблизительно') +
+            ' · Y ' +
+            xyz[1].toFixed(2),
+        }
+      } catch (e) {
+        return { xyz, error: e.message, title: e.message, color: '#ff8466' }
       }
-      if (p.multi)
-        check(
-          !p.points.some((a) => Math.hypot(a.xyz[0] - x, a.xyz[2] - z) < 0.1),
-          'Точка уже есть в маршруте',
-        )
-      if (!p.multi && !targets) p.points = []
-      check(p.points.length < 32, 'Максимум 32 точки')
-      const i = p.points.length
-      p.points.push({
-        xyz,
-        ...node,
+    }
+    function place({ xyz, node, i, error: reason }) {
+      check(!reason, reason)
+      node ??= movedVertices(xyz, '', !!p.look || p.field === 'center_point')
+      check(Number.isInteger(node.level_vertex_id), 'Нет навигации рядом с точкой')
+      p.points[i] = {
         flags: p.paired && !p.multi ? 1 : 0,
         label: 'wp' + String(i).padStart(2, '0'),
-      })
-      if (p.paired) plan.paths[index + 1].points = []
+        ...p.points[i],
+        xyz,
+        ...node,
+      }
+      editing = null
       sync()
-    })
+    }
+    place.probe = probe
+    redraw = map(side, place)
+    btn(
+      tools,
+      '◈ Выбрать в 3D',
+      () =>
+        logicPointScene(
+          level,
+          p.points[slot()]?.xyz || [cx, it.xyz[1], cz],
+          plan.paths,
+          probe,
+          (point) => {
+            place(point)
+            cx = point.xyz[0]
+            cz = point.xyz[2]
+            redraw()
+          },
+          view3D,
+          p,
+          title,
+        ),
+      true,
+    )
+    if (shared.length)
+      btn(tools, 'Точки лагеря · ' + shared.length, () => {
+        const d = logicPopup('Точки этого лагеря')
+        for (const a of shared) {
+          const result = probe(a.xyz[0], a.xyz[2], a.xyz[1])
+          const button = btn(
+            d,
+            a.title +
+              ' · ' +
+              a.xyz.map((v) => v.toFixed(1)).join(' / ') +
+              (result.error ? ' — ' + result.error : ''),
+            () => {
+              place(result)
+              cx = a.xyz[0]
+              cz = a.xyz[2]
+              redraw()
+              d.close()
+            },
+          )
+          button.disabled = !!result.error
+          button.className = 'lsSharedPoint'
+        }
+      })
     sync()
     btn(side, 'Убрать последнюю', () => {
+      editing = null
       p.points.pop()
       if (p.paired) plan.paths[index + 1].points = []
       sync()
@@ -951,11 +1134,15 @@ function openLogicStudio(it, dlg, seed) {
       () => {
         check(
           targets ? p.points.length === targets.length : p.points.length >= (p.multi ? 2 : 1),
-          'Укажите все точки на карте',
+          'Укажите все точки',
         )
         if (targets)
           p.points.forEach((pt, i) => {
             const target = targets[i]
+            check(
+              Math.hypot(target.xyz[0] - pt.xyz[0], target.xyz[2] - pt.xyz[2]) > 0.1,
+              'Перенесите точку взгляда №' + (i + 1) + ' в сторону от позиции',
+            )
             pt.flags = target.flags
             pt.label =
               'wp' +
@@ -988,9 +1175,11 @@ function openLogicStudio(it, dlg, seed) {
             !empty.some((p) => line === 'path_look = ' + (camp ? p.name.slice(it.name.length + 1) : p.name)),
         )
         .join('\n')
-    const logic = omit(plan.logic),
-      ltx = omit(plan.ltx),
-      paths = plan.paths.filter((p) => p.points.length)
+    const logic = omit(plan.logic)
+    const activePaths = plan.paths.filter((p) => p.points.length)
+    const { ltx, paths } = camp
+      ? mergeCampCenters(plan, omit(plan.ltx), activePaths)
+      : { ltx: omit(plan.ltx), paths: activePaths }
     const updates = new Map()
     function set(o, key, value) {
       updates.set(o.r, logicReplace(updates.get(o.r) ?? values(o.r).custom_data, key, value))
@@ -1099,7 +1288,7 @@ function openLogicStudio(it, dlg, seed) {
             copyRoute(project, {
               file: fileName('way'),
               name: p.name,
-              point: { points: p.points, loop: !!p.multi },
+              point: { points: p.points, loop: !!p.multi, reverse: p.reverse },
             })
             action.paths++
           }

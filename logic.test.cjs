@@ -123,3 +123,77 @@ test('Monster den uses mob paths, server object checks and two shifts', () => {
     /радиусы/,
   )
 })
+
+test('return patrol compiles as one deterministic cycle, preserving return stops', () => {
+  const project = parse(freshPacket({ kind: 'camp', cls: 'smart_terrain' }).raw)
+  const points = Array.from({ length: 5 }, (_, i) => ({
+    xyz: [i, 1, 1],
+    level_vertex_id: 10 + i,
+    game_vertex_id: 83,
+    flags: i === 3 ? 8 : 0,
+    label: 'wp0' + i,
+  }))
+  const file = 'way_l01_escape.ltx'
+  copyRoute(project, { name: 'esc_return', file, point: { points, loop: true, reverse: true } })
+  const route = parse(assemble(project, new Map())).groups.get(file)[0]
+  const text = renderSection(route)
+  assert.deepEqual(
+    [...text.matchAll(/p\d+:position = (\d+)/g)].map((m) => +m[1]),
+    [0, 1, 2, 3, 4, 3, 2, 1],
+  )
+  assert.match(text, /p5:flags = (?:0x)?0*8/)
+  assert.match(text, /p7:links = p0\(1\)/)
+  assert.equal(points.length, 5)
+})
+const { sleepConflict, mergeCampCenters } = Function(
+  read('logic.js') + ';return {sleepConflict,mergeCampCenters}',
+)()
+test('a bed may alternate between shifts but all-day and concurrent jobs conflict', () => {
+  const plan = logicPlan({
+    name,
+    camp: true,
+    roles: [
+      { name: 'esc_a', day: 'sleep', night: 'guard' },
+      { name: 'esc_b', day: 'guard', night: 'sleep' },
+      { name: 'esc_c', day: 'sleep', night: 'same' },
+      { name: 'esc_d', day: 'sleep', night: 'guard' },
+    ],
+  })
+  const beds = plan.paths.filter((p) => p.field === 'path_main')
+  const xyz = [3, 4, 5]
+  beds.forEach((p) => (p.points = []))
+  beds[0].points.push({ xyz })
+  assert.ok(!sleepConflict(beds, beds[1], xyz))
+  assert.equal(sleepConflict(beds, beds[2], xyz), beds[0])
+  assert.equal(sleepConflict(beds, beds[3], xyz), beds[0])
+  assert.ok(!sleepConflict(beds, beds[3], [3, 7, 5]))
+})
+test('only co-located campfires share a kamp center; walks remain independent', () => {
+  const plan = logicPlan({
+    name,
+    camp: true,
+    roles: ['a', 'b', 'c'].map((name) => ({ name, day: 'fire', night: 'same' })),
+  })
+  for (const [i, p] of plan.paths.entries()) p.points = [{ xyz: [i < 4 ? 0 : 1, 0, 0] }]
+  const { ltx, paths } = mergeCampCenters(plan, plan.ltx, plan.paths)
+  assert.equal(paths.length, 5)
+  assert.equal((ltx.match(/center_point = cp_1_day_center_point/g) || []).length, 2)
+  assert.match(ltx, /center_point = cp_3_day_center_point/)
+  assert.match(ltx, /path_walk = cp_2_day_walk/)
+})
+test('spawn selection recognizes gigant and ignores technical sections', () => {
+  const code = read('create.js')
+  const infer = Function(
+    code.slice(code.indexOf('function inferKind'), code.indexOf('const resources')) + ';return inferKind',
+  )()
+  for (const cls of ['gigant_normal', 'gigant_strong', 'giant_normal', 'giant_strong', 'flesh_weak'])
+    assert.equal(infer(cls), 'monster')
+  for (const cls of [
+    'giant_terrain',
+    'giant_immunities',
+    'flesh_attack_params_weak',
+    'pseudodog_immunities_normal',
+    'dog_step_params',
+  ])
+    assert.equal(infer(cls), undefined)
+})

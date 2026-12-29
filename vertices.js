@@ -26,7 +26,7 @@ function levelIndex(ai, table, spawn, level, vertices) {
   for (let i = 0; i < 16; i++)
     check(a.getUint8(40 + i) === g.getUint8(20 + i) && g.getUint8(36 + i) === spawn[28 + i])
   const packed = (i) => u(72 + 21 * i) & 0xffffff
-  const lookup = ([x, y, z]) => {
+  const lookup = ([x, y, z], layers) => {
     const col = Math.round((x - xmin) / size),
       row = Math.round((z - zmin) / size)
     if (col < 0 || row < 0 || row >= stride || col >= columns) return
@@ -43,7 +43,7 @@ function levelIndex(ai, table, spawn, level, vertices) {
     for (let i = lo; i < n && packed(i) === key; i++) {
       const h = ymin + (a.getUint16(75 + 21 * i, true) * height) / 65535
       const d = Math.abs(y - h)
-      if (d >= delta) continue
+      if (!layers && d >= delta) continue
       const id = g.getUint16(60 + i * 6, true),
         distance = g.getFloat32(62 + i * 6, true)
       if (
@@ -53,12 +53,19 @@ function levelIndex(ai, table, spawn, level, vertices) {
         (vertices ? vertices[id] : levels[graph.findLastIndex((v) => v <= id)]) !== level
       )
         continue
+      if (layers) layers.push(h)
+      if (d >= delta) continue
       best = { level_vertex_id: i, game_vertex_id: id, distance }
       delta = d
     }
     return best
   }
   lookup.height = (i) => ymin + (a.getUint16(75 + 21 * i, true) * height) / 65535
+  lookup.layers = (xyz) => {
+    const layers = []
+    lookup(xyz, layers)
+    return layers.sort((a, b) => a - b)
+  }
   lookup.spacing = size
   return lookup
 }
@@ -129,31 +136,33 @@ function objectVertices(r, xyz) {
   const kind = categoryOf(r, r.fields.get('visual_name')?.value)
   return movedVertices(xyz, '', [1, 2, 3, 4, 5, 9, 10, 11, 12, 14].includes(kind))
 }
-function movedVertices(xyz, prefix = '', allowOffGrid = false) {
-  const level = $('location').value,
-    state = prepareLevel(level)
-  check(!state.loading, 'Навигация ещё загружается. Повторите перемещение.')
-  check(level !== 'unknown', 'Не определена локация объекта.')
-  let near = state.lookup?.(xyz)
-  if (state.lookup && !near && allowOffGrid) {
+function logicVertex(lookup, xyz, allowOffGrid) {
+  let near = lookup?.(xyz)
+  if (lookup && !near && allowOffGrid) {
     // Keep the exact spawn coordinates. Search for a usable nearby graph reference only.
     const [x, y, z] = xyz,
-      spacing = state.lookup.spacing || 0.7
+      spacing = lookup.spacing || 0.7
     let best = Infinity
     for (let i = -8; i <= 8; i++)
       for (let j = -8; j <= 8; j++) {
         const d = i * i + j * j
         if (!d || d >= best) continue
-        const node = state.lookup([x + i * spacing, y, z + j * spacing])
+        const node = lookup([x + i * spacing, y, z + j * spacing])
         if (node) {
           best = d
           near = node
         }
       }
-    if (near) return near
-    // Existing objects keep their references. New objects already inherit local IDs.
-    return {}
   }
+  return near
+}
+function movedVertices(xyz, prefix = '', allowOffGrid = false) {
+  const level = $('location').value,
+    state = prepareLevel(level)
+  check(!state.loading, 'Навигация ещё загружается. Повторите перемещение.')
+  check(level !== 'unknown', 'Не определена локация объекта.')
+  let near = logicVertex(state.lookup, xyz, allowOffGrid)
+  if (state.lookup && allowOffGrid && !near) return {}
   if (state.lookup) check(near, 'В этой точке нет узла AI-сетки. Выберите доступную точку.')
   if (!near) {
     state.samples ??= samples(level)

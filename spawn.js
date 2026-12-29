@@ -673,7 +673,21 @@ function singleWaypoint(name, point) {
   const points = point.points || [point],
     links = []
   check(points.length > 0 && points.length <= 32, 'Допустимо от 1 до 32 точек')
-  const rows = points.flatMap((point, i) => {
+  // Reverse legs need distinct vertices: two outgoing edges would randomize the walk.
+  const walk =
+    point.loop && point.reverse
+      ? points.concat(
+          points
+            .slice(1, -1)
+            .reverse()
+            .map((p, j) => ({
+              ...p,
+              label:
+                'wp' + String(points.length + j).padStart(2, '0') + (p.label?.replace(/^[^|]*/, '') || ''),
+            })),
+        )
+      : points
+  const rows = walk.flatMap((point, i) => {
     const { xyz, level_vertex_id: node, game_vertex_id: vertex } = point
     check(
       xyz.length === 3 &&
@@ -693,9 +707,9 @@ function singleWaypoint(name, point) {
     const fields = [...string(label), ...pos, ...int(point.flags || 0), ...int(node), ...word(vertex)]
     return chunk(i, [...chunk(0, int(i)), ...chunk(1, fields)])
   })
-  if (point.loop && points.length > 1)
-    points.forEach((_, i) => links.push(...int(i), ...int(1), ...int((i + 1) % points.length), 0, 0, 128, 63))
-  const path = chunk(0, [...chunk(0, string(name)), ...chunk(1, table(rows, points.length, links))])
+  if (point.loop && walk.length > 1)
+    walk.forEach((_, i) => links.push(...int(i), ...int(1), ...int((i + 1) % walk.length), 0, 0, 128, 63))
+  const path = chunk(0, [...chunk(0, string(name)), ...chunk(1, table(rows, walk.length, links))])
   const rawRoute = Uint8Array.from([
     ...chunk(0, [...int(8), ...Array(40).fill(0)]),
     ...chunk(1, table([])),
