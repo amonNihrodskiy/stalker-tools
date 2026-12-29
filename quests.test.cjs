@@ -62,3 +62,12 @@ test('quest and info section labels hide XML paths and distinguish vendor tasks'
     tasks_custom_area: 'Custom area',
   })) assert.equal(label('config/gameplay/' + key + '.xml'), title)
 })
+test('quest gallery only shows referenced icons across sections, preserving custom IDs once', () => {
+  const icons = Function(code.slice(code.indexOf('function questIcons')) + '\nreturn questIcons')()
+  const sprites = new Map(['ui_cur_task', 'ui_icons_pda_subtask_active', 'ui_asus_01', 'custom', 'escape'].map(k => [k,k]))
+  const groups = new Map([
+    ['escape', [{icon:'Escape'}, {icon:'missing'}]],
+    ['bar', [{icon:'escape'}, {icon:'Custom'}, {}]],
+  ])
+  assert.deepEqual(icons(groups, sprites), [['Escape', 'escape'], ['Custom', 'custom']])
+})

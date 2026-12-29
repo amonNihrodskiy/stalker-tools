@@ -60,7 +60,6 @@
   function reset() {
     src = path = task = original = current = null
     for (const map of [files, infos, tasks, pending, articles]) map.clear()
-    spriteNames.clear()
     dialogs.clear()
     registeredInfos.clear()
     grant = ''
@@ -192,8 +191,6 @@
           if (p.includes('/ui/')) {
             if (text.includes('<file_name>')) {
               readXml(src.cat, p, text)
-              for (const m of text.matchAll(/<texture\b[^>]*?\bid\s*=\s*["']([^"']+)/gi))
-                spriteNames.set(m[1].toLowerCase(), m[1])
             }
             return
           }
@@ -261,12 +258,11 @@
       )
       let i = 0
       function more() {
-        for (const [k, s, sprite] of found.slice(i, i + 60)) {
+        for (const [k, s] of found.slice(i, i + 60)) {
           const b = btn(items, '', () => {
             d.close()
             done(k)
           })
-          if (sprite) src.drawSprite(lv(b, 'span', '', 'questIcon'), sprite)
           lv(b, 'strong', s || k)
           if (!k.includes('/') && s && s !== k) lv(b, 'small', k)
           if (k === path) b.setAttribute('aria-pressed', 'true')
@@ -423,8 +419,7 @@
     })
   }
   let grant = ''
-  const removedGrants = new Set(),
-    spriteNames = new Map()
+  const removedGrants = new Set()
   function infoIndex() {
     const ids = new Map(infos),
       byFile = new Map()
@@ -534,28 +529,35 @@
       }
     }
   }
+  async function pickQuestIcon() {
+    const dialog = logicPopup('Значок задания')
+    dialog.classList.add('qPicker')
+    const gallery = lv(dialog, 'div', '', 'qTiles qGallery')
+    const currentIcon = get(steps()[0], 'icon').toLowerCase()
+    const options = questIcons(tasks, src.cat.sprites)
+    await Promise.all(options.map(async ([id, sprite], i) => {
+      const tile = btn(gallery, '', () => {
+        dialog.close()
+        if (id.toLowerCase() === currentIcon) return
+        put(steps()[0], 'icon', id)
+        change()
+        render()
+      })
+      tile.setAttribute('aria-label', 'Иллюстрация ' + (i + 1))
+      tile.setAttribute('aria-pressed', String(id.toLowerCase() === currentIcon))
+      tile.disabled = true
+      await src.drawSprite(tile, sprite, tile)
+      if (tile.disabled) tile.remove()
+    }))
+    if (!gallery.childElementCount) lv(dialog, 'p', 'Не удалось найти изображения заданий в игровых текстурах.')
+    gallery.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+  }
   function render() {
     const top = body.scrollTop
     body.replaceChildren()
     const summary = block(body, 'Задание в КПК')
     const head = lv(summary, 'div', '', 'qHead')
-    const icon = btn(
-      head,
-      '◎',
-      () =>
-        picker(
-          'Значок задания',
-          [...src.cat.sprites]
-            .sort(([a], [b]) => Number(!/task|storyline/i.test(a)) - Number(!/task|storyline/i.test(b)))
-            .map(([k, v]) => [spriteNames.get(k) || k, spriteNames.get(k) || k, v]),
-          (v) => {
-            put(steps()[0], 'icon', v)
-            change()
-            render()
-          },
-        ),
-      'questIcon',
-    )
+    const icon = btn(head, '◎', pickQuestIcon, 'questIcon')
     icon.title = 'Выбрать значок из игровых текстур'
     src.drawSprite(icon, src.cat.sprites.get(get(steps()[0], 'icon').toLowerCase()))
     field(
@@ -948,4 +950,16 @@ function sectionLabel(path) {
     (Object.hasOwn(names, part) && names[part]) ||
     part.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase())
   )
+}
+
+// Only illustrations referenced by the loaded quests belong in this gallery.
+function questIcons(tasks, sprites) {
+  const icons = new Map()
+  for (const records of tasks.values()) {
+    for (const {icon} of records) {
+      const key = icon?.trim().toLowerCase()
+      if (key && sprites.has(key) && !icons.has(key)) icons.set(key, [icon.trim(), sprites.get(key)])
+    }
+  }
+  return [...icons.values()]
 }

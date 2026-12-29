@@ -58,7 +58,7 @@ class NpcSource {
   }
   drawSprite(parent, sprite, button) {
     if (!sprite) return
-    this.image(sprite.name).then((image) => {
+    return this.image(sprite.name).then((image) => {
       if (!image || !parent.isConnected) return
       const [x, y, w, h] = sprite.rect
       if (x < 0 || y < 0 || !(w > 0 && h > 0) || x + w > image.width || y + h > image.height) return
