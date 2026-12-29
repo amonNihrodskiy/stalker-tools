@@ -122,7 +122,7 @@ function syncMap(keepWorld = false) {
   for (const [b, a, w] of [
     [$('addObject'), 'Новый объект', 'Создать маршрут по образцу'],
     [$('removeMap'), 'Удалить объект', 'Удалить маршрут'],
-    [document.querySelector('[data-tool=scale]'), $('flight').hidden ? 'Размер зоны' : 'Изменить размеры равномерно', 'Масштаб маршрута'],
+    [document.querySelector('[data-tool=scale]'), 'Изменить размеры равномерно', 'Масштаб маршрута'],
   ]) {
     b.title = routeMode() ? w : a
     b.setAttribute('aria-label', b.title)
@@ -441,9 +441,28 @@ function fitMap() {
 }
 const px = (x) => canvas.clientWidth / 2 + (x - cx) * scale
 const py = (z) => canvas.clientHeight / 2 - (z - cz) * scale
+let mapAxis = 'x'
+function mapAxes() {
+  const bar = $('flightAxes')
+  bar.hidden = modeTool !== 'stretch' || routeMode()
+  for (const b of bar.children) {
+    const axis = b.dataset.axis
+    b.disabled = axis === 'y'
+    b.classList.toggle('on', axis === mapAxis)
+    b.setAttribute('aria-pressed', String(axis === mapAxis))
+    b.title = { x: 'Ширина X', y: 'Высота Y доступна только в 3D', z: 'Длина Z' }[axis]
+    b.setAttribute('aria-label', b.title)
+  }
+}
+$('flightAxes').onclick = (e) => {
+  const axis = e.target.dataset.axis
+  if (!$('flight').hidden || !['x', 'z'].includes(axis)) return
+  mapAxis = axis
+  mapAxes()
+}
 const nums = (s) => s.split(',').map(Number)
 function zoneAxis(v) {
-  return v.shapes.split(',').some((k) => v[k + ':type'] === 'box') ? $('zoneAxis').value : 'all'
+  return v.shapes.split(',').some((k) => v[k + ':type'] === 'box') ? mapAxis : 'all'
 }
 function zoneGesture(state, dx, dy) {
   // Lock the axis on the first movement beyond the drag threshold.
@@ -451,7 +470,7 @@ function zoneGesture(state, dx, dy) {
     state.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'z'
   }
   const axis = state.axis
-  state.vertical ??= axis === 'z' && Math.abs(dy) > Math.abs(dx)
+  state.vertical ??= axis !== 'x' && Math.abs(dy) > Math.abs(dx)
   const delta = state.vertical ? -dy : dx
   return { axis, delta }
 }
@@ -464,6 +483,15 @@ function scaleZone(changes, v, ratios) {
       changes[key] = nums(v[key])
         .map((x) => fmt(x * ratio))
         .join(',')
+  }
+}
+function scaleMapZone(changes, v, axis, ratio) {
+  if (axis !== 'all') return scaleZone(changes, v, { all: 1, [axis]: ratio })
+  scaleZone(changes, v, { all: 1, x: ratio, z: ratio })
+  for (const key of v.shapes.split(',').filter(Boolean)) {
+    if (v[key + ':type'] === 'sphere') changes[key + ':radius'] = fmt(v[key + ':radius'] * ratio)
+    const offset = key + ':offset'
+    if (v[offset]) changes[offset] = v[offset].split(',').map((n, i) => i === 1 ? n : fmt(n * ratio)).join(',')
   }
 }
 function shape(it, test = null) {
@@ -647,7 +675,7 @@ function draw() {
 }
 // Project each local half-axis to the map and invert the basis for pointer deltas.
 function boxHandle(it, e) {
-  if (!it?.v.shapes || zoneAxis(it.v) !== 'auto') return
+  if (!it?.v.shapes) return
   const v = it.v,
     angle = nums(v.direction || '0,0,0')[1],
     c = Math.cos(angle),
@@ -685,7 +713,7 @@ function boxHandle(it, e) {
   }
 }
 function resizeHandle(e, it) {
-  if (modeTool !== 'scale' || placing) return
+  if (!['scale', 'stretch'].includes(modeTool) || placing) return
   return (selected && visible.includes(selected) && boxHandle(selected, e)) || boxHandle(it, e)
 }
 function hit(e) {
@@ -722,8 +750,18 @@ canvas.onpointerdown = (e) => {
   selected = it
   markSelected()
   const tool = it ? modeTool : 'pan'
-  if (tool === 'scale' && !it.v.shapes) {
+  if (tool === 'rotate' && !it.v.direction) {
+    $('hover').textContent = 'У объекта нет параметра поворота'
+    draw()
+    return
+  }
+  if (['scale', 'stretch'].includes(tool) && !it.v.shapes) {
     $('hover').textContent = 'У объекта нет зоны'
+    draw()
+    return
+  }
+  if (tool === 'stretch' && zoneAxis(it.v) === 'all') {
+    $('hover').textContent = 'Для сферы доступно только равномерное изменение размера'
     draw()
     return
   }
@@ -738,7 +776,7 @@ canvas.onpointerdown = (e) => {
     x: e.offsetX,
     y: e.offsetY,
     handle,
-    axis: tool === 'scale' ? zoneAxis(it.v) : null,
+    axis: tool === 'stretch' ? mapAxis : 'all',
     v: { ...it?.v },
     xyz: it?.xyz,
   }
@@ -749,8 +787,8 @@ canvas.onpointermove = (e) => {
   if (routeMode()) return routeMove(e)
   if (!drag) {
     const it = hit(e)
-    if (modeTool === 'scale' && !placing)
-      canvas.style.cursor = resizeHandle(e, it)?.cursor || ($('zoneAxis').value === 'z' ? 'ns-resize' : '')
+    if (['scale', 'stretch'].includes(modeTool) && !placing)
+      canvas.style.cursor = resizeHandle(e, it)?.cursor || (modeTool === 'stretch' && mapAxis === 'z' ? 'ns-resize' : 'ew-resize')
     $('hover').textContent = it
       ? '#' + it.r.id + ' · ' + it.caption + ' · ' + it.name + ' · ' + it.r.cls
       : 'X ' +
@@ -829,19 +867,23 @@ function updateDrag(x, y) {
     changes.position = pos
     if (v['upd:position']) changes['upd:position'] = pos
     if (v['upd:ph_position']) changes['upd:ph_position'] = pos
-  } else if (drag.handle) {
-    const ratios = drag.handle.ratios(dx, dy)
-    canvas.style.cursor = drag.handle.cursor
-    scaleZone(changes, v, ratios)
-    it.v = { ...v }
-    $('hover').textContent = 'X ' + Math.round(ratios.x * 100) + ' % · Z ' + Math.round(ratios.z * 100) + ' %'
+  } else if (tool === 'rotate') {
+    const angles = v.direction.split(',')
+    angles[1] = String(+(Number(angles[1]) + dx * Math.PI / 300).toFixed(9))
+    changes.direction = angles.join(',')
+    $('hover').textContent = 'Поворот · ' + Math.round(angles[1] * 180 / Math.PI) + '°'
   } else {
     const { axis, delta } = zoneGesture(drag, dx, dy)
-    canvas.style.cursor = drag.vertical ? 'ns-resize' : 'ew-resize'
-    const ratio = Math.max(0.05, Math.min(20, Math.exp(delta / 100)))
+    const edge = drag.handle?.ratios(dx, dy)
+    let ratio = Math.max(0.05, Math.min(20, Math.exp(delta / 100)))
+    if (edge) {
+      const dominant = Math.abs(edge.x - 1) >= Math.abs(edge.z - 1) ? edge.x : edge.z
+      ratio = axis === 'all' ? dominant : edge[axis] === 1 ? ratio : edge[axis]
+    }
+    canvas.style.cursor = drag.handle?.cursor || (drag.vertical ? 'ns-resize' : 'ew-resize')
     $('hover').textContent =
       (axis === 'all' ? 'Размер' : axis === 'x' ? 'Ширина' : 'Длина') + ' · ' + Math.round(ratio * 100) + ' %'
-    scaleZone(changes, v, { all: 1, [axis]: ratio })
+    scaleMapZone(changes, v, axis, ratio)
     it.v = { ...v }
   }
   try {
@@ -864,7 +906,7 @@ canvas.onlostpointercapture =
           if (drag.changes.position) Object.assign(drag.changes, objectVertices(drag.it.r, drag.it.xyz))
           updateRow(drag.it.r, drag.changes)
           refreshItem(drag.it)
-          recordEdit(drag.it.r, drag.before, drag.tool === 'scale' ? 'Размер зоны' : 'Перемещение')
+          recordEdit(drag.it.r, drag.before, drag.tool === 'rotate' ? 'Поворот' : drag.tool === 'move' ? 'Перемещение' : 'Размер зоны')
         } catch (err) {
           refreshItem(drag.it)
           draw()
@@ -957,8 +999,8 @@ for (const button of document.querySelectorAll('[data-tool]'))
   button.onclick = () => {
     if (!placing) canvas.style.cursor = ''
     if (routeMode() && button.dataset.tool === 'scale') return routeDialog('scale')
-    modeTool = $('flight').hidden && button.classList.contains('flightOnly') ? 'pick' : button.dataset.tool
-    $('zoneAxis').hidden = modeTool !== 'scale'
+    modeTool = button.dataset.tool
+    if ($('flight').hidden) mapAxes()
     for (const b of document.querySelectorAll('[data-tool]')) {
       b.classList.toggle('on', b.dataset.tool === modeTool)
       b.setAttribute('aria-pressed', String(b.dataset.tool === modeTool))

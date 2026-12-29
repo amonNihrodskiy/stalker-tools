@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <link rel="icon" href="compass.svg?v=2" type="image/svg+xml" />
   <title>COMPASS</title>
-  <link rel="stylesheet" href="flight.css?v=9" />
-  <link rel="stylesheet" href="style.css?v=edit19" /><link rel="stylesheet" href="zone.css?v=edit20" /><link
+  <link rel="stylesheet" href="flight.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=edit19" /><link rel="stylesheet" href="zone.css?v=edit21" /><link
     rel="stylesheet"
     href="npc.css?v=edit51"
   />
@@ -383,7 +383,7 @@
                       <path d="M12 2V22M2 12H22M8 6L12 2L16 6M8 18L12 22L16 18M6 8L2 12L6 16M18 8L22 12L18 16" />
                     </svg>
                   </button>
-                  <button data-tool="rotate" class="flightOnly" title="Поворот" aria-label="Поворот">
+                  <button data-tool="rotate" class="objectTransform" title="Поворот" aria-label="Поворот">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8a9 9 0 1 0 1 7M20 3v5h-5M12 9v6M9 12h6"/></svg>
                   </button>
                   <button data-tool="scale" title="Размер зоны" aria-label="Размер зоны">
@@ -391,23 +391,12 @@
                       <path d="M3 8V3H8M16 3H21V8M21 16V21H16M8 21H3V16M4 20L20 4M6 13V18H11M13 6H18V11" />
                     </svg>
                   </button>
-                  <button data-tool="stretch" class="flightOnly" title="Изменить размер по одной оси" aria-label="Изменить размер по одной оси">
+                  <button data-tool="stretch" class="objectTransform" title="Изменить размер по одной оси" aria-label="Изменить размер по одной оси">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4v16M22 4v16M5 12h14m-4-4 4 4-4 4M9 8l-4 4 4 4"/></svg>
                   </button>
                   <div id="flightAxes" role="group" aria-label="Ось преобразования" hidden>
                     <button data-axis="x">X</button><button data-axis="y">Y</button><button data-axis="z">Z</button>
                   </div>
-                  <select
-                    id="zoneAxis"
-                    hidden
-                    aria-label="Размер зоны"
-                    title="Вправо — шире, вверх — длиннее. Сферы меняются равномерно"
-                  >
-                    <option value="auto">↔ X · ↕ Z</option>
-                    <option value="all">Все оси</option>
-                    <option value="x">Ширина X</option>
-                    <option value="z">Длина Z</option>
-                  </select>
                   <button id="inspect" disabled title="Свойства" aria-label="Свойства">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path
@@ -484,7 +473,7 @@
                 </div>
                 <div id="worldView">
                   <canvas id="worldCanvas"></canvas>
-                  <small>Колесо · масштаб　 СКМ · сдвиг карты　 ЛКМ · перемещение　 Углы · размер</small>
+                  <small>Колесо · масштаб　 СКМ · сдвиг карты　 ЛКМ · выбранный инструмент　 Поворот · тяните по горизонтали</small>
                 </div>
                 <div class="grille" aria-hidden="true"></div>
               </div>
@@ -644,7 +633,7 @@
   <script src="groups.js"></script>
   <script src="spots.js"></script>
   <script src="properties.js"></script>
-  <script src="map.js?v=2"></script>
+  <script src="map.js?v=3"></script>
   <script src="editor.js"></script>
   <script src="create.js?v=edit15"></script>
   <script src="vertices.js?v=2"></script>
@@ -675,7 +664,7 @@
   <script src="ai-bake.js"></script>
   <script src="ai-grid.js?v=3"></script>
   <script src="anomaly-preview.js"></script>
-  <script src="flight.js?v=13"></script>
+  <script src="flight.js?v=14"></script>
   <dialog id="bugDialog" aria-labelledby="bugTitle">
     <form>
       <div class="npBar"><strong id="bugTitle">Сообщить об ошибке</strong><button id="bugClose" type="button">Закрыть ×</button></div>

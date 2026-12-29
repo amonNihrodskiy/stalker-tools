@@ -625,11 +625,6 @@ label,
     margin-left: 0;
   }
 }
-#zoneAxis {
-  width: auto;
-  height: 36px;
-  padding: 0 6px;
-}
 body dialog#modelGallery {
   width: min(750px, 94vw);
   max-height: 92dvh;

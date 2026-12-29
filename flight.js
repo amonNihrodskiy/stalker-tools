@@ -61,15 +61,17 @@
   function updateTools() {
     const scale = document.querySelector('[data-tool=scale]')
     if (!routeMode()) {
-      scale.title = dialog.hidden ? 'Размер зоны' : 'Изменить размеры равномерно'
+      scale.title = 'Изменить размеры равномерно'
       scale.setAttribute('aria-label', scale.title)
     }
     const bar = $('flightAxes')
-    bar.hidden = dialog.hidden || !axes[modeTool] || routeMode()
+    if (dialog.hidden) return mapAxes()
+    bar.hidden = !axes[modeTool] || routeMode()
     if (bar.hidden) return
     const dimensions = { x: 'Ширина', y: 'Высота', z: 'Длина' }
     for (const b of bar.children) {
       const axis = b.dataset.axis
+      b.disabled = false
       const active = axes[modeTool] === axis
       b.classList.toggle('on', active)
       b.setAttribute('aria-pressed', String(active))

@@ -6,7 +6,7 @@ const scale = Function(
   'axis',
   'factor',
   `
-  const $=()=>({value:axis}), fmt=n=>String(+n.toFixed(5))
+  const mapAxis=axis, fmt=n=>String(+n.toFixed(5))
   ${source.slice(source.indexOf('const nums ='), source.indexOf('function shape('))}
   const changes={}
   scaleZone(changes,v,{all:1,[zoneAxis(v)]:factor})
@@ -64,4 +64,19 @@ test('box edges and corners use directional cursors and independent local scales
   assert.equal(at(60, -60).cursor, 'nesw-resize')
   assert.equal(at(60, 60).cursor, 'nwse-resize')
   assert.deepEqual(at(60, 60).ratios(30, -30), { all: 1, x: 1.5, z: 0.5 })
+})
+test('2D uniform scale keeps box height and vertical offset, spheres have one radius', () => {
+  const resize = Function(`const fmt=n=>String(+n.toFixed(5))
+    ${source.slice(source.indexOf('const nums ='), source.indexOf('function shape('))}
+    return scaleMapZone`)()
+  const changes = {}
+  resize(changes, box, 'all', 2)
+  assert.deepEqual(changes, {
+    'shape0:axis_x': '6,0,8',
+    'shape0:axis_z': '-8,0,6',
+    'shape0:offset': '2,2,6',
+  })
+  const sphere = {}
+  resize(sphere, { shapes: 'shape0', 'shape0:type': 'sphere', 'shape0:radius': '2' }, 'all', 2)
+  assert.deepEqual(sphere, { 'shape0:radius': '4' })
 })
