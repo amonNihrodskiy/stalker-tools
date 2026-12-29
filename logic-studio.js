@@ -70,7 +70,7 @@ function openLogicStudio(it, dlg, seed) {
     if (camp) {
       header.replaceChildren()
       header.hidden = false
-      for (const [i, name] of ['Участники', 'Роли', 'Точки', 'Проверка'].entries()) {
+      for (const [i, name] of ['Участники', 'Роли', 'Границы', 'Точки', 'Проверка'].entries()) {
         const part = el(header, 'span')
         el(part, 'b', i < stage ? '✓' : String(i + 1))
         el(part, 'span', name)
@@ -166,7 +166,8 @@ function openLogicStudio(it, dlg, seed) {
         }
       }
       dot(it, '#ffbd43', den ? 'Логово' : camp ? 'Лагерь' : it.name)
-      if (!pick) {
+      if (pick?.zones) pick.zones(g, X, Y, dot)
+      else if (!pick) {
         for (const o of available)
           if (!o.card?.hidden) dot(o, selectedNpc.has(o.r) ? '#87ff83' : '#addefa', '')
         if (highlighted && !highlighted.card.hidden) dot(highlighted, '#fff', highlighted.caption)
@@ -231,7 +232,7 @@ function openLogicStudio(it, dlg, seed) {
       if (!drag) {
         if (pick) {
           hintCursor(e)
-          if (cursor) drawMap()
+          if (cursor || pick.zones) drawMap()
         } else {
           const o = nearest(e)
           if (o !== highlighted) {
@@ -796,7 +797,7 @@ function openLogicStudio(it, dlg, seed) {
     if (!selectedNpc.size && !mode) return
     btn(
       foot,
-      selectedNpc.size || mode === 'teleport' ? 'Расставить точки' : 'Проверить',
+      camp ? 'Границы →' : selectedNpc.size || mode === 'teleport' ? 'Расставить точки' : 'Проверить',
       async () => {
         check(
           $('propForm').querySelector(':scope > .row button.primary').disabled,
@@ -864,7 +865,117 @@ function openLogicStudio(it, dlg, seed) {
           p.points = old?.points || []
           p.reverse = old?.reverse || false
         }
+        if (camp)
+          for (const job of next.jobs) {
+            const old = plan?.jobs.find((j) => j.npc === job.npc && j.states === job.states)
+            for (const key of ['out_rest', 'in_rest']) job[key] = old?.[key] || []
+          }
         plan = next
+        index = 0
+        if (camp) return boundaries()
+        step()
+      },
+      true,
+    )
+  }
+  const boundaryLabels = { out_rest: 'Не выходить', in_rest: 'Не входить' }
+  function boundaries() {
+    const side = page(
+      'Границы',
+      'Выберите зону в списке или нажмите на её центр. Шаг можно пропустить.',
+      true,
+      2,
+    )
+    const zones = entries('alife')
+      .filter((r) => ['space_restrictor', 'script_zone'].includes(r.cls))
+      .map((r) => refreshItem({ r }))
+      .filter((o) => o.v.shapes && o.v.name)
+      .sort((a, b) => dist(a) - dist(b))
+    let jobs = plan.jobs,
+      key = 'out_rest'
+    const scope = select(side, ['Весь лагерь', ...plan.jobs.map((j) => j.title)], 0, (v) => {
+      jobs = +v ? [plan.jobs[v - 1]] : plan.jobs
+      render()
+    })
+    scope.setAttribute('aria-label', 'Кому назначить границы')
+    const tabs = el(side, 'div', '', 'campTabs'),
+      info = el(side, 'small'),
+      search = el(side, 'input'),
+      list = el(side, 'div', '', 'campZones')
+    search.placeholder = 'Найти рестриктор'
+    search.type = 'search'
+    search.oninput = render
+    for (const [k, label] of Object.entries(boundaryLabels))
+      btn(tabs, label, () => {
+        key = k
+        render()
+      }).dataset.key = k
+    const count = (o, k = key) => jobs.filter((j) => j[k].includes(o.name)).length
+    const color = (o) =>
+      count(o, 'out_rest') && count(o, 'in_rest')
+        ? '#ffca66'
+        : count(o, 'out_rest')
+          ? '#96f48c'
+          : count(o, 'in_rest')
+            ? '#ff8077'
+            : '#aad9fc'
+    let visible = []
+    function toggle(o) {
+      if (!o) return
+      const add = count(o) !== jobs.length
+      for (const j of jobs) {
+        for (const k of Object.keys(boundaryLabels)) j[k] = j[k].filter((n) => n !== o.name)
+        if (add) j[key].push(o.name)
+      }
+      render()
+    }
+    toggle.probe = (x, z) => {
+      const d = (o) => Math.hypot(o.xyz[0] - x, o.xyz[2] - z) * zoom
+      const o = visible.filter((o) => d(o) < 11).sort((a, b) => d(a) - d(b))[0]
+      return o ? { ...o, title: o.name, color: color(o) } : null
+    }
+    toggle.zones = (g, X, Y, dot) => {
+      for (const o of visible) drawZoneShape(o, g, X, Y, zoom, color(o))
+      for (const o of visible) dot(o, color(o), '')
+    }
+    const draw = map(side, toggle)
+    function render() {
+      for (const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.key === key)
+      info.textContent =
+        key === 'out_rest' ? 'NPC остаются внутри выбранных зон.' : 'NPC обходят выбранные зоны.'
+      visible = zones.filter((o) => o.name.toLowerCase().includes(search.value.trim().toLowerCase()))
+      list.replaceChildren()
+      if (!visible.length)
+        el(
+          list,
+          'p',
+          zones.length
+            ? 'Ничего не найдено'
+            : 'На локации нет зон. Добавьте рестриктор через «Добавить объект» или продолжите без границ.',
+        )
+      for (const o of visible) {
+        const row = el(list, 'div'),
+          b = btn(row, o.name, () => toggle(o))
+        b.setAttribute('aria-pressed', count(o) === jobs.length ? 'true' : count(o) ? 'mixed' : 'false')
+        const labels = []
+        for (const [k, label] of Object.entries(boundaryLabels))
+          if (count(o, k)) labels.push(label + (jobs.length > 1 ? ' ' + count(o, k) + '/' + jobs.length : ''))
+        el(b, 'small', [Math.round(dist(o)) + ' м', ...labels].join(' · '))
+        btn(row, '⌖', () => {
+          cx = o.xyz[0]
+          cz = o.xyz[2]
+          draw()
+        }).title = 'Показать на карте'
+      }
+      draw()
+    }
+    render()
+    btn(foot, 'Назад', roles)
+    btn(
+      foot,
+      'Расставить точки',
+      () => {
+        plan.jobs.forEach(campRestrictions)
         index = 0
         step()
       },
@@ -872,7 +983,7 @@ function openLogicStudio(it, dlg, seed) {
     )
   }
   function back() {
-    if (!index) return roles()
+    if (!index) return camp ? boundaries() : roles()
     index--
     if (
       plan.paths[index].look &&
@@ -892,7 +1003,7 @@ function openLogicStudio(it, dlg, seed) {
       index++
       return step()
     }
-    const side = page((camp ? 'Шаг ' : 'Точка ') + (index + 1) + ' / ' + plan.paths.length, p.title, true, 2)
+    const side = page((camp ? 'Шаг ' : 'Точка ') + (index + 1) + ' / ' + plan.paths.length, p.title, true, 3)
     const title = p.look
       ? 'Куда смотреть'
       : p.multi
@@ -1164,7 +1275,7 @@ function openLogicStudio(it, dlg, seed) {
         ? 'Проверьте изменения перед применением. Для записи в игру скомпилируйте all.spawn.'
         : 'Изменения попадут в игру после компиляции all.spawn. Существующая логика и привязка выбранных участников будут заменены. Инвентарь сохранится.',
       false,
-      3,
+      4,
     )
     const empty = plan.paths.filter((p) => !p.points.length)
     const omit = (text) =>
@@ -1238,6 +1349,9 @@ function openLogicStudio(it, dlg, seed) {
             : '☀ ' + logicKinds[r.day] + '  ·  ☾ ' + logicKinds[r.night],
         )
       }
+      for (const j of plan.jobs)
+        for (const [key, label] of Object.entries(boundaryLabels))
+          if (j[key].length) el(side, 'p', j.title + ' · ' + label + ' · ' + j[key].join(', '))
       const files = el(side, 'details')
       el(files, 'summary', 'Какие файлы изменятся?')
       el(files, 'p', 'all.spawn · ' + plan.module + '.script · ' + plan.module + '.ltx')

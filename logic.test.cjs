@@ -197,3 +197,19 @@ test('spawn selection recognizes gigant and ignores technical sections', () => {
   ])
     assert.equal(infer(cls), undefined)
 })
+test('camp boundaries apply independently to each shift and default to unrestricted', () => {
+  const plan = logicPlan({ name, camp: true, roles })
+  const source =
+    'function load_job(sj,gname,type,squad,groups)\nend\nfunction load_states(gname,type)\nend\nfunction checkStalker(community,gtype,rank,obj)\nend'
+  const [day, night] = plan.jobs
+  day.in_rest = ['minefield', 'pit']
+  night.out_rest = ['base']
+  const lua = campScript(source, plan)
+  assert.match(lua, /state=\{0\}, in_rest="minefield,pit", out_rest=""/)
+  assert.match(lua, /state=\{1\}, in_rest="", out_rest="base"/)
+  assert.match(lua, /state=\{0,1\}, in_rest="", out_rest=""/)
+  day.out_rest = ['pit']
+  assert.throws(() => campScript(source, plan), /вход и выход/)
+  day.out_rest = ['bad"name']
+  assert.throws(() => campScript(source, plan), /имя рестриктора/)
+})

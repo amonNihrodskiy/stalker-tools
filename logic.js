@@ -80,6 +80,7 @@ function logicPlan({ name, camp, roles, mode, flag, delay, condition, hit, death
       jobs.push({
         section,
         npc: role.name,
+        title,
         states: role.night === 'same' ? '0,1' : shift === 'day' ? '0' : '1',
       })
       sections.push('[' + section + ']\nactive = ' + active)
@@ -166,6 +167,16 @@ const logicKinds = {
   monster: 'Обход по маршруту',
   home: 'Территория логова',
 }
+function campRestrictions(job) {
+  const { in_rest = [], out_rest = [] } = job
+  for (const list of [in_rest, out_rest])
+    check(
+      Array.isArray(list) && list.every((n) => typeof n === 'string' && /^[a-zA-Z0-9_.-]+$/.test(n)),
+      'Недопустимое имя рестриктора',
+    )
+  check(!in_rest.some((n) => out_rest.includes(n)), 'Одна зона одновременно запрещает вход и выход')
+  return 'in_rest="' + in_rest.join(',') + '", out_rest="' + out_rest.join(',') + '"'
+}
 function campScript(source, plan) {
   const { type, jobs } = plan
   check(!source.includes('"' + type + '"'), 'Этот лагерь уже зарегистрирован')
@@ -194,7 +205,9 @@ function campScript(source, plan) {
             j.section +
             '", idle=0, prior=10, state={' +
             j.states +
-            '}, in_rest="", out_rest="", predicate=function(info) return info.name == "' +
+            '}, ' +
+            campRestrictions(j) +
+            ', predicate=function(info) return info.name == "' +
             j.npc +
             '" end})',
         )
@@ -287,12 +300,20 @@ async function stageCamps(dir, proj, before, writes, progress) {
       )
     const objects = new Map(),
       required = new Set([plan.name, ...plan.jobs.map((j) => j.npc)])
+    const zones = new Set(plan.jobs.flatMap((j) => [...(j.in_rest || []), ...(j.out_rest || [])]))
+    for (const zone of zones) required.add(zone)
     for (const r of rows(plan.file)) {
       const v = values(r)
       if (!required.has(v.name)) continue
       check(!objects.has(v.name), 'Повторяется имя ' + v.name)
+      if (zones.has(v.name))
+        check(
+          ['space_restrictor', 'script_zone'].includes(r.cls) && v.shapes,
+          'Проверьте рестриктор ' + v.name,
+        )
       objects.set(v.name, v.custom_data)
     }
+    for (const zone of zones) check(objects.has(zone), 'Нет рестриктора ' + zone)
     check(objects.get(plan.name)?.includes('type = ' + plan.type), 'Изменён лагерь ' + plan.name)
     for (const j of plan.jobs)
       check(objects.get(j.npc)?.includes(plan.name + ' = true'), 'Проверьте участника ' + j.npc)

@@ -1721,3 +1721,26 @@ dialog.lsScene[open] {
   min-height:38px;
   font-size:14px;
 }
+.campSetup .campZones > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  gap: 4px;
+  margin: 5px 0;
+}
+.campSetup .campZones button:first-child {
+  display: block;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.campSetup .campZones small {
+  display: block;
+  margin-top: 4px;
+}
+.campSetup .campZones [aria-pressed='true'] {
+  box-shadow: inset 4px 0 var(--accent);
+  border-color: var(--accent);
+}
+.campSetup .campZones [aria-pressed='mixed'] {
+  border-style: dashed;
+}

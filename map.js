@@ -507,6 +507,10 @@ function scaleMapZone(changes, v, axis, ratio) {
   }
 }
 function shape(it, test = null) {
+  const color = kinds[it.kind][1]
+  return drawZoneShape(it, ctx, px, py, scale, color, test, inBatch(it) || it === selected)
+}
+function drawZoneShape(it, ctx, px, py, scale, color, test = null, highlight = false) {
   let found = false
   const [x, y, z] = it.xyz,
     v = it.v
@@ -514,8 +518,7 @@ function shape(it, test = null) {
   ctx.save()
   ctx.translate(px(x), py(z))
   ctx.rotate(-angle)
-  const color = kinds[it.kind][1]
-  ctx.strokeStyle = inBatch(it) || it === selected ? 'white' : color
+  ctx.strokeStyle = highlight ? 'white' : color
   ctx.fillStyle = color + '20'
   for (const k of (v.shapes || '').split(',').filter(Boolean)) {
     const [ox, , oz] = nums(v[k + ':offset'])
