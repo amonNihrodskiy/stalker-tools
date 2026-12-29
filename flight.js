@@ -417,7 +417,9 @@
       paths = new WeakMap()
     const outline = new T.Box3Helper(new T.Box3(), 0xffbe45)
     outline.visible = false
-    scene.add(outline, new T.HemisphereLight(0xfff6de, 0x818274, 2))
+    const outlineFrame = new T.Group()
+    outlineFrame.add(outline)
+    scene.add(outlineFrame, new T.HemisphereLight(0xfff6de, 0x818274, 2))
     const sun = new T.DirectionalLight(0xfff2dc, 1.6)
     sun.position.set(-5, 10, 4)
     scene.add(sun)
@@ -498,6 +500,16 @@
     function setSpawnRotation(obj, [x, y, z]) {
       obj.rotation.set(x, y, -z, 'YXZ')
     }
+    function alignOutline(frame, helper, template, obj) {
+      // Measure the untransformed template once, then follow the instance including its mirrored Z.
+      if (frame.userData.template !== template) {
+        helper.box.setFromObject(template)
+        frame.userData.template = template
+      }
+      frame.position.copy(obj.position)
+      frame.quaternion.copy(obj.quaternion)
+      frame.scale.copy(obj.scale)
+    }
     function syncModels() {
       const nearby = []
       for (const it of pins) {
@@ -536,7 +548,7 @@
         obj.position.copy(world(it === item && point ? point : it.xyz))
         setSpawnRotation(obj, it === item && angles ? angles : rotation(it))
         if (it === item) {
-          outline.box.setFromObject(obj)
+          alignOutline(outlineFrame, outline, group, obj)
           outline.visible = true
         }
       }

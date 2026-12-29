@@ -1612,3 +1612,57 @@ body dialog.compassPrompt {
   }
 }
 #buildNotice:is([data-state='saved'],[data-state='error']) {visibility:hidden}
+
+.light body > header {
+  background:
+    var(--grain),
+    linear-gradient(90deg, #f7f0dd 20%, #eee5cfd9 42%, #eee5cf80 77%, #eee5cfed),
+    url(exclusion.webp) right 51%/80% auto no-repeat, var(--card);
+  border-color: var(--line);
+}
+.light body > header .brand {
+  color: var(--ink);
+  text-shadow: 0 1px #fff9;
+}
+.light body > header :is(#menuToggle, #settings, #bugReport) {
+  background: linear-gradient(#fffbef, #e9dfc7);
+  color: #513b19;
+  border-color: #99896a;
+}
+.light body > header :is(#menuToggle, #settings, #bugReport):is(:hover, .on, :focus-visible) {
+  background: var(--active);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.light body > nav {
+  background: var(--grain), linear-gradient(#f5efdf, #ded4bc);
+  border-color: var(--line);
+}
+.light body > nav button:disabled {
+  color: #625e50;
+  border-color: var(--line);
+  opacity: 1;
+}
+.light body > nav button.on {
+  color: #603b08;
+  background: var(--grain), linear-gradient(#fff1ca, #f2d595);
+  box-shadow: inset 0 -3px #bc7919;
+  text-shadow: 0 1px #fff8;
+  border-color: var(--line);
+}
+.light .editorIntro,
+.light .editorIntro p {
+  color: var(--ink);
+  text-shadow: 0 1px 2px #fff9;
+}
+.light .editorIntro::before {
+  background:
+    radial-gradient(ellipse 46% 105% at center, #fff7e6 5%, #f5ecd6e8 36%, transparent 91%),
+    linear-gradient(#ffefcd38, #f8eaca52);
+  box-shadow: inset 0 0 24px #70542438;
+}
+@media (max-width: 900px) {
+  .light .editorIntro::before {
+    background: linear-gradient(#fff4db91, #fff4dbed 42% 70%, #fff4db91);
+  }
+}

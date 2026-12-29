@@ -43,3 +43,32 @@ test('spawn rotations preserve the X-Ray basis with pitch, yaw and bank', () => 
   ])
     verifyRotation(angles)
 })
+
+test('selection corners follow a tilted, offset model through rotation and movement', () => {
+  const alignOutline = Function(
+    source.slice(source.indexOf('function alignOutline('), source.indexOf('function syncModels(')) +
+      '\nreturn alignOutline',
+  )()
+  const template = new T.Group()
+  template.add(new T.Mesh(new T.BoxGeometry(4, 2, 0.2).translate(1, 0, 2)))
+  const obj = template.clone()
+  obj.scale.z = -1
+  const frame = new T.Group()
+  const helper = new T.Box3Helper(new T.Box3())
+  frame.add(helper)
+  for (const angles of [[0.405, 0.164, 0], [0, 1.2, -0.1]]) {
+    obj.position.x += 5
+    setSpawnRotation(obj, angles)
+    alignOutline(frame, helper, template, obj)
+    frame.updateMatrixWorld(true)
+    obj.updateMatrixWorld(true)
+    const positions = helper.geometry.attributes.position
+    for (let i = 0; i < positions.count; i++) {
+      const corner = new T.Vector3().fromBufferAttribute(positions, i)
+      const local = obj.worldToLocal(helper.localToWorld(corner))
+      assert.ok(Math.abs(Math.abs(local.x - 1) - 2) < 1e-6)
+      assert.ok(Math.abs(Math.abs(local.y) - 1) < 1e-6)
+      assert.ok(Math.abs(Math.abs(local.z - 2) - 0.1) < 1e-6)
+    }
+  }
+})
