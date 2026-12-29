@@ -133,7 +133,7 @@ const portionKinds = {
   task: ['Выдать задание', 'task'],
   article: ['Добавить статью в КПК', 'article'],
   article_disable: ['Убрать статью из КПК', 'article'],
-  dialog: ['Открыть тему разговора', 'dialog'],
+  dialog: ['Добавить тему диалога', 'dialog'],
   disable: ['Снять инфопорцию', 'info'],
   has_info: ['Требуется отметка', 'info'],
   dont_has_info: ['Отметка должна отсутствовать', 'info'],
@@ -221,13 +221,13 @@ async function createPortion(path, done) {
     else if (kind === 'script') add(key, '')
     else pickResource(kind, (v) => add(key, v))
   }
-  for (const key of ['task', 'article', 'action', 'dialog', 'disable', 'article_disable'])
+  for (const key of ['task', 'article', 'action'])
     lvButton(buttons, '+ ' + portionKinds[key][0], () => choose(key))
   const extra = lv(d, 'details', '', 'lvMore')
-  lv(extra, 'summary', 'Дополнительные операции с отметками')
-  lv(extra, 'p', 'Эти операции выполняются после вызова функций через механизм диалогов.')
+  lv(extra, 'summary', 'Дополнительные действия')
+  lv(extra, 'p', 'Тема диалога станет доступна при разговоре. Инфопорция сама разговор не запускает.')
   const more = lv(extra, 'div', '', 'portionButtons')
-  for (const key of ['give_info', 'disable_info']) lvButton(more, portionKinds[key][0], () => choose(key))
+  for (const key of ['dialog', 'disable', 'article_disable', 'give_info', 'disable_info']) lvButton(more, portionKinds[key][0], () => choose(key))
   const note = lv(d, 'p', 'Создание добавит запись в проект. На диск она попадёт при компиляции all.spawn.')
   const save = lvButton(d, 'Создать и выбрать', async () => {
     save.disabled = true

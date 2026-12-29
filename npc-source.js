@@ -81,7 +81,7 @@ class NpcSource {
       )
     return this.images.get(path)
   }
-  async index({ includeAdditional = false, equipment = false } = {}) {
+  async index({ quests = false, includeAdditional = false, equipment = false } = {}) {
     const add = (path) => {
       const key = path.toLowerCase()
       if (/^sounds\/characters_voice\/.+\/.+\.ogg$/.test(key)) {
@@ -147,6 +147,10 @@ class NpcSource {
       }
       this.scanVoice = scan('sounds', 'characters_voice')
       this.scanModels = () => Promise.all(['actors', 'actor'].map(folder => scan('meshes', folder)()))
+    }
+    if (quests) {
+      await this.scanConfig?.()
+      return
     }
     if (equipment) {
       await this.scanConfig?.()

@@ -1,0 +1,53 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const read = (name) => require('node:fs').readFileSync(__dirname + '/' + name, 'utf8')
+const code = read('quests.js')
+const { spliceQuest, NpcXml } = Function(
+  'check',
+  read('npc-xml.js') +
+    '\n' +
+    code.slice(code.indexOf('function spliceQuest'), code.indexOf('async function save(')) +
+    '\nreturn {spliceQuest, NpcXml}',
+)((ok, msg) => {
+  if (!ok) throw Error(msg)
+})
+const open = (text) => NpcXml.open(NpcXml.encode(text, 'windows-1251'))
+test('quest fragments keep includes, disabled tasks and adjacent entries intact', () => {
+  const before = '#include "other.xml"\r\n<!-- <game_task id="unused"/> -->\r\n'
+  const after = '\r\n<game_task id="second"><title>Другой</title></game_task>'
+  const doc = open(before + '<game_task id="first"/>' + after)
+  const edited =
+    '<game_task id="first"><objective><infoportion_fail>lost</infoportion_fail></objective></game_task>'
+  assert.equal(spliceQuest(doc, doc.roots[0], edited), before + edited + after)
+  assert.equal(spliceQuest(doc, null, edited), doc.text + '\r\n\t' + edited + '\r\n')
+})
+test('quest creation inserts inside the game_tasks root', () => {
+  const doc = open('<game_tasks>\n#include "tasks_escape.xml"\n</game_tasks>')
+  const saved = open(spliceQuest(doc, null, '<game_task id="new"/>'))
+  assert.equal(saved.roots.length, 1)
+  assert.equal(saved.roots[0].children[0].name, 'game_task')
+})
+test('failed quest write restores the previously saved localization and info files', async () => {
+  const plans = ['quest', 'info', 'text'].map((p) => ({
+    p,
+    handle: { p, data: 1 },
+    before: { bytes: 1 },
+    next: { bytes: 2 },
+  }))
+  const commit = Function(
+    'verify',
+    'writeChecked',
+    code.slice(code.indexOf('async function commitQuests')) + '\nreturn commitQuests',
+  )(
+    async (h, data) => assert.equal(h.data, data),
+    async (h, data) => {
+      if (h.p === 'quest') throw Error('disk full')
+      h.data = data
+    },
+  )
+  await assert.rejects(commit(plans), /disk full/)
+  assert.deepEqual(
+    plans.map((p) => p.handle.data),
+    [1, 1, 1],
+  )
+})

@@ -176,7 +176,7 @@ if (typeof document !== 'undefined') (() => {
     if (dirty()) { e.preventDefault(); e.returnValue = true }
   })
   panel.onkeydown = e => e.stopPropagation()
-  for (const id of ['gearTool','settings','work','npcTool','facTool']) $(id).addEventListener('click',() => {
+  for (const id of ['questTool','gearTool','settings','work','npcTool','facTool']) $(id).addEventListener('click',() => {
     dispose()
     panel.hidden = true
     $('mutTool').classList.remove('on')
