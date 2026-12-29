@@ -584,6 +584,11 @@ if (typeof document!=='undefined') (()=>{
     }
     return false
   }
+  const artifactProtection={
+    burn:'Огнезащита',strike:'Защита от ударов',shock:'Электрозащита',
+    wound:'Защита от ран',radiation:'Радиозащита',telepatic:'Пси-защита',
+    chemical_burn:'Химзащита',explosion:'Взрывозащита',fire_wound:'Пулезащита'
+  }
   const statIcons={
     burn:'M12 2c1 6-7 8-7 13a7 7 0 0 0 14 0c0-3-1-5-3-7l-1 4c-3-2 0-6-3-10ZM12 14c-4 4-3 7 0 7s4-3 0-7Z',
     strike:'M3 15V9h4v5-9h4v8-10h4v10-8h4v8l2-3 1 2-5 9H8Z',
@@ -803,7 +808,7 @@ if (typeof document!=='undefined') (()=>{
         const prop=k+'_immunity'
         const original=source[prop]??(protect||!ref?'1':'0')
         if (draft.create && protect) (draft.special[key]??={})[prop]??='1.0'
-        statSlider(grid,names[k],prop,draft.special[key]?.[prop]??original,value=>{
+        statSlider(grid,protect?artifactProtection[k]:names[k],prop,draft.special[key]?.[prop]??original,value=>{
           const edits=draft.special[key]??={}
           if (!draft.create && +value===+original) delete edits[prop]
           else edits[prop]=value
