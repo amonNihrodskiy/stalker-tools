@@ -200,10 +200,19 @@
   function registerTasks(p, bytes, text) {
     const records = taskSections(text).filter((s) => s.title || s.fields.has('condlist_0'))
     if (!records.length && !nativeTasks.has(p)) return
-    if (gameId === 'cs') for (const rec of records)
-      rec.icon = rec.fields.get('compass_icon') || 'ui_pda2_mtask_overlay'
+    for (const rec of records)
+      rec.icon = rec.fields.get(gameId === 'cs' ? 'compass_icon' : 'icon') || 'ui_pda2_mtask_overlay'
     nativeTasks.set(p, { bytes: new Uint8Array(bytes), text })
     tasks.set(p, records)
+  }
+  // Display the fallback branch without evaluating story conditions or changing the stored expression.
+  function nativePreview(value) {
+    const key = value
+      ?.split(',')
+      .pop()
+      .replace(/\{[^}]*\}/g, '')
+      .trim()
+    return tr(key)
   }
   function nativeForm(rec) {
     original = rec
@@ -221,95 +230,128 @@
     )
     const draft = (nativeDraft = { id: rec?.id || '', fields, words: new Map() })
     const main = block(body, 'Задание в КПК')
-    field(main, 'ID квеста', draft.id, rec ? null : (v) => (draft.id = v))
-    for (const [i, k] of keys.entries()) {
+    const iconKey = cs ? 'compass_icon' : 'icon'
+    const defaultIcon = 'ui_pda2_mtask_overlay'
+    const { head, icon } = questHeader(main, () => {
+      const d = logicPopup('Значок задания')
+      d.classList.add('qPicker', 'qArtPicker')
+      if (cs) lv(d, 'small', 'Для своего значка редактор подготовит изменение scripts/task_objects.script.')
+      const gallery = lv(d, 'div', '', 'qTiles qGallery')
+      for (const [id, sprite] of src.cat.sprites) {
+        if (id !== defaultIcon && !/^(ui_mt_image_|ui_iconstotal_|ui_ingame2_)/.test(id)) continue
+        if (!/ui_(iconstotal|actor_newsmanager_icons|pda2_noice)$/i.test(sprite.name)) continue
+        const tile = btn(gallery, '', () => {
+          fields.set(iconKey, sprite.id || id)
+          paint()
+          change()
+          d.close()
+        })
+        tile.setAttribute('aria-pressed', String(id === chosen()))
+        tile.title = id === defaultIcon ? 'По умолчанию' : sprite.id || id
+        tile.setAttribute('aria-label', tile.title)
+        src.drawSprite(tile, sprite)
+      }
+    })
+    const chosen = () => (fields.get(iconKey) || defaultIcon).toLowerCase()
+    function paint() {
+      const preview = document.createElement('span')
+      preview.textContent = '◎'
+      icon.replaceChildren(preview)
+      src.drawSprite(preview, src.cat.sprites.get(chosen()))
+    }
+    paint()
+    field(head, 'ID квеста', draft.id, rec ? null : (v) => (draft.id = v), 'test_quest')
+    function localized(parent, k, label) {
       const value = fields.get(k) || ''
       const complex = /[{},]/.test(value)
-      field(
-        main,
-        (i ? 'Описание' : 'Название') + (complex ? ' · условие LTX' : ''),
-        complex ? value : tr(value),
-        (v) => {
-          if (complex) fields.set(k, v)
-          else draft.words.set(k, v)
-        },
-      )
-    }
-    const props = block(body, 'Параметры задания')
-    const captions = {
-      prior: 'Приоритет',
-      target: 'Цель',
-      target_story_ids: 'Story ID цели',
-      icon: 'Значок',
-      type: 'Тип',
-      task_type: 'Тип задачи',
-      storyline: 'Сюжетное задание',
-      reward_money: 'Награда в рублях',
-      reward_item: 'Предметы в награду',
-    }
-    const iconKey = cs ? 'compass_icon' : 'icon'
-    if (cs) {
-      captions.compass_icon = 'Значок'
-      lv(props, 'small', 'Свой значок ЧН требует изменения scripts/task_objects.script. Редактор подготовит его при сохранении.')
-    }
-    const inputs = new Map()
-    for (const k of new Set(['prior', iconKey, cs ? 'target_story_ids' : 'target', ...fields.keys()])) {
-      if ((cs && k === 'icon') || keys.includes(k) || /^condlist_\d+$/.test(k)) continue
-      inputs.set(
-        k,
-        field(props, captions[k] || k, fields.get(k), (v) => fields.set(k, v)),
-      )
-    }
-    const icons = [...src.cat.sprites].filter(([id]) => /^(ui_mt_|ui_ingame2_)/i.test(id))
-    if (icons.length)
-      btn(props, 'Выбрать значок', () => {
-        const d = logicPopup('Значок задания')
-        const grid = lv(d, 'div', '', 'qTiles')
-        for (const [id, sprite] of icons) {
-          const option = btn(grid, '', () => {
-            inputs.get(iconKey).value = sprite.id || id
-            fields.set(iconKey, sprite.id || id)
-            change()
-            d.close()
-          })
-          option.title = id
-          src.drawSprite(lv(option, 'span', '', 'questIcon'), sprite)
+      if (complex) {
+        const preview = field(parent, label + ' · по умолчанию', nativePreview(value), null)
+        const detail = lv(parent === head ? main : parent, 'details', '', 'qTechnical')
+        lv(detail, 'summary', 'Варианты по условиям')
+        const editor = lv(detail, 'textarea')
+        editor.value = value
+        editor.oninput = () => {
+          preview.value = nativePreview(editor.value)
+          fields.set(k, editor.value.trim())
+          change()
         }
-      })
+        return
+      }
+      if (parent === head) field(parent, label, tr(value), (v) => draft.words.set(k, v))
+      else {
+        const input = lv(lv(parent, 'label', label), 'textarea')
+        input.value = tr(value)
+        input.rows = 2
+        input.oninput = () => {
+          draft.words.set(k, input.value.trim())
+          change()
+        }
+      }
+    }
+    localized(head, keys[0], 'Название')
+    priority(main, fields)
+    const whole = block(body, 'Весь квест')
+    localized(whole, keys[1], 'Текст в журнале')
+    const target = cs ? 'target_story_ids' : 'target'
+    const location = row(whole)
+    location.classList.add('qTargetLine')
+    const entry = field(location, cs ? 'Story ID цели' : 'Цель', fields.get(target), (v) =>
+      fields.set(target, v),
+    )
     if (cs)
-      btn(props, 'Выбрать объект на карте', () =>
+      btn(location, 'Выбрать объект на карте', () =>
         pickTarget('', [0, 1, 2, 8, 9, 12], (t) => {
-          inputs.get('target_story_ids').value = String(t.sid)
-          fields.set('target_story_ids', String(t.sid))
+          entry.value = String(t.sid)
+          fields.set(target, entry.value)
           change()
         }),
       )
-    const rules = block(body, 'Условия задания')
+    const pair = grid(body)
+    const panels = {}
     function condition(k, v) {
-      const row = lv(rules, 'div', '', 'qRow')
-      const input = field(row, k, v, (value) => fields.set(k, value))
-      btn(row, '×', () => {
+      const simple = v.match(/^\{\+([\w.-]+)\}\s+(complete|fail)$/)
+      const result = v.match(/\b(complete|fail|reversed)\s*$/)?.[1]
+      const host = panels[result] || (panels.other ||= block(body, 'Другие условия'))
+      const line = row(host)
+      if (simple) {
+        const edit = btn(line, simple[1], () =>
+          pickInfo(
+            edit.textContent,
+            (info) => {
+              fields.set(k, '{+' + info + '} ' + result)
+              edit.textContent = info
+              change()
+            },
+            false,
+            portionContext,
+          ),
+        )
+        edit.classList.add('qInfoKey')
+      } else field(line, result === 'reversed' ? 'Отмена' : 'Условие LTX', v, (value) => fields.set(k, value))
+      btn(line, '×', () => {
         fields.set(k, '')
-        row.remove()
+        line.remove()
         change()
-      }).title = 'Очистить условие'
-      return input
+      }).title = 'Удалить условие'
     }
-    for (const [k, v] of fields) if (/^condlist_\d+$/.test(k) && v) condition(k, v)
-    for (const [label, outcome] of [
-      ['Завершение', 'complete'],
-      ['Провал', 'fail'],
+    for (const [outcome, title] of [
+      ['complete', '✓ Завершение'],
+      ['fail', '× Провал'],
     ]) {
-      btn(rules, '＋ ' + label, () =>
+      const box = (panels[outcome] = block(pair, title))
+      box.classList.add(outcome)
+      const actions = row(box)
+      lv(actions, 'span', 'Инфопорции')
+      btn(actions, '＋ Выбрать', () =>
         pickInfo(
           '',
           (info) => {
             let i = 0
             while (fields.get('condlist_' + i)) i++
-            const k = 'condlist_' + i,
-              v = '{+' + info + '} ' + outcome
-            fields.set(k, v)
-            condition(k, v)
+            const key = 'condlist_' + i,
+              value = '{+' + info + '} ' + outcome
+            fields.set(key, value)
+            condition(key, value)
             change()
           },
           false,
@@ -317,8 +359,26 @@
         ),
       )
     }
+    for (const [k, v] of fields) if (/^condlist_\d+$/.test(k) && v) condition(k, v)
+    const extra = lv(body, 'details', '', 'qBlock qTechnical')
+    lv(extra, 'summary', 'Дополнительные параметры')
+    const props = grid(extra)
+    const captions = {
+      type: 'Тип',
+      task_type: 'Тип задачи',
+      storyline: 'Сюжетное задание',
+      target_cond: 'Условие выбора цели',
+      auto_name: 'Автоматическое название',
+      reward_money: 'Награда в рублях',
+      reward_item: 'Предметы в награду',
+    }
+    for (const [k, v] of fields) {
+      if ([...keys, 'prior', 'icon', iconKey, target].includes(k) || /^condlist_\d+$/.test(k)) continue
+      field(props, captions[k] || k, v, (value) => fields.set(k, value))
+    }
+    extra.hidden = !props.childElementCount
     if (rec)
-      removeButton(main, 'Удалить квест', async () => {
+      removeButton(whole, 'Удалить квест', async () => {
         if (await compassPrompt('Удалить задание ' + rec.id + '?', 'Удалить')) await saveNative(true)
       })
     drawList()
@@ -333,6 +393,11 @@
       const { id, fields, words } = nativeDraft
       if (!original) check(![...tasks.values()].flat().some((s) => s.id === id), 'Такой ID уже существует')
       const doc = nativeTasks.get(path)
+      if (!remove && fields.get('prior') !== original?.fields.get('prior'))
+        check(
+          /^\d+$/.test(fields.get('prior')) && Number(fields.get('prior')) <= 255,
+          'Приоритет должен быть от 0 до 255',
+        )
       const before = new Map(),
         writes = new Map(),
         translations = {}
@@ -642,7 +707,7 @@
   function drawList() {
     list.replaceChildren()
     for (const rec of tasks.get(path)) {
-      const title = tr(rec.title || rec.id)
+      const title = rec.fields ? nativePreview(rec.title) || questTitle(rec.id) : tr(rec.title || rec.id)
       if (
         ![rec.id, title, ...(rec.steps || []).map((o) => tr(o.text))]
           .join(' ')
@@ -666,6 +731,10 @@
       lv(info, 'strong', title)
       lv(info, 'small', rec.id)
       const lines = lv(b, 'div', '', 'questSteps')
+      if (rec.fields) {
+        const key = rec.fields.get(gameId === 'cs' ? 'text' : 'descr')
+        if (key && key !== rec.title) lv(lines, 'div', nativePreview(key), 'qExcerpt')
+      }
       for (const step of (rec.steps || []).slice(1)) lv(lines, 'div', tr(step.text))
     }
     if (!list.children.length) lv(list, 'p', 'Квестов не найдено')
@@ -1518,14 +1587,26 @@
     draw()
     search.focus()
   }
-  function priority(host) {
+  function questHeader(summary, open) {
+    const head = lv(summary, 'div', '', 'qHead')
+    const icon = btn(head, '◎', open, 'questIcon')
+    icon.title = 'Выбрать значок из игровых текстур'
+    return { head, icon }
+  }
+  function priority(host, fields) {
     const bar = lv(host, 'div', '', 'qPriority')
-    help(lv(bar, 'strong', 'Приоритет'), 'Приоритет')
+    help(
+      lv(bar, 'strong', 'Приоритет'),
+      'Приоритет',
+      fields
+        ? 'Выберите приоритет или введите точное значение справа. Авто использует стандартное значение игры.'
+        : undefined,
+    )
     const values = [
       ['', 'Авто'],
-      ['0', 'Высокий'],
-      ['250', 'Обычный'],
-      ['500', 'Низкий'],
+      [fields ? '1' : '0', 'Высокий'],
+      [fields ? '2' : '250', 'Обычный'],
+      [fields ? '10' : '500', 'Низкий'],
     ]
     const controls = values.map(([value, label]) =>
       btn(bar, label, () => {
@@ -1535,16 +1616,18 @@
     )
     const input = lv(bar, 'input')
     input.type = 'number'
-    input.min = '-1'
-    input.max = '4294967295'
+    input.min = fields ? '0' : '-1'
+    input.max = fields ? '255' : '4294967295'
     input.setAttribute('aria-label', 'Точный приоритет')
     input.placeholder = 'Авто'
-    input.value = task.getAttribute('prio') || ''
+    input.value =
+      (fields ? (fields.get('prior') === '0' ? '' : fields.get('prior')) : task.getAttribute('prio')) || ''
     function sync() {
       controls.forEach((b, i) => b.setAttribute('aria-pressed', String(input.value === values[i][0])))
     }
     function update() {
-      if (input.value) task.setAttribute('prio', input.value)
+      if (fields) fields.set('prior', input.value || '0')
+      else if (input.value) task.setAttribute('prio', input.value)
       else task.removeAttribute('prio')
       sync()
       change()
@@ -1976,9 +2059,7 @@
     const top = body.scrollTop
     body.replaceChildren()
     const summary = block(body, 'Задание в КПК')
-    const head = lv(summary, 'div', '', 'qHead')
-    const icon = btn(head, '◎', () => pickQuestIcon(), 'questIcon')
-    icon.title = 'Выбрать значок из игровых текстур'
+    const { head, icon } = questHeader(summary, () => pickQuestIcon())
     src.drawSprite(icon, questSprite(artwork(steps()[0]), src.cat.sprites))
     const keyInput = field(
       head,

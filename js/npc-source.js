@@ -76,6 +76,12 @@ class NpcSource {
       this.images.set(
         path,
         this.read(path)
+          .catch(error => {
+            // Workspaces created before the default mission atlas was bundled.
+            if (error.name === 'NotFoundError' && path === 'textures/ui/ui_pda2_noice.dds' && gameId !== 'soc')
+              return cloudBytes('gamedata/' + path)
+            throw error
+          })
           .then((b) => dds(b))
           .catch(() => null),
       )

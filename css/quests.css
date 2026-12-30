@@ -983,3 +983,24 @@ dialog.qArtPicker .qGallery {
 .qConditions .qRuleMenu button[aria-pressed='true'] .qGlyph {
   stroke: #241b0d;
 }
+.qTechnical summary { cursor:pointer; font-weight:700; color:var(--accent) }
+.qTechnical .qGrid { margin-top:14px }
+.qHead .questIcon > span { width:100%; height:100%; display:grid; place-items:center }
+#quest .qInfoKey { flex:1; overflow-wrap:anywhere; min-width:0 }
+#quest .qTargetLine { align-items:end }
+#qList .qExcerpt { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.45 }
+#qList .qExcerpt:before { display:none }
+#qList .questIcon, .qHead .questIcon > span { grid-template: minmax(0,1fr) / minmax(0,1fr) }
+#qBody .qBlock textarea {
+  background:var(--bg);
+  color:var(--ink);
+  border:1px solid var(--line);
+  border-radius:4px;
+  padding:9px;
+  resize:vertical;
+  width:100%;
+  min-width:0;
+  font:400 14px/1.5 Arial,sans-serif;
+}
+#qBody .qTechnical textarea { min-height:120px; margin-top:6px }
+#qBody .qBlock > details.qTechnical { margin-top: 10px }
