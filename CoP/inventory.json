@@ -974,6 +974,389 @@
     "size": 7253,
     "hash": "3BC82F0CE397551FFB5A642A211DFE36B877ADA1"
   },
+  "configs/misc/outfit_upgrades/helm_battle_up.ltx": {
+    "type": "file",
+    "size": 7483,
+    "hash": "C7C970EA21A13E25437E9D6EBF7D558EFAE8C3DB"
+  },
+  "configs/misc/outfit_upgrades/helm_hardhat_up.ltx": {
+    "type": "file",
+    "size": 3731,
+    "hash": "0A46F6BFAC16540095A7D1E20DE6DF1BD2B2915A"
+  },
+  "configs/misc/outfit_upgrades/helm_protective_up.ltx": {
+    "type": "file",
+    "size": 7650,
+    "hash": "0E9883E4D91D5E87EE90F83C3918538E45DEDD88"
+  },
+  "configs/misc/outfit_upgrades/helm_respirator_up.ltx": {
+    "type": "file",
+    "size": 2793,
+    "hash": "B81418C59009BEEAC9BB247927C2731A74E99058"
+  },
+  "configs/misc/outfit_upgrades/helm_tactic_up.ltx": {
+    "type": "file",
+    "size": 7423,
+    "hash": "5FE699173214671BBE437E65A589752BA2A2BE1C"
+  },
+  "configs/misc/outfit_upgrades/o_cs_heavy_outfit_up.ltx": {
+    "type": "file",
+    "size": 16471,
+    "hash": "DBC47F5D0F2F5F394F11B57BC90D92079CD15F11"
+  },
+  "configs/misc/outfit_upgrades/o_dolg_heavy_outfit_up.ltx": {
+    "type": "file",
+    "size": 16018,
+    "hash": "AEB667E1E0754358899BD0CF1685AF949669367B"
+  },
+  "configs/misc/outfit_upgrades/o_dolg_outfit_up.ltx": {
+    "type": "file",
+    "size": 10706,
+    "hash": "5627C8F7F909A7871FFEDB8EC9AD57FDCCFA4763"
+  },
+  "configs/misc/outfit_upgrades/o_exo_outfit_up.ltx": {
+    "type": "file",
+    "size": 20628,
+    "hash": "E69DC8B1F7709EEF35A3247D22A3C754F16C58F1"
+  },
+  "configs/misc/outfit_upgrades/o_military_outfit_up.ltx": {
+    "type": "file",
+    "size": 16603,
+    "hash": "9CC0C3EEC4F4D32ED4E694D9F852F0913E007E56"
+  },
+  "configs/misc/outfit_upgrades/o_novice_outfit_up.ltx": {
+    "type": "file",
+    "size": 6909,
+    "hash": "28F336BBD56E1F3D27A2AD9D45FB3AB6C40405CC"
+  },
+  "configs/misc/outfit_upgrades/o_scientific_outfit_up.ltx": {
+    "type": "file",
+    "size": 20690,
+    "hash": "9B2BC348E69EA63B0352222187B606C9FC7547D4"
+  },
+  "configs/misc/outfit_upgrades/o_specops_outfit_up.ltx": {
+    "type": "file",
+    "size": 11793,
+    "hash": "42BE560A4F7C3D5E521F11A158BE420784F6A0AB"
+  },
+  "configs/misc/outfit_upgrades/o_stalker_outfit_up.ltx": {
+    "type": "file",
+    "size": 12631,
+    "hash": "FD03745577015692D1DEF0E9CCE518286E15AD6B"
+  },
+  "configs/misc/outfit_upgrades/o_svoboda_heavy_outfit_up.ltx": {
+    "type": "file",
+    "size": 12998,
+    "hash": "510154F1AE981FBDCC852F27ACDD7B74E355035D"
+  },
+  "configs/misc/outfit_upgrades/o_svoboda_light_outfit_up.ltx": {
+    "type": "file",
+    "size": 13097,
+    "hash": "860EF989C8B2F5FB6D63DEBA8C1497C56C6546F6"
+  },
+  "configs/scripts/evac": {
+    "type": "folder",
+    "size": 185065,
+    "count": {
+      "folders": 1,
+      "files": 24
+    }
+  },
+  "configs/scripts/jupiter": {
+    "type": "folder",
+    "size": 636837,
+    "count": {
+      "folders": 2,
+      "files": 282
+    }
+  },
+  "configs/scripts/labx8": {
+    "type": "folder",
+    "size": 32079,
+    "count": {
+      "folders": 0,
+      "files": 28
+    }
+  },
+  "configs/scripts/pripyat": {
+    "type": "folder",
+    "size": 459000,
+    "count": {
+      "folders": 2,
+      "files": 166
+    }
+  },
+  "configs/scripts/underpass": {
+    "type": "folder",
+    "size": 169046,
+    "count": {
+      "folders": 1,
+      "files": 47
+    }
+  },
+  "configs/scripts/zaton": {
+    "type": "folder",
+    "size": 612208,
+    "count": {
+      "folders": 2,
+      "files": 195
+    }
+  },
+  "configs/scripts/actor_inventory_box.ltx": {
+    "type": "file",
+    "size": 107,
+    "hash": "4BB4D5724BE5211685CE63930BF4ABE33F2B1E28"
+  },
+  "configs/scripts/alex_selo_stalker_meet.ltx": {
+    "type": "file",
+    "size": 383,
+    "hash": "59D27C7276662F70AF1AB8C203843D44F47939A3"
+  },
+  "configs/scripts/box_door_wood.ltx": {
+    "type": "file",
+    "size": 708,
+    "hash": "724C55F7DFB35F3C08B20810888FD9F3AD13E62A"
+  },
+  "configs/scripts/camp.ltx": {
+    "type": "file",
+    "size": 94,
+    "hash": "E202040EFECE2643ABB50A4F71142D51EB7EBE6F"
+  },
+  "configs/scripts/conrack_selo_smart.ltx": {
+    "type": "file",
+    "size": 186,
+    "hash": "22215AFF77807FC8B826BBC3BBA609B46F599968"
+  },
+  "configs/scripts/conrack_stalkers.ltx": {
+    "type": "file",
+    "size": 1887,
+    "hash": "161976026619A242EB4842C5AEAB93BC38970B2C"
+  },
+  "configs/scripts/corr_selo_smart.ltx": {
+    "type": "file",
+    "size": 73,
+    "hash": "C2789095CFEB6BD600E5EDD66C181D19421D4ECC"
+  },
+  "configs/scripts/corr_selo_tushkano_logic.ltx": {
+    "type": "file",
+    "size": 210,
+    "hash": "28EAFF0E474BFF562A2C540DC81384F637DC98BD"
+  },
+  "configs/scripts/door.ltx": {
+    "type": "file",
+    "size": 251,
+    "hash": "7A749D96B0195A7B01D5BEFBCA757D23B44422B5"
+  },
+  "configs/scripts/door_locked.ltx": {
+    "type": "file",
+    "size": 104,
+    "hash": "63028E9E6955BD9CEBA9FD586C73B98B5EC5C52F"
+  },
+  "configs/scripts/door_metal_large.ltx": {
+    "type": "file",
+    "size": 814,
+    "hash": "E36E3066B6D3D7977C01D5846824FB85C0530E57"
+  },
+  "configs/scripts/door_metal_large_free.ltx": {
+    "type": "file",
+    "size": 608,
+    "hash": "74D877D30DE7E280BEC3C2F21908C58E47489C31"
+  },
+  "configs/scripts/door_metal_large_open.ltx": {
+    "type": "file",
+    "size": 608,
+    "hash": "76BAEFA2787F786CFE3913526658BE5074A2E95E"
+  },
+  "configs/scripts/door_metal_large_unlocked.ltx": {
+    "type": "file",
+    "size": 607,
+    "hash": "389E15BB20A8E5E5AF94FC9E2811EED55E5139B9"
+  },
+  "configs/scripts/door_metal_small.ltx": {
+    "type": "file",
+    "size": 796,
+    "hash": "169C0F686D28270D7BB1EEBD6495C73EE1A7D97B"
+  },
+  "configs/scripts/door_metal_small_unlocked.ltx": {
+    "type": "file",
+    "size": 595,
+    "hash": "79799DCF7CE0518FF8C63C78474CCA86DA82175E"
+  },
+  "configs/scripts/door_wood_large.ltx": {
+    "type": "file",
+    "size": 787,
+    "hash": "CA44D161F0FC86A382B409F0B0DB8F136B7E4186"
+  },
+  "configs/scripts/door_wood_large_unlocked.ltx": {
+    "type": "file",
+    "size": 589,
+    "hash": "02779860C7F4C36BCC910239C650F8ACC8BD9FC1"
+  },
+  "configs/scripts/door_wood_small.ltx": {
+    "type": "file",
+    "size": 787,
+    "hash": "7584FDCB9929EE8E73610D19765A163455ECA1D6"
+  },
+  "configs/scripts/door_wood_small_unlocked.ltx": {
+    "type": "file",
+    "size": 589,
+    "hash": "B1466B4E9E55C47E53C0BCD01AF7D0E78767E12B"
+  },
+  "configs/scripts/dummy.ltx": {
+    "type": "file",
+    "size": 23,
+    "hash": "42493A549542B9A6B6BE6D3991C2FE13E003245A"
+  },
+  "configs/scripts/hein_selo_dog.ltx": {
+    "type": "file",
+    "size": 596,
+    "hash": "7B00BF3E3A3847ADA0E7E5C0F65D00B2B1DC7F4C"
+  },
+  "configs/scripts/inventory_box.ltx": {
+    "type": "file",
+    "size": 101,
+    "hash": "82A989D76AA333EAFF9ABF006FEACF061CC2554A"
+  },
+  "configs/scripts/peacemaker_test.ltx": {
+    "type": "file",
+    "size": 2179,
+    "hash": "77A4D7BB105E0814BDE5C807BBE7AA97039899A5"
+  },
+  "configs/scripts/peacemaker_test2.ltx": {
+    "type": "file",
+    "size": 583,
+    "hash": "00209651EB93A1A52317E90BC8F6F34383CC2289"
+  },
+  "configs/scripts/peacemaker_test3.ltx": {
+    "type": "file",
+    "size": 1855,
+    "hash": "583FECEF0672DA6F1EE0D35D2AAF4DCB96645413"
+  },
+  "configs/scripts/redstain_bl.ltx": {
+    "type": "file",
+    "size": 261,
+    "hash": "B264661961F69D7715CDD213B8A6AC35F7035C04"
+  },
+  "configs/scripts/redstain_outro_test.ltx": {
+    "type": "file",
+    "size": 1427,
+    "hash": "E1EB256125388B468C9D54194E572A547E00AEC5"
+  },
+  "configs/scripts/renderman_selo_logic.ltx": {
+    "type": "file",
+    "size": 229,
+    "hash": "E5B6BD89C31D8C73FFBE84CF7DE4EC1C7E509F36"
+  },
+  "configs/scripts/renderman_selo_matireals_logik.ltx": {
+    "type": "file",
+    "size": 89,
+    "hash": "3626DCFE7DB017E725E3B7DAF76D40A2776C84F8"
+  },
+  "configs/scripts/renderman_selo_snork_logic.ltx": {
+    "type": "file",
+    "size": 1268,
+    "hash": "41A637E09081EB7D88BF85597DDAD71A106A5522"
+  },
+  "configs/scripts/renderman_selo_stalker_1_logic.ltx": {
+    "type": "file",
+    "size": 172,
+    "hash": "42648CC308F987DDB78BA521F9B7B3A11AACC7EB"
+  },
+  "configs/scripts/renderman_selo_stalker_2_logic.ltx": {
+    "type": "file",
+    "size": 175,
+    "hash": "45A86BE71F23DBAA85A026FEDD3E5BFEE73785D6"
+  },
+  "configs/scripts/renderman_selo_stalker_3_logic.ltx": {
+    "type": "file",
+    "size": 173,
+    "hash": "727CBBFC75CB179C0A5992F91D3475A897356428"
+  },
+  "configs/scripts/renderman_selo_test.ltx": {
+    "type": "file",
+    "size": 240,
+    "hash": "6D810B0985153C1F2AA14CA487C2B6DB22D487D3"
+  },
+  "configs/scripts/rimaxch_selo_test.ltx": {
+    "type": "file",
+    "size": 553,
+    "hash": "B9C2A1CDFBA169A2EA9137F23D6875C5E87F88C4"
+  },
+  "configs/scripts/safe_door_metal.ltx": {
+    "type": "file",
+    "size": 876,
+    "hash": "FD487259E6681891B37E4EAA06620B0D99A2E244"
+  },
+  "configs/scripts/scenes.ltx": {
+    "type": "file",
+    "size": 16762,
+    "hash": "3E30B26F4B3C8D53A5D7D1FD9630C717FEE7F8D0"
+  },
+  "configs/scripts/sim_smart_base.ltx": {
+    "type": "file",
+    "size": 55,
+    "hash": "07D03A5CD3083C99D2DAC61EC7F929C2B18F3359"
+  },
+  "configs/scripts/sim_smart_resource.ltx": {
+    "type": "file",
+    "size": 103,
+    "hash": "AF90064DF2CBDDF22EA8F19FF458B21521F3A3BA"
+  },
+  "configs/scripts/slide_box_small.ltx": {
+    "type": "file",
+    "size": 814,
+    "hash": "E36E3066B6D3D7977C01D5846824FB85C0530E57"
+  },
+  "configs/scripts/sr_sleep.ltx": {
+    "type": "file",
+    "size": 351,
+    "hash": "D59251F3E1E2FA5F81AEB7F8C9739CD84710DEA4"
+  },
+  "configs/scripts/stalker_meet.ltx": {
+    "type": "file",
+    "size": 0,
+    "hash": "0000000000000000000000000000000000000000"
+  },
+  "configs/scripts/test_selo_stalker.ltx": {
+    "type": "file",
+    "size": 2047,
+    "hash": "3174315DA1D7FBC0ED6259FE586E9ED3BE26EF60"
+  },
+  "configs/scripts/test_selo_tushkano.ltx": {
+    "type": "file",
+    "size": 1063,
+    "hash": "CA67BFE8936C126F9F558A19C79F185636EEEF23"
+  },
+  "configs/scripts/test_stalker_1_logic.ltx": {
+    "type": "file",
+    "size": 2061,
+    "hash": "05989BF944BC116F512929728EE994A4DE0AD5A1"
+  },
+  "configs/scripts/test_stalker_2_logic.ltx": {
+    "type": "file",
+    "size": 1887,
+    "hash": "D6FABB225F9CD47774E3718E6B4B342B1849C23E"
+  },
+  "configs/scripts/test_stalker_danger_logic.ltx": {
+    "type": "file",
+    "size": 421,
+    "hash": "CDF2FBEA144E79D1ECF2150C0CA01D30B16B34D2"
+  },
+  "configs/scripts/test_stalker_free_logic.ltx": {
+    "type": "file",
+    "size": 296,
+    "hash": "EA9E9DEBEADA51D9E00BA69E5F29D8B8F192A59C"
+  },
+  "configs/scripts/test_yojig_selo.ltx": {
+    "type": "file",
+    "size": 6582,
+    "hash": "76A890ADA013949F0A038E046877F80978119590"
+  },
+  "configs/scripts/treasure_inventory_box.ltx": {
+    "type": "file",
+    "size": 106,
+    "hash": "E209B02379C811B8B7946EF30177564F25955671"
+  },
   "configs/text/rus/st_achievement.xml": {
     "type": "file",
     "size": 19495,
@@ -1852,6 +2235,306 @@
     "size": 928,
     "hash": "CBAD9A06693BC1E352EBB7D3E6B98FC9E5165435"
   },
+  "configs/ui/textures_descr/ui_actor_achivments.xml": {
+    "type": "file",
+    "size": 1948,
+    "hash": "4C3C71A0A9724B41BBE654AF4014A3CE1EC717AF"
+  },
+  "configs/ui/textures_descr/ui_actor_armor.xml": {
+    "type": "file",
+    "size": 1337,
+    "hash": "DFA8993CFD02E4B63250BCC0AE293EA132FEE7CF"
+  },
+  "configs/ui/textures_descr/ui_actor_dialog_screen.xml": {
+    "type": "file",
+    "size": 251,
+    "hash": "CC0F29CC1D2AB6E8C7EB0CB35F3E398203099F31"
+  },
+  "configs/ui/textures_descr/ui_actor_hint_wnd.xml": {
+    "type": "file",
+    "size": 9091,
+    "hash": "9851993B08F998B78621D793810FA340CAC22AA3"
+  },
+  "configs/ui/textures_descr/ui_actor_main_menu.xml": {
+    "type": "file",
+    "size": 704,
+    "hash": "2269F57FFED55503BE5DE1761F2B786F3F9B263E"
+  },
+  "configs/ui/textures_descr/ui_actor_main_menu_options.xml": {
+    "type": "file",
+    "size": 2235,
+    "hash": "619E2C7F3825EF5D5F242239652CA4C1A3805924"
+  },
+  "configs/ui/textures_descr/ui_actor_menu.xml": {
+    "type": "file",
+    "size": 4106,
+    "hash": "575688A992068F796B8E9B2037408E9D79FECAE6"
+  },
+  "configs/ui/textures_descr/ui_actor_mp_buyscreen.xml": {
+    "type": "file",
+    "size": 9357,
+    "hash": "5AA59FAC90FE6FB584A42BB8C6C030ED34748A91"
+  },
+  "configs/ui/textures_descr/ui_actor_mp_hud.xml": {
+    "type": "file",
+    "size": 517,
+    "hash": "327BD769C9CE3E31381489EAC856A409EC5C3449"
+  },
+  "configs/ui/textures_descr/ui_actor_mp_ingame_menu.xml": {
+    "type": "file",
+    "size": 1038,
+    "hash": "6EBECBB51AF4B3F758170D955270974DF3378E3E"
+  },
+  "configs/ui/textures_descr/ui_actor_mp_screen.xml": {
+    "type": "file",
+    "size": 3959,
+    "hash": "29FA71D521A13AE12BEE50C1AF22604880E44114"
+  },
+  "configs/ui/textures_descr/ui_actor_multiplayer_menu_screen.xml": {
+    "type": "file",
+    "size": 9271,
+    "hash": "DB9272DB11CC1E2FE2DDBA751733ABDBAE2E1EA1"
+  },
+  "configs/ui/textures_descr/ui_actor_newsmanager_icons.xml": {
+    "type": "file",
+    "size": 8746,
+    "hash": "9530E00B8D92AE3F4AD3BDF4E388745DFAE1755F"
+  },
+  "configs/ui/textures_descr/ui_actor_pda.xml": {
+    "type": "file",
+    "size": 16422,
+    "hash": "F620EEB2F8188A2CCDA36608F4194B53E551E814"
+  },
+  "configs/ui/textures_descr/ui_actor_pda_icons.xml": {
+    "type": "file",
+    "size": 2340,
+    "hash": "9E96064E86F3EA1882BCD8F4C5AF14AF8FAA1EDB"
+  },
+  "configs/ui/textures_descr/ui_actor_portrets.xml": {
+    "type": "file",
+    "size": 5516,
+    "hash": "E6A4DCE7877B31F2BE039F3B85E1462977E892C6"
+  },
+  "configs/ui/textures_descr/ui_actor_sleep_screen.xml": {
+    "type": "file",
+    "size": 3682,
+    "hash": "F435B2E2D728D584B1BD34940B1A561E6BE9A977"
+  },
+  "configs/ui/textures_descr/ui_actor_upgrades.xml": {
+    "type": "file",
+    "size": 45671,
+    "hash": "F77316083EEFC147D0A47ADFE40BBA47F4F83278"
+  },
+  "configs/ui/textures_descr/ui_actor_upgrades_armor.xml": {
+    "type": "file",
+    "size": 18845,
+    "hash": "08C0B90528D26549CA646B22CA45308199D8A386"
+  },
+  "configs/ui/textures_descr/ui_alife.xml": {
+    "type": "file",
+    "size": 267,
+    "hash": "77845BE00B8449003F708CE8170CCDB33D582028"
+  },
+  "configs/ui/textures_descr/ui_asus_intro.xml": {
+    "type": "file",
+    "size": 201,
+    "hash": "49F421EA23BB1D54967B5DF7587BF7ED12E84C73"
+  },
+  "configs/ui/textures_descr/ui_buy_menu.xml": {
+    "type": "file",
+    "size": 3303,
+    "hash": "90DB1F58126D6F7E7D02969A25C29C43216C10E2"
+  },
+  "configs/ui/textures_descr/ui_common.xml": {
+    "type": "file",
+    "size": 47129,
+    "hash": "2B17CF9161882BDAAB82E710276F803C6A6895B4"
+  },
+  "configs/ui/textures_descr/ui_hud.xml": {
+    "type": "file",
+    "size": 11439,
+    "hash": "E618F29D08B3FBC7AE2880FE2BD81A50C94D7B93"
+  },
+  "configs/ui/textures_descr/ui_icon_equipment.xml": {
+    "type": "file",
+    "size": 214,
+    "hash": "81BC45CA2241DD8E95FC0EDB01D588A609A3FF92"
+  },
+  "configs/ui/textures_descr/ui_icons_map.xml": {
+    "type": "file",
+    "size": 194,
+    "hash": "6BD4D36447BEC443336DFFC946F9D550D2F2C0BE"
+  },
+  "configs/ui/textures_descr/ui_icons_npc.xml": {
+    "type": "file",
+    "size": 1515,
+    "hash": "CB3D21C72C99FC6CF643B3E0DF0A2940C0B7E67E"
+  },
+  "configs/ui/textures_descr/ui_iconstotal.xml": {
+    "type": "file",
+    "size": 13610,
+    "hash": "7B5F4AF7E1328E494F5D02407D925E8A71D287BE"
+  },
+  "configs/ui/textures_descr/ui_ingame.xml": {
+    "type": "file",
+    "size": 820,
+    "hash": "98CE128B130979DAD7590A70C681A1F07C358A44"
+  },
+  "configs/ui/textures_descr/ui_ingame2_back_01.xml": {
+    "type": "file",
+    "size": 143,
+    "hash": "237DECCFDFE970538A58A3FFB023303EF174EB56"
+  },
+  "configs/ui/textures_descr/ui_ingame2_back_02.xml": {
+    "type": "file",
+    "size": 225,
+    "hash": "20DE06FBBECFEE2BC5C8DA22EE7BCF22B6D7F578"
+  },
+  "configs/ui/textures_descr/ui_ingame2_back_03.xml": {
+    "type": "file",
+    "size": 143,
+    "hash": "4F9374C387AE15502058619719837696AA1DBB01"
+  },
+  "configs/ui/textures_descr/ui_ingame2_back_add2_w.xml": {
+    "type": "file",
+    "size": 417,
+    "hash": "CEDF0D58FBE29C1A3C61E0AF25DB13FCECCB4648"
+  },
+  "configs/ui/textures_descr/ui_ingame2_back_add3_w.xml": {
+    "type": "file",
+    "size": 421,
+    "hash": "A4E3293B2568C1B8D841F186726410280911E616"
+  },
+  "configs/ui/textures_descr/ui_ingame2_back_add_w.xml": {
+    "type": "file",
+    "size": 593,
+    "hash": "FEF4644D15A24158FEC91752F1DF1C69E2FC5796"
+  },
+  "configs/ui/textures_descr/ui_ingame2_common.xml": {
+    "type": "file",
+    "size": 15805,
+    "hash": "9978E2347BB707E5908A41F27B7BBB2A40FEF993"
+  },
+  "configs/ui/textures_descr/ui_inventory.xml": {
+    "type": "file",
+    "size": 1313,
+    "hash": "161FDC19899913869C973FFBB4D8F66CBE9626D1"
+  },
+  "configs/ui/textures_descr/ui_inventory2.xml": {
+    "type": "file",
+    "size": 6789,
+    "hash": "574A0FD66EE487E6C34F6D4E9934109FFC306578"
+  },
+  "configs/ui/textures_descr/ui_logos.xml": {
+    "type": "file",
+    "size": 1315,
+    "hash": "69091D7BFC1C7661F650ACF8A6F5962B2EAC3AF8"
+  },
+  "configs/ui/textures_descr/ui_magnifier2.xml": {
+    "type": "file",
+    "size": 246,
+    "hash": "9BA51BDB6E0009BAA516AD3F65ADA72DAF8B7C98"
+  },
+  "configs/ui/textures_descr/ui_mainmenu.xml": {
+    "type": "file",
+    "size": 3979,
+    "hash": "46DF6726E882FBB1ADC178548D2BCFCA813A5E2E"
+  },
+  "configs/ui/textures_descr/ui_mainmenu2.xml": {
+    "type": "file",
+    "size": 930,
+    "hash": "2C76E1BC7D5DC45373A600FE03D95A87EC35BB24"
+  },
+  "configs/ui/textures_descr/ui_map_description.xml": {
+    "type": "file",
+    "size": 1343,
+    "hash": "67633F720593076BF139D98272E162457DC86DAB"
+  },
+  "configs/ui/textures_descr/ui_models_multiplayer.xml": {
+    "type": "file",
+    "size": 2015,
+    "hash": "C1759ED035D990F2379B6D4B130A63F22F633FA6"
+  },
+  "configs/ui/textures_descr/ui_monsters_pda.xml": {
+    "type": "file",
+    "size": 1615,
+    "hash": "2DC9C2C75D885FA5630DAFC44591D7E9E338E916"
+  },
+  "configs/ui/textures_descr/ui_mp_achivements.xml": {
+    "type": "file",
+    "size": 2951,
+    "hash": "83B411790439F40E1FF232CDFC82F358F283D133"
+  },
+  "configs/ui/textures_descr/ui_mp_icon_rank.xml": {
+    "type": "file",
+    "size": 386,
+    "hash": "DFB9165F93719FCA2198C1EC38CCE293814C94E5"
+  },
+  "configs/ui/textures_descr/ui_mp_main.xml": {
+    "type": "file",
+    "size": 519,
+    "hash": "69DDC8BFDD46AFCDC82B4217F027CEE6853D8D90"
+  },
+  "configs/ui/textures_descr/ui_npc_monster.xml": {
+    "type": "file",
+    "size": 1731,
+    "hash": "243AE254E55FCCDF791888CBCF2A0420C248EB8C"
+  },
+  "configs/ui/textures_descr/ui_npc_unique.xml": {
+    "type": "file",
+    "size": 9015,
+    "hash": "EE598A7C9A17A6C8C9B0D546397B221F6191F53F"
+  },
+  "configs/ui/textures_descr/ui_numpad.xml": {
+    "type": "file",
+    "size": 1783,
+    "hash": "C6B93010EEBC37678B4F884454E8E573EC2529C1"
+  },
+  "configs/ui/textures_descr/ui_old_textures.xml": {
+    "type": "file",
+    "size": 7246,
+    "hash": "7482053A18088C1CF44E471693C245F0380F3A95"
+  },
+  "configs/ui/textures_descr/ui_pda.xml": {
+    "type": "file",
+    "size": 120,
+    "hash": "59FA2B42615E4610BF19E3032C9D9C171210D37F"
+  },
+  "configs/ui/textures_descr/ui_pda2.xml": {
+    "type": "file",
+    "size": 4006,
+    "hash": "B6E234C68976FFB78D48EC9F0D06A7F78927741D"
+  },
+  "configs/ui/textures_descr/ui_pda2_noice.xml": {
+    "type": "file",
+    "size": 10556,
+    "hash": "C07C2D9F8BC9EA2D8F7FB4395EF86D2B2F5FCF02"
+  },
+  "configs/ui/textures_descr/ui_statistics.xml": {
+    "type": "file",
+    "size": 2603,
+    "hash": "69F46ECCF63315106BFC939AB0FC1BC9B1C5CDE4"
+  },
+  "configs/ui/textures_descr/ui_team_logo.xml": {
+    "type": "file",
+    "size": 209,
+    "hash": "CF869B82E18B935122D4A71FFC335FF92BDB5DC4"
+  },
+  "configs/ui/textures_descr/ui_team_logo_small.xml": {
+    "type": "file",
+    "size": 222,
+    "hash": "85D197A11F182E28460FA0800A692BB6899A8E93"
+  },
+  "configs/ui/textures_descr/ui_test_slideshow_1.xml": {
+    "type": "file",
+    "size": 152,
+    "hash": "A5983E9DD66C495BF118E2004E74649543D151BD"
+  },
+  "configs/ui/textures_descr/ui_test_slideshow_2.xml": {
+    "type": "file",
+    "size": 148,
+    "hash": "D6328672AB7BCADC046B7B08FDC052EA4F5D4566"
+  },
   "configs/weapons/upgrades": {
     "type": "folder",
     "size": 492017,
@@ -2080,6 +2763,156 @@
     "size": 51070,
     "hash": "0854A9C96D76FFAF8C1E010A157D5E42ABA939A4"
   },
+  "configs/weapons/upgrades/w_abakan_up.ltx": {
+    "type": "file",
+    "size": 18071,
+    "hash": "0B52222745F32620F8656E954D25BAE032EEC010"
+  },
+  "configs/weapons/upgrades/w_ak74_up.ltx": {
+    "type": "file",
+    "size": 18446,
+    "hash": "0A12E2A32B0F63466BB43E7B35DB6F6213EAE3C3"
+  },
+  "configs/weapons/upgrades/w_ak74u_up.ltx": {
+    "type": "file",
+    "size": 18267,
+    "hash": "F83AF98D28FBB477E663BA4DD80335904054F9E3"
+  },
+  "configs/weapons/upgrades/w_beretta_up.ltx": {
+    "type": "file",
+    "size": 17378,
+    "hash": "7314673104CD724AFBBED7B8ECF12B4A232373EA"
+  },
+  "configs/weapons/upgrades/w_bm16_up.ltx": {
+    "type": "file",
+    "size": 7556,
+    "hash": "DA3A3235CE539E938F3D3E49A9E867A03B4B5077"
+  },
+  "configs/weapons/upgrades/w_colt1911_up.ltx": {
+    "type": "file",
+    "size": 14749,
+    "hash": "EEA7075BED6AA9865D7CCF4F4E3BD5EF42046DA9"
+  },
+  "configs/weapons/upgrades/w_desert_eagle_up.ltx": {
+    "type": "file",
+    "size": 16082,
+    "hash": "E65182B2074FAE96D2E5CE0019E51D6D0F4EB3BB"
+  },
+  "configs/weapons/upgrades/w_fn2000_up.ltx": {
+    "type": "file",
+    "size": 20305,
+    "hash": "563A5D63BDC539961268065B11A15B434EE34DB1"
+  },
+  "configs/weapons/upgrades/w_fort_up.ltx": {
+    "type": "file",
+    "size": 14569,
+    "hash": "6B99ABC33C027C39F78F044CDE603CBC7D109B97"
+  },
+  "configs/weapons/upgrades/w_g36_up.ltx": {
+    "type": "file",
+    "size": 16963,
+    "hash": "4738C1CA8D02BC3EE03A3CF2D9FD47C67AE43CDC"
+  },
+  "configs/weapons/upgrades/w_groza_up.ltx": {
+    "type": "file",
+    "size": 20738,
+    "hash": "37A6826510B0F56FE45E067144B4F94C83DC7AFF"
+  },
+  "configs/weapons/upgrades/w_hpsa_up.ltx": {
+    "type": "file",
+    "size": 16721,
+    "hash": "775DB1C8E07066470379FF000D5190BF4AE2DCD0"
+  },
+  "configs/weapons/upgrades/w_l85_up.ltx": {
+    "type": "file",
+    "size": 18246,
+    "hash": "849B5954670677472EF8A64031908C5AF8DDE234"
+  },
+  "configs/weapons/upgrades/w_lr300_up.ltx": {
+    "type": "file",
+    "size": 18044,
+    "hash": "599E531A82AB43451426B320500DFD8E2716ADD8"
+  },
+  "configs/weapons/upgrades/w_mp5_up.ltx": {
+    "type": "file",
+    "size": 19306,
+    "hash": "42C3A54B9403EEA6FFA09EB1AAB8D4325648C749"
+  },
+  "configs/weapons/upgrades/w_pb_up.ltx": {
+    "type": "file",
+    "size": 11983,
+    "hash": "196AD9741CFDFA8BE7133A7A25E376BB6D330F84"
+  },
+  "configs/weapons/upgrades/w_pkm_up.ltx": {
+    "type": "file",
+    "size": 16613,
+    "hash": "8EEE46548E9257F8D62C36F28A6F750267D605DE"
+  },
+  "configs/weapons/upgrades/w_pm_up.ltx": {
+    "type": "file",
+    "size": 13214,
+    "hash": "C22266CDA7185D152E54D546BC04ECBB9CD35744"
+  },
+  "configs/weapons/upgrades/w_protecta_up.ltx": {
+    "type": "file",
+    "size": 15405,
+    "hash": "BE854A6641979A5933DE01C7FDE76ACE9DA67E8A"
+  },
+  "configs/weapons/upgrades/w_sig220_up.ltx": {
+    "type": "file",
+    "size": 16063,
+    "hash": "E05DF9BDF728612A8570D887234C848AC3C599E6"
+  },
+  "configs/weapons/upgrades/w_sig550_up.ltx": {
+    "type": "file",
+    "size": 18249,
+    "hash": "7E077D5E00FEF18D54728EE8FD53546E4669FDDE"
+  },
+  "configs/weapons/upgrades/w_spas12_up.ltx": {
+    "type": "file",
+    "size": 14636,
+    "hash": "8E5B09D048BA7F972C8B7A4A33E64965E6A5C28D"
+  },
+  "configs/weapons/upgrades/w_svd_up.ltx": {
+    "type": "file",
+    "size": 14932,
+    "hash": "D54021E2386A78D5788671B918A47297E1B85BBA"
+  },
+  "configs/weapons/upgrades/w_svu_up.ltx": {
+    "type": "file",
+    "size": 16621,
+    "hash": "44AD5E9CB7C069FD11DA1097A1D8D65594B26489"
+  },
+  "configs/weapons/upgrades/w_toz34_up.ltx": {
+    "type": "file",
+    "size": 12970,
+    "hash": "3D6D32ABB2EB48FC846D6DC44BB86C819F69C8D5"
+  },
+  "configs/weapons/upgrades/w_usp45_up.ltx": {
+    "type": "file",
+    "size": 16823,
+    "hash": "C4C55B788F1F159B6F27EE0000A54563C7691387"
+  },
+  "configs/weapons/upgrades/w_val_up.ltx": {
+    "type": "file",
+    "size": 20173,
+    "hash": "046C47FCB074244506C37A44BEAF7CE5CCC1FE0D"
+  },
+  "configs/weapons/upgrades/w_vintorez_up.ltx": {
+    "type": "file",
+    "size": 17872,
+    "hash": "49C031B93449D5E4A6B6341EBB8210B3E4939A18"
+  },
+  "configs/weapons/upgrades/w_walther_up.ltx": {
+    "type": "file",
+    "size": 15299,
+    "hash": "3AE8FB3B160D378441510CD9B3A374E03073030C"
+  },
+  "configs/weapons/upgrades/w_wincheaster1300_up.ltx": {
+    "type": "file",
+    "size": 15723,
+    "hash": "31A75BBBF358AE895075998C9425F6310C7BBB5C"
+  },
   "levels/jupiter": {
     "type": "folder",
     "size": 264576646,
@@ -2255,6 +3088,972 @@
       "folders": 2,
       "files": 49
     }
+  },
+  "levels/jupiter/meshes": {
+    "type": "folder",
+    "size": 500780,
+    "count": {
+      "folders": 0,
+      "files": 65
+    }
+  },
+  "levels/jupiter/terrain": {
+    "type": "folder",
+    "size": 8388864,
+    "count": {
+      "folders": 0,
+      "files": 2
+    }
+  },
+  "levels/jupiter/build.lights": {
+    "type": "file",
+    "size": 98096,
+    "hash": "2B85EE52E972482D76793222A4CE06514BC9F849"
+  },
+  "levels/jupiter/build_details.dds": {
+    "type": "file",
+    "size": 349672,
+    "hash": "17E5C03750DB5D8E16C179E469FFA9735C69D0F4"
+  },
+  "levels/jupiter/level": {
+    "type": "file",
+    "size": 6873629,
+    "hash": "F7CBF98C6B6B5C35FCA088DB49BB442D1383B12C"
+  },
+  "levels/jupiter/level.ai": {
+    "type": "file",
+    "size": 34185416,
+    "hash": "FDBCF7621CF5FB48ED921921951474E8219953BC"
+  },
+  "levels/jupiter/level.cform": {
+    "type": "file",
+    "size": 41352144,
+    "hash": "EB6A1F73108E51375B8E7AF54780A5873747C57F"
+  },
+  "levels/jupiter/level.details": {
+    "type": "file",
+    "size": 7080392,
+    "hash": "6B68FB3CB8C5F5A3B39C6DD07995444F968B5F40"
+  },
+  "levels/jupiter/level.env_mod": {
+    "type": "file",
+    "size": 12,
+    "hash": "0000000004000000170000000000000000000000"
+  },
+  "levels/jupiter/level.fog_vol": {
+    "type": "file",
+    "size": 6,
+    "hash": "0300000000000000000000000000000000000000"
+  },
+  "levels/jupiter/level.game": {
+    "type": "file",
+    "size": 173923,
+    "hash": "AA2DCAEE5DC0CA24767A990C65E3BF942E4F950A"
+  },
+  "levels/jupiter/level.geom": {
+    "type": "file",
+    "size": 93930032,
+    "hash": "5441FF82F01C41696F45A18635FBA0C304445B41"
+  },
+  "levels/jupiter/level.geomx": {
+    "type": "file",
+    "size": 30140492,
+    "hash": "32D22DAF1DF628454E91EAE1F7D24E72F556192F"
+  },
+  "levels/jupiter/level.hom": {
+    "type": "file",
+    "size": 111260,
+    "hash": "4FCCB915D5F70F5EB480C3D2A41C63AFB79BB934"
+  },
+  "levels/jupiter/level.ltx": {
+    "type": "file",
+    "size": 1699,
+    "hash": "BA4EAE52D0B2B1250B8E1CED8279EDE585352115"
+  },
+  "levels/jupiter/level.ps_static": {
+    "type": "file",
+    "size": 6202,
+    "hash": "35F5372E9D2100966A9C4912D09D5472AC80F95B"
+  },
+  "levels/jupiter/level.spawn": {
+    "type": "file",
+    "size": 557539,
+    "hash": "8C7E89D5B28B7248336316577B8791F98166C3DB"
+  },
+  "levels/jupiter/level.wallmarks": {
+    "type": "file",
+    "size": 277656,
+    "hash": "406EE8DDDD5945EE2A9EFDB9C2DFAD268A8EED28"
+  },
+  "levels/jupiter/level_lods.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "F724F0157CE4431AC9A158464428EC1FA7A4C930"
+  },
+  "levels/jupiter/level_lods_nm.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "957083B107D09B61988829F943EC69E1296B6E03"
+  },
+  "levels/jupiter/lmap#10_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "FC78CF997876EF5A99F3B888259095AFEC30861A"
+  },
+  "levels/jupiter/lmap#10_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "75C2199EA3303DD634FAC5A3C058350C4996EC55"
+  },
+  "levels/jupiter/lmap#11_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "47C170DAFB92D1768F0099151C6BB6BFE6579716"
+  },
+  "levels/jupiter/lmap#11_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "3AAEC3AC3A3A74E09F27CAD9EB9CA8A402768093"
+  },
+  "levels/jupiter/lmap#12_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "C0689D16FAD12B77C828A9886281A98802A28796"
+  },
+  "levels/jupiter/lmap#12_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "5C8B2B73C7FC13F983397E103D561585584AD07F"
+  },
+  "levels/jupiter/lmap#13_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "D315286CD7CDD2B55A7546632C8F66DDAF1E086D"
+  },
+  "levels/jupiter/lmap#13_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "8FF590F0526B2553E65F4D6D9FBA8B72076C788A"
+  },
+  "levels/jupiter/lmap#14_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "5092AB132135CDDE3BD4E9D2D6EBA54669FA1D81"
+  },
+  "levels/jupiter/lmap#14_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "D85DC486A0BEB0CBD6E427F7EEE513F59C9A8382"
+  },
+  "levels/jupiter/lmap#1_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "A45E766BE7B6EF958C1D691008974C30792E5332"
+  },
+  "levels/jupiter/lmap#1_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "453B5E2953AB8121242DD4464227FA527081F2A7"
+  },
+  "levels/jupiter/lmap#2_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "426ACA7D6DFC6B49D2B6A31DDDC46DC853FDD06F"
+  },
+  "levels/jupiter/lmap#2_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "EEEADED71238ECD0CF2824F0E33996F02696879A"
+  },
+  "levels/jupiter/lmap#3_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "67EDF0FB40BA506AEED825B369405D8AABA28D69"
+  },
+  "levels/jupiter/lmap#3_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "B2EE7277678FB7EB0978DB3A9CBB96EFCB3A3BBD"
+  },
+  "levels/jupiter/lmap#4_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "38227BA0CE6D3C39F416B94D4F4211674C6193D6"
+  },
+  "levels/jupiter/lmap#4_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "78FE936E40FE403E37233515B5C13AB0C207CFE2"
+  },
+  "levels/jupiter/lmap#5_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "FCD7D17E569C7F75D3ABD4C07C4F3144C3835478"
+  },
+  "levels/jupiter/lmap#5_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "FDFE5CEF4A95A600C24D6C18D0BBF87725420630"
+  },
+  "levels/jupiter/lmap#6_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "26363E22494BDCB40BF48CCBA3B5FF82636F8139"
+  },
+  "levels/jupiter/lmap#6_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "A3ADA3D7529D83992EABF40FAC4339EBDB93C97D"
+  },
+  "levels/jupiter/lmap#7_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "EF9F86819EC1A922813EFD0E08AABC42CC2493E5"
+  },
+  "levels/jupiter/lmap#7_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "205B0BC083AEC0220EFF88A648690ADE1EF845C5"
+  },
+  "levels/jupiter/lmap#8_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "11535425FCC9DB0DFCAEEACCC4FFF954E6F8489B"
+  },
+  "levels/jupiter/lmap#8_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "2D80CBC367FAE9547C5D3555D762C8028CA7B650"
+  },
+  "levels/jupiter/lmap#9_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "51E0053294A767762F4BE51A70DFD15369176DAB"
+  },
+  "levels/jupiter/lmap#9_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "B85133D8F75F42F8FDB1F44373BCD299B52FCAEC"
+  },
+  "levels/jupiter_underground/meshes": {
+    "type": "folder",
+    "size": 154202,
+    "count": {
+      "folders": 0,
+      "files": 20
+    }
+  },
+  "levels/jupiter_underground/build.lights": {
+    "type": "file",
+    "size": 55976,
+    "hash": "2E6082BA156C35BEF0073CC8B3C39E51A8CDB9AA"
+  },
+  "levels/jupiter_underground/level": {
+    "type": "file",
+    "size": 754425,
+    "hash": "C267F3B9528A9510E63D5A1CFF138CD25995AD83"
+  },
+  "levels/jupiter_underground/level.ai": {
+    "type": "file",
+    "size": 943079,
+    "hash": "6B60F354D25C8EE7544AE361CBB162D10C6A66F9"
+  },
+  "levels/jupiter_underground/level.cform": {
+    "type": "file",
+    "size": 12774472,
+    "hash": "61B83985B0D04C1FF4A13DCFFDF6BA2C77AC3E16"
+  },
+  "levels/jupiter_underground/level.env_mod": {
+    "type": "file",
+    "size": 12,
+    "hash": "0000000004000000170000000000000000000000"
+  },
+  "levels/jupiter_underground/level.fog_vol": {
+    "type": "file",
+    "size": 6,
+    "hash": "0300000000000000000000000000000000000000"
+  },
+  "levels/jupiter_underground/level.game": {
+    "type": "file",
+    "size": 50423,
+    "hash": "0C0BF1CF3DE0665568A2F2E4A3772E6AA1487574"
+  },
+  "levels/jupiter_underground/level.geom": {
+    "type": "file",
+    "size": 30667822,
+    "hash": "5772C60BF924BC12655AB743D434936477A35633"
+  },
+  "levels/jupiter_underground/level.geomx": {
+    "type": "file",
+    "size": 7972888,
+    "hash": "F5A54C41BA34D9C303FC53845FF0764380AB93A6"
+  },
+  "levels/jupiter_underground/level.hom": {
+    "type": "file",
+    "size": 39700,
+    "hash": "AE90162905C92F527D282707C4543B4E3A5B7DFE"
+  },
+  "levels/jupiter_underground/level.ltx": {
+    "type": "file",
+    "size": 480,
+    "hash": "42C7726F75D6D8330E2E53F7EE1000E73FC35324"
+  },
+  "levels/jupiter_underground/level.spawn": {
+    "type": "file",
+    "size": 82444,
+    "hash": "19159AD3713D4D7B9B0EA6471CB411D61DC9091A"
+  },
+  "levels/jupiter_underground/level_lods.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "8F682B193648E724EE04EFB6015921BC07A44657"
+  },
+  "levels/jupiter_underground/level_lods_nm.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "8B8DEB516B609CB1DABCB731A88F4682F2FA7E19"
+  },
+  "levels/jupiter_underground/lmap#1_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "17A47B7ABFE0D50B86B20167F023614DA3486460"
+  },
+  "levels/jupiter_underground/lmap#1_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "C2898967AA8BA113A9364BD521C4950992DAD04E"
+  },
+  "levels/jupiter_underground/lmap#2_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "8333ECE71B0DA7DADF81DEDD17A374C6606CA80F"
+  },
+  "levels/jupiter_underground/lmap#2_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "AB08570E0CF590693595590BA2E27829493BC85B"
+  },
+  "levels/jupiter_underground/lmap#3_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "0AAEE1ADEA10CCFA8888D99668BF56422688A163"
+  },
+  "levels/jupiter_underground/lmap#3_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "55E41F4A8952ED1DB3F4A4D4087A24169146F3CA"
+  },
+  "levels/labx8/build.lights": {
+    "type": "file",
+    "size": 63672,
+    "hash": "3FEC746805BA974A465F25CE9F98BF3BD7A484F3"
+  },
+  "levels/labx8/level": {
+    "type": "file",
+    "size": 307910,
+    "hash": "C0B968C69B001B59BA389F56DF7E62F8C375DCFA"
+  },
+  "levels/labx8/level.ai": {
+    "type": "file",
+    "size": 156019,
+    "hash": "A173ADD59021EBA4ACED5E831136BE470314A7E5"
+  },
+  "levels/labx8/level.cform": {
+    "type": "file",
+    "size": 4025032,
+    "hash": "133EB35F5FBB331068F024D028DFFAB6FF76BE53"
+  },
+  "levels/labx8/level.env_mod": {
+    "type": "file",
+    "size": 12,
+    "hash": "0000000004000000170000000000000000000000"
+  },
+  "levels/labx8/level.fog_vol": {
+    "type": "file",
+    "size": 6,
+    "hash": "0300000000000000000000000000000000000000"
+  },
+  "levels/labx8/level.game": {
+    "type": "file",
+    "size": 3286,
+    "hash": "30E1BAC855859EA5092A41EFEF7B08C82C61A415"
+  },
+  "levels/labx8/level.geom": {
+    "type": "file",
+    "size": 11795004,
+    "hash": "0E67B55A127B51FDA5D66D488C7050BBCA859736"
+  },
+  "levels/labx8/level.geomx": {
+    "type": "file",
+    "size": 3795304,
+    "hash": "138FCAE68CD4668290D36C32D6EE35D280E79C49"
+  },
+  "levels/labx8/level.hom": {
+    "type": "file",
+    "size": 21660,
+    "hash": "2E7B87F9C8B5336E9BFC64A3D5F5D0C7E5BD2B12"
+  },
+  "levels/labx8/level.ltx": {
+    "type": "file",
+    "size": 474,
+    "hash": "9761054FF0C1B792D8669261615AEEFFCA91C44D"
+  },
+  "levels/labx8/level.ps_static": {
+    "type": "file",
+    "size": 135,
+    "hash": "162C905FCB942B9C1580770413FC61EDA97A819D"
+  },
+  "levels/labx8/level.snd_static": {
+    "type": "file",
+    "size": 585,
+    "hash": "C41B0E15D6EF0D9D788BEB0B450D9F6988989302"
+  },
+  "levels/labx8/level.spawn": {
+    "type": "file",
+    "size": 75476,
+    "hash": "FEB14248E4AD34214BC65E693C0ED905C47DAC3D"
+  },
+  "levels/labx8/level.wallmarks": {
+    "type": "file",
+    "size": 24720,
+    "hash": "3E4CE015E0234A4B1366D705B099444AEF705F67"
+  },
+  "levels/labx8/lmap#1_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "3870DB1A3169BB77FC7A5F528155F0700FF3D2B6"
+  },
+  "levels/labx8/lmap#1_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "2517E4A6DF73DF37F4D5F205D010B3EF001200D0"
+  },
+  "levels/labx8/lmap#2_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "7AD535EB2175A9428840CC9DCD7B93CFA4EBF457"
+  },
+  "levels/labx8/lmap#2_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "2EC4812346C882F4C0A4ED62FE51247A2B18C453"
+  },
+  "levels/labx8/lmap#3_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "2DCC27B5A027760D9E6A6A61D1C492DEA615C5C6"
+  },
+  "levels/labx8/lmap#3_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "1218B7EFFF8995EE7A939BE1CCDBCA77BF51BFD6"
+  },
+  "levels/pripyat/meshes": {
+    "type": "folder",
+    "size": 248121,
+    "count": {
+      "folders": 0,
+      "files": 38
+    }
+  },
+  "levels/pripyat/terrain": {
+    "type": "folder",
+    "size": 8388864,
+    "count": {
+      "folders": 0,
+      "files": 2
+    }
+  },
+  "levels/pripyat/build.lights": {
+    "type": "file",
+    "size": 96328,
+    "hash": "3A4DFE55B17C62F499CAA0FDEDEF13426B51EA46"
+  },
+  "levels/pripyat/build_details.dds": {
+    "type": "file",
+    "size": 349672,
+    "hash": "17E5C03750DB5D8E16C179E469FFA9735C69D0F4"
+  },
+  "levels/pripyat/level": {
+    "type": "file",
+    "size": 5309501,
+    "hash": "5E36322D07F237E895DFB4AFE3210977DAFA4FB4"
+  },
+  "levels/pripyat/level.ai": {
+    "type": "file",
+    "size": 11206921,
+    "hash": "07D71F2DA777EFE905FC09C3E986523241CB07AA"
+  },
+  "levels/pripyat/level.cform": {
+    "type": "file",
+    "size": 43664956,
+    "hash": "D62DBE2C4601063C3A1B19A17A342DBC8FE8BCF5"
+  },
+  "levels/pripyat/level.details": {
+    "type": "file",
+    "size": 7867208,
+    "hash": "FF83043A031BAA29A46E8F657CC8283DCE8D77FA"
+  },
+  "levels/pripyat/level.env_mod": {
+    "type": "file",
+    "size": 12,
+    "hash": "0000000004000000170000000000000000000000"
+  },
+  "levels/pripyat/level.fog_vol": {
+    "type": "file",
+    "size": 6,
+    "hash": "0300000000000000000000000000000000000000"
+  },
+  "levels/pripyat/level.game": {
+    "type": "file",
+    "size": 146714,
+    "hash": "CC0434E8C21ACAC4DDB406D238A1143BD4EEFA42"
+  },
+  "levels/pripyat/level.geom": {
+    "type": "file",
+    "size": 109051672,
+    "hash": "8FD94AE5E82EFCD591451FEDA3867CE39CFD09E2"
+  },
+  "levels/pripyat/level.geomx": {
+    "type": "file",
+    "size": 34554560,
+    "hash": "D13DFA50A35AA35B0F39F8929ADCDAEEEE0F623F"
+  },
+  "levels/pripyat/level.hom": {
+    "type": "file",
+    "size": 69380,
+    "hash": "F9AAE75AE84E4447CB2CA58ADBC5812D31AF2C28"
+  },
+  "levels/pripyat/level.ltx": {
+    "type": "file",
+    "size": 3448,
+    "hash": "3D7810850955B02D706F85AE42545F39E1AAB98E"
+  },
+  "levels/pripyat/level.ps_static": {
+    "type": "file",
+    "size": 1964,
+    "hash": "50DB63089FD5030ECF7A11C8B31F5FA6402F0E63"
+  },
+  "levels/pripyat/level.spawn": {
+    "type": "file",
+    "size": 340541,
+    "hash": "CD6CAB9C8D40E62D9D72785670E1759459606EED"
+  },
+  "levels/pripyat/level.wallmarks": {
+    "type": "file",
+    "size": 372606,
+    "hash": "5FEE09442DF4AEB0E7AE16921DB4D9DF29E118DF"
+  },
+  "levels/pripyat/level_lods.dds": {
+    "type": "file",
+    "size": 2796368,
+    "hash": "4D863CAB064C86E319DBB9436A01E09B04B5279D"
+  },
+  "levels/pripyat/level_lods_nm.dds": {
+    "type": "file",
+    "size": 2796368,
+    "hash": "6329A11EC307FEAF444A0ACC5C861A3236409D4A"
+  },
+  "levels/pripyat/lmap#10_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "3984D5FF2A2EF72A952FA2E1357D045F431D7968"
+  },
+  "levels/pripyat/lmap#10_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "AC9DF256F88671A15DF937F011238969423C952D"
+  },
+  "levels/pripyat/lmap#11_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "AAB4663DAB4CDFAAA81F70856347DFF69F8C3B97"
+  },
+  "levels/pripyat/lmap#11_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "86C074E5E3C90268ABAF2BA63686DE7F3D742583"
+  },
+  "levels/pripyat/lmap#12_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "61C664AA688A92651BD53714C6BD507F5BBF6052"
+  },
+  "levels/pripyat/lmap#12_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "A8F45C959208518065ECE5AAE420331D89E34FA2"
+  },
+  "levels/pripyat/lmap#13_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "46FC1A549594B7E09AE8398E494F84057A0662B3"
+  },
+  "levels/pripyat/lmap#13_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "164AC8815585FA917BB9939023DED4F930E9131D"
+  },
+  "levels/pripyat/lmap#14_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "BAF066FE22BEB225859C1564A9EEF50123FA0DBF"
+  },
+  "levels/pripyat/lmap#14_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "C25E616D1052EB50ECDB34ECCD0808F8FE40914F"
+  },
+  "levels/pripyat/lmap#1_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "76A5600BEA368185E67DF2F7CE4DA03FDC34517A"
+  },
+  "levels/pripyat/lmap#1_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "9318985BC27FC2A7A763E37B12F1FEA32F5CCBC4"
+  },
+  "levels/pripyat/lmap#2_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "5AFEA848D0F00EE5E940975293D9B54408CC1BA6"
+  },
+  "levels/pripyat/lmap#2_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "4454D6E9B9E7DC8F63BA4089349ADC25119E34B5"
+  },
+  "levels/pripyat/lmap#3_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "3C8365CE366033EBAC6B709C57D2BBF451A75972"
+  },
+  "levels/pripyat/lmap#3_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "FF6388CABFEEA6D3EBC82F70C437D40AAF152A54"
+  },
+  "levels/pripyat/lmap#4_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "9ABE78F6F38B4DF07299D5F3DBF5D1F901442623"
+  },
+  "levels/pripyat/lmap#4_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "03C34279BABCEDC7195236D5654D8A8BF9938AF6"
+  },
+  "levels/pripyat/lmap#5_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "0518E719F577B1FDC1EA8DD9F749D6A17AA8D2FB"
+  },
+  "levels/pripyat/lmap#5_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "907F0AFC5F1E6D304D9F75DA0CB48EA9D9FDC050"
+  },
+  "levels/pripyat/lmap#6_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "9BB41F0260ED9765A2C3ED8662765606DBDA09D3"
+  },
+  "levels/pripyat/lmap#6_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "CD9BF18A4EC8A95F754C560EA769245290987E6E"
+  },
+  "levels/pripyat/lmap#7_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "9559D85154B4C2F66670B5C5FF0A143BEC4FD865"
+  },
+  "levels/pripyat/lmap#7_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "AC0F12B68DEBD8E5CFA94D886AA27A02C1DB0BB3"
+  },
+  "levels/pripyat/lmap#8_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "5677586E6D940D9675A3F854769A8227E267B20F"
+  },
+  "levels/pripyat/lmap#8_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "9E213A04F1869F8B4D8590F20D2B6CD7DBA2576D"
+  },
+  "levels/pripyat/lmap#9_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "1F40F44E09CA6FB527848C58C3A237F48E529FF3"
+  },
+  "levels/pripyat/lmap#9_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "F252FA70AF93F4EEF03CBAB0B0E294C25749D4E9"
+  },
+  "levels/zaton/meshes": {
+    "type": "folder",
+    "size": 131097,
+    "count": {
+      "folders": 0,
+      "files": 23
+    }
+  },
+  "levels/zaton/terrain": {
+    "type": "folder",
+    "size": 8388864,
+    "count": {
+      "folders": 0,
+      "files": 2
+    }
+  },
+  "levels/zaton/build.lights": {
+    "type": "file",
+    "size": 82288,
+    "hash": "2333B9FE771CF6CE68109284C9B894F7DF9309BB"
+  },
+  "levels/zaton/build_details.dds": {
+    "type": "file",
+    "size": 349672,
+    "hash": "17E5C03750DB5D8E16C179E469FFA9735C69D0F4"
+  },
+  "levels/zaton/level": {
+    "type": "file",
+    "size": 8276652,
+    "hash": "BC981012A480C478A41485E28EF7E5436448F09B"
+  },
+  "levels/zaton/level.ai": {
+    "type": "file",
+    "size": 42578829,
+    "hash": "A9FBA9846864BBA9C481DDD314403F1F1FDF01CB"
+  },
+  "levels/zaton/level.cform": {
+    "type": "file",
+    "size": 43164128,
+    "hash": "9007D606489123A2C02FE6CB99191F50F6DE968F"
+  },
+  "levels/zaton/level.details": {
+    "type": "file",
+    "size": 8207288,
+    "hash": "63AF54975D513FE6017795EC93F747F3AF79AA1F"
+  },
+  "levels/zaton/level.env_mod": {
+    "type": "file",
+    "size": 12,
+    "hash": "0000000004000000170000000000000000000000"
+  },
+  "levels/zaton/level.fog_vol": {
+    "type": "file",
+    "size": 6,
+    "hash": "0300000000000000000000000000000000000000"
+  },
+  "levels/zaton/level.game": {
+    "type": "file",
+    "size": 210143,
+    "hash": "C45A61A564BA8997387725B60595FCCF6C478208"
+  },
+  "levels/zaton/level.geom": {
+    "type": "file",
+    "size": 99445906,
+    "hash": "8AAAAC6AE179494C940290A94E073D28685D8D60"
+  },
+  "levels/zaton/level.geomx": {
+    "type": "file",
+    "size": 36358970,
+    "hash": "4BAE889F36ABBE2BA94CD7BDBEC5EABD17D299A6"
+  },
+  "levels/zaton/level.hom": {
+    "type": "file",
+    "size": 46420,
+    "hash": "622E4D603DAB9A8E74E90F73645BB2CB29870C7A"
+  },
+  "levels/zaton/level.ltx": {
+    "type": "file",
+    "size": 1334,
+    "hash": "372368819FA2D014B0B5791057C3607FC2698C8C"
+  },
+  "levels/zaton/level.ps_static": {
+    "type": "file",
+    "size": 12597,
+    "hash": "126990C740AFAFCB58FE00537D73CD168753DC50"
+  },
+  "levels/zaton/level.snd_static": {
+    "type": "file",
+    "size": 1049,
+    "hash": "A33F871E4E7FA1FAE7ABA80F1518EEC39AC71954"
+  },
+  "levels/zaton/level.spawn": {
+    "type": "file",
+    "size": 434911,
+    "hash": "6B0D4D8B8CD344728E8179A77BD2A2D9A74F2251"
+  },
+  "levels/zaton/level.wallmarks": {
+    "type": "file",
+    "size": 189417,
+    "hash": "BAB5FD03928E690B741941A55C4BFA97DCDFF3A7"
+  },
+  "levels/zaton/level_lods.dds": {
+    "type": "file",
+    "size": 2796368,
+    "hash": "E071599F4FD5307026F2CA2AB96123CA8345C791"
+  },
+  "levels/zaton/level_lods_nm.dds": {
+    "type": "file",
+    "size": 2796368,
+    "hash": "F51AEF456C9EFF4AAB2F004D3207865DBDB51904"
+  },
+  "levels/zaton/lmap#10_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "3664FC906FCB726A732FD07314F3D994392D00FB"
+  },
+  "levels/zaton/lmap#10_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "E0A9C121C60D216D1F61E3577D3182AA213AC8A3"
+  },
+  "levels/zaton/lmap#11_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "D9684AE9609F627A996837AEADE85D13BABD6A25"
+  },
+  "levels/zaton/lmap#11_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "860660F3ECCADEA3D32156B339CCAEC25E23A397"
+  },
+  "levels/zaton/lmap#12_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "F42B74C0151E94AAC3A0961D05EB7F04C1B604EF"
+  },
+  "levels/zaton/lmap#12_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "2A743AE36B5F37E36BD1F3A28D5A72994452E66A"
+  },
+  "levels/zaton/lmap#13_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "490D5B159DFA58505EB9A6D21D844D636C35C575"
+  },
+  "levels/zaton/lmap#13_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "F7C3FF91A3BCF14BF321F11A772013884982A2B0"
+  },
+  "levels/zaton/lmap#14_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "10CF151EBB7ABE4B0D9C7974CA6980D3C1E2D0DE"
+  },
+  "levels/zaton/lmap#14_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "3FCD4F22EB4A273D9758A41521886424C5375500"
+  },
+  "levels/zaton/lmap#15_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "29E11D1414329081CAA616E1FAB708EACBC3A94B"
+  },
+  "levels/zaton/lmap#15_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "7DA0AE8CF72B1DD1F78C1D05BEF0C703954AC567"
+  },
+  "levels/zaton/lmap#1_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "B0A9BD45438725D3E33DF82919BC4B260A35B637"
+  },
+  "levels/zaton/lmap#1_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "0C3619AC0B4373BA86BEA3C5AA8A69F3B0226367"
+  },
+  "levels/zaton/lmap#2_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "45604D88A8487E50AE5A9F9F14400A7DB70C4AA9"
+  },
+  "levels/zaton/lmap#2_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "853B262E579C5BD36B21EA9E031A0840C55F703E"
+  },
+  "levels/zaton/lmap#3_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "8451515A12C7383FF0D0FA5C6BFA927E3B95A31F"
+  },
+  "levels/zaton/lmap#3_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "073B716C74FFBCB3C8DF46E130C9AE3EED61DD1F"
+  },
+  "levels/zaton/lmap#4_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "F1361AD8DA085265063F4AC4F2A473BE5E80C584"
+  },
+  "levels/zaton/lmap#4_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "D45CCEE77378D06CDCEF667A8A6D050FFE706A86"
+  },
+  "levels/zaton/lmap#5_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "8F195129660F552F2DA9C302993A39525ADFA74A"
+  },
+  "levels/zaton/lmap#5_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "4DFBF546F6A2FB410072C7D0FE205A7DC23620E8"
+  },
+  "levels/zaton/lmap#6_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "96D855B91CA12D62FB4F57788D8EC4571DFCDF93"
+  },
+  "levels/zaton/lmap#6_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "BA7BAD592697CD529884B0F06A6E00256A22B3D2"
+  },
+  "levels/zaton/lmap#7_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "61B09EF607786B561F136F925DE1DE578ECCB9F2"
+  },
+  "levels/zaton/lmap#7_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "09AC9A3EE73C9A83809F2D8EF9216397DF395B22"
+  },
+  "levels/zaton/lmap#8_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "7FB8079C8A4CC45E0FDC52151F108D9B4D8CA754"
+  },
+  "levels/zaton/lmap#8_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "C890EBD87C1FEAD26C9A0E95730D4D54289BFEF9"
+  },
+  "levels/zaton/lmap#9_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "38D7E235C4E788922F559BEE249DEC0BA260C449"
+  },
+  "levels/zaton/lmap#9_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "62143D547545688E511B6CBB6A087724927FFDE2"
   },
   "scripts/_g.script": {
     "type": "file",
@@ -3625,5 +5424,3940 @@
     "type": "file",
     "size": 30619587,
     "hash": "5D48D5F95186AC8A3240813C0C6B9ABD2AF01C11"
+  },
+  "textures/intro/amd_fusion_final_720.ogm": {
+    "type": "file",
+    "size": 1299851,
+    "hash": "A31F4C29999B6E5EA2FC5F45B93497B7087331EE"
+  },
+  "textures/intro/ati_radeon_1920x1080.ogm": {
+    "type": "file",
+    "size": 1566046,
+    "hash": "B8D5482E5C199E1848BC619FD1F4215D387CDDC2"
+  },
+  "textures/intro/bitcomposer.ogm": {
+    "type": "file",
+    "size": 3223131,
+    "hash": "733A266A6C57B53E516C5AA0C28A0CC6D2F8F22A"
+  },
+  "textures/intro/cop_intro_movie.ogm": {
+    "type": "file",
+    "size": 157061913,
+    "hash": "306704CA115D56C936EAAFFE5A7356EB66AEFC8E"
+  },
+  "textures/intro/intro_add_01.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "BD009AE3AC38AC821D8B401B674ED123FC9382E5"
+  },
+  "textures/intro/intro_add_01.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1492930453F6030BAFE567700BCEA5AAA2A32C05"
+  },
+  "textures/intro/intro_add_02.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "55718957ADFFDE414A8AFBB01C28005764AD20FB"
+  },
+  "textures/intro/intro_add_02.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1492930453F6030BAFE567700BCEA5AAA2A32C05"
+  },
+  "textures/intro/intro_add_03.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "61FA05281B0C87D0FEF37808C494A47E07E94E71"
+  },
+  "textures/intro/intro_add_03.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1492930453F6030BAFE567700BCEA5AAA2A32C05"
+  },
+  "textures/intro/intro_back.dds": {
+    "type": "file",
+    "size": 136,
+    "hash": "219E723FBCC29F8B0BF6B04A484428415CE0E215"
+  },
+  "textures/intro/intro_back.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "6885986FCA26D4FD3F341CD0E3651B37BDCF667F"
+  },
+  "textures/intro/intro_gsc-wp.ogm": {
+    "type": "file",
+    "size": 9385148,
+    "hash": "8A18B6F5EB2B8EE5121803FF3722F27C92BEEB6E"
+  },
+  "textures/intro/intro_gsc.ogm": {
+    "type": "file",
+    "size": 2398515,
+    "hash": "E193DEA9E8BF49A20E179F861A060F8E49025F51"
+  },
+  "textures/intro/intro_half.ogm": {
+    "type": "file",
+    "size": 42370224,
+    "hash": "6CC4160628DC8E277B47C1C2D9D9A9D0FDB95A65"
+  },
+  "textures/intro/intro_jupiter_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "8B1FDFC953D0081726B0ECC67A12443266B5F837"
+  },
+  "textures/intro/intro_jupiter_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_jupiter_2.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "51514C0E8C6B1CA96583F2FFA340587549A2EE98"
+  },
+  "textures/intro/intro_jupiter_2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_jupiter_3.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "47EC558B7A6FBD1DAE2B3EB9C92489AA17313EAD"
+  },
+  "textures/intro/intro_jupiter_3.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_jupiter_4.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "374AFE27CAE0987B568607890EAB2F2079C9FE50"
+  },
+  "textures/intro/intro_jupiter_4.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_jupiter_5.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "6027B1A0AC18C45DFD1B997A7FD52F3AB6C0C130"
+  },
+  "textures/intro/intro_jupiter_5.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_jupiter_underground_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "C109467A55D9C93C7D0E62374B2EDAD6687B3129"
+  },
+  "textures/intro/intro_jupiter_underground_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_jupiter_underground_2.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "C5E6CA14C3687E7BF1C52170BAFEDEEA09F3BF5E"
+  },
+  "textures/intro/intro_jupiter_underground_2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_jupiter_underground_3.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "864FF49116913782ACA4E05BC689085AE23615CA"
+  },
+  "textures/intro/intro_jupiter_underground_3.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_jupiter_underground_4.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "D2DACF196C9B34227F8E2694CEF6ED097A1780A9"
+  },
+  "textures/intro/intro_jupiter_underground_4.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_jupiter_underground_5.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "B790E9367EFD481C29F75BA54C3644BEA2EF009E"
+  },
+  "textures/intro/intro_jupiter_underground_5.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_lab_x8_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_lab_x8_2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_lab_x8_3.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_lab_x8_4.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_lab_x8_5.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_labx8_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "161C2D2C21AE92E06986A17BE7404B56B0348ACE"
+  },
+  "textures/intro/intro_labx8_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_labx8_2.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "39ADC9F9589011C8BBB018A2DC3638EF88EFAAD8"
+  },
+  "textures/intro/intro_labx8_2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_labx8_3.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "D0E1C50904A463F2CCF98755247D675B2E246C45"
+  },
+  "textures/intro/intro_labx8_3.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_labx8_4.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "5DC1FE295C1D8F61570D4094F31378CB538FBD3A"
+  },
+  "textures/intro/intro_labx8_4.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_labx8_5.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "01B975B6BFFC0B43DB6B9515BE1CB614882EC057"
+  },
+  "textures/intro/intro_labx8_5.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_map_pic_mp_agroprom.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "B9A360401F06861F8EAB7E0BCEDDE6EDFA3B646B"
+  },
+  "textures/intro/intro_map_pic_mp_agroprom.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_map_pic_mp_atp.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "7268F016D1ACF5050580AB36D291B98AEA428E4A"
+  },
+  "textures/intro/intro_map_pic_mp_atp.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_map_pic_mp_autostation.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "683CAF79D857F5C176F387EE8FC563BBB0AD6D4B"
+  },
+  "textures/intro/intro_map_pic_mp_autostation.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_map_pic_mp_bath.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "3EE1840C1C64F7D182372470F80D43E1ADF811F5"
+  },
+  "textures/intro/intro_map_pic_mp_bath.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_map_pic_mp_darkvalley.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "2754C0C22EDE169D8D923EAFBADBF590EADEE2F6"
+  },
+  "textures/intro/intro_map_pic_mp_darkvalley.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_map_pic_mp_factory.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "96C051FDEF1146521B15B2B23EC214B26C38970C"
+  },
+  "textures/intro/intro_map_pic_mp_factory.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_map_pic_mp_firestation.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "8B07724CA01843BC03A7335934D8E3D9EC0FC70D"
+  },
+  "textures/intro/intro_map_pic_mp_firestation.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_map_pic_mp_garbage.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "0E798DAC00B1B5B0CBCE1D0E36D203CC709106AA"
+  },
+  "textures/intro/intro_map_pic_mp_garbage.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_map_pic_mp_industrial.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "B2BA469891B3041B4A1C7FEE2760375164AC6F12"
+  },
+  "textures/intro/intro_map_pic_mp_industrial.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_map_pic_mp_limansk.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "0CB3E6CB94789F03B01F1CD2F0D9B4990679412B"
+  },
+  "textures/intro/intro_map_pic_mp_limansk.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_map_pic_mp_lost_village.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "A85A9EC7F3428462178FF0FF7E6CC000C9B51C47"
+  },
+  "textures/intro/intro_map_pic_mp_lost_village.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_map_pic_mp_military_1.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "7981F7F76A8E6C5E44DFD8E6C8516B2C15FE0BFB"
+  },
+  "textures/intro/intro_map_pic_mp_military_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_map_pic_mp_military_2.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "4C750498B050D003203A3181A4F24BA3B904DD91"
+  },
+  "textures/intro/intro_map_pic_mp_military_2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_map_pic_mp_pool.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "0F8A954414518826D48518367C5DEC731D2A062C"
+  },
+  "textures/intro/intro_map_pic_mp_pool.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_map_pic_mp_pripyat.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "AB7D3E7E1E91CC38E379651129EFD4D658EE6420"
+  },
+  "textures/intro/intro_map_pic_mp_pripyat.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4515FCAC7EEF21F0ECAFE0430F1ABA98377A857D"
+  },
+  "textures/intro/intro_map_pic_mp_railroad.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "C26DAC2422D32607CFFE5DD1343DBF5F9C905796"
+  },
+  "textures/intro/intro_map_pic_mp_railroad.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_map_pic_mp_rembasa.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "B2C4FB0B67785E54CF9D8D0282DD5C5354AD64DA"
+  },
+  "textures/intro/intro_map_pic_mp_rembasa.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_map_pic_mp_rostok.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "41B9ECC212D613EC102DAD5F76C30840C970992C"
+  },
+  "textures/intro/intro_map_pic_mp_rostok.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_map_pic_mp_sport_center.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "851D51C392F01A88269583C9C4EE3FE16D114FF8"
+  },
+  "textures/intro/intro_map_pic_mp_sport_center.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_map_pic_mp_training_camp.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "CDCDAFC4B10B07F84B9618A58C5B1A7AEAD61925"
+  },
+  "textures/intro/intro_map_pic_mp_training_camp.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_map_pic_mp_workshop.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "80AA0A5CF2B192FC468EAA3A52A07F5F6207FACC"
+  },
+  "textures/intro/intro_map_pic_mp_workshop.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/intro/intro_mp_agroprom_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "BA0646D80034B890D3D001053EEC1599C3AED3C9"
+  },
+  "textures/intro/intro_mp_agroprom_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_mp_atp_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "8BD23126CAEC83A976B402AE1520B3B1B526BAF6"
+  },
+  "textures/intro/intro_mp_atp_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_mp_autostation_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "DE629F6FF25C6140491CCE5B29CB8F2A266459B5"
+  },
+  "textures/intro/intro_mp_autostation_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_mp_bath_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "92CEF128316DB8E669F3AF5667EBA74DA192313E"
+  },
+  "textures/intro/intro_mp_bath_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_mp_darkvalley_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "F0C193E62FE9C99A3A2D883E342E60B9EDAE56FC"
+  },
+  "textures/intro/intro_mp_darkvalley_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_mp_factory_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "4909F75F0685B0DD5B61D681B9B6D12D37671C06"
+  },
+  "textures/intro/intro_mp_factory_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_mp_firestation_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "2649A9A7794E7FCE1A38EC3DD6C11B78B3F66169"
+  },
+  "textures/intro/intro_mp_firestation_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_mp_garbage_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "21D789AD4248153B2AD6B2817624F6C58ED6AF4D"
+  },
+  "textures/intro/intro_mp_garbage_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_mp_industrial_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "CB1146F4E9D068C68E2CAD9B1E71462090B84011"
+  },
+  "textures/intro/intro_mp_industrial_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_mp_limansk_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "5A80F96680F8159396A3C7A29A327970E19B39B7"
+  },
+  "textures/intro/intro_mp_limansk_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_mp_lost_village_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "F89584AE199773CBC87BDCDA4B5AEE0C8EC5A8F1"
+  },
+  "textures/intro/intro_mp_lost_village_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_mp_military_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "821BA4F877AD63ABF44414BFFEECA97C7274628F"
+  },
+  "textures/intro/intro_mp_military_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_mp_military_2.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "88BC06EA26B8D9F395D29C0DCF7930C795A6E574"
+  },
+  "textures/intro/intro_mp_military_2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_mp_pool_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "F08F859DF02A2746D6A3A02FA58C3011719B2BE5"
+  },
+  "textures/intro/intro_mp_pool_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_mp_pripyat_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "3F00ABD962D7AE25B743A44C64C9E6A4DD393B83"
+  },
+  "textures/intro/intro_mp_pripyat_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_mp_railroad_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "FA71672BFEE3F7A7EDB6F3C781E14E18AB42D3B8"
+  },
+  "textures/intro/intro_mp_railroad_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_mp_rembasa_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "B5EAE2A7D87B0D917BD2490CF10A775B0A10AFA0"
+  },
+  "textures/intro/intro_mp_rembasa_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_mp_rostok_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "6A7C1E65E0F24C32367DE8D04F7CD828ACD54F46"
+  },
+  "textures/intro/intro_mp_rostok_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_mp_sport_center_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "EF4D65788455595D705198CD89D033833B813ADE"
+  },
+  "textures/intro/intro_mp_sport_center_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_mp_training_camp_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "3CE6836E9799A29854853C4DFCB5637C64C7B058"
+  },
+  "textures/intro/intro_mp_training_camp_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_mp_workshop2.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "5BAFC3711CEDA683CB82B0B23A9F3E392A2BB615"
+  },
+  "textures/intro/intro_mp_workshop2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_workshop_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "37AECB82C270765729894CE39F2BDA4FFE653A17"
+  },
+  "textures/intro/intro_mp_workshop_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82280219CE738FD5EE8F8765C727AFF37F60F83F"
+  },
+  "textures/intro/intro_no_start_picture.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "671F54AA94D4FE97CECEDBEF4D1AF953DF796EAC"
+  },
+  "textures/intro/intro_no_start_picture.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_pripyat_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "D0AB336C827E40163EDA9BBDF5DFC56D83D72615"
+  },
+  "textures/intro/intro_pripyat_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_pripyat_2.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "BBF98EF757BD66717DF445D081F4DA752BE0B4CE"
+  },
+  "textures/intro/intro_pripyat_2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_pripyat_3.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "71BE7EEC3898321D968260AE537D413CD6851066"
+  },
+  "textures/intro/intro_pripyat_3.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_pripyat_4.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "A559DE6F1A68B5E2F08E797ED91E200145C3F4B0"
+  },
+  "textures/intro/intro_pripyat_4.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_pripyat_5.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "5FE046501A892E3CA2CEB2181BA4141A765DA502"
+  },
+  "textures/intro/intro_pripyat_5.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_zaton_1.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "F716D4110534AD04BB0381E91F9D71ECFD05B7AA"
+  },
+  "textures/intro/intro_zaton_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_zaton_2.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "98E7490A83C563A1D628D26DDB04823F56F76DFF"
+  },
+  "textures/intro/intro_zaton_2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_zaton_3.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "B1AC76CD0C2446856250AD693DAFB80F8BD624C0"
+  },
+  "textures/intro/intro_zaton_3.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_zaton_4.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "D7C4D54E4DAF8D5E0508FF5E674CE2AA5E1E8D89"
+  },
+  "textures/intro/intro_zaton_4.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/intro_zaton_5.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "E61110D7096382113B4041A912375E31E4BCD6D4"
+  },
+  "textures/intro/intro_zaton_5.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/intro/nvidia.ogm": {
+    "type": "file",
+    "size": 3760613,
+    "hash": "7FA720446D26119C4652C9559914B1E9FF5A5323"
+  },
+  "textures/intro/outro_half.ogm": {
+    "type": "file",
+    "size": 22894903,
+    "hash": "E289726CAD68EB89CBC00DB92FA223876C7F11D1"
+  },
+  "textures/intro/video_talk_with_ssu.ogm": {
+    "type": "file",
+    "size": 59246970,
+    "hash": "B7ED42930D735975B1E3CEC29B6D65A3863A2163"
+  },
+  "textures/map/map_agroprom.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "DCCF6E80524DFD585EA1DE00A775CD8E0A14747F"
+  },
+  "textures/map/map_agroprom.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_agroprom_underground#0.dds": {
+    "type": "file",
+    "size": 699216,
+    "hash": "ECBABD858C42D06FF679DB66D8534CAD2B1FEE57"
+  },
+  "textures/map/map_agroprom_underground#0.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C8A88D82F13921D96914FE96FD07DB318558278D"
+  },
+  "textures/map/map_agroprom_underground.dds": {
+    "type": "file",
+    "size": 699216,
+    "hash": "C10E22B9349BFB17C0FA3C7BE313A16420BEC87D"
+  },
+  "textures/map/map_agroprom_underground.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C8A88D82F13921D96914FE96FD07DB318558278D"
+  },
+  "textures/map/map_andy_test.dds": {
+    "type": "file",
+    "size": 174904,
+    "hash": "17B024AF6789B9A2AE2BF5EB5DE33568FBE713A9"
+  },
+  "textures/map/map_andy_test.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C794F16D60EEE20BCE4FAA2DDC69F63C94E11AC7"
+  },
+  "textures/map/map_darkvalley.dds": {
+    "type": "file",
+    "size": 699216,
+    "hash": "B72E42751BFF3E1F5CE69B317CBFFFA30C0165B5"
+  },
+  "textures/map/map_darkvalley.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C8A88D82F13921D96914FE96FD07DB318558278D"
+  },
+  "textures/map/map_escape.dds": {
+    "type": "file",
+    "size": 2796368,
+    "hash": "0F9A45F400D7236D0E06E4DD72524695053B8E3D"
+  },
+  "textures/map/map_escape.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "63ABD8BB810FB3B6160B8F4FAEE72B8CD53368DD"
+  },
+  "textures/map/map_garbage.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "0CB229D742766F0D629F3E3A35E775AD8D24954A"
+  },
+  "textures/map/map_garbage.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_hospital.dds": {
+    "type": "file",
+    "size": 174928,
+    "hash": "BBD603FE3FCA45378CAE78C9D23186072F9B1AAC"
+  },
+  "textures/map/map_hospital.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E1233DC4BCFC1C4BDB14B3EE4A02074BD566EE3F"
+  },
+  "textures/map/map_jupiter.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "8F86C27737FE0B16DD6FDAB0D3FCE5EAB1B25D76"
+  },
+  "textures/map/map_jupiter.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "73698087C75337649D7783CC50C11488D731FC3C"
+  },
+  "textures/map/map_jupiter_underground.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "62B94261167B80DB0812A40BEF766CB7C189C738"
+  },
+  "textures/map/map_jupiter_underground.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_labx8#0.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "3C560C50BD28DC9FA802102FDC0005B3D61A7CB2"
+  },
+  "textures/map/map_labx8#0.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_labx8#1.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "5C1ECD7BD36BD4F8ED06A5570384742DDA303AE6"
+  },
+  "textures/map/map_labx8#1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_labx8#2.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "DF8EED74FAE7F02D60E79790808F81F1DBD94DF5"
+  },
+  "textures/map/map_labx8#2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_labx8#3.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "88DF2BF4DF828E4501EE320A27C22D6C7A557FF4"
+  },
+  "textures/map/map_labx8#3.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_labx8.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "FB7E4E8534D3B7376536791586335EA6FDE8ACD2"
+  },
+  "textures/map/map_labx8.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_limansk.dds": {
+    "type": "file",
+    "size": 699216,
+    "hash": "3B216643D591E5B2767BB8D72DD6B349C9766E9A"
+  },
+  "textures/map/map_limansk.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "CCC447FFB4BFB522BA8B99C8A0732842F15B7772"
+  },
+  "textures/map/map_marsh.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "CD98B939F87573BF6C11ADE9B80E6700B7CD8283"
+  },
+  "textures/map/map_marsh.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "5135FA265995111DBE070585F7C8C2BD3F4AE8C4"
+  },
+  "textures/map/map_military.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "4E71A5DC524B9D4101667063F612915D7980ECEC"
+  },
+  "textures/map/map_military.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_agroprom#0.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "0530C72546DB4388FB814DB6091BB698C9B8A081"
+  },
+  "textures/map/map_mp_agroprom#0.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_agroprom.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "878E704D600FF2670AC1E5DADAA44101DF496501"
+  },
+  "textures/map/map_mp_agroprom.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_atp.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "2C9F320E1D98E46BC722486E7C95E393107058C1"
+  },
+  "textures/map/map_mp_atp.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_autostation#0.dds": {
+    "type": "file",
+    "size": 699192,
+    "hash": "D26601039634BCD82CF3F3CFF82639B29913CCD3"
+  },
+  "textures/map/map_mp_autostation#0.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "2EF480F87F0B2BCFC9FE182713641B3113C08260"
+  },
+  "textures/map/map_mp_autostation.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "5C35344882D6AFC26A76B51B3A444FB0CBDEFA7E"
+  },
+  "textures/map/map_mp_autostation.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_bath#0.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "C9C7673FCD9D5CD15FE276112B53690696CB7FC3"
+  },
+  "textures/map/map_mp_bath#0.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_bath#1.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "FC97E29E3F570EA81D70C1615B4B33D5C03990CE"
+  },
+  "textures/map/map_mp_bath#1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_bath#2.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "D32C8A19AAF40E9A525EEA84B280349BD550B621"
+  },
+  "textures/map/map_mp_bath#2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_bath.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "621235E5C02B6E4419B4722601716D04832DD02B"
+  },
+  "textures/map/map_mp_bath.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_darkvalley.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "EEA40FFA77ACF188EDE4D88FABAAC8C8E381A6D2"
+  },
+  "textures/map/map_mp_darkvalley.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_factory.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "CDF0ED1C67377F13429AE6D125C3EEDCA2246DA1"
+  },
+  "textures/map/map_mp_factory.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "95E8206208973D47A80C24EEA5BB3D741458F10D"
+  },
+  "textures/map/map_mp_firestation#0.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "B4EBA763595C2A56661D7BF3ED69E014C1D83B8B"
+  },
+  "textures/map/map_mp_firestation#0.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_firestation.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "3B627C798B6ACA225E526B663B21BEB39E95DD33"
+  },
+  "textures/map/map_mp_firestation.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_fog_net.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "28FAA9C6C27CF7BF5ED762CA1891F80749E8F9B5"
+  },
+  "textures/map/map_mp_fog_net.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_garbage#0.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "9CDF59D197CE2225FA34BD24509308921F75319B"
+  },
+  "textures/map/map_mp_garbage#0.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_garbage.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "39A67F4DB02A27B15486466C13686005FB783B8F"
+  },
+  "textures/map/map_mp_garbage.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_industrial.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "940097BBC933BC929FB91DF832ED6C16E87AE294"
+  },
+  "textures/map/map_mp_industrial.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_limansk.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "C6870F0FFDC281AFCF39C77CB8849EED0A30C03C"
+  },
+  "textures/map/map_mp_limansk.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_lost_village.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "88346591AEBBA63983BC4385F054BBBA0A07D0EA"
+  },
+  "textures/map/map_mp_lost_village.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_military1#0.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "FAA8222E200230AA1D4D3F5D615BCAD4B6CA2287"
+  },
+  "textures/map/map_mp_military1#0.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "2C4C13ACEF72B49DEB7DBB9E54B65F8B3A083218"
+  },
+  "textures/map/map_mp_military1.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "E902D3F525957F436FB4168C4441CB412F71C394"
+  },
+  "textures/map/map_mp_military1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "2C4C13ACEF72B49DEB7DBB9E54B65F8B3A083218"
+  },
+  "textures/map/map_mp_military2.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "B4339B75F47434A1FFB8FC6AAA76C62B2F2CD8C1"
+  },
+  "textures/map/map_mp_military2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "2C4C13ACEF72B49DEB7DBB9E54B65F8B3A083218"
+  },
+  "textures/map/map_mp_pool#0.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "D46478A3A6DF16B1852A6C84570DBFD9E5DFC50A"
+  },
+  "textures/map/map_mp_pool#0.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_mp_pool#1.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "22C5D626F2FCBEA676C0C4833088994D72319EA9"
+  },
+  "textures/map/map_mp_pool#1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_mp_pool.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "964A189DC77B09545D3433D08CBC84DB5B65BFB8"
+  },
+  "textures/map/map_mp_pool.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_mp_pripyat#0.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "BDCAA8B403600662A8F97CE908E32D27F8CB892C"
+  },
+  "textures/map/map_mp_pripyat#0.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "33354E2621BFBFF6BA77BD21ECE191C299140A19"
+  },
+  "textures/map/map_mp_pripyat.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "5DE979C25F288C8D97A1FAAE802C8787C64D10D0"
+  },
+  "textures/map/map_mp_pripyat.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "33354E2621BFBFF6BA77BD21ECE191C299140A19"
+  },
+  "textures/map/map_mp_railroad.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "3CE0D0CBC04E380548190C73E54E206F6D6B2357"
+  },
+  "textures/map/map_mp_railroad.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_rembasa.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "562931E326D13FFE819EF1DE29CC9AE26514277C"
+  },
+  "textures/map/map_mp_rembasa.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "2C4C13ACEF72B49DEB7DBB9E54B65F8B3A083218"
+  },
+  "textures/map/map_mp_rostok.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "1B0A038BFE6215E224F7EE0A341F86E4D19AA203"
+  },
+  "textures/map/map_mp_rostok.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_sport_center#0.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "4A20C714202643D1D9A486C3ED7A655B2C2DE0D1"
+  },
+  "textures/map/map_mp_sport_center#0.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_mp_sport_center#1.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "C4A80520A32E590FAB9B43C7D7BCDD77EC079E6F"
+  },
+  "textures/map/map_mp_sport_center#1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_mp_sport_center.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "A56A09EC8FB93CD97D6C194C2BFAA76ED189CD1F"
+  },
+  "textures/map/map_mp_sport_center.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_mp_training_camp.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "64FDB7D6F4FF9459E52581BFC5750E5CF026A41B"
+  },
+  "textures/map/map_mp_training_camp.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_workshop.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "82643F511E5261FE40D1085E602D69382BB1C3A8"
+  },
+  "textures/map/map_mp_workshop.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_net_test.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "74117F8727AE01A34DEB73C2EEDE03C0ECAEE99D"
+  },
+  "textures/map/map_net_test.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_peacemaker_selo.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "74117F8727AE01A34DEB73C2EEDE03C0ECAEE99D"
+  },
+  "textures/map/map_peacemaker_selo.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_pripyat.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "65489BBE9C3A6068157A92E93BDD1AB3D2B264CF"
+  },
+  "textures/map/map_pripyat.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "A75767187390DBCFE08F8673260ED89E842BDC8F"
+  },
+  "textures/map/map_radar.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "4A104E50AC7DCEE2F89EE1599A9F95CC2F1FBD74"
+  },
+  "textures/map/map_radar.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_red_forest.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "8DEA63C6EC710F8E5EB83490367BFF56C8B1AD86"
+  },
+  "textures/map/map_red_forest.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "33354E2621BFBFF6BA77BD21ECE191C299140A19"
+  },
+  "textures/map/map_stancia_2.dds": {
+    "type": "file",
+    "size": 699216,
+    "hash": "4BEFE8AE0C4498D068F00C4778F57ACC507B4896"
+  },
+  "textures/map/map_stancia_2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "07E775D72B11D18AA7F78AE64E79B5E82781E10D"
+  },
+  "textures/map/map_test_mission1.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "7ABE2E246BF4E4F8828676F167509ECA2DCBB4F3"
+  },
+  "textures/map/map_test_mission1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "F0593A98734EC35632A11EB95649CEFC055F1EF2"
+  },
+  "textures/map/map_weapons_test.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "D949652A2F7181B9682B2ED555437ED9C9A43D31"
+  },
+  "textures/map/map_weapons_test.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "7E29AB16E289DC35FB9A05663951528E35CC7256"
+  },
+  "textures/map/map_yantar.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "26421AB2430420430362218901CA7F02822B98B0"
+  },
+  "textures/map/map_yantar.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_zaton.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "47F1E753AECC9FBFB64F89915BFB61C2D80EE8D0"
+  },
+  "textures/map/map_zaton.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "A75767187390DBCFE08F8673260ED89E842BDC8F"
+  },
+  "textures/ui/1_hyuv_sq.ogm": {
+    "type": "file",
+    "size": 10040984,
+    "hash": "37953106FD18F9F39F56C5502A40D4491E0726BF"
+  },
+  "textures/ui/credits_back_512_v10.ogm": {
+    "type": "file",
+    "size": 3177030,
+    "hash": "1BDC97D8EDEC808118ACC44F4695340F32FC072A"
+  },
+  "textures/ui/cursor.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "E0B4A70403AE1A0B831596FD715C09EB2525609A"
+  },
+  "textures/ui/cursor.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/hud_map_point.dds": {
+    "type": "file",
+    "size": 144,
+    "hash": "287FC5F8E90E1774D43CD3B802B2C0D92EA7A9F4"
+  },
+  "textures/ui/hud_map_point.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "452756F02A48303978F181CEDBABB96FAEF626B4"
+  },
+  "textures/ui/ui_actor_achivments.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "3163BDCCE19E46DDDC20B8487E5088D42608F3FE"
+  },
+  "textures/ui/ui_actor_achivments.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "7F2BED88DE5861078B5B5A634FC210380C35A5CC"
+  },
+  "textures/ui/ui_actor_armor.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "7AE7C77A4484DD819257E0C5B9E3DA0C6DAB9503"
+  },
+  "textures/ui/ui_actor_armor.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "7F2BED88DE5861078B5B5A634FC210380C35A5CC"
+  },
+  "textures/ui/ui_actor_dialog_screen.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "09A66B5466AE167FCF455047DEB9AE819690C12B"
+  },
+  "textures/ui/ui_actor_dialog_screen.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_actor_hint_wnd.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "135E406BF9EF558C5BB6CE6FB8603D9EF50892A9"
+  },
+  "textures/ui/ui_actor_hint_wnd.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "7F2BED88DE5861078B5B5A634FC210380C35A5CC"
+  },
+  "textures/ui/ui_actor_loadgame_screen.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "22A1405BA65B3254333308289AFB5855B25FDDB3"
+  },
+  "textures/ui/ui_actor_loadgame_screen.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_actor_main_menu.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "C3586EFA24DF6C2B206E18F7E4862930B1F4315D"
+  },
+  "textures/ui/ui_actor_main_menu.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_actor_menu.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "5C6A86F8D469D9A0DE040E9C7B740B16BC752405"
+  },
+  "textures/ui/ui_actor_menu.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_actor_monsters_pda.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "8608B8984A988F9C39D9FEA65F1F7AE1C537DDA1"
+  },
+  "textures/ui/ui_actor_monsters_pda.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "7F2BED88DE5861078B5B5A634FC210380C35A5CC"
+  },
+  "textures/ui/ui_actor_monsters_pda_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "1C5CC9F4F0576430B407DC3E683A377ABA53A259"
+  },
+  "textures/ui/ui_actor_monsters_pda_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "7F2BED88DE5861078B5B5A634FC210380C35A5CC"
+  },
+  "textures/ui/ui_actor_mp_buyscreen.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "BFEEF7CDC5BA2FD1B4AA1F28ED4554EAF98520C3"
+  },
+  "textures/ui/ui_actor_mp_buyscreen.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_actor_mp_ingame_menu_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "D2B16006362232B3B2B4BCBFBE9C1E12D9CFFBB8"
+  },
+  "textures/ui/ui_actor_mp_ingame_menu_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_actor_mp_ingame_menu_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "107A191FA70BBB429437A2B779F84BFDC40C892B"
+  },
+  "textures/ui/ui_actor_mp_ingame_menu_2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_actor_mp_screen.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "213B31F21821AECE0448457A5CC126B2631E82A3"
+  },
+  "textures/ui/ui_actor_mp_screen.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_actor_multiplayer_background.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "D39E5755350B571FD995AD6E68B8B81A9CDDD271"
+  },
+  "textures/ui/ui_actor_multiplayer_background.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_actor_multiplayer_game_menu.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "DE90A32F6795C0983498EFD707D2692B7ED84E63"
+  },
+  "textures/ui/ui_actor_multiplayer_game_menu.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_actor_newsmanager_icons.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "D1E18C2DFFDD0F3618DADE12C53C70CBA49F0AC1"
+  },
+  "textures/ui/ui_actor_newsmanager_icons.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "7F2BED88DE5861078B5B5A634FC210380C35A5CC"
+  },
+  "textures/ui/ui_actor_options_background.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "4E45BF5520A407D096A31D47D1DEC046D6A560CF"
+  },
+  "textures/ui/ui_actor_options_background.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_actor_pda.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "B856EEBA3515016430DE71D790C958F197BCB493"
+  },
+  "textures/ui/ui_actor_pda.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_actor_portrets.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "BC3891E9FFBCF62E8255F9448A2445187AFE99CE"
+  },
+  "textures/ui/ui_actor_portrets.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "7F2BED88DE5861078B5B5A634FC210380C35A5CC"
+  },
+  "textures/ui/ui_actor_sleep_screen.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "C102933C5784E5FC9C3021F9EF5C1B6BA4CDB8CC"
+  },
+  "textures/ui/ui_actor_sleep_screen.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_actor_staff_background.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "9C09B61EC250C1EF7DE317522A6F8AC1AD935622"
+  },
+  "textures/ui/ui_actor_staff_background.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "7F2BED88DE5861078B5B5A634FC210380C35A5CC"
+  },
+  "textures/ui/ui_actor_upgrades_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "4892D74CB8ECC2E464CCD357266FB2DB012BB06F"
+  },
+  "textures/ui/ui_actor_upgrades_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_actor_upgrades_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "B82E23C76D830BD37FAA527AA760DE83FBEA5838"
+  },
+  "textures/ui/ui_actor_upgrades_2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_actor_upgrades_3.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "B87258BC715BB808BF5C3B82B3B624C231695B75"
+  },
+  "textures/ui/ui_actor_upgrades_3.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_actor_upgrades_4.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "BC90DF15DDC2C4B81034C836D922306CC74D05BB"
+  },
+  "textures/ui/ui_actor_upgrades_4.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_actor_upgrades_armor.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "9593FB5AEFEB8F5964614B69986E6286F087EEA9"
+  },
+  "textures/ui/ui_actor_upgrades_armor.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "7F2BED88DE5861078B5B5A634FC210380C35A5CC"
+  },
+  "textures/ui/ui_actor_upgrades_armor_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "F58744BE3460B822A0FB2D0CA73DA316E767C411"
+  },
+  "textures/ui/ui_actor_upgrades_armor_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "7F2BED88DE5861078B5B5A634FC210380C35A5CC"
+  },
+  "textures/ui/ui_actor_weapons.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "C54B9873649DA99BF2DD5EAD4A619979E7B5C813"
+  },
+  "textures/ui/ui_actor_weapons.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_actor_widescreen_sidepanels.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "E9CC8DCC047DAAFAC466BE1404AF7310FD523982"
+  },
+  "textures/ui/ui_actor_widescreen_sidepanels.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_actor_widescreen_sidepanels_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "9EF6001AFFA1B6E833A438AF8F20C84C326E0FB3"
+  },
+  "textures/ui/ui_actor_widescreen_sidepanels_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "7F2BED88DE5861078B5B5A634FC210380C35A5CC"
+  },
+  "textures/ui/ui_alife.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "4E92AA40A85DD648B39C1D7E491C617DB97D0CDD"
+  },
+  "textures/ui/ui_alife.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E1DC1C4CD7237D402E333C29BCE1BCF1DA63F441"
+  },
+  "textures/ui/ui_ani_cursor.seq": {
+    "type": "file",
+    "size": 172,
+    "hash": "93CDBF075D84B1F908F79DEECCA85D34D6DB8FBD"
+  },
+  "textures/ui/ui_ani_cursor_01.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "402466D3E8D3114DB1DF23B6394082473F8C11CE"
+  },
+  "textures/ui/ui_ani_cursor_01.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/ui_ani_cursor_02.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "89C5BE766370FD6697C1AEFD66DC5A6881B17B57"
+  },
+  "textures/ui/ui_ani_cursor_02.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/ui_ani_cursor_03.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "07149421033715E4876CC72461713FD5FB6E0330"
+  },
+  "textures/ui/ui_ani_cursor_03.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/ui_ani_cursor_04.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "9DC9685B726A98DCCD5465A5EBB1DF50A502F4E9"
+  },
+  "textures/ui/ui_ani_cursor_04.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/ui_ani_cursor_05.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "BA01A899CE7B76B65F7291DCBC1D3C5634072571"
+  },
+  "textures/ui/ui_ani_cursor_05.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/ui_ani_cursor_06.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "A18D1A8EE535B2932E9AA13D9CE3B8843D620DD6"
+  },
+  "textures/ui/ui_ani_cursor_06.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/ui_ani_cursor_07.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "FF76D70CC9F88F8CFFD90F96CC004C2F2C0526C9"
+  },
+  "textures/ui/ui_ani_cursor_07.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/ui_ani_cursor_08.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "0C276969556655B1B0A64FA941317DF9E1E14030"
+  },
+  "textures/ui/ui_ani_cursor_08.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/ui_asus_intro.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "5199A73B2103E6A54AD4BBDE495E72DD4A5F2799"
+  },
+  "textures/ui/ui_asus_intro.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/ui/ui_blueteam.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "51277E2625E13663DFBC4BD6AE748B0A93624CBF"
+  },
+  "textures/ui/ui_blueteam.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E1DC1C4CD7237D402E333C29BCE1BCF1DA63F441"
+  },
+  "textures/ui/ui_bottom_background.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "B5856786013D7D4BB5463F379BF322E71EC6732D"
+  },
+  "textures/ui/ui_bottom_background.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "B5B9E4EB499AA7698FAC2E0854A44858490F21A0"
+  },
+  "textures/ui/ui_btn_assault_t.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "6878DE0BB6CDB4E6F4E8B91434F32AE812E89C05"
+  },
+  "textures/ui/ui_btn_assault_t.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "AF79FB7B174EA72ED606802493FB6D9114431640"
+  },
+  "textures/ui/ui_btn_equip_t.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "C769B88781E4985884B4F0800023F397EAB2556D"
+  },
+  "textures/ui/ui_btn_equip_t.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "AF79FB7B174EA72ED606802493FB6D9114431640"
+  },
+  "textures/ui/ui_btn_gren_t.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "AC6EA32BAC1921852C5CDC02C6CA7191000727D4"
+  },
+  "textures/ui/ui_btn_gren_t.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "AF79FB7B174EA72ED606802493FB6D9114431640"
+  },
+  "textures/ui/ui_btn_heavy_t.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "EE5F635B8E2C48D7DA0E470AF5E413B88AE286F5"
+  },
+  "textures/ui/ui_btn_heavy_t.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "AF79FB7B174EA72ED606802493FB6D9114431640"
+  },
+  "textures/ui/ui_btn_primary_e.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "B1B12940460F4CAB72CB61ED7877AF55F61C2BFA"
+  },
+  "textures/ui/ui_btn_primary_e.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "AF79FB7B174EA72ED606802493FB6D9114431640"
+  },
+  "textures/ui/ui_btn_shotgun_t.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "C29C4FC8362F0C33BC17F7B636862556214DFD41"
+  },
+  "textures/ui/ui_btn_shotgun_t.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "AF79FB7B174EA72ED606802493FB6D9114431640"
+  },
+  "textures/ui/ui_btn_sniper_t.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "57B2FF50E1F95E8B67EB8139F45B59CAF15A81D2"
+  },
+  "textures/ui/ui_btn_sniper_t.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "AF79FB7B174EA72ED606802493FB6D9114431640"
+  },
+  "textures/ui/ui_btn_triple_center_d.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "A073B66A9CAD48401EE6D1FA7CA41BECAB833E9B"
+  },
+  "textures/ui/ui_btn_triple_center_d.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_center_e.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "B6D22D4CFA39E3D4D4689B843DBFE14C2957D6F6"
+  },
+  "textures/ui/ui_btn_triple_center_e.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_center_h.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "202C8A8A41D192F1AC1CD99932DAA4D5CB8A3027"
+  },
+  "textures/ui/ui_btn_triple_center_h.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_center_t.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "5AA0BD5A7A6DEA1AAA3493DEF930777475917D42"
+  },
+  "textures/ui/ui_btn_triple_center_t.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_left_d.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "D25CBD076A5D35C8D4BC4EFCDB03A56CAC55E1AF"
+  },
+  "textures/ui/ui_btn_triple_left_d.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_left_e.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "EE53E5FEBCD536E532300C8EA43822262A3A8057"
+  },
+  "textures/ui/ui_btn_triple_left_e.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_left_h.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "516EDDC3DD0F149972C0981C351F7CCF9D042E14"
+  },
+  "textures/ui/ui_btn_triple_left_h.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_left_t.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "60CAF57BBD7C4898125DCD0CF6EA1CE19FAAA5EF"
+  },
+  "textures/ui/ui_btn_triple_left_t.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_right_d.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "D6DF9C7E9165BBF488448492369CB779632A6354"
+  },
+  "textures/ui/ui_btn_triple_right_d.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_right_e.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "241B868E33879152D697962AF82E7CF5C875FA69"
+  },
+  "textures/ui/ui_btn_triple_right_e.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_right_h.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "719150B424D6E6810C9E656C0FDC6B426E84440B"
+  },
+  "textures/ui/ui_btn_triple_right_h.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_right_t.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "9FA43033ED37FAB031F286F80F9015E840B8FAE2"
+  },
+  "textures/ui/ui_btn_triple_right_t.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_button_01.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "CDE65725A580E1CCEF4D1BF966C84F1A38657571"
+  },
+  "textures/ui/ui_button_01.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_button_05.dds": {
+    "type": "file",
+    "size": 8320,
+    "hash": "1C075F5D9CB3B934EC84F24DF1D046D8892C8B54"
+  },
+  "textures/ui/ui_button_05.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1470F906964EB942B4C2FDEE75B71619F8F7604E"
+  },
+  "textures/ui/ui_button_06.dds": {
+    "type": "file",
+    "size": 8320,
+    "hash": "37340E266FD9126214A45208575EEF46B4D32A45"
+  },
+  "textures/ui/ui_button_06.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1470F906964EB942B4C2FDEE75B71619F8F7604E"
+  },
+  "textures/ui/ui_buy_menu.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "046F543FED09321D64EDA9BB7E14898758D2A9E7"
+  },
+  "textures/ui/ui_buy_menu.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_cm_connection_error.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "D0A0648C28ED259F5236B10C3E4E96E9FFDBF34D"
+  },
+  "textures/ui/ui_cm_connection_error.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0F8AE7273F55C03D7D74CE0CC7FD92FA3D5B4ED9"
+  },
+  "textures/ui/ui_common.dds": {
+    "type": "file",
+    "size": 4194432,
+    "hash": "B4C528C702AED224BDC6EDC72247BC1CBCAD9CDE"
+  },
+  "textures/ui/ui_common.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C5020E82505AD73261FB59EC3DB1D0CC0FD48BCE"
+  },
+  "textures/ui/ui_console.dds": {
+    "type": "file",
+    "size": 1520,
+    "hash": "69D81F93225FB64E81F2B2CD588A7159E1EC6987"
+  },
+  "textures/ui/ui_console.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "380483657BBE5F6949F2689FF7F0744855A43C4F"
+  },
+  "textures/ui/ui_dg_inventory_exchange_trade.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "A33C4FBE473059682A7867916444A716AF5BEE38"
+  },
+  "textures/ui/ui_dg_inventory_exchange_trade.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "9462D5C52373AB8711F2E8670E0610D341E7F921"
+  },
+  "textures/ui/ui_dg_time.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "2193EB1BD3E6DE99DC6305657D3792BCDE5D6CD5"
+  },
+  "textures/ui/ui_dg_time.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_disk_io.dds": {
+    "type": "file",
+    "size": 1152,
+    "hash": "7D3B8D22779D462F42CE8F51A5B48C9F836535AA"
+  },
+  "textures/ui/ui_disk_io.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "764828E505F489793422CED233AC59FC8657C7DC"
+  },
+  "textures/ui/ui_empty.dds": {
+    "type": "file",
+    "size": 144,
+    "hash": "E3B07E06952499C75D132295C38C492CAA9D58E1"
+  },
+  "textures/ui/ui_empty.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E62837F05A2D5C37799066B6EF65C30A06A14450"
+  },
+  "textures/ui/ui_enemy_frame.dds": {
+    "type": "file",
+    "size": 1152,
+    "hash": "C77C823A5F931C9AF5FCC13A397B328582056987"
+  },
+  "textures/ui/ui_enemy_frame.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "68359B478CEF6295CD6C7BD5D1DFA701B918C9CB"
+  },
+  "textures/ui/ui_fog_of_war.dds": {
+    "type": "file",
+    "size": 8320,
+    "hash": "6B5B1275B31F50AD885F8A809EAC8CB35AF5B1B0"
+  },
+  "textures/ui/ui_fog_of_war.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1470F906964EB942B4C2FDEE75B71619F8F7604E"
+  },
+  "textures/ui/ui_font_arial_14_1024.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "AA61830D17F4664B6716E13D164A9430BA02CFCC"
+  },
+  "textures/ui/ui_font_arial_14_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "BC54EFA42742424C4F7665F3D84BC8CE680D2EB9"
+  },
+  "textures/ui/ui_font_arial_14_1024_cent.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "91FB5B8BF14C4F31F4EEDBF09AEB7B984DED2E83"
+  },
+  "textures/ui/ui_font_arial_14_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_arial_14_1024_west.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "64A40B1A9B6AD0599FE61149D393ECF27E21709B"
+  },
+  "textures/ui/ui_font_arial_14_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "FDC3B8B18FBFB63D8CCF67C850457F1664A1B0D3"
+  },
+  "textures/ui/ui_font_arial_14_1600.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "BA331D5C2F43796A56F4C8FA5DE068A88C7200EB"
+  },
+  "textures/ui/ui_font_arial_14_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_arial_14_1600_cent.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "4086F196BD4E9E50A7B17DE1728BEE690C5FC120"
+  },
+  "textures/ui/ui_font_arial_14_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_arial_14_1600_west.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "CEE8A3521A6DD69CC5887F783A8D88BDE464638C"
+  },
+  "textures/ui/ui_font_arial_14_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_arial_14_800.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "AA61830D17F4664B6716E13D164A9430BA02CFCC"
+  },
+  "textures/ui/ui_font_arial_14_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "BC54EFA42742424C4F7665F3D84BC8CE680D2EB9"
+  },
+  "textures/ui/ui_font_arial_14_800_cent.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "5D491A036519A1F0A668E0135FA07BFE317D3DEB"
+  },
+  "textures/ui/ui_font_arial_14_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_arial_14_800_west.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "0B8842DA1CB2624F3289E91EBD861B15CBE94E1E"
+  },
+  "textures/ui/ui_font_arial_14_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "FDC3B8B18FBFB63D8CCF67C850457F1664A1B0D3"
+  },
+  "textures/ui/ui_font_arial_21_1024.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "B4B5E1B8C3E23D31C6C8301F51695195E7027BF8"
+  },
+  "textures/ui/ui_font_arial_21_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_arial_21_1024_cent.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "7B15E3866CAA67C6DC1377102BB76A051B7DF371"
+  },
+  "textures/ui/ui_font_arial_21_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_arial_21_1024_west.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "1FBDAB5E2EE64300637486AE2A9B5B4732978717"
+  },
+  "textures/ui/ui_font_arial_21_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_arial_21_1600.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "A41AA7413DA985AEFE706C45DF136E3DEBE9DDD4"
+  },
+  "textures/ui/ui_font_arial_21_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "3C3CD15C2B7120C1BC9ED18DAC93C178F074778D"
+  },
+  "textures/ui/ui_font_arial_21_1600_cent.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "B53789A0D7EE5B6C181223909F24F875C0EEB0E3"
+  },
+  "textures/ui/ui_font_arial_21_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "54F75BF7412936FA2553ECE0F2265289F1737027"
+  },
+  "textures/ui/ui_font_arial_21_1600_west.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "D0E84AD9DA20D44C8ADC677A75B6F175EA2C9417"
+  },
+  "textures/ui/ui_font_arial_21_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_arial_21_800.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "70226526260C2035BD3AE4B2F1BBA725EA840D58"
+  },
+  "textures/ui/ui_font_arial_21_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_arial_21_800_cent.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "8F9F9E6C2E564EFE0224E602F9F158E57E6C3752"
+  },
+  "textures/ui/ui_font_arial_21_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_arial_21_800_west.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "C97B225E4DC8C905FBF7D7F3125F42E168E72F65"
+  },
+  "textures/ui/ui_font_arial_21_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_console_02.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "4BC2399AD903C172B43CC7B63A025A0CFAC730AC"
+  },
+  "textures/ui/ui_font_console_02.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_graff_19_1024.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "F46C2363AEBFA5E48EB702571BDF575E7A948E67"
+  },
+  "textures/ui/ui_font_graff_19_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_graff_19_1024_cent.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "430558C462C877FCE11B62A53BF15CA711B80B73"
+  },
+  "textures/ui/ui_font_graff_19_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_graff_19_1024_west.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "46FACFD8C7E9704E2102F10ABE251EFC7F40EA5D"
+  },
+  "textures/ui/ui_font_graff_19_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_graff_19_1600.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "DCB026F48B66404526AA12AD7CCEEE4A2F10543D"
+  },
+  "textures/ui/ui_font_graff_19_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DACE13368DA5DD48778722D2F0F8F8C1E994B37A"
+  },
+  "textures/ui/ui_font_graff_19_1600_cent.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "DBB885A127775390B9F3039E7140016C7197BE51"
+  },
+  "textures/ui/ui_font_graff_19_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DACE13368DA5DD48778722D2F0F8F8C1E994B37A"
+  },
+  "textures/ui/ui_font_graff_19_1600_west.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "6F300D5CE62C318C1ED890F53AA109924C6AF3C3"
+  },
+  "textures/ui/ui_font_graff_19_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DACE13368DA5DD48778722D2F0F8F8C1E994B37A"
+  },
+  "textures/ui/ui_font_graff_19_800.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "20C81CFCA5E7C04889D02A54BBCFA6A9C5D7B9DD"
+  },
+  "textures/ui/ui_font_graff_19_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_graff_19_800_cent.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "6A7D3ED3DA38FD629BE75435DA78DAB1792C9E10"
+  },
+  "textures/ui/ui_font_graff_19_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_graff_19_800_west.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "70B0A2F67BB3F8978AF07D04F161F50E08906932"
+  },
+  "textures/ui/ui_font_graff_19_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_graff_22_1024.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "06EC3E36691177B2B52F7EC6F912D9B11AEE423B"
+  },
+  "textures/ui/ui_font_graff_22_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_graff_22_1024_cent.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "1F3D587174C0E80515ACAD6CB752A30B628585D9"
+  },
+  "textures/ui/ui_font_graff_22_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_graff_22_1024_west.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "569A43922CB89FDB94C0DEBADD6A8C9595F9FDAE"
+  },
+  "textures/ui/ui_font_graff_22_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_graff_22_1600.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "9011BBB7D2F1FB2C704D1BEAB3B03382B54739E9"
+  },
+  "textures/ui/ui_font_graff_22_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DACE13368DA5DD48778722D2F0F8F8C1E994B37A"
+  },
+  "textures/ui/ui_font_graff_22_1600_cent.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "30D6172193906282DF8315B9220F848AE2E01C46"
+  },
+  "textures/ui/ui_font_graff_22_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DACE13368DA5DD48778722D2F0F8F8C1E994B37A"
+  },
+  "textures/ui/ui_font_graff_22_1600_west.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "6F1F83266ACBF44D2AA8AE86A856445CF6ED3BC2"
+  },
+  "textures/ui/ui_font_graff_22_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DACE13368DA5DD48778722D2F0F8F8C1E994B37A"
+  },
+  "textures/ui/ui_font_graff_22_800.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "E0ED040AAB793B9209ECB667B5121A8E3E2EC3E2"
+  },
+  "textures/ui/ui_font_graff_22_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_graff_22_800_cent.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "F0527AF216D27C9AA6B6FF981FA4198793A50F82"
+  },
+  "textures/ui/ui_font_graff_22_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_graff_22_800_west.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "E2429CCDB5661298108EF92452EE7F27AFCA7658"
+  },
+  "textures/ui/ui_font_graff_22_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_graff_32_1024.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "84697CB511283C843FD4D6156632918CAC9A0B1C"
+  },
+  "textures/ui/ui_font_graff_32_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DACE13368DA5DD48778722D2F0F8F8C1E994B37A"
+  },
+  "textures/ui/ui_font_graff_32_1024_cent.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "30D6172193906282DF8315B9220F848AE2E01C46"
+  },
+  "textures/ui/ui_font_graff_32_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DACE13368DA5DD48778722D2F0F8F8C1E994B37A"
+  },
+  "textures/ui/ui_font_graff_32_1024_west.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "C2B479B62E064B920A1AA835C0DA353B47A3AB0C"
+  },
+  "textures/ui/ui_font_graff_32_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DACE13368DA5DD48778722D2F0F8F8C1E994B37A"
+  },
+  "textures/ui/ui_font_graff_32_1600.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "72B92755D066EFDFA98BFE65681C5AC6A4D91D92"
+  },
+  "textures/ui/ui_font_graff_32_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1B4522DB584334C29239F8AC87F53D98FD5B53E6"
+  },
+  "textures/ui/ui_font_graff_32_1600_cent.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "8132FABCEA54CB2C8E4AB4F763F67BC0B9632B07"
+  },
+  "textures/ui/ui_font_graff_32_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1B4522DB584334C29239F8AC87F53D98FD5B53E6"
+  },
+  "textures/ui/ui_font_graff_32_1600_west.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "A7ADD2F8F9285F5448831E5F107E5E31852DA9F5"
+  },
+  "textures/ui/ui_font_graff_32_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1B4522DB584334C29239F8AC87F53D98FD5B53E6"
+  },
+  "textures/ui/ui_font_graff_32_800.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "48D442029D824B0E3984A2650FBDDBB42B5D17B8"
+  },
+  "textures/ui/ui_font_graff_32_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_graff_32_800_cent.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "BA87E173C7FC68580666A5534156EBA2E16FFB3F"
+  },
+  "textures/ui/ui_font_graff_32_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_graff_32_800_west.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "988D69C87D5E891BFD7E720D1B483573C1D64B62"
+  },
+  "textures/ui/ui_font_graff_32_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_graff_40_1024.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "84A92216932CEF0FD5A3F994747A3A35EB485DF0"
+  },
+  "textures/ui/ui_font_graff_40_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1B4522DB584334C29239F8AC87F53D98FD5B53E6"
+  },
+  "textures/ui/ui_font_graff_40_1024_cent.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "286246860AF37FFDB387A9E2099606FF71D66F4F"
+  },
+  "textures/ui/ui_font_graff_40_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1B4522DB584334C29239F8AC87F53D98FD5B53E6"
+  },
+  "textures/ui/ui_font_graff_40_1024_west.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "433D6A828330F18680AC65FD895A1BD06623E310"
+  },
+  "textures/ui/ui_font_graff_40_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DACE13368DA5DD48778722D2F0F8F8C1E994B37A"
+  },
+  "textures/ui/ui_font_graff_40_1600.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "EDC28914AEA79715AC5B42A109C594467C0E4F7D"
+  },
+  "textures/ui/ui_font_graff_40_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "2EB5897BD185344C1585FCDCA54E31189CE21017"
+  },
+  "textures/ui/ui_font_graff_40_1600_cent.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "3FC5A258F203792257904268D2DB17FB81B04F0C"
+  },
+  "textures/ui/ui_font_graff_40_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "2EB5897BD185344C1585FCDCA54E31189CE21017"
+  },
+  "textures/ui/ui_font_graff_40_1600_west.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "D4EC924D880D5CD17BC58D4948503DA2F7402FC5"
+  },
+  "textures/ui/ui_font_graff_40_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "2EB5897BD185344C1585FCDCA54E31189CE21017"
+  },
+  "textures/ui/ui_font_graff_40_800.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "FB31B49D3BD81C4E67BCF72C7BDFF24E190E29EA"
+  },
+  "textures/ui/ui_font_graff_40_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DACE13368DA5DD48778722D2F0F8F8C1E994B37A"
+  },
+  "textures/ui/ui_font_graff_40_800_cent.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "DBB885A127775390B9F3039E7140016C7197BE51"
+  },
+  "textures/ui/ui_font_graff_40_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DACE13368DA5DD48778722D2F0F8F8C1E994B37A"
+  },
+  "textures/ui/ui_font_graff_40_800_west.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "3755603C6E650048C1E80F884124913F13297F7C"
+  },
+  "textures/ui/ui_font_graff_40_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DACE13368DA5DD48778722D2F0F8F8C1E994B37A"
+  },
+  "textures/ui/ui_font_graff_50_1024.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "783CF7C2FCF38A189991779C08F2D24D91C48927"
+  },
+  "textures/ui/ui_font_graff_50_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1B4522DB584334C29239F8AC87F53D98FD5B53E6"
+  },
+  "textures/ui/ui_font_graff_50_1024_cent.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "43FF618F3A72F65587FA04BE2B7D55F7350B4B18"
+  },
+  "textures/ui/ui_font_graff_50_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1B4522DB584334C29239F8AC87F53D98FD5B53E6"
+  },
+  "textures/ui/ui_font_graff_50_1024_west.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "72BFD8AFDD83B0C947E38FECF153BF9D2FE59C44"
+  },
+  "textures/ui/ui_font_graff_50_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1B4522DB584334C29239F8AC87F53D98FD5B53E6"
+  },
+  "textures/ui/ui_font_graff_50_1600.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "275A26E1C1D75058EEE271A39B0E3223D443ED95"
+  },
+  "textures/ui/ui_font_graff_50_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "2EB5897BD185344C1585FCDCA54E31189CE21017"
+  },
+  "textures/ui/ui_font_graff_50_1600_cent.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "A1D0260A7330283AB9842A20E2B1C81D11C4288F"
+  },
+  "textures/ui/ui_font_graff_50_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "2EB5897BD185344C1585FCDCA54E31189CE21017"
+  },
+  "textures/ui/ui_font_graff_50_1600_west.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "2629D6176811AFCA912E2E53BEDDDE2577B7F1D9"
+  },
+  "textures/ui/ui_font_graff_50_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "2EB5897BD185344C1585FCDCA54E31189CE21017"
+  },
+  "textures/ui/ui_font_graff_50_800.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "E14CD17B7FB3B8D21803AA2C71AFCC2237F93324"
+  },
+  "textures/ui/ui_font_graff_50_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1B4522DB584334C29239F8AC87F53D98FD5B53E6"
+  },
+  "textures/ui/ui_font_graff_50_800_cent.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "286246860AF37FFDB387A9E2099606FF71D66F4F"
+  },
+  "textures/ui/ui_font_graff_50_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1B4522DB584334C29239F8AC87F53D98FD5B53E6"
+  },
+  "textures/ui/ui_font_graff_50_800_west.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "433D6A828330F18680AC65FD895A1BD06623E310"
+  },
+  "textures/ui/ui_font_graff_50_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DACE13368DA5DD48778722D2F0F8F8C1E994B37A"
+  },
+  "textures/ui/ui_font_hud_01.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "2D558BA6055447E306B0B0F543B96C6BD743E926"
+  },
+  "textures/ui/ui_font_hud_01.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1802AE29557CAD270B2871133C9E7C69F2511C06"
+  },
+  "textures/ui/ui_font_hud_02.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "4F91277815BC8D14EB27B5309B87C15824485057"
+  },
+  "textures/ui/ui_font_hud_02.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_letter_16_1024.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "BA331D5C2F43796A56F4C8FA5DE068A88C7200EB"
+  },
+  "textures/ui/ui_font_letter_16_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_letter_16_1024_cent.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "4086F196BD4E9E50A7B17DE1728BEE690C5FC120"
+  },
+  "textures/ui/ui_font_letter_16_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_letter_16_1024_west.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "44977226F47964A29C74FB6B9C6DA26CA1E29CD8"
+  },
+  "textures/ui/ui_font_letter_16_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_letter_16_1600.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "60D3A4C00A65CE2E6AA7EF2B15491C316C882676"
+  },
+  "textures/ui/ui_font_letter_16_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_letter_16_1600_cent.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "7B15E3866CAA67C6DC1377102BB76A051B7DF371"
+  },
+  "textures/ui/ui_font_letter_16_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_letter_16_1600_west.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "1FBDAB5E2EE64300637486AE2A9B5B4732978717"
+  },
+  "textures/ui/ui_font_letter_16_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_letter_16_800.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "CD53ED05A116293456DFB30A81FECB6D5E717374"
+  },
+  "textures/ui/ui_font_letter_16_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_letter_16_800_cent.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "158BDC68497C94E0EC204AED007996BC97847D54"
+  },
+  "textures/ui/ui_font_letter_16_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_letter_16_800_west.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "64A40B1A9B6AD0599FE61149D393ECF27E21709B"
+  },
+  "textures/ui/ui_font_letter_16_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "FDC3B8B18FBFB63D8CCF67C850457F1664A1B0D3"
+  },
+  "textures/ui/ui_font_letter_18_1024.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "99A5E17DAA79521DA0A25D77F854C2FD1B4DC2A2"
+  },
+  "textures/ui/ui_font_letter_18_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_letter_18_1024_cent.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "70F97DF33402D128576863426F3E18EC615C7208"
+  },
+  "textures/ui/ui_font_letter_18_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_letter_18_1024_west.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "E9A755D901344931D303C3BB25608A7DAE66C363"
+  },
+  "textures/ui/ui_font_letter_18_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_letter_18_1600.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "FC7EC0C76606C0309E78796D93D975D1C321F85E"
+  },
+  "textures/ui/ui_font_letter_18_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_letter_18_1600_cent.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "8DC7391BB0D3872A0E69A6E8AFE424B7CC9B825F"
+  },
+  "textures/ui/ui_font_letter_18_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_letter_18_1600_west.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "037999418AAA6427D7D70AF857A8C97D57C987AA"
+  },
+  "textures/ui/ui_font_letter_18_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_letter_18_800.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "675FDCA07E6D72541F5131860AE413476E404B74"
+  },
+  "textures/ui/ui_font_letter_18_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_letter_18_800_cent.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "A1AC581AC8CC925766F4BEB380C98C7727A6BDDE"
+  },
+  "textures/ui/ui_font_letter_18_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_letter_18_800_west.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "44977226F47964A29C74FB6B9C6DA26CA1E29CD8"
+  },
+  "textures/ui/ui_font_letter_18_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DFE22869F0E76CA7186074A4CCC322982DC587FA"
+  },
+  "textures/ui/ui_font_letter_25_1024.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "949DA9EA0B59DCD59FF59B1CC6B3E4EA54CCE230"
+  },
+  "textures/ui/ui_font_letter_25_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DACE13368DA5DD48778722D2F0F8F8C1E994B37A"
+  },
+  "textures/ui/ui_font_letter_25_1024_cent.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "B53789A0D7EE5B6C181223909F24F875C0EEB0E3"
+  },
+  "textures/ui/ui_font_letter_25_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "54F75BF7412936FA2553ECE0F2265289F1737027"
+  },
+  "textures/ui/ui_font_letter_25_1024_west.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "763735648A856B4500424A2BA8B08475A21039C5"
+  },
+  "textures/ui/ui_font_letter_25_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DACE13368DA5DD48778722D2F0F8F8C1E994B37A"
+  },
+  "textures/ui/ui_font_letter_25_1600.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "9F72A17AE3396B133B994B68E5F137D64F9DF1D2"
+  },
+  "textures/ui/ui_font_letter_25_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1B4522DB584334C29239F8AC87F53D98FD5B53E6"
+  },
+  "textures/ui/ui_font_letter_25_1600_cent.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "FE0CA5A826558067EB37E69E7B1DE155505E99D9"
+  },
+  "textures/ui/ui_font_letter_25_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DACE13368DA5DD48778722D2F0F8F8C1E994B37A"
+  },
+  "textures/ui/ui_font_letter_25_1600_west.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "3FDDCA6435862ED1BAC7D3F11B9ACD79FC427317"
+  },
+  "textures/ui/ui_font_letter_25_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DACE13368DA5DD48778722D2F0F8F8C1E994B37A"
+  },
+  "textures/ui/ui_font_letter_25_800.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "FC0239832E994031150847631BB1B32FBAFBEB1F"
+  },
+  "textures/ui/ui_font_letter_25_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_letter_25_800_cent.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "9E5264B30AA64C5B5762B4CA88ADABA670F80C0A"
+  },
+  "textures/ui/ui_font_letter_25_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_font_letter_25_800_west.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "1FBDAB5E2EE64300637486AE2A9B5B4732978717"
+  },
+  "textures/ui/ui_font_letter_25_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "026566EB36951192A228F5CA175F55146EA1B626"
+  },
+  "textures/ui/ui_frame_over_lb.dds": {
+    "type": "file",
+    "size": 8320,
+    "hash": "BC3F3359A0320AE55D5A2DC65D2D0D2D28CCC1AB"
+  },
+  "textures/ui/ui_frame_over_lb.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "214907D46727A56FED1B68144348F96108B9700D"
+  },
+  "textures/ui/ui_frame_over_lt.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "A5ED52117256CE35A7062422733AC042A7DFBFF5"
+  },
+  "textures/ui/ui_frame_over_lt.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/ui/ui_global_map.dds": {
+    "type": "file",
+    "size": 699192,
+    "hash": "2924B8A6823BDCF43C553449FE7F4C58059C46EA"
+  },
+  "textures/ui/ui_global_map.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "2EF480F87F0B2BCFC9FE182713641B3113C08260"
+  },
+  "textures/ui/ui_greenteam.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "5724724393EA74ED971DBFA7A129F7C28C47689E"
+  },
+  "textures/ui/ui_greenteam.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "5C3AF35F0C1E9ECA869C0B88D1C68F8B3D035625"
+  },
+  "textures/ui/ui_grid.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "6BCC26C2300F198513C2FD1057AB2BBA82D9E974"
+  },
+  "textures/ui/ui_grid.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1470F906964EB942B4C2FDEE75B71619F8F7604E"
+  },
+  "textures/ui/ui_gs_logo.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "63F8B856EA63E51ECEA3914C45B4348651B6A50A"
+  },
+  "textures/ui/ui_gs_logo.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "3D6F98189166592775B0C02001B5F3741D793428"
+  },
+  "textures/ui/ui_hud.dds": {
+    "type": "file",
+    "size": 4194432,
+    "hash": "2F2F4D0F3E02034C1F405D895D0FA9268A651FA6"
+  },
+  "textures/ui/ui_hud.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C5020E82505AD73261FB59EC3DB1D0CC0FD48BCE"
+  },
+  "textures/ui/ui_hud_grenade_mark.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "62A80E9C49FF3C73488483662A7219B1DAD2CAA6"
+  },
+  "textures/ui/ui_hud_grenade_mark.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "06756A6470BAF88B2284FA17E20D4F002E5B70E6"
+  },
+  "textures/ui/ui_hud_hit_mark.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "61D16E8C535F8D0C2A6B5148BFA70F3B02492756"
+  },
+  "textures/ui/ui_hud_hit_mark.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "06756A6470BAF88B2284FA17E20D4F002E5B70E6"
+  },
+  "textures/ui/ui_hud_map_arrow.dds": {
+    "type": "file",
+    "size": 1152,
+    "hash": "DEC1670D67F9341FFC5C63211BD98327F2BF1A37"
+  },
+  "textures/ui/ui_hud_map_arrow.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "764828E505F489793422CED233AC59FC8657C7DC"
+  },
+  "textures/ui/ui_icon_equipment.dds": {
+    "type": "file",
+    "size": 2097280,
+    "hash": "1A0D52943B35F7251A74BF9BA9F685A637A2DE0F"
+  },
+  "textures/ui/ui_icon_equipment.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "85AE0D0F5EBBE50405F7634B9BFE1695CC35B888"
+  },
+  "textures/ui/ui_icons_npc.dds": {
+    "type": "file",
+    "size": 2097280,
+    "hash": "91CF0A84CD086B2779F8B6045EA598862A6DEA8D"
+  },
+  "textures/ui/ui_icons_npc.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D00693CA031B9281A369B5C4CA027DE605B46646"
+  },
+  "textures/ui/ui_iconstotal.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "5B7A9238B2A858DAF61A8C1D5B4C9F46ABF0229B"
+  },
+  "textures/ui/ui_iconstotal.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "F0D594CDD578A3E24B56A079F2164C065FAC0C02"
+  },
+  "textures/ui/ui_ingame2_back_01.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "754206967402B9733A013C2D21F1B89F7197BF29"
+  },
+  "textures/ui/ui_ingame2_back_01.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_ingame2_back_02.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "3CB039D6535B2FF8FD57B5E9500D482E966F9612"
+  },
+  "textures/ui/ui_ingame2_back_02.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_ingame2_back_03.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "7C2873E786E33D2FB9C28DFCE1275BDCA9D7F10D"
+  },
+  "textures/ui/ui_ingame2_back_03.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_ingame2_back_add2_w.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "3542D0F81CBEE3890940466B53F884EA2B39F726"
+  },
+  "textures/ui/ui_ingame2_back_add2_w.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_ingame2_back_add3_w.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "12F4B3478F2A820420F436AC39045ADB74D050B5"
+  },
+  "textures/ui/ui_ingame2_back_add3_w.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_ingame2_back_add_w.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "7EAF2C8B81C1A3C94029F46A377989244C97CCD2"
+  },
+  "textures/ui/ui_ingame2_back_add_w.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_ingame2_common.dds": {
+    "type": "file",
+    "size": 4194432,
+    "hash": "0C65E956DAA7ED07A5C3110D7C94DCDFC5B7535C"
+  },
+  "textures/ui/ui_ingame2_common.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C5020E82505AD73261FB59EC3DB1D0CC0FD48BCE"
+  },
+  "textures/ui/ui_inv_info_over_b.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "B4BD69143DD9296D1B18563540121A40A4383B1E"
+  },
+  "textures/ui/ui_inv_info_over_b.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "9462D5C52373AB8711F2E8670E0610D341E7F921"
+  },
+  "textures/ui/ui_inv_info_over_lt.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "A53FD4E80A1F7EEA85A57C0B51F964D0C9C831DE"
+  },
+  "textures/ui/ui_inv_info_over_lt.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_inventory.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "F2D899A48C7F6B36AD256327B7C99E07B8AE0FD8"
+  },
+  "textures/ui/ui_inventory.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "F0D594CDD578A3E24B56A079F2164C065FAC0C02"
+  },
+  "textures/ui/ui_inventory2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "FFEB1A8F306A204A399E37E09A0E99C163D3ECAB"
+  },
+  "textures/ui/ui_inventory2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_load.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "1E6966F265C4513F38E3B0A24BF82C5E9800E0ED"
+  },
+  "textures/ui/ui_load.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_load_en.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "7B111B2F31D73508981F9537454675C315388AB7"
+  },
+  "textures/ui/ui_load_en.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_load_ru.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "FB8965BF25C84044034ABEF7F451F99317A69A0A"
+  },
+  "textures/ui/ui_load_ru.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_logos.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "115F15BF6684002C3E20063F4F3E0E43C029B703"
+  },
+  "textures/ui/ui_logos.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "7F2BED88DE5861078B5B5A634FC210380C35A5CC"
+  },
+  "textures/ui/ui_magnifier.dds": {
+    "type": "file",
+    "size": 8320,
+    "hash": "92B06A9D9AC7E66A6FF9BB4862A1DB3B97B00A6C"
+  },
+  "textures/ui/ui_magnifier.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C753C5F46C7E3E174BC0215EA410EFC2A635DECF"
+  },
+  "textures/ui/ui_magnifier2.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "9F7B3D0D4DB9477B32EECE1DA18FD5635E005CCA"
+  },
+  "textures/ui/ui_magnifier2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0A954CDA61CC9605BE14F9C5AE22DA7058501B0E"
+  },
+  "textures/ui/ui_magnifier3.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "E3CE224FD02942038F5FC89504B2442CAC672C75"
+  },
+  "textures/ui/ui_magnifier3.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0A954CDA61CC9605BE14F9C5AE22DA7058501B0E"
+  },
+  "textures/ui/ui_mainmenu2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "4B62696D3C803129F20612F4AB2406906C7E9373"
+  },
+  "textures/ui/ui_mainmenu2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "7F2BED88DE5861078B5B5A634FC210380C35A5CC"
+  },
+  "textures/ui/ui_map_arrow_02.dds": {
+    "type": "file",
+    "size": 1152,
+    "hash": "84051DFEED08F75290D1D79D005B31C86FF4BE96"
+  },
+  "textures/ui/ui_map_arrow_02.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "764828E505F489793422CED233AC59FC8657C7DC"
+  },
+  "textures/ui/ui_map_description.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "5155774A0A41187EB88F4EBAD6A98571B99A07FA"
+  },
+  "textures/ui/ui_map_description.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_mg_progress_efficiency_empty.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "57C6FEF041353C69301AECD75190706BE1444945"
+  },
+  "textures/ui/ui_mg_progress_efficiency_empty.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "6C6A2FB3A67D4D85C716ECFABA6366C215117AAC"
+  },
+  "textures/ui/ui_mg_progress_efficiency_full.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "FCA913012E67A09C3C0F7A29342149185D7EEE43"
+  },
+  "textures/ui/ui_mg_progress_efficiency_full.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "6C6A2FB3A67D4D85C716ECFABA6366C215117AAC"
+  },
+  "textures/ui/ui_mini_af_spot.dds": {
+    "type": "file",
+    "size": 192,
+    "hash": "7BB3CFF151ECFD66B8FD78EF607AFC9EBA12B876"
+  },
+  "textures/ui/ui_mini_af_spot.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "F31320B011CD3CF29544F6795A3EF2B39855D517"
+  },
+  "textures/ui/ui_mm2_back_video.ogm": {
+    "type": "file",
+    "size": 2760655,
+    "hash": "F4DE9C95C703E570D403B2570FD16DF43189993B"
+  },
+  "textures/ui/ui_mm2_pautina.ogm": {
+    "type": "file",
+    "size": 942300,
+    "hash": "D4344E61AAE6E7819C05D20164B80DD8729631D2"
+  },
+  "textures/ui/ui_mm_coal.ogm": {
+    "type": "file",
+    "size": 237561,
+    "hash": "393749733A8DF6E581C0B3F7689862CA266895F4"
+  },
+  "textures/ui/ui_mm_credits_back.ogm": {
+    "type": "file",
+    "size": 6267259,
+    "hash": "D6A421AC29AD470FE02FD5155289F4CE325FED3E"
+  },
+  "textures/ui/ui_mm_fire.ogm": {
+    "type": "file",
+    "size": 69944,
+    "hash": "94CFE4E9DDD83103AE642FCD09E7DD02F2F3033C"
+  },
+  "textures/ui/ui_mm_main_back_crop.ogm": {
+    "type": "file",
+    "size": 1789705,
+    "hash": "EC8232D97C66726D85FD70F6A577CEAE4586CA4A"
+  },
+  "textures/ui/ui_mm_newspaper.ogm": {
+    "type": "file",
+    "size": 850739,
+    "hash": "8FDC84C470E7426DAA174A7F436EE4977675A956"
+  },
+  "textures/ui/ui_mm_rug02.ogm": {
+    "type": "file",
+    "size": 549678,
+    "hash": "F9B96011E7CABEC05AAC7F3121ACEA82A43C996C"
+  },
+  "textures/ui/ui_mm_window_back_crop.ogm": {
+    "type": "file",
+    "size": 1771398,
+    "hash": "30939522626B579C3B8E7D824C05F46109961E54"
+  },
+  "textures/ui/ui_models_multiplayer.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "0290354FE191993F226FDBB989417C2FAF124F67"
+  },
+  "textures/ui/ui_models_multiplayer.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_mp_awards.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "EB195EF1E12D657C566AEE2FC6D35E9A36CFDD8B"
+  },
+  "textures/ui/ui_mp_awards.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "7F2BED88DE5861078B5B5A634FC210380C35A5CC"
+  },
+  "textures/ui/ui_mp_frags_selection.dds": {
+    "type": "file",
+    "size": 144,
+    "hash": "1EEB64D169153A2308B29BCA2F222E0D183C271B"
+  },
+  "textures/ui/ui_mp_frags_selection.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E62837F05A2D5C37799066B6EF65C30A06A14450"
+  },
+  "textures/ui/ui_mp_icon_kill.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "772B744B7A5B6928CC42E8C244E2BD31E3760748"
+  },
+  "textures/ui/ui_mp_icon_kill.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/ui/ui_mp_main.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "C3B0141AFDAC999D221CD14F59BFE753343150CF"
+  },
+  "textures/ui/ui_mp_main.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_mp_skin_select_anim.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "3C872B854B582FA7A0AF8AD449E36A0DC8AFF870"
+  },
+  "textures/ui/ui_mp_skin_select_anim.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "AF79FB7B174EA72ED606802493FB6D9114431640"
+  },
+  "textures/ui/ui_noise.seq": {
+    "type": "file",
+    "size": 180,
+    "hash": "6DAC4CDEB0ED9F0B15BD9562C5CD6030B33F8DC7"
+  },
+  "textures/ui/ui_noise_00.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "C597C23436A0B0FA6FF0EE98867797B820BC8F4A"
+  },
+  "textures/ui/ui_noise_00.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "06756A6470BAF88B2284FA17E20D4F002E5B70E6"
+  },
+  "textures/ui/ui_noise_01.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "42573B7C5FBBF17231218C9CB5409D1448F8C8E4"
+  },
+  "textures/ui/ui_noise_01.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "06756A6470BAF88B2284FA17E20D4F002E5B70E6"
+  },
+  "textures/ui/ui_noise_02.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "B5F07B4DDF45CD8772DB4F2F9704FB2788498573"
+  },
+  "textures/ui/ui_noise_02.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "06756A6470BAF88B2284FA17E20D4F002E5B70E6"
+  },
+  "textures/ui/ui_noise_03.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "333F44E2E1144BF4DEBE1938F0BF460A83828550"
+  },
+  "textures/ui/ui_noise_03.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "06756A6470BAF88B2284FA17E20D4F002E5B70E6"
+  },
+  "textures/ui/ui_noise_04.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "7FC43CDF4EDC944D08A3FC7275F2C6DAEBC2FA40"
+  },
+  "textures/ui/ui_noise_04.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "06756A6470BAF88B2284FA17E20D4F002E5B70E6"
+  },
+  "textures/ui/ui_nomap.dds": {
+    "type": "file",
+    "size": 43832,
+    "hash": "1638E5B2984F76425388BF0E327106AA23010855"
+  },
+  "textures/ui/ui_nomap.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "BD387BD035493389E7D95EDD7A737E935BEAECD2"
+  },
+  "textures/ui/ui_nomap2.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "230688580444A2261635034EA22BFE64EDE7BE4C"
+  },
+  "textures/ui/ui_nomap2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/ui_npc_monster.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "9FE816180882290C48D1B272B766D8D7953EF4AA"
+  },
+  "textures/ui/ui_npc_monster.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4AAC63A42D133037313C3A189993B912530CBF23"
+  },
+  "textures/ui/ui_npc_unique.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "1BE5C70393626FCE598C837D459BFB5ECB419E67"
+  },
+  "textures/ui/ui_npc_unique.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "8B3AF9A6B558DD1C29A2212F53FB98124018535E"
+  },
+  "textures/ui/ui_numpad.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "0D477AD2B4EDE2E522D8C3BA142016600B3B4DF8"
+  },
+  "textures/ui/ui_numpad.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_nvidia_intro.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "976A1B649237428F689A3EBB1C7D25C0506CDE9C"
+  },
+  "textures/ui/ui_nvidia_intro.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "17EE24C49CBA362BBAA3F6F6569EEC9254B9FACB"
+  },
+  "textures/ui/ui_old_textures.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "2D887F760B124B0EF58BFFC24849AA951761E334"
+  },
+  "textures/ui/ui_old_textures.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "F0D594CDD578A3E24B56A079F2164C065FAC0C02"
+  },
+  "textures/ui/ui_options_menu_static.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "9DD502040E28A274EDB4FE8AE9B68BEBCDDE9CF5"
+  },
+  "textures/ui/ui_options_menu_static.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "662D6C4EEC8D5F4441A98DA8BEF82E0C25E883B6"
+  },
+  "textures/ui/ui_pda2.dds": {
+    "type": "file",
+    "size": 4194432,
+    "hash": "C207BCA50A5FE032A37D100933F50FCE36AF58B9"
+  },
+  "textures/ui/ui_pda2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C5020E82505AD73261FB59EC3DB1D0CC0FD48BCE"
+  },
+  "textures/ui/ui_pda2_noice.dds": {
+    "type": "file",
+    "size": 4194432,
+    "hash": "18111CE641F41040ADAE20C30C53B7B2BA75388A"
+  },
+  "textures/ui/ui_pda2_noice.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C5020E82505AD73261FB59EC3DB1D0CC0FD48BCE"
+  },
+  "textures/ui/ui_pda2_rank_(test).thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "7F2BED88DE5861078B5B5A634FC210380C35A5CC"
+  },
+  "textures/ui/ui_pda_anims_01.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "B4EB5B377D0623D6CD163C305841A5CFAAAF222A"
+  },
+  "textures/ui/ui_pda_anims_01.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_pda_anims_03.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "6820D2D3380E97524D7016413C41CBCE45EAD27E"
+  },
+  "textures/ui/ui_pda_anims_03.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_pda_anims_04.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "1D70091B1136436BD201368DEA578E49F07161AB"
+  },
+  "textures/ui/ui_pda_anims_04.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_pda_contacts_offline.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "EC16323F97964CC1FCB051B883E2AC4816F92903"
+  },
+  "textures/ui/ui_pda_contacts_offline.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "54EF6EEBB387166E09C3279F905FD5781BF80275"
+  },
+  "textures/ui/ui_pda_contacts_online.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "B961408A1F6E27F5455F3EA6C8D9AA829D62CD2E"
+  },
+  "textures/ui/ui_pda_horizontal_line.dds": {
+    "type": "file",
+    "size": 192,
+    "hash": "ED8FFE909B7F5A23B4BC71BA7D6C94C74EFA1B67"
+  },
+  "textures/ui/ui_pda_horizontal_line.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1A5BC4CE146C5C59D2E394A4134FF8D1AFD59D7A"
+  },
+  "textures/ui/ui_pda_vertical_line_l_l.dds": {
+    "type": "file",
+    "size": 2176,
+    "hash": "6C207EFB1408BB30F0FD782367C715E2E4F74BE5"
+  },
+  "textures/ui/ui_pda_vertical_line_l_l.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E8E014545BB3A9965F2E8F1167418A0F7BD241BC"
+  },
+  "textures/ui/ui_pda_vertical_line_l_r.dds": {
+    "type": "file",
+    "size": 2176,
+    "hash": "184A2C00AB656FB3295E1BDB3CFF70AD5A91D28F"
+  },
+  "textures/ui/ui_pda_vertical_line_l_r.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E8E014545BB3A9965F2E8F1167418A0F7BD241BC"
+  },
+  "textures/ui/ui_pda_vertical_line_r_l.dds": {
+    "type": "file",
+    "size": 2176,
+    "hash": "30CF97AE7D1F56709B8FC11682E56E23ADEDC0BB"
+  },
+  "textures/ui/ui_pda_vertical_line_r_l.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E8E014545BB3A9965F2E8F1167418A0F7BD241BC"
+  },
+  "textures/ui/ui_pda_vertical_line_r_r.dds": {
+    "type": "file",
+    "size": 2176,
+    "hash": "19CB55B6C00C2F8D73C19710938C5970E07EEF82"
+  },
+  "textures/ui/ui_pda_vertical_line_r_r.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E8E014545BB3A9965F2E8F1167418A0F7BD241BC"
+  },
+  "textures/ui/ui_pop_up_active_back.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "A737580AAE6A9A715767BCFFF87596A5FA0C611D"
+  },
+  "textures/ui/ui_pop_up_active_back.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "54EF6EEBB387166E09C3279F905FD5781BF80275"
+  },
+  "textures/ui/ui_power_progress.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "2A75981E1FEF57D253330DC797982D4DDE32E75A"
+  },
+  "textures/ui/ui_power_progress.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D3E15DCD51FD329FEB2AD165F3AC6CCF14A9D9D1"
+  },
+  "textures/ui/ui_scb_back.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "4728EDD3DE588554E473262EC41E718195AA5273"
+  },
+  "textures/ui/ui_scb_back_v.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "130AA7D2DCE84729C56B3AED4D504962712306A2"
+  },
+  "textures/ui/ui_scb_back_v.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "54EF6EEBB387166E09C3279F905FD5781BF80275"
+  },
+  "textures/ui/ui_scb_down_arrow.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "AF83398BC121C9DE4E68E735F2040050F2F999AC"
+  },
+  "textures/ui/ui_scb_down_arrow.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "54EF6EEBB387166E09C3279F905FD5781BF80275"
+  },
+  "textures/ui/ui_scb_left_arrow.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "260C1D31C085589DA87073861A3B1FED5D64E46D"
+  },
+  "textures/ui/ui_scb_left_arrow.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "56859482CA0EF10D41DAF4FD5EA84863099887FF"
+  },
+  "textures/ui/ui_scb_right_arrow.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "A92E00E56394202E7738F03C4E6533679139D551"
+  },
+  "textures/ui/ui_scb_right_arrow.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "56859482CA0EF10D41DAF4FD5EA84863099887FF"
   }
 }

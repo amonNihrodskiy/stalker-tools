@@ -1447,6 +1447,362 @@
     "size": 4817,
     "hash": "AEDBE49178EE5F8B5762E113CFABF977E56443AB"
   },
+  "configs/misc/outfit_upgrades/o_bandit_outfit_up.ltx": {
+    "type": "file",
+    "size": 6611,
+    "hash": "60CAC0C35188B75F4D06BF950EA922BAD87EAFA1"
+  },
+  "configs/misc/outfit_upgrades/o_cs_heavy_outfit_up.ltx": {
+    "type": "file",
+    "size": 15738,
+    "hash": "97FE1802FFC3AD7D018333EE17B8547FB6534F75"
+  },
+  "configs/misc/outfit_upgrades/o_cs_light_outfit_up.ltx": {
+    "type": "file",
+    "size": 13756,
+    "hash": "4C85CACF9A49E5A51FE4A1AD36C0AF0861991C64"
+  },
+  "configs/misc/outfit_upgrades/o_dolg_heavy_outfit_up.ltx": {
+    "type": "file",
+    "size": 15936,
+    "hash": "5343AEF7439E2ABB3A8FD8032FFDD960D4C43EEB"
+  },
+  "configs/misc/outfit_upgrades/o_dolg_outfit_up.ltx": {
+    "type": "file",
+    "size": 13446,
+    "hash": "3FB40BDA6A7412110A03511D7D3D2A3E19EFEF81"
+  },
+  "configs/misc/outfit_upgrades/o_exo_outfit_up.ltx": {
+    "type": "file",
+    "size": 18988,
+    "hash": "FA562E08599329EBA64752DBBD428691783049C2"
+  },
+  "configs/misc/outfit_upgrades/o_military_outfit_up.ltx": {
+    "type": "file",
+    "size": 15767,
+    "hash": "DB8533EC3C973BB4594F7EE3040F3D590121064C"
+  },
+  "configs/misc/outfit_upgrades/o_novice_outfit_up.ltx": {
+    "type": "file",
+    "size": 7543,
+    "hash": "D99600DABFB5B185BC69E96DEB8A53B96B9319E6"
+  },
+  "configs/misc/outfit_upgrades/o_scientific_outfit_up.ltx": {
+    "type": "file",
+    "size": 16889,
+    "hash": "B0820D3DD30E45EBB98CDAA59E66B7316B7D08BF"
+  },
+  "configs/misc/outfit_upgrades/o_specops_outfit_up.ltx": {
+    "type": "file",
+    "size": 15645,
+    "hash": "556AF0FE8E725956B6238E54DC3FC691BFE6D491"
+  },
+  "configs/misc/outfit_upgrades/o_stalker_outfit_up.ltx": {
+    "type": "file",
+    "size": 14609,
+    "hash": "2D3D4CF942A789E346CCEFAEA6D136E609B92DB7"
+  },
+  "configs/misc/outfit_upgrades/o_svoboda_exo_outfit_up.ltx": {
+    "type": "file",
+    "size": 17905,
+    "hash": "A87E5D9B39C53645FBCC76406238FEA808E07A2A"
+  },
+  "configs/misc/outfit_upgrades/o_svoboda_heavy_outfit_up.ltx": {
+    "type": "file",
+    "size": 15220,
+    "hash": "AF13AA10E5EC0EAFDCB0CFFEBC262E8DB66D2948"
+  },
+  "configs/misc/outfit_upgrades/o_svoboda_light_outfit_up.ltx": {
+    "type": "file",
+    "size": 13161,
+    "hash": "C5DC1970B481D39190B784CABB36A252301D0A13"
+  },
+  "configs/scripts/agroprom": {
+    "type": "folder",
+    "size": 68449,
+    "count": {
+      "folders": 0,
+      "files": 95
+    }
+  },
+  "configs/scripts/agroprom_underground": {
+    "type": "folder",
+    "size": 22344,
+    "count": {
+      "folders": 0,
+      "files": 63
+    }
+  },
+  "configs/scripts/arena": {
+    "type": "folder",
+    "size": 12142,
+    "count": {
+      "folders": 0,
+      "files": 14
+    }
+  },
+  "configs/scripts/darkvalley": {
+    "type": "folder",
+    "size": 73269,
+    "count": {
+      "folders": 0,
+      "files": 70
+    }
+  },
+  "configs/scripts/escape": {
+    "type": "folder",
+    "size": 88830,
+    "count": {
+      "folders": 0,
+      "files": 65
+    }
+  },
+  "configs/scripts/garbage": {
+    "type": "folder",
+    "size": 114386,
+    "count": {
+      "folders": 0,
+      "files": 63
+    }
+  },
+  "configs/scripts/generator": {
+    "type": "folder",
+    "size": 29007,
+    "count": {
+      "folders": 0,
+      "files": 14
+    }
+  },
+  "configs/scripts/katacomb_hospital": {
+    "type": "folder",
+    "size": 131166,
+    "count": {
+      "folders": 0,
+      "files": 82
+    }
+  },
+  "configs/scripts/limansk": {
+    "type": "folder",
+    "size": 165824,
+    "count": {
+      "folders": 0,
+      "files": 77
+    }
+  },
+  "configs/scripts/marsh": {
+    "type": "folder",
+    "size": 39850,
+    "count": {
+      "folders": 0,
+      "files": 32
+    }
+  },
+  "configs/scripts/military": {
+    "type": "folder",
+    "size": 37901,
+    "count": {
+      "folders": 0,
+      "files": 44
+    }
+  },
+  "configs/scripts/military_nvidia": {
+    "type": "folder",
+    "size": 337,
+    "count": {
+      "folders": 0,
+      "files": 1
+    }
+  },
+  "configs/scripts/mob_home": {
+    "type": "folder",
+    "size": 152,
+    "count": {
+      "folders": 0,
+      "files": 1
+    }
+  },
+  "configs/scripts/red_forest": {
+    "type": "folder",
+    "size": 228462,
+    "count": {
+      "folders": 0,
+      "files": 115
+    }
+  },
+  "configs/scripts/stancia_2": {
+    "type": "folder",
+    "size": 34855,
+    "count": {
+      "folders": 0,
+      "files": 50
+    }
+  },
+  "configs/scripts/test_logic": {
+    "type": "folder",
+    "size": 1480,
+    "count": {
+      "folders": 0,
+      "files": 5
+    }
+  },
+  "configs/scripts/yantar": {
+    "type": "folder",
+    "size": 111954,
+    "count": {
+      "folders": 0,
+      "files": 85
+    }
+  },
+  "configs/scripts/bloodsuker.ltx": {
+    "type": "file",
+    "size": 333,
+    "hash": "0C83EA3BBCDFD64322C29E89DB6645ED237B9184"
+  },
+  "configs/scripts/box_door_wood.ltx": {
+    "type": "file",
+    "size": 708,
+    "hash": "724C55F7DFB35F3C08B20810888FD9F3AD13E62A"
+  },
+  "configs/scripts/distemper_test.ltx": {
+    "type": "file",
+    "size": 228,
+    "hash": "4AD7606DA3E79DA26863237F25E9D7454CD2161F"
+  },
+  "configs/scripts/door.ltx": {
+    "type": "file",
+    "size": 251,
+    "hash": "7A749D96B0195A7B01D5BEFBCA757D23B44422B5"
+  },
+  "configs/scripts/door_locked.ltx": {
+    "type": "file",
+    "size": 104,
+    "hash": "63028E9E6955BD9CEBA9FD586C73B98B5EC5C52F"
+  },
+  "configs/scripts/door_metal_large.ltx": {
+    "type": "file",
+    "size": 814,
+    "hash": "E36E3066B6D3D7977C01D5846824FB85C0530E57"
+  },
+  "configs/scripts/door_metal_large_free.ltx": {
+    "type": "file",
+    "size": 608,
+    "hash": "74D877D30DE7E280BEC3C2F21908C58E47489C31"
+  },
+  "configs/scripts/door_metal_large_open.ltx": {
+    "type": "file",
+    "size": 608,
+    "hash": "76BAEFA2787F786CFE3913526658BE5074A2E95E"
+  },
+  "configs/scripts/door_metal_large_unlocked.ltx": {
+    "type": "file",
+    "size": 607,
+    "hash": "389E15BB20A8E5E5AF94FC9E2811EED55E5139B9"
+  },
+  "configs/scripts/door_metal_small.ltx": {
+    "type": "file",
+    "size": 796,
+    "hash": "169C0F686D28270D7BB1EEBD6495C73EE1A7D97B"
+  },
+  "configs/scripts/door_metal_small_unlocked.ltx": {
+    "type": "file",
+    "size": 595,
+    "hash": "79799DCF7CE0518FF8C63C78474CCA86DA82175E"
+  },
+  "configs/scripts/door_wood_large.ltx": {
+    "type": "file",
+    "size": 787,
+    "hash": "CA44D161F0FC86A382B409F0B0DB8F136B7E4186"
+  },
+  "configs/scripts/door_wood_large_unlocked.ltx": {
+    "type": "file",
+    "size": 589,
+    "hash": "02779860C7F4C36BCC910239C650F8ACC8BD9FC1"
+  },
+  "configs/scripts/door_wood_small.ltx": {
+    "type": "file",
+    "size": 787,
+    "hash": "7584FDCB9929EE8E73610D19765A163455ECA1D6"
+  },
+  "configs/scripts/door_wood_small_unlocked.ltx": {
+    "type": "file",
+    "size": 589,
+    "hash": "B1466B4E9E55C47E53C0BCD01AF7D0E78767E12B"
+  },
+  "configs/scripts/dummy.ltx": {
+    "type": "file",
+    "size": 23,
+    "hash": "42493A549542B9A6B6BE6D3991C2FE13E003245A"
+  },
+  "configs/scripts/kat_hosp_door_wood_small_1.ltx": {
+    "type": "file",
+    "size": 826,
+    "hash": "F6730501B43A3A637474544CA1323D747FEE6EE7"
+  },
+  "configs/scripts/peacemaker_test.ltx": {
+    "type": "file",
+    "size": 1826,
+    "hash": "1D0C9201A12C7F1DE4B290C52956DF4EF923C6AB"
+  },
+  "configs/scripts/peacemaker_test2.ltx": {
+    "type": "file",
+    "size": 763,
+    "hash": "0D79BD489311639327245E128264EBE4FC401A11"
+  },
+  "configs/scripts/peacemaker_test3.ltx": {
+    "type": "file",
+    "size": 163,
+    "hash": "3CE25C16B1AF6A8AD2D8BACA96FABD1562427503"
+  },
+  "configs/scripts/safe_door_metal.ltx": {
+    "type": "file",
+    "size": 876,
+    "hash": "FD487259E6681891B37E4EAA06620B0D99A2E244"
+  },
+  "configs/scripts/slide_box_small.ltx": {
+    "type": "file",
+    "size": 814,
+    "hash": "E36E3066B6D3D7977C01D5846824FB85C0530E57"
+  },
+  "configs/scripts/test.ltx": {
+    "type": "file",
+    "size": 212,
+    "hash": "1601B48EFF7B40310E8CE33ACF61D86CF731E775"
+  },
+  "configs/scripts/test_exclusive.ltx": {
+    "type": "file",
+    "size": 123,
+    "hash": "3A307D2E05C72065F191224AEF7CFFB43929C801"
+  },
+  "configs/scripts/test_logic.ltx": {
+    "type": "file",
+    "size": 421,
+    "hash": "524C8A8E357FE78DA13FD223990EDF6E778E4E44"
+  },
+  "configs/scripts/test_logic2.ltx": {
+    "type": "file",
+    "size": 725,
+    "hash": "FF41A74831E49F925BF03DB99AAB9CA84862C693"
+  },
+  "configs/scripts/test_logic3.ltx": {
+    "type": "file",
+    "size": 1035,
+    "hash": "6FE6D02CC711FE1774618C5BAE2B888CE770C0C0"
+  },
+  "configs/scripts/test_messenger.ltx": {
+    "type": "file",
+    "size": 993,
+    "hash": "C5966618D243088BED93F27BBBBE443EE80FBD8F"
+  },
+  "configs/scripts/test_tgm_selo.ltx": {
+    "type": "file",
+    "size": 1123,
+    "hash": "5F81162B7EC0E04BC54781CD783A4958B7817179"
+  },
+  "configs/scripts/treasure_inventory_box.ltx": {
+    "type": "file",
+    "size": 106,
+    "hash": "E209B02379C811B8B7946EF30177564F25955671"
+  },
   "configs/text/rus/st_characters.xml": {
     "type": "file",
     "size": 5547,
@@ -2325,6 +2681,191 @@
     "size": 974,
     "hash": "43E895A321335B132A407B95A9CB62EED08B7422"
   },
+  "configs/ui/textures_descr/ui_alife.xml": {
+    "type": "file",
+    "size": 267,
+    "hash": "77845BE00B8449003F708CE8170CCDB33D582028"
+  },
+  "configs/ui/textures_descr/ui_asus_intro.xml": {
+    "type": "file",
+    "size": 201,
+    "hash": "49F421EA23BB1D54967B5DF7587BF7ED12E84C73"
+  },
+  "configs/ui/textures_descr/ui_buy_menu.xml": {
+    "type": "file",
+    "size": 3303,
+    "hash": "90DB1F58126D6F7E7D02969A25C29C43216C10E2"
+  },
+  "configs/ui/textures_descr/ui_common.xml": {
+    "type": "file",
+    "size": 46606,
+    "hash": "4329F766B16ADCE6C256EAC42C4A7A50EAE7133E"
+  },
+  "configs/ui/textures_descr/ui_hud.xml": {
+    "type": "file",
+    "size": 11183,
+    "hash": "5518A50FB439E826CD70DB52E7C3DC67DF63526C"
+  },
+  "configs/ui/textures_descr/ui_icon_equipment.xml": {
+    "type": "file",
+    "size": 214,
+    "hash": "81BC45CA2241DD8E95FC0EDB01D588A609A3FF92"
+  },
+  "configs/ui/textures_descr/ui_icons_map.xml": {
+    "type": "file",
+    "size": 194,
+    "hash": "6BD4D36447BEC443336DFFC946F9D550D2F2C0BE"
+  },
+  "configs/ui/textures_descr/ui_icons_npc.xml": {
+    "type": "file",
+    "size": 1507,
+    "hash": "B9EB4DDA535948FF305B43926A90BD9F9A9101B7"
+  },
+  "configs/ui/textures_descr/ui_iconstotal.xml": {
+    "type": "file",
+    "size": 13610,
+    "hash": "7B5F4AF7E1328E494F5D02407D925E8A71D287BE"
+  },
+  "configs/ui/textures_descr/ui_ingame.xml": {
+    "type": "file",
+    "size": 820,
+    "hash": "98CE128B130979DAD7590A70C681A1F07C358A44"
+  },
+  "configs/ui/textures_descr/ui_ingame2_back_01.xml": {
+    "type": "file",
+    "size": 143,
+    "hash": "237DECCFDFE970538A58A3FFB023303EF174EB56"
+  },
+  "configs/ui/textures_descr/ui_ingame2_back_02.xml": {
+    "type": "file",
+    "size": 225,
+    "hash": "20DE06FBBECFEE2BC5C8DA22EE7BCF22B6D7F578"
+  },
+  "configs/ui/textures_descr/ui_ingame2_back_03.xml": {
+    "type": "file",
+    "size": 143,
+    "hash": "4F9374C387AE15502058619719837696AA1DBB01"
+  },
+  "configs/ui/textures_descr/ui_ingame2_back_add2_w.xml": {
+    "type": "file",
+    "size": 417,
+    "hash": "CEDF0D58FBE29C1A3C61E0AF25DB13FCECCB4648"
+  },
+  "configs/ui/textures_descr/ui_ingame2_back_add3_w.xml": {
+    "type": "file",
+    "size": 421,
+    "hash": "A4E3293B2568C1B8D841F186726410280911E616"
+  },
+  "configs/ui/textures_descr/ui_ingame2_back_add_w.xml": {
+    "type": "file",
+    "size": 593,
+    "hash": "FEF4644D15A24158FEC91752F1DF1C69E2FC5796"
+  },
+  "configs/ui/textures_descr/ui_ingame2_common.xml": {
+    "type": "file",
+    "size": 15444,
+    "hash": "A0FD9891FC589C610166B0EA6B74C684946EA662"
+  },
+  "configs/ui/textures_descr/ui_inventory.xml": {
+    "type": "file",
+    "size": 1313,
+    "hash": "161FDC19899913869C973FFBB4D8F66CBE9626D1"
+  },
+  "configs/ui/textures_descr/ui_inventory2.xml": {
+    "type": "file",
+    "size": 6789,
+    "hash": "31B726BB3FF7B0D71A00C15C35E7FDF58835EAF3"
+  },
+  "configs/ui/textures_descr/ui_logos.xml": {
+    "type": "file",
+    "size": 1315,
+    "hash": "69091D7BFC1C7661F650ACF8A6F5962B2EAC3AF8"
+  },
+  "configs/ui/textures_descr/ui_magnifier2.xml": {
+    "type": "file",
+    "size": 131,
+    "hash": "63277D0F94512F51AAB7C8478959E431BD296394"
+  },
+  "configs/ui/textures_descr/ui_mainmenu.xml": {
+    "type": "file",
+    "size": 3838,
+    "hash": "5A5473E4A33A02BF13E5B9FA5C96E637F9EC9F2B"
+  },
+  "configs/ui/textures_descr/ui_mainmenu2.xml": {
+    "type": "file",
+    "size": 930,
+    "hash": "2C76E1BC7D5DC45373A600FE03D95A87EC35BB24"
+  },
+  "configs/ui/textures_descr/ui_map_description.xml": {
+    "type": "file",
+    "size": 1343,
+    "hash": "67633F720593076BF139D98272E162457DC86DAB"
+  },
+  "configs/ui/textures_descr/ui_models_multiplayer.xml": {
+    "type": "file",
+    "size": 1548,
+    "hash": "6355762E226BE51EABF2C3B6025E989D42072065"
+  },
+  "configs/ui/textures_descr/ui_mp_icon_rank.xml": {
+    "type": "file",
+    "size": 386,
+    "hash": "DFB9165F93719FCA2198C1EC38CCE293814C94E5"
+  },
+  "configs/ui/textures_descr/ui_mp_main.xml": {
+    "type": "file",
+    "size": 519,
+    "hash": "69DDC8BFDD46AFCDC82B4217F027CEE6853D8D90"
+  },
+  "configs/ui/textures_descr/ui_npc_monster.xml": {
+    "type": "file",
+    "size": 1731,
+    "hash": "243AE254E55FCCDF791888CBCF2A0420C248EB8C"
+  },
+  "configs/ui/textures_descr/ui_npc_unique.xml": {
+    "type": "file",
+    "size": 9015,
+    "hash": "EE598A7C9A17A6C8C9B0D546397B221F6191F53F"
+  },
+  "configs/ui/textures_descr/ui_numpad.xml": {
+    "type": "file",
+    "size": 1783,
+    "hash": "C6B93010EEBC37678B4F884454E8E573EC2529C1"
+  },
+  "configs/ui/textures_descr/ui_old_textures.xml": {
+    "type": "file",
+    "size": 7246,
+    "hash": "7482053A18088C1CF44E471693C245F0380F3A95"
+  },
+  "configs/ui/textures_descr/ui_pda.xml": {
+    "type": "file",
+    "size": 120,
+    "hash": "59FA2B42615E4610BF19E3032C9D9C171210D37F"
+  },
+  "configs/ui/textures_descr/ui_pda2.xml": {
+    "type": "file",
+    "size": 4006,
+    "hash": "B6E234C68976FFB78D48EC9F0D06A7F78927741D"
+  },
+  "configs/ui/textures_descr/ui_pda2_noice.xml": {
+    "type": "file",
+    "size": 10238,
+    "hash": "C4162CF360018B861B0CEE07D773F4C1A792C039"
+  },
+  "configs/ui/textures_descr/ui_statistics.xml": {
+    "type": "file",
+    "size": 2603,
+    "hash": "69F46ECCF63315106BFC939AB0FC1BC9B1C5CDE4"
+  },
+  "configs/ui/textures_descr/ui_team_logo.xml": {
+    "type": "file",
+    "size": 209,
+    "hash": "CF869B82E18B935122D4A71FFC335FF92BDB5DC4"
+  },
+  "configs/ui/textures_descr/ui_team_logo_small.xml": {
+    "type": "file",
+    "size": 222,
+    "hash": "85D197A11F182E28460FA0800A692BB6899A8E93"
+  },
   "configs/weapons/upgrades": {
     "type": "folder",
     "size": 283129,
@@ -2547,6 +3088,151 @@
     "type": "file",
     "size": 50733,
     "hash": "8E0CEA33C9F46AA4B2D543CC3D9420CE687A78BA"
+  },
+  "configs/weapons/upgrades/w_abakan_up.ltx": {
+    "type": "file",
+    "size": 15339,
+    "hash": "89A384F626235998CDBC50564FF1881E40135BEF"
+  },
+  "configs/weapons/upgrades/w_ak74_up.ltx": {
+    "type": "file",
+    "size": 16123,
+    "hash": "09FB0FF71A953CB37BF69FD60E8230E370EFDA1A"
+  },
+  "configs/weapons/upgrades/w_ak74u_up.ltx": {
+    "type": "file",
+    "size": 8481,
+    "hash": "E60096D276934E1C4EBE146581C742B767B8D0CA"
+  },
+  "configs/weapons/upgrades/w_beretta_up.ltx": {
+    "type": "file",
+    "size": 9511,
+    "hash": "3493338FA324C425CEA9BA7696D1FAF30FC011AC"
+  },
+  "configs/weapons/upgrades/w_bm16_up.ltx": {
+    "type": "file",
+    "size": 3010,
+    "hash": "CF77E0E0A901D41AE9F51F448F032BC8E04A15D1"
+  },
+  "configs/weapons/upgrades/w_colt1911_up.ltx": {
+    "type": "file",
+    "size": 8654,
+    "hash": "3BC1E2B8151A7B06936C7AE5186258584D902A2F"
+  },
+  "configs/weapons/upgrades/w_desert_eagle_up.ltx": {
+    "type": "file",
+    "size": 8843,
+    "hash": "B8C24BE4EAF26A34ED0078B599BA0F5C64688A7A"
+  },
+  "configs/weapons/upgrades/w_fn2000_up.ltx": {
+    "type": "file",
+    "size": 10626,
+    "hash": "08896D01ADC58BC8776279AD1732599525F0C1A5"
+  },
+  "configs/weapons/upgrades/w_fort_up.ltx": {
+    "type": "file",
+    "size": 9355,
+    "hash": "6DD5CC275C15797AF55538498060B0D200DC030D"
+  },
+  "configs/weapons/upgrades/w_g36_up.ltx": {
+    "type": "file",
+    "size": 14113,
+    "hash": "CF590D4147EABBE69B76F912102AF69B041D15EA"
+  },
+  "configs/weapons/upgrades/w_groza_up.ltx": {
+    "type": "file",
+    "size": 14341,
+    "hash": "8F2DDD920BC0B546327997233198D3E112F00759"
+  },
+  "configs/weapons/upgrades/w_hpsa_up.ltx": {
+    "type": "file",
+    "size": 9355,
+    "hash": "A81AB7ADD9103C3E01832FCEB6FB5C52B0CC1E57"
+  },
+  "configs/weapons/upgrades/w_l85_up.ltx": {
+    "type": "file",
+    "size": 14968,
+    "hash": "B9C7BFF34259BE80754CFFCCD7DDF8896B0BCE5D"
+  },
+  "configs/weapons/upgrades/w_lr300_up.ltx": {
+    "type": "file",
+    "size": 15343,
+    "hash": "CCB1517925F200317DE92A33E2036A6C5E9E2C70"
+  },
+  "configs/weapons/upgrades/w_mp5_up.ltx": {
+    "type": "file",
+    "size": 9533,
+    "hash": "841A551F922F2D13B73AF2111A5D7FA14214F8A3"
+  },
+  "configs/weapons/upgrades/w_pb_up.ltx": {
+    "type": "file",
+    "size": 4480,
+    "hash": "C022F31E5840FB4BCD0D519B982999D13C3DEA93"
+  },
+  "configs/weapons/upgrades/w_pkm_up.ltx": {
+    "type": "file",
+    "size": 7624,
+    "hash": "1882BF6B9EEA75BC7AB235834A68A17D6AEE5B95"
+  },
+  "configs/weapons/upgrades/w_pm_up.ltx": {
+    "type": "file",
+    "size": 9243,
+    "hash": "7C0A20337381D6511E2C2B1A52B8374417AB2AD1"
+  },
+  "configs/weapons/upgrades/w_sig220_up.ltx": {
+    "type": "file",
+    "size": 8561,
+    "hash": "EC3C54DD3D2D671FF8A7D76CC7CB564EC16C6E51"
+  },
+  "configs/weapons/upgrades/w_sig550_up.ltx": {
+    "type": "file",
+    "size": 16392,
+    "hash": "4355B86CDD483DC3CF6E69C1AA1A825F4B775BB0"
+  },
+  "configs/weapons/upgrades/w_spas12_up.ltx": {
+    "type": "file",
+    "size": 8609,
+    "hash": "853B401BC87865E653D6783F1CC5525FEF55DC27"
+  },
+  "configs/weapons/upgrades/w_svd_up.ltx": {
+    "type": "file",
+    "size": 7578,
+    "hash": "489740484CDB277E391F19E415BBDC46C7DC5703"
+  },
+  "configs/weapons/upgrades/w_svu_up.ltx": {
+    "type": "file",
+    "size": 7540,
+    "hash": "384611C38A7A935AA48957EF1C22AFFF10D46657"
+  },
+  "configs/weapons/upgrades/w_toz34_up.ltx": {
+    "type": "file",
+    "size": 4972,
+    "hash": "FF95902F663BD1E2818D8BF4BBC31F83D1C585CD"
+  },
+  "configs/weapons/upgrades/w_usp45_up.ltx": {
+    "type": "file",
+    "size": 8420,
+    "hash": "0269D4AB26E592511BB332FEAEDFC4C7084C59F0"
+  },
+  "configs/weapons/upgrades/w_val_up.ltx": {
+    "type": "file",
+    "size": 6724,
+    "hash": "43E608CAC8BBB5B89E374512BBF5CEF2EBC5B367"
+  },
+  "configs/weapons/upgrades/w_vintorez_up.ltx": {
+    "type": "file",
+    "size": 6825,
+    "hash": "333AA90EBC9C5C80125EBDAC559327B746F5B328"
+  },
+  "configs/weapons/upgrades/w_walther_up.ltx": {
+    "type": "file",
+    "size": 9513,
+    "hash": "A882BD7513A4841E7988F1AA203BBA660A1D7861"
+  },
+  "configs/weapons/upgrades/w_wincheaster1300_up.ltx": {
+    "type": "file",
+    "size": 9053,
+    "hash": "CC77E348A92E04E1E67689CDBADC1C109F964D5D"
   },
   "levels/agroprom": {
     "type": "folder",
@@ -2795,6 +3481,2101 @@
       "folders": 2,
       "files": 30
     }
+  },
+  "levels/agroprom/terrain": {
+    "type": "folder",
+    "size": 2097408,
+    "count": {
+      "folders": 0,
+      "files": 2
+    }
+  },
+  "levels/agroprom/build.lights": {
+    "type": "file",
+    "size": 97160,
+    "hash": "DDA1AD97062C5D759E8157B504CA7F444D55B8E3"
+  },
+  "levels/agroprom/build_details.dds": {
+    "type": "file",
+    "size": 349672,
+    "hash": "B0E26194D168342111F47E0AE8C6E543CF321DCD"
+  },
+  "levels/agroprom/level": {
+    "type": "file",
+    "size": 4877718,
+    "hash": "006AA963D05234AF9F6486E92BD728FB8CD2D6EA"
+  },
+  "levels/agroprom/level.ai": {
+    "type": "file",
+    "size": 8630415,
+    "hash": "7A75F3233DB17BAB4A985822D19DE46B716B073E"
+  },
+  "levels/agroprom/level.cform": {
+    "type": "file",
+    "size": 36103704,
+    "hash": "1849DCB16CC10CBF4C11F74A3D5E1C0B8B8A41E7"
+  },
+  "levels/agroprom/level.details": {
+    "type": "file",
+    "size": 1653116,
+    "hash": "5741BDE63E75ADF28C4F1C3B6C2A08A3C32C2B1E"
+  },
+  "levels/agroprom/level.env_mod": {
+    "type": "file",
+    "size": 12,
+    "hash": "0000000004000000170000000000000000000000"
+  },
+  "levels/agroprom/level.fog_vol": {
+    "type": "file",
+    "size": 6,
+    "hash": "0300000000000000000000000000000000000000"
+  },
+  "levels/agroprom/level.game": {
+    "type": "file",
+    "size": 84662,
+    "hash": "BED0F31FB84313354EB2DBFAA5774EB43FF644E9"
+  },
+  "levels/agroprom/level.geom": {
+    "type": "file",
+    "size": 81535922,
+    "hash": "DC58D5BE63A29A96689059DD3F0EE49923F8DEB1"
+  },
+  "levels/agroprom/level.geomx": {
+    "type": "file",
+    "size": 24902828,
+    "hash": "AFA1DA9B0F7AE9EE03FA0A7562ED67FE1E50B784"
+  },
+  "levels/agroprom/level.hom": {
+    "type": "file",
+    "size": 74420,
+    "hash": "0C2AF8BD7576AC77CB64771BA3AF3E2870446A80"
+  },
+  "levels/agroprom/level.ltx": {
+    "type": "file",
+    "size": 459,
+    "hash": "3015681686D4EF8516BBA0AB53A3A02E29BB7E17"
+  },
+  "levels/agroprom/level.ps_static": {
+    "type": "file",
+    "size": 1855,
+    "hash": "24F9DC7465C0CEEBC687F02B9F1778BC320A3685"
+  },
+  "levels/agroprom/level.snd_static": {
+    "type": "file",
+    "size": 272,
+    "hash": "413362192DF2BB8E2D0594E5C4BF5964D64E20F4"
+  },
+  "levels/agroprom/level.spawn": {
+    "type": "file",
+    "size": 293541,
+    "hash": "41C9B53E5DF7733CB66E3AFDD42A1CAA97AF8E96"
+  },
+  "levels/agroprom/level.wallmarks": {
+    "type": "file",
+    "size": 242044,
+    "hash": "A822D37BC45B43313E5B0A7D46E22D76FD4B24E4"
+  },
+  "levels/agroprom/level_lods.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "18A800E7DF6F9F9D24795B2761D0CDEB0B7C027B"
+  },
+  "levels/agroprom/level_lods_nm.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "79761AFBF6EB8C05398DF153196653737248DFBD"
+  },
+  "levels/agroprom/lmap#1_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "9ED21F6D2F68A3548CABA494C59FDD0A8EFEE36C"
+  },
+  "levels/agroprom/lmap#1_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "8F4E934D0500D2F89CEB28B35CCDE995A8159726"
+  },
+  "levels/agroprom/lmap#2_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "9CC723F29D3955CC3764F92515F83DEE9C2106C2"
+  },
+  "levels/agroprom/lmap#2_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "AF6C269DDDB764B9A48BA09E61E7DE3441E489FB"
+  },
+  "levels/agroprom/lmap#3_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "B7BA34B91ADE2379C8B7640352BD78A2B5FD1012"
+  },
+  "levels/agroprom/lmap#3_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "AA2D342220E6147A358F7FA737C2B4DBC3D8BAF9"
+  },
+  "levels/agroprom/lmap#4_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "8B0D537DE52BDADC4C6546C534DE7205188780F4"
+  },
+  "levels/agroprom/lmap#4_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "13388745D4FD6CE057C36A221165DFB09312EAB9"
+  },
+  "levels/agroprom/lmap#5_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "B9B39943BBF19B86205DAB181CD706AB1E5FE32D"
+  },
+  "levels/agroprom/lmap#5_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "5CFDF1D3F143AC38348D7E6529AA2598CFF25204"
+  },
+  "levels/agroprom/lmap#6_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "DECA28CC3C126D71EF29909E59E8E9174AA70834"
+  },
+  "levels/agroprom/lmap#6_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "1790A25A84E1FECD2FA3A5CC63BD72ED4624FF71"
+  },
+  "levels/agroprom_underground/build.lights": {
+    "type": "file",
+    "size": 68976,
+    "hash": "89B043BA85477046CF9D157189406B441E6C80B6"
+  },
+  "levels/agroprom_underground/level": {
+    "type": "file",
+    "size": 1502338,
+    "hash": "1E16F33B9BEC6FC3EDC087B2120A4FD12A8C1CCF"
+  },
+  "levels/agroprom_underground/level.ai": {
+    "type": "file",
+    "size": 123060,
+    "hash": "3E45A8512A13CE8A3EFF2A01AC3F0AB0E47B7D99"
+  },
+  "levels/agroprom_underground/level.cform": {
+    "type": "file",
+    "size": 7588432,
+    "hash": "0E70ACA572E6E48434D315106D65CF4BB3898C03"
+  },
+  "levels/agroprom_underground/level.env_mod": {
+    "type": "file",
+    "size": 12,
+    "hash": "0000000004000000170000000000000000000000"
+  },
+  "levels/agroprom_underground/level.fog_vol": {
+    "type": "file",
+    "size": 9694,
+    "hash": "A0502C992CB2045F596D992E98B95F2CDB62D0B4"
+  },
+  "levels/agroprom_underground/level.game": {
+    "type": "file",
+    "size": 5873,
+    "hash": "A49559C4213C1EC538ABCD8628A76263018D5FAA"
+  },
+  "levels/agroprom_underground/level.geom": {
+    "type": "file",
+    "size": 29345196,
+    "hash": "755878D10560EDDE17386D4D99D3D2A317FE4D08"
+  },
+  "levels/agroprom_underground/level.geomx": {
+    "type": "file",
+    "size": 13255268,
+    "hash": "6052564D6F01F352C9B9F14D997C57FA019D0E73"
+  },
+  "levels/agroprom_underground/level.hom": {
+    "type": "file",
+    "size": 38340,
+    "hash": "01AD598E0D59EE98A2863111E5664A3692532A70"
+  },
+  "levels/agroprom_underground/level.ltx": {
+    "type": "file",
+    "size": 432,
+    "hash": "D0B3C20702B023A5B3363A3C1BC6CD10C6471719"
+  },
+  "levels/agroprom_underground/level.ps_static": {
+    "type": "file",
+    "size": 568,
+    "hash": "9F77C31903188C39CB9DF6C7F11217C78D90AD63"
+  },
+  "levels/agroprom_underground/level.snd_static": {
+    "type": "file",
+    "size": 2179,
+    "hash": "F5655515B0B82281C62F3D010F54BFC05A45503C"
+  },
+  "levels/agroprom_underground/level.som": {
+    "type": "file",
+    "size": 42172,
+    "hash": "589C036714F9201A3E5495EFB4C5D2BCA4730AE0"
+  },
+  "levels/agroprom_underground/level.spawn": {
+    "type": "file",
+    "size": 72115,
+    "hash": "97DAB254C74EB53142474136214653E543A1408B"
+  },
+  "levels/agroprom_underground/level_lods.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "4072926CEBD560FD5EDD32E731350B8B7FBC6382"
+  },
+  "levels/agroprom_underground/level_lods_nm.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "7610EB6612E37EC53A10AB7F88A06FC1CCCFDC36"
+  },
+  "levels/agroprom_underground/lmap#1_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "6CCA0CBF98FCD5B632FCD8F8C540DFE8B44B40D4"
+  },
+  "levels/agroprom_underground/lmap#1_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "83199C7F78C8959C43AF0592AE29DE9F09590AC9"
+  },
+  "levels/agroprom_underground/lmap#2_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "993225214B28ECDC5EF2CF1B0787C7B09FF2E1D6"
+  },
+  "levels/agroprom_underground/lmap#2_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "ABD05A3CBE3FFC48CFE72CF0F590777DD4ACEFFF"
+  },
+  "levels/darkvalley/meshes": {
+    "type": "folder",
+    "size": 271708,
+    "count": {
+      "folders": 0,
+      "files": 27
+    }
+  },
+  "levels/darkvalley/terrain": {
+    "type": "folder",
+    "size": 2097408,
+    "count": {
+      "folders": 0,
+      "files": 2
+    }
+  },
+  "levels/darkvalley/build.lights": {
+    "type": "file",
+    "size": 65336,
+    "hash": "67AB6B7EE736497658B5F3BFAEC0EAC926DE7083"
+  },
+  "levels/darkvalley/build_details.dds": {
+    "type": "file",
+    "size": 349672,
+    "hash": "6984191E64EB306662B2C75DE1999CEB8CFD8605"
+  },
+  "levels/darkvalley/level": {
+    "type": "file",
+    "size": 4047870,
+    "hash": "DF44364DD447A2E6653B3B2FE5443C34E4A1EA54"
+  },
+  "levels/darkvalley/level.ai": {
+    "type": "file",
+    "size": 8302458,
+    "hash": "9C2A5E0B5EFD3A14318FB435D5E70F9AA26C8603"
+  },
+  "levels/darkvalley/level.cform": {
+    "type": "file",
+    "size": 29665160,
+    "hash": "A8C33E58C9C1A5AF4688C05369F812BD91F3A951"
+  },
+  "levels/darkvalley/level.details": {
+    "type": "file",
+    "size": 3216184,
+    "hash": "D140533E376276938606D17B3017E8AD361E9F7D"
+  },
+  "levels/darkvalley/level.env_mod": {
+    "type": "file",
+    "size": 12,
+    "hash": "0000000004000000170000000000000000000000"
+  },
+  "levels/darkvalley/level.fog_vol": {
+    "type": "file",
+    "size": 6,
+    "hash": "0300000000000000000000000000000000000000"
+  },
+  "levels/darkvalley/level.game": {
+    "type": "file",
+    "size": 90405,
+    "hash": "6531E2138AADDAAD530348DB5A0F9698EB6040C9"
+  },
+  "levels/darkvalley/level.geom": {
+    "type": "file",
+    "size": 73527254,
+    "hash": "0588B75166533E67C2ABCB656C4DAF6C8744E19B"
+  },
+  "levels/darkvalley/level.geomx": {
+    "type": "file",
+    "size": 22802346,
+    "hash": "AE18476265EA8F3F7949156C98CC0431F9A4931A"
+  },
+  "levels/darkvalley/level.hom": {
+    "type": "file",
+    "size": 25780,
+    "hash": "D581DE3EC07B9BABECB6623301CC2B2A5A669DA4"
+  },
+  "levels/darkvalley/level.ltx": {
+    "type": "file",
+    "size": 791,
+    "hash": "E1330D9568014D26686732ED595D44BB90FC40D6"
+  },
+  "levels/darkvalley/level.ps_static": {
+    "type": "file",
+    "size": 1381,
+    "hash": "E2B89A3C8928AF011593E1DE8C245C21B30A26DE"
+  },
+  "levels/darkvalley/level.snd_static": {
+    "type": "file",
+    "size": 97,
+    "hash": "2A90CF2965E312ABE3742BA1DC090BAE416B8A29"
+  },
+  "levels/darkvalley/level.spawn": {
+    "type": "file",
+    "size": 236628,
+    "hash": "25686FE376918106A7F04602AE3984C9530D110F"
+  },
+  "levels/darkvalley/level.wallmarks": {
+    "type": "file",
+    "size": 2201,
+    "hash": "532B7792CCDD4A121EB109DBDE17A47BBED0CD88"
+  },
+  "levels/darkvalley/level_lods.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "5A63163D1DFEA57BDD34AA1B34B48FB844621266"
+  },
+  "levels/darkvalley/level_lods_nm.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "32C087AAE05774B7424A815693BB356464D13E61"
+  },
+  "levels/darkvalley/lmap#1_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "3DE489D9AF6F130924A40323B99B8934D570FF1A"
+  },
+  "levels/darkvalley/lmap#1_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "932FCBADB72627299828FC4701D96045152F54D0"
+  },
+  "levels/darkvalley/lmap#2_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "DCE24B4BA7C71D1BC331528A10CEBCDC529FA00A"
+  },
+  "levels/darkvalley/lmap#2_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "1D0C93281384904347D24D100B87720024D25DA7"
+  },
+  "levels/darkvalley/lmap#3_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "ABA620365C03D6B6CB630928095889F9184E8E59"
+  },
+  "levels/darkvalley/lmap#3_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "235DF4C0730D970689EEB848C0A77BC5FCB8B429"
+  },
+  "levels/darkvalley/lmap#4_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "F620D08074B220D82AB830D771AC27CEC5101F8E"
+  },
+  "levels/darkvalley/lmap#4_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "2D88B8034F2B57568A3074C6D06C87151F1A17C4"
+  },
+  "levels/darkvalley/lmap#5_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "9361DCDBF7E01FC252231839339C70CB079EA261"
+  },
+  "levels/darkvalley/lmap#5_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "D21E6BD21DA604EB7AC1CAB9399A91BEA9479533"
+  },
+  "levels/darkvalley/lmap#6_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "4D1C3982F8493E5A3946F41A0A900A9B6520F77E"
+  },
+  "levels/darkvalley/lmap#6_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "794353CE229921E6605AC11D73C66E43D0910F0A"
+  },
+  "levels/darkvalley/lmap#7_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "C26CAB687EBD0120039A5665A6C080A0BA81779B"
+  },
+  "levels/darkvalley/lmap#7_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "F7038D7185196603C1F3E7772D76A5D54AF29F33"
+  },
+  "levels/darkvalley/lmap#8_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "8A1AAB7FD272B7D87E1E926A4C61DBA737836030"
+  },
+  "levels/darkvalley/lmap#8_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "D30D41A4C3D64EF13597DA6E53EE474FBD44C06B"
+  },
+  "levels/escape/meshes": {
+    "type": "folder",
+    "size": 454723,
+    "count": {
+      "folders": 0,
+      "files": 71
+    }
+  },
+  "levels/escape/terrain": {
+    "type": "folder",
+    "size": 8388864,
+    "count": {
+      "folders": 0,
+      "files": 2
+    }
+  },
+  "levels/escape/build.lights": {
+    "type": "file",
+    "size": 86968,
+    "hash": "42DD8E30F06BBE17D0E6A6178FE4D505CE3322DA"
+  },
+  "levels/escape/build_details.dds": {
+    "type": "file",
+    "size": 174904,
+    "hash": "976AF2C7F6B8AE18FFF2D0826B59C251F9FC86D9"
+  },
+  "levels/escape/level": {
+    "type": "file",
+    "size": 5667445,
+    "hash": "BE7D8B0262A168561BDB45A9D3AF18275AFDC81E"
+  },
+  "levels/escape/level.ai": {
+    "type": "file",
+    "size": 14373929,
+    "hash": "824F974679C2B9810B5D26D6DBEB6ED06835C5F0"
+  },
+  "levels/escape/level.cform": {
+    "type": "file",
+    "size": 39386248,
+    "hash": "65B0E0EDBBCDBAC74D205D572D90B8390C87EC9E"
+  },
+  "levels/escape/level.details": {
+    "type": "file",
+    "size": 10269652,
+    "hash": "8BC1635B27294015B81C198C25EE5BCD9E795C27"
+  },
+  "levels/escape/level.env_mod": {
+    "type": "file",
+    "size": 12,
+    "hash": "0000000004000000170000000000000000000000"
+  },
+  "levels/escape/level.fog_vol": {
+    "type": "file",
+    "size": 6,
+    "hash": "0300000000000000000000000000000000000000"
+  },
+  "levels/escape/level.game": {
+    "type": "file",
+    "size": 91210,
+    "hash": "A3236910BE0288166214396061A1909F8B452026"
+  },
+  "levels/escape/level.geom": {
+    "type": "file",
+    "size": 82445098,
+    "hash": "B41650BACDC7C27F13AC913CBA664E53F43862DA"
+  },
+  "levels/escape/level.geomx": {
+    "type": "file",
+    "size": 21710210,
+    "hash": "B58AA2B9D842F1E0C7154F8C8196563D15544C03"
+  },
+  "levels/escape/level.hom": {
+    "type": "file",
+    "size": 53700,
+    "hash": "2E97BADD19A8786811C0D190131C7A9A998F4D2D"
+  },
+  "levels/escape/level.ltx": {
+    "type": "file",
+    "size": 497,
+    "hash": "1ED79968A2176FB48CD88912C3112CC610A6A238"
+  },
+  "levels/escape/level.ps_static": {
+    "type": "file",
+    "size": 217,
+    "hash": "41B75209ECDCF2A56D0C752E3D8F96CF74F17349"
+  },
+  "levels/escape/level.snd_static": {
+    "type": "file",
+    "size": 250,
+    "hash": "605D4734BE9A2E6D520944E444162D2D928CEDD6"
+  },
+  "levels/escape/level.som": {
+    "type": "file",
+    "size": 1164,
+    "hash": "0AC333E9E7BD8E956F8A711FBC979425CDAEEEF7"
+  },
+  "levels/escape/level.spawn": {
+    "type": "file",
+    "size": 357731,
+    "hash": "9D620FFD8C0001425175CB5672C12F1C5DC27EEB"
+  },
+  "levels/escape/level_lods.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "43A356E58CD09826768D387EDE93680B3F779C53"
+  },
+  "levels/escape/level_lods_nm.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "499ED346F54A3794AFF4609097EDB98204956BD8"
+  },
+  "levels/escape/lmap#1_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "2AFC53F2C8D4B10B5F81FC7D20D214C40D2C2D62"
+  },
+  "levels/escape/lmap#1_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "976DC364BA3D7D13FC1F41742609B12866EB2988"
+  },
+  "levels/escape/lmap#2_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "E360A63A5D2A37425A2B9809301C87D6FE0682D2"
+  },
+  "levels/escape/lmap#2_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "9F50D9483DE9F0FEF878BF11D3BB9B8447FF2345"
+  },
+  "levels/escape/lmap#3_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "CCCDD4FED157AD905C9548DF1DC2D714C1F7B2DF"
+  },
+  "levels/escape/lmap#3_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "E0054031B4C360D39F3AE16A1907B9A2DD2C711C"
+  },
+  "levels/escape/lmap#4_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "08F2CC0250B791A6F392B5CCEB6156EBDFE5678D"
+  },
+  "levels/escape/lmap#4_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "FCFE64851A27D0E735CE983CCF38F57D7DD20F98"
+  },
+  "levels/escape/lmap#5_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "799CF421D0B628B94C616D2FEA8361344E25923A"
+  },
+  "levels/escape/lmap#5_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "03592B86F9DD67526FAC51BA87C8D87A61C57DDC"
+  },
+  "levels/escape/lmap#6_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "C7034B500EA30D97BD9638F2B439EE893A0E0685"
+  },
+  "levels/escape/lmap#6_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "FD3C6E12E1FC3D0BE7CBA59FF136C3FF707C1AF4"
+  },
+  "levels/escape/lmap#7_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "964ABF10C1CC6AE9F2DD5258130E37C8F7D4C160"
+  },
+  "levels/escape/lmap#7_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "CAEBBCAF8B6FE5B8A3A4B79C8BC6A53300F5560C"
+  },
+  "levels/garbage/meshes": {
+    "type": "folder",
+    "size": 102717,
+    "count": {
+      "folders": 0,
+      "files": 17
+    }
+  },
+  "levels/garbage/terrain": {
+    "type": "folder",
+    "size": 2097408,
+    "count": {
+      "folders": 0,
+      "files": 2
+    }
+  },
+  "levels/garbage/build.lights": {
+    "type": "file",
+    "size": 64088,
+    "hash": "C33166AA5F2964A4DB82BB312AE2136EEED9C6E5"
+  },
+  "levels/garbage/build_details.dds": {
+    "type": "file",
+    "size": 349672,
+    "hash": "43F8CD96C94A87F29E0E9092328AAE85BD01CD0E"
+  },
+  "levels/garbage/level": {
+    "type": "file",
+    "size": 3915063,
+    "hash": "689A1ABE461849DE9EEE2696E5D9111150C07F4B"
+  },
+  "levels/garbage/level.ai": {
+    "type": "file",
+    "size": 8235574,
+    "hash": "5B11859D264D7B31BC766E9930A305C9166B879E"
+  },
+  "levels/garbage/level.cform": {
+    "type": "file",
+    "size": 36137652,
+    "hash": "00B37F7BA1BC4F1BF48617C18D1902A1E756249F"
+  },
+  "levels/garbage/level.details": {
+    "type": "file",
+    "size": 2207600,
+    "hash": "B736E1F53A95FF067388492DB4D8D6CCBB8FE599"
+  },
+  "levels/garbage/level.env_mod": {
+    "type": "file",
+    "size": 12,
+    "hash": "0000000004000000170000000000000000000000"
+  },
+  "levels/garbage/level.fog_vol": {
+    "type": "file",
+    "size": 6,
+    "hash": "0300000000000000000000000000000000000000"
+  },
+  "levels/garbage/level.game": {
+    "type": "file",
+    "size": 96383,
+    "hash": "D854EA6B5BE6DD73604F925B9405D907DC80C8C3"
+  },
+  "levels/garbage/level.geom": {
+    "type": "file",
+    "size": 65647800,
+    "hash": "FA12984BCAE5BA1950408ED5B484053510ABC74D"
+  },
+  "levels/garbage/level.geomx": {
+    "type": "file",
+    "size": 20043744,
+    "hash": "FC6DF063B0C47FA1D1246EA9B5C86A02E5D4AD47"
+  },
+  "levels/garbage/level.hom": {
+    "type": "file",
+    "size": 18620,
+    "hash": "9C8DD56BAC6D163D1C49826098FEFA36EC52FD1D"
+  },
+  "levels/garbage/level.ltx": {
+    "type": "file",
+    "size": 184,
+    "hash": "CB6899B32C008152CC80C6092295C74B310E5C2B"
+  },
+  "levels/garbage/level.ps_static": {
+    "type": "file",
+    "size": 2915,
+    "hash": "ACE43D0075FECF6F39A63504AD60FF20BEE29898"
+  },
+  "levels/garbage/level.snd_static": {
+    "type": "file",
+    "size": 100,
+    "hash": "7A17C54BAFA9DF363BA1910ED6B0EFF3D168D580"
+  },
+  "levels/garbage/level.spawn": {
+    "type": "file",
+    "size": 302915,
+    "hash": "2CED3417221377456E36617F969E2B7C1174AF8C"
+  },
+  "levels/garbage/level.wallmarks": {
+    "type": "file",
+    "size": 2627,
+    "hash": "B1A6FEC7E774257E3582A33D39AFF2155892DD58"
+  },
+  "levels/garbage/level_lods.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "9218B59444A3A7D6ECBB5988EC3BC400FEBB516C"
+  },
+  "levels/garbage/level_lods_nm.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "96FF7176F62D9D2C6BB614692396006C4CCF02C2"
+  },
+  "levels/garbage/level_rs.spawn": {
+    "type": "file",
+    "size": 1698,
+    "hash": "C63D087110C0603DF3CCD10AA9AB5C230682BC21"
+  },
+  "levels/garbage/lmap#1_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "6647FB4798A1214B84F48AB95E9D427FF2F6B4EC"
+  },
+  "levels/garbage/lmap#1_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "7D211A4BFEFD15A6CCC3105C54C8AAC4F43E2135"
+  },
+  "levels/garbage/lmap#2_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "FB3CC8E83F6E34BFE6D695358101027EAA8BE696"
+  },
+  "levels/garbage/lmap#2_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "B6B6FEE13775244BDD976642970525ACA60CEE44"
+  },
+  "levels/garbage/lmap#3_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "EA9CAE050957410240C43F1C7E44DD69F7BE3949"
+  },
+  "levels/garbage/lmap#3_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "968F20546A91AC9156E9253997B9754FBE7D8D3C"
+  },
+  "levels/garbage/lmap#4_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "5B3EFFB1851626FD539060948C8D41F37002F414"
+  },
+  "levels/garbage/lmap#4_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "F00284503C798E15617AFBD9DD1A79D1B2DC8BED"
+  },
+  "levels/garbage/lmap#5_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "09103C38A4ED9158618D09D14B875C6D2A3EDD8D"
+  },
+  "levels/garbage/lmap#5_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "A0FB7D1D3600EE33C326CF8499651A5389F97E7B"
+  },
+  "levels/garbage/lmap#6_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "F5DF002497956DD98ABF65AD6E881F86D74FCB00"
+  },
+  "levels/garbage/lmap#6_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "9A31E740D912A0CAD48E7B9FCFCA8DBF3DA5BC20"
+  },
+  "levels/garbage/lmap#7_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "0F4418F7B9640FF8949A71FC910C6336A854D0E4"
+  },
+  "levels/garbage/lmap#7_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "F1F52FEBF22FDA24B2922C061FFFC95CF85A06B8"
+  },
+  "levels/garbage/lmap#8_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "6ABF940AADC164E9A79740C00C14759C793A761D"
+  },
+  "levels/garbage/lmap#8_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "BC929EA6D2929E0BDEBFE3BADAEB7061623E1978"
+  },
+  "levels/hospital/terrain": {
+    "type": "folder",
+    "size": 2097408,
+    "count": {
+      "folders": 0,
+      "files": 2
+    }
+  },
+  "levels/hospital/build.lights": {
+    "type": "file",
+    "size": 50776,
+    "hash": "D436ABF2C84CB9EB1962EF1B2A465E34BA0D9195"
+  },
+  "levels/hospital/build_details.dds": {
+    "type": "file",
+    "size": 174904,
+    "hash": "976AF2C7F6B8AE18FFF2D0826B59C251F9FC86D9"
+  },
+  "levels/hospital/level": {
+    "type": "file",
+    "size": 827372,
+    "hash": "65D8A7FF350345B14C797B750B9FB081C3DE51DF"
+  },
+  "levels/hospital/level.ai": {
+    "type": "file",
+    "size": 180951,
+    "hash": "80D7D921AABEB7084464CC46CB60D72242B9857F"
+  },
+  "levels/hospital/level.cform": {
+    "type": "file",
+    "size": 8920404,
+    "hash": "8ABC3DAFBA3B10DE21AEC5E11C793E49ED23CD2B"
+  },
+  "levels/hospital/level.details": {
+    "type": "file",
+    "size": 114260,
+    "hash": "668EC51809F35F4A579AACD2A7A5029ECC3835EE"
+  },
+  "levels/hospital/level.env_mod": {
+    "type": "file",
+    "size": 12,
+    "hash": "0000000004000000170000000000000000000000"
+  },
+  "levels/hospital/level.fog_vol": {
+    "type": "file",
+    "size": 6,
+    "hash": "0300000000000000000000000000000000000000"
+  },
+  "levels/hospital/level.game": {
+    "type": "file",
+    "size": 26292,
+    "hash": "336C6925DF2784EFA2056A197AEBC3FADD99FC1E"
+  },
+  "levels/hospital/level.geom": {
+    "type": "file",
+    "size": 24904140,
+    "hash": "ECD3380FA1BD1D01768D45C2F626864EFA05FF21"
+  },
+  "levels/hospital/level.geomx": {
+    "type": "file",
+    "size": 6288754,
+    "hash": "6980578CCA676D684E6B39F9DA19D616DC8DA208"
+  },
+  "levels/hospital/level.hom": {
+    "type": "file",
+    "size": 33220,
+    "hash": "87FFCF3724ADA938AAC1B0D53981FC104D2795B5"
+  },
+  "levels/hospital/level.ltx": {
+    "type": "file",
+    "size": 647,
+    "hash": "C69EF2C6DD3E9D2561A904096A567D370D54C09F"
+  },
+  "levels/hospital/level.ps_static": {
+    "type": "file",
+    "size": 487,
+    "hash": "CA64B11FA30D4A52CF839BF70006BC8174AEB472"
+  },
+  "levels/hospital/level.snd_static": {
+    "type": "file",
+    "size": 485,
+    "hash": "758CDF27CE0BE331DC05C704F0CD32E99FB735A7"
+  },
+  "levels/hospital/level.spawn": {
+    "type": "file",
+    "size": 99101,
+    "hash": "A4DD99B02B0BC003A0EE6DC0145FD5411CA223FF"
+  },
+  "levels/hospital/level_lods.dds": {
+    "type": "file",
+    "size": 2796368,
+    "hash": "4FE3E396A30B435D240B34FBE884A5BD67B9DD4F"
+  },
+  "levels/hospital/level_lods_nm.dds": {
+    "type": "file",
+    "size": 2796368,
+    "hash": "DE61240D94CF9FC80FEA0CFF4783F22EE0BCFA94"
+  },
+  "levels/hospital/lmap#1_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "307EF1583DC08903DDE11889176E4D5FE62E8193"
+  },
+  "levels/hospital/lmap#1_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "8FCA927566A6A776C5CA7563E9A9A9A03ED82A0B"
+  },
+  "levels/hospital/lmap#2_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "CE3541CA0122DD31EFFA669BA784927989331353"
+  },
+  "levels/hospital/lmap#2_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "73A575799A4D0685F215D2A13C06204BF5F84DAC"
+  },
+  "levels/limansk/meshes": {
+    "type": "folder",
+    "size": 128482,
+    "count": {
+      "folders": 0,
+      "files": 29
+    }
+  },
+  "levels/limansk/terrain": {
+    "type": "folder",
+    "size": 8388864,
+    "count": {
+      "folders": 0,
+      "files": 2
+    }
+  },
+  "levels/limansk/build.lights": {
+    "type": "file",
+    "size": 49424,
+    "hash": "0EFEB31E6606FA6B0B82FD81EC4A9898DFFE94CF"
+  },
+  "levels/limansk/build_details.dds": {
+    "type": "file",
+    "size": 349672,
+    "hash": "43F8CD96C94A87F29E0E9092328AAE85BD01CD0E"
+  },
+  "levels/limansk/level": {
+    "type": "file",
+    "size": 3014085,
+    "hash": "A4092BB428A1A62362A194584B942DA2F87DE424"
+  },
+  "levels/limansk/level.ai": {
+    "type": "file",
+    "size": 1415108,
+    "hash": "2D6B8811A6CE76DDC25DCACD14938251FD5F46F0"
+  },
+  "levels/limansk/level.cform": {
+    "type": "file",
+    "size": 31628368,
+    "hash": "72F2086BDD8602EE334BEDEF293708B0EC7748B9"
+  },
+  "levels/limansk/level.details": {
+    "type": "file",
+    "size": 4021360,
+    "hash": "F17E5E10BF8252C4DE9888DEB132B04980AF6F7F"
+  },
+  "levels/limansk/level.env_mod": {
+    "type": "file",
+    "size": 12,
+    "hash": "0000000004000000170000000000000000000000"
+  },
+  "levels/limansk/level.fog_vol": {
+    "type": "file",
+    "size": 6,
+    "hash": "0300000000000000000000000000000000000000"
+  },
+  "levels/limansk/level.game": {
+    "type": "file",
+    "size": 54303,
+    "hash": "9885F5AFFFC43658E91092B21EE51E41DB167023"
+  },
+  "levels/limansk/level.geom": {
+    "type": "file",
+    "size": 67502134,
+    "hash": "CD22BB1305384AF4979DB591D60D29FD0ADBBDF4"
+  },
+  "levels/limansk/level.geomx": {
+    "type": "file",
+    "size": 16295492,
+    "hash": "77E373AEE76B7DB33EA9C4C4F58231E9F401BE86"
+  },
+  "levels/limansk/level.hom": {
+    "type": "file",
+    "size": 19180,
+    "hash": "3E0CABCB4AFB275663F7E6C0F4FF44B2AE19E69D"
+  },
+  "levels/limansk/level.ltx": {
+    "type": "file",
+    "size": 928,
+    "hash": "EDC2BCD6AD354D6063946CEC9B12EC738EF398A6"
+  },
+  "levels/limansk/level.ps_static": {
+    "type": "file",
+    "size": 1197,
+    "hash": "159FE8827FB78831ED0463F0F9EFDC18BFDD439F"
+  },
+  "levels/limansk/level.snd_static": {
+    "type": "file",
+    "size": 1287,
+    "hash": "43FB246715174CB07486719737D208CFE0C1842A"
+  },
+  "levels/limansk/level.spawn": {
+    "type": "file",
+    "size": 170048,
+    "hash": "7E84EAA6F04C49EC3061920E16D4B07B017EE615"
+  },
+  "levels/limansk/level.wallmarks": {
+    "type": "file",
+    "size": 152539,
+    "hash": "FB96D6BB8A4C6F1C0A2C4BDFD9B299573532C9BB"
+  },
+  "levels/limansk/level_lods.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "87FD8A1928C0F5B68BBDCAF0624F62BB896E57C5"
+  },
+  "levels/limansk/level_lods_nm.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "8D7D64D026900E08599596D5FAA25C47FA4030E5"
+  },
+  "levels/limansk/lmap#10_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "123F37935C40763A43F6A53B1D8BE64182323AA3"
+  },
+  "levels/limansk/lmap#10_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "65F8A4FA950A667043E4F07C6C6F91B3962CF2B5"
+  },
+  "levels/limansk/lmap#11_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "93618B3DA6FBD9E25358360A576F6C4BCD41EBC3"
+  },
+  "levels/limansk/lmap#11_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "AC40A1916ECEDFEEB9380C3D500877CFCFD629F4"
+  },
+  "levels/limansk/lmap#1_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "8B78E630B8B464C59BB288009BBC3A391AAE9721"
+  },
+  "levels/limansk/lmap#1_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "1824DA8B66BCCA530452297B8A45097D8171C95D"
+  },
+  "levels/limansk/lmap#2_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "295855B663D811BC23AED8BCD86ECBB11AEA7C23"
+  },
+  "levels/limansk/lmap#2_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "8634CC1D55BA641E08DFF38EEB7277959F33CE21"
+  },
+  "levels/limansk/lmap#3_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "CEB207A3B9CC07C0D0EE2B718BD504F2E82D88B1"
+  },
+  "levels/limansk/lmap#3_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "7DE365A29D4E59CE17A6C4B92169A00745745007"
+  },
+  "levels/limansk/lmap#4_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "C2E7E176195C26A11571619A0259D126727F04AC"
+  },
+  "levels/limansk/lmap#4_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "833C876EAE87AE81BF3BF88D3064CFB173AC7F6B"
+  },
+  "levels/limansk/lmap#5_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "E8C8EA64FCC57498FEA7BA9D51DB97C33180D339"
+  },
+  "levels/limansk/lmap#5_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "02DE702E03A47298CA24F6A1184384994A10960A"
+  },
+  "levels/limansk/lmap#6_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "B8DB2F6C1D459F52DCF37595C262DACC727E6CBF"
+  },
+  "levels/limansk/lmap#6_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "F0D832BCF9EC0AA08D405F085F390F6C043117BE"
+  },
+  "levels/limansk/lmap#7_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "55B30E2AE64A0CB957111F6455EF77A69BD80952"
+  },
+  "levels/limansk/lmap#7_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "0494781E6D447D0E0BAEDF5283111483A4E781AD"
+  },
+  "levels/limansk/lmap#8_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "F05B2473C14DEC6125E2953EDD2C5DFFEB8CF910"
+  },
+  "levels/limansk/lmap#8_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "925D30DE8D1861D6978F045D48EF6DB9DDEAB613"
+  },
+  "levels/limansk/lmap#9_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "40AD331DDB54AB3D5582728CF99340F67AC0B15A"
+  },
+  "levels/limansk/lmap#9_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "4DCC6BB6FF95F4F79B5D1C86A52F58202C3A3A4A"
+  },
+  "levels/marsh/meshes": {
+    "type": "folder",
+    "size": 227125,
+    "count": {
+      "folders": 0,
+      "files": 57
+    }
+  },
+  "levels/marsh/terrain": {
+    "type": "folder",
+    "size": 8388864,
+    "count": {
+      "folders": 0,
+      "files": 2
+    }
+  },
+  "levels/marsh/build.lights": {
+    "type": "file",
+    "size": 64504,
+    "hash": "8ADEC6D6B63D742C7EC418FE1869C3DEAB2C8125"
+  },
+  "levels/marsh/build_details.dds": {
+    "type": "file",
+    "size": 349672,
+    "hash": "302ED8B9B2EE49FD1455FC4CA754E7D4DFF7F62D"
+  },
+  "levels/marsh/level": {
+    "type": "file",
+    "size": 10203874,
+    "hash": "5A528A1B6B8F32848929C8DE58EF6C1D42F9122B"
+  },
+  "levels/marsh/level.ai": {
+    "type": "file",
+    "size": 12166159,
+    "hash": "0EC69C48E7E08D7CF695C42A774D025E65EBD2D6"
+  },
+  "levels/marsh/level.cform": {
+    "type": "file",
+    "size": 47758564,
+    "hash": "0CC1E368091FDAB66225A10B554B75676F00E44F"
+  },
+  "levels/marsh/level.details": {
+    "type": "file",
+    "size": 9033328,
+    "hash": "5F8FEBF0FB7874646C86972522F6544E63ACBACF"
+  },
+  "levels/marsh/level.env_mod": {
+    "type": "file",
+    "size": 12,
+    "hash": "0000000004000000170000000000000000000000"
+  },
+  "levels/marsh/level.fog_vol": {
+    "type": "file",
+    "size": 6,
+    "hash": "0300000000000000000000000000000000000000"
+  },
+  "levels/marsh/level.game": {
+    "type": "file",
+    "size": 89343,
+    "hash": "6D352BF264B307A2DDC6B0019FD8F446788E6FF8"
+  },
+  "levels/marsh/level.geom": {
+    "type": "file",
+    "size": 99784860,
+    "hash": "8F4791AA91D917C4D5E50001C7DD21C182CCDCA7"
+  },
+  "levels/marsh/level.geomx": {
+    "type": "file",
+    "size": 31351716,
+    "hash": "218B16A9DE9131F955F89A10D67722D4547E1258"
+  },
+  "levels/marsh/level.hom": {
+    "type": "file",
+    "size": 39620,
+    "hash": "E9392D5F4818EB8F525BFC06237B997B977EDC6A"
+  },
+  "levels/marsh/level.ltx": {
+    "type": "file",
+    "size": 146,
+    "hash": "15664CE00AA0CFE080B6F0D08FDC82C134A25102"
+  },
+  "levels/marsh/level.ps_static": {
+    "type": "file",
+    "size": 3323,
+    "hash": "4A448116CECFD5F748B510E3B98E1862F308A24C"
+  },
+  "levels/marsh/level.snd_static": {
+    "type": "file",
+    "size": 3366,
+    "hash": "0F4EC6F20AE63347E66807581CDBCB9CAD5995ED"
+  },
+  "levels/marsh/level.spawn": {
+    "type": "file",
+    "size": 311435,
+    "hash": "ED55C386610AB58FAC0F7AF95E4C54B72AFC2546"
+  },
+  "levels/marsh/level.wallmarks": {
+    "type": "file",
+    "size": 23004,
+    "hash": "864AB3162C9E7E911120E7743863594A97E38C21"
+  },
+  "levels/marsh/level_lods.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "B3C196FEA9332D1EA93E8DE59C42224152162404"
+  },
+  "levels/marsh/level_lods_nm.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "D1D2AD0AD6E606B67423C318225DA457C9D47460"
+  },
+  "levels/marsh/lmap#10_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "34D679ADD219D08E1B83129BB16F7CC6A2F4E296"
+  },
+  "levels/marsh/lmap#10_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "199FE37EF147A9EBC86858895428BD212E65D275"
+  },
+  "levels/marsh/lmap#11_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "06057E1DCFB0E159C3BF0D2CDC72F552AEE0AF2B"
+  },
+  "levels/marsh/lmap#11_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "8CC30C1DB54E9772404D780E54C3494728BC8C2B"
+  },
+  "levels/marsh/lmap#1_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "E09D1988D04791F0ACA84A6E2C742CAAF07D95C5"
+  },
+  "levels/marsh/lmap#1_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "E750E1DBA2602CF46EF511E81B2B416BA0831214"
+  },
+  "levels/marsh/lmap#2_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "DA6C9F80DA2660D44FF134A5BFCEE6AE85B7554E"
+  },
+  "levels/marsh/lmap#2_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "21D9A582DDEA17642CDCB104571F177D9DE37079"
+  },
+  "levels/marsh/lmap#3_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "5058CBE84925E305166F1A4C5980921CD9650350"
+  },
+  "levels/marsh/lmap#3_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "B5513C9A99A23191518C6400CE004C290B2D6B73"
+  },
+  "levels/marsh/lmap#4_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "122488118765FC3276FC59CA7007857E0F58FAF6"
+  },
+  "levels/marsh/lmap#4_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "32D11A5113E30E475709B48CE5E031359EBABA08"
+  },
+  "levels/marsh/lmap#5_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "055513B6CF6ABF71B0C83D58DADA9E1FD2562153"
+  },
+  "levels/marsh/lmap#5_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "6CA091CCABF6D8A0834FE5FCA709AFC917579889"
+  },
+  "levels/marsh/lmap#6_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "38CB8EB86E2646441D56747AE804FAF4F4984E70"
+  },
+  "levels/marsh/lmap#6_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "7E52823E28F2E47848A0F2423666A188F7AA11F6"
+  },
+  "levels/marsh/lmap#7_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "D5715BA97601638E179F58E2C436A0319CADF207"
+  },
+  "levels/marsh/lmap#7_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "D206AF6B2B1B3DD07233A959A4F6EE74E15B7177"
+  },
+  "levels/marsh/lmap#8_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "DAB60B80DF36B20282B4065795EA503830EAC6F2"
+  },
+  "levels/marsh/lmap#8_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "1937E8A26A5DE0D75563A2EA7F4C67BA5448FA93"
+  },
+  "levels/marsh/lmap#9_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "11AA16516789FC6B0F5D8F50F257A7556B25BABE"
+  },
+  "levels/marsh/lmap#9_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "4B61E42E70012B4B299DE4C7ED4DA9EEC2D01406"
+  },
+  "levels/military/meshes": {
+    "type": "folder",
+    "size": 129308,
+    "count": {
+      "folders": 0,
+      "files": 24
+    }
+  },
+  "levels/military/terrain": {
+    "type": "folder",
+    "size": 2097408,
+    "count": {
+      "folders": 0,
+      "files": 2
+    }
+  },
+  "levels/military/build.lights": {
+    "type": "file",
+    "size": 89672,
+    "hash": "87460913924F195B936E3093906516C25260539F"
+  },
+  "levels/military/build_details.dds": {
+    "type": "file",
+    "size": 349672,
+    "hash": "43F8CD96C94A87F29E0E9092328AAE85BD01CD0E"
+  },
+  "levels/military/level": {
+    "type": "file",
+    "size": 3917617,
+    "hash": "5F25F0E6AD100E31FBBD0F994090F05CFF98BD2E"
+  },
+  "levels/military/level.ai": {
+    "type": "file",
+    "size": 8862462,
+    "hash": "DF650CFC1DD2F4CE231E3826A0F5059FBFFD4B57"
+  },
+  "levels/military/level.cform": {
+    "type": "file",
+    "size": 42522544,
+    "hash": "4E0A7D27D39E4E83EB3FCE3C42C4B53CC8F0A505"
+  },
+  "levels/military/level.details": {
+    "type": "file",
+    "size": 1654000,
+    "hash": "D65585B9AF6ED8F68C3E5685B875A45CCC28772B"
+  },
+  "levels/military/level.env_mod": {
+    "type": "file",
+    "size": 12,
+    "hash": "0000000004000000170000000000000000000000"
+  },
+  "levels/military/level.fog_vol": {
+    "type": "file",
+    "size": 6,
+    "hash": "0300000000000000000000000000000000000000"
+  },
+  "levels/military/level.game": {
+    "type": "file",
+    "size": 76235,
+    "hash": "5C17ECADAF00B17FA7DC8E6F259F43A4DE3FC28F"
+  },
+  "levels/military/level.geom": {
+    "type": "file",
+    "size": 94570338,
+    "hash": "4157A4B0A30F50F9C8B018D37CE587D7C9BA41C8"
+  },
+  "levels/military/level.geomx": {
+    "type": "file",
+    "size": 26408076,
+    "hash": "CBF67B346AF759C7CB902ABFD05B487A053C64FF"
+  },
+  "levels/military/level.hom": {
+    "type": "file",
+    "size": 30740,
+    "hash": "9D1F9CDC37BA72AEAAA4A5D8E41B9217166F413A"
+  },
+  "levels/military/level.ltx": {
+    "type": "file",
+    "size": 649,
+    "hash": "155C2768A2B3EE6D33BFE56CC409FF84168AF9C6"
+  },
+  "levels/military/level.ps_static": {
+    "type": "file",
+    "size": 6956,
+    "hash": "9CF955CB6D975A88C374C1C80135080B44CB4547"
+  },
+  "levels/military/level.spawn": {
+    "type": "file",
+    "size": 271824,
+    "hash": "8A9166024D3A67EA47F8570F86AB2AB96F5678EF"
+  },
+  "levels/military/level.wallmarks": {
+    "type": "file",
+    "size": 14704,
+    "hash": "EFB4FF2F3D95284090FA751A5F7457DC5A71781A"
+  },
+  "levels/military/level_lods.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "889596CBD0600C6EE70C01B8C0EA9EF9A27375C3"
+  },
+  "levels/military/level_lods_nm.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "8ADE570B7771CC288351210971FE5C2D645DF699"
+  },
+  "levels/military/lmap#10_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "4CFDAC3B176BEF9F1D23DD69A8845BB33A602ACA"
+  },
+  "levels/military/lmap#10_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "9486FD0AE79221E06CE6D76A9761744BAB946CE7"
+  },
+  "levels/military/lmap#1_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "2350D8E819B43EF143FDF42B03275898C6A03874"
+  },
+  "levels/military/lmap#1_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "95A9286207041B30FE0F39FB2EC4923F8F39D323"
+  },
+  "levels/military/lmap#2_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "D9887A9F3680C3641F5CEF1DC77B0D763B7043C4"
+  },
+  "levels/military/lmap#2_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "38A2EAA492C2ADD834CA2C446014F9D8D1389138"
+  },
+  "levels/military/lmap#3_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "70C7E3EBF9C1BDA163236427B9965F17EEFFFA80"
+  },
+  "levels/military/lmap#3_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "EF26A251754C59777BB2BEE74CB6AFA973B27371"
+  },
+  "levels/military/lmap#4_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "9EC9363CF91A2BB4386A463D7C218578F5C05897"
+  },
+  "levels/military/lmap#4_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "C11F904E3ED296115EB47C509A3E327A2037EFEF"
+  },
+  "levels/military/lmap#5_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "A85BB09D49D5CFB757D69DC1513EEA013DC17BBB"
+  },
+  "levels/military/lmap#5_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "61C124EB1EC8A122F32A4B2869477BC8E9EEC1FF"
+  },
+  "levels/military/lmap#6_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "A3CF2935DB3AEF90B5E6079D13C1D21475E957BB"
+  },
+  "levels/military/lmap#6_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "0AECACA0F987A385A085DC3621FEE4199082EC06"
+  },
+  "levels/military/lmap#7_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "91F3799E9200A3EE52A8CE8FB677417D8681FE26"
+  },
+  "levels/military/lmap#7_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "B0127B2DE3806B9633231BA684EA14ACD6F2CC66"
+  },
+  "levels/military/lmap#8_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "969312CC37AB9B51C3855AE451D46D3A4B5649B9"
+  },
+  "levels/military/lmap#8_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "A570D01E41F7939D67B5F52C4A6E8217E68098E0"
+  },
+  "levels/military/lmap#9_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "C539FF5F6791803D7F01EEB47E485BB5F470BD5A"
+  },
+  "levels/military/lmap#9_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "4755F0F932366DEE62052D28B355E7381E5A9FB1"
+  },
+  "levels/red_forest/meshes": {
+    "type": "folder",
+    "size": 563741,
+    "count": {
+      "folders": 0,
+      "files": 144
+    }
+  },
+  "levels/red_forest/terrain": {
+    "type": "folder",
+    "size": 2097408,
+    "count": {
+      "folders": 0,
+      "files": 2
+    }
+  },
+  "levels/red_forest/build.lights": {
+    "type": "file",
+    "size": 40688,
+    "hash": "4A2D1522A6B1A39745254A8A18B843C0741B7218"
+  },
+  "levels/red_forest/build_details.dds": {
+    "type": "file",
+    "size": 349672,
+    "hash": "43F8CD96C94A87F29E0E9092328AAE85BD01CD0E"
+  },
+  "levels/red_forest/level": {
+    "type": "file",
+    "size": 5751741,
+    "hash": "BCD6FB3237E5315764DB4E00F1B129C7A8D75660"
+  },
+  "levels/red_forest/level.ai": {
+    "type": "file",
+    "size": 3791123,
+    "hash": "193E86863A7FFDA0A0AEC56EF105B06843E04FAD"
+  },
+  "levels/red_forest/level.cform": {
+    "type": "file",
+    "size": 28291052,
+    "hash": "1E2FEE92AACA6DF780AB8537A0DE9C84DE40080D"
+  },
+  "levels/red_forest/level.details": {
+    "type": "file",
+    "size": 1976560,
+    "hash": "ADE5977F07F6421B8F9D07547780C7F83E09CAE5"
+  },
+  "levels/red_forest/level.env_mod": {
+    "type": "file",
+    "size": 12,
+    "hash": "0000000004000000170000000000000000000000"
+  },
+  "levels/red_forest/level.fog_vol": {
+    "type": "file",
+    "size": 6,
+    "hash": "0300000000000000000000000000000000000000"
+  },
+  "levels/red_forest/level.game": {
+    "type": "file",
+    "size": 81396,
+    "hash": "5320C86A32BB38EF7D0430C3DCB8DD10AA81B548"
+  },
+  "levels/red_forest/level.geom": {
+    "type": "file",
+    "size": 55273990,
+    "hash": "F192D08FEAD271A82DE920B66330FFC5D01721A6"
+  },
+  "levels/red_forest/level.geomx": {
+    "type": "file",
+    "size": 15955178,
+    "hash": "382E73B3B8BB6C7A1ABB4CF159B2E9C58C0AC801"
+  },
+  "levels/red_forest/level.hom": {
+    "type": "file",
+    "size": 27980,
+    "hash": "37EBCBDF083488FC2CC10D849987BAEFF6680F44"
+  },
+  "levels/red_forest/level.ltx": {
+    "type": "file",
+    "size": 431,
+    "hash": "80C0C273A86E7BEAADFC96720F76B18236BFC81A"
+  },
+  "levels/red_forest/level.ps_static": {
+    "type": "file",
+    "size": 1761,
+    "hash": "B3A52274148A0C3CB63BC617E9FCCF24A7413FF6"
+  },
+  "levels/red_forest/level.snd_static": {
+    "type": "file",
+    "size": 2383,
+    "hash": "AC39E599203C1FBA9D5129B152BD7D69BE0630BC"
+  },
+  "levels/red_forest/level.spawn": {
+    "type": "file",
+    "size": 266412,
+    "hash": "D988916C9CE66E7BFA076884E7A4CEA96C2123FF"
+  },
+  "levels/red_forest/level.wallmarks": {
+    "type": "file",
+    "size": 35100,
+    "hash": "AE89792CC48502EDCD9E46189BCE4CE26CEB287D"
+  },
+  "levels/red_forest/level_lods.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "CF94D48B4F0337C137184E2F04F86A8B25B2F903"
+  },
+  "levels/red_forest/level_lods_nm.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "98F7D83195E6173EDCF3891E9B959851E57E1D74"
+  },
+  "levels/red_forest/lmap#1_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "85BB94AC1AAC2738DD2F1A6B50812D13287C434E"
+  },
+  "levels/red_forest/lmap#1_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "2D9CF7A885E8444A9C1C600724D7054FFDEF6A4C"
+  },
+  "levels/red_forest/lmap#2_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "477FEB25BCD53EBD6911CBD6FB8F5C3808062AD6"
+  },
+  "levels/red_forest/lmap#2_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "4820B0BB9A35883E38C4B51DE3673699F2A3A8E3"
+  },
+  "levels/red_forest/lmap#3_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "51B0CBB5453660175C1F3EB3B07E3C57B1A5569C"
+  },
+  "levels/red_forest/lmap#3_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "1EF408B7997D518B158E8CD3817DEDFD816D10BD"
+  },
+  "levels/stancia_2/meshes": {
+    "type": "folder",
+    "size": 304206,
+    "count": {
+      "folders": 0,
+      "files": 39
+    }
+  },
+  "levels/stancia_2/terrain": {
+    "type": "folder",
+    "size": 2097408,
+    "count": {
+      "folders": 0,
+      "files": 2
+    }
+  },
+  "levels/stancia_2/build.lights": {
+    "type": "file",
+    "size": 29872,
+    "hash": "E27BF0ECF12344A90E83791B3EC2BFC66A4F8A0B"
+  },
+  "levels/stancia_2/build_details.dds": {
+    "type": "file",
+    "size": 174904,
+    "hash": "976AF2C7F6B8AE18FFF2D0826B59C251F9FC86D9"
+  },
+  "levels/stancia_2/level": {
+    "type": "file",
+    "size": 2070765,
+    "hash": "A617475553C3EA5F18CFD5C1A6EA71EA4C401D61"
+  },
+  "levels/stancia_2/level.ai": {
+    "type": "file",
+    "size": 4677359,
+    "hash": "144AA47BDA274CC29EF9414493178738B2EBB2A5"
+  },
+  "levels/stancia_2/level.cform": {
+    "type": "file",
+    "size": 25512968,
+    "hash": "D78A595277230F54FC0303780EF963F1B0BA0E40"
+  },
+  "levels/stancia_2/level.details": {
+    "type": "file",
+    "size": 10683860,
+    "hash": "6414491F8FD8B70CFB38E49ABBD71AFF9E71C2DF"
+  },
+  "levels/stancia_2/level.env_mod": {
+    "type": "file",
+    "size": 12,
+    "hash": "0000000004000000170000000000000000000000"
+  },
+  "levels/stancia_2/level.fog_vol": {
+    "type": "file",
+    "size": 6,
+    "hash": "0300000000000000000000000000000000000000"
+  },
+  "levels/stancia_2/level.game": {
+    "type": "file",
+    "size": 16554,
+    "hash": "30CE2DD5E5A737C01B12D78B0407841AEDC070AB"
+  },
+  "levels/stancia_2/level.geom": {
+    "type": "file",
+    "size": 73699612,
+    "hash": "D20DCA608BBBDBC868A895BE72431701B8A79843"
+  },
+  "levels/stancia_2/level.geomx": {
+    "type": "file",
+    "size": 25345836,
+    "hash": "CEEFC49128818BE789DDF246969646D74C4F9804"
+  },
+  "levels/stancia_2/level.hom": {
+    "type": "file",
+    "size": 22180,
+    "hash": "875CDF80F7359423A857B4E3DE62D77828376E25"
+  },
+  "levels/stancia_2/level.ltx": {
+    "type": "file",
+    "size": 150,
+    "hash": "3C7B6EAB4DDE5355685743DFE5BD89796CC13F46"
+  },
+  "levels/stancia_2/level.ps_static": {
+    "type": "file",
+    "size": 1553,
+    "hash": "DB8DDCD8EEC8D0179F85B27CC5F3E5F5E4567931"
+  },
+  "levels/stancia_2/level.snd_static": {
+    "type": "file",
+    "size": 148,
+    "hash": "397010AC8C52787B4ECBAA4EC79263F211A6E642"
+  },
+  "levels/stancia_2/level.spawn": {
+    "type": "file",
+    "size": 32791,
+    "hash": "F829B34A257173B6FB56004127EB9DF28588ACE5"
+  },
+  "levels/stancia_2/level_lods.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "9A867D48087C27B7ABCB7814F16D2AE65595976E"
+  },
+  "levels/stancia_2/level_lods_nm.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "7512E5DC61492A670E557146B2B12005D6284AA1"
+  },
+  "levels/stancia_2/lmap#1_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "AEDD56B5A588FC4309054F54F028ED8FDEF0262A"
+  },
+  "levels/stancia_2/lmap#1_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "B9A5A2277B28BE4569B4DC7789C05A58B5DD19B8"
+  },
+  "levels/stancia_2/lmap#2_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "FADA32E2303685F860205537E25A300D84EADE77"
+  },
+  "levels/stancia_2/lmap#2_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "4FAFA8D9AFE82B413CCDC36A878A580596F53FC8"
+  },
+  "levels/stancia_2/lmap#3_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "F3C16D3E30B8CAFA3C9D46A44627142D17D1C950"
+  },
+  "levels/stancia_2/lmap#3_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "9B76C9ECDDCAC47D6500E09132D3D7338570C0B4"
+  },
+  "levels/stancia_2/lmap#4_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "32697AA084069F98B530702DEF350FD9D8086ECE"
+  },
+  "levels/stancia_2/lmap#4_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "D69EB4F04F8BBBD3B1F230A4E7D4F5CF54454A4A"
+  },
+  "levels/stancia_2/lmap#5_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "CA956FAD21088B2B5BFCE38838A0DEC350400D4D"
+  },
+  "levels/stancia_2/lmap#5_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "2F609ADFE431F3F7AFCF7D92E2033CF73694CE8C"
+  },
+  "levels/stancia_2/lmap#6_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "276722CBCCD112F93BBCD134DE0E38A714158CF4"
+  },
+  "levels/stancia_2/lmap#6_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "9BCFC5A9E748A38CC2A26E4FC1CFECAC87605680"
+  },
+  "levels/stancia_2/lmap#7_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "992271ABE707767C205A7F69CAE7337AB430F9AE"
+  },
+  "levels/stancia_2/lmap#7_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "F2C15A95363711234394198AC91DFCD2F7B0927D"
+  },
+  "levels/stancia_2/lmap#8_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "CD96D034B0D224263DAD61EA7709163BF2AA3D22"
+  },
+  "levels/stancia_2/lmap#8_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "33B819AA9B6BA39BF5BD94A54AC0472FC208B8B2"
+  },
+  "levels/yantar/meshes": {
+    "type": "folder",
+    "size": 4196,
+    "count": {
+      "folders": 0,
+      "files": 4
+    }
+  },
+  "levels/yantar/terrain": {
+    "type": "folder",
+    "size": 2097408,
+    "count": {
+      "folders": 0,
+      "files": 2
+    }
+  },
+  "levels/yantar/build.lights": {
+    "type": "file",
+    "size": 31328,
+    "hash": "3AEC7016C19D170E7F120491E521BBE64B742EFE"
+  },
+  "levels/yantar/build_details.dds": {
+    "type": "file",
+    "size": 349672,
+    "hash": "43F8CD96C94A87F29E0E9092328AAE85BD01CD0E"
+  },
+  "levels/yantar/level": {
+    "type": "file",
+    "size": 2505607,
+    "hash": "AC785E6442BF56D674F2A0C85A16805EB921F40C"
+  },
+  "levels/yantar/level.ai": {
+    "type": "file",
+    "size": 3397432,
+    "hash": "4B4F52ED0CA2FCC89D0DC8E3B714365A6E750606"
+  },
+  "levels/yantar/level.cform": {
+    "type": "file",
+    "size": 18745000,
+    "hash": "BEFB15A0534EB3CD8037C7971A4DB90D192CCC03"
+  },
+  "levels/yantar/level.details": {
+    "type": "file",
+    "size": 1309504,
+    "hash": "979E97B9B8B7647ED3200A6AD65ACF237A9B86BD"
+  },
+  "levels/yantar/level.env_mod": {
+    "type": "file",
+    "size": 12,
+    "hash": "0000000004000000170000000000000000000000"
+  },
+  "levels/yantar/level.fog_vol": {
+    "type": "file",
+    "size": 6,
+    "hash": "0300000000000000000000000000000000000000"
+  },
+  "levels/yantar/level.game": {
+    "type": "file",
+    "size": 71691,
+    "hash": "9E1538FB3FD42D551332F611DFAF4E05F6623565"
+  },
+  "levels/yantar/level.geom": {
+    "type": "file",
+    "size": 45514610,
+    "hash": "81DC1D182A69B90908D0FF687EFD438514526605"
+  },
+  "levels/yantar/level.geomx": {
+    "type": "file",
+    "size": 13799380,
+    "hash": "130EFBBBCC50F39629F0AB0667309BA6E2DE031D"
+  },
+  "levels/yantar/level.hom": {
+    "type": "file",
+    "size": 8300,
+    "hash": "23892744D15B08F52665CFD132AE79069E9AB062"
+  },
+  "levels/yantar/level.ltx": {
+    "type": "file",
+    "size": 147,
+    "hash": "DC239F2405BBB1AE0CE669E104B0A27AF1AD5030"
+  },
+  "levels/yantar/level.ps_static": {
+    "type": "file",
+    "size": 3821,
+    "hash": "57A219D992CB16910CBABCCFC5DC894CC68B324B"
+  },
+  "levels/yantar/level.som": {
+    "type": "file",
+    "size": 1604,
+    "hash": "EF7CFCEEB59066DF041970DB55E13BA5A495AC6D"
+  },
+  "levels/yantar/level.spawn": {
+    "type": "file",
+    "size": 148158,
+    "hash": "BC86AE3382A3F3F5E6DFF4E35464C556F28EFE82"
+  },
+  "levels/yantar/level_lods.dds": {
+    "type": "file",
+    "size": 2796368,
+    "hash": "A6845DE1B7E3E1D22CDC6E437CB95DDA8A55203A"
+  },
+  "levels/yantar/level_lods_nm.dds": {
+    "type": "file",
+    "size": 2796368,
+    "hash": "73C78501DC12E06013E1C3B794C87052F3A5C170"
+  },
+  "levels/yantar/lmap#1_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "C2A61F888FBB8F7B8CBCAC5CBDA7C05B970B5930"
+  },
+  "levels/yantar/lmap#1_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "1797CE7588D71C72CBF9472EE922C47017496484"
+  },
+  "levels/yantar/lmap#2_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "2D90E17CFB2ADE0562FEBDEC18AFDED8442BBED0"
+  },
+  "levels/yantar/lmap#2_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "5054221C8C709D1C27235DE27A0AA27697331AE9"
+  },
+  "levels/yantar/lmap#3_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "C243D98EEDB3002BD250AC78E8D5576B32AD9971"
+  },
+  "levels/yantar/lmap#3_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "A6140E37E6453A91CF5C6CB3275781A048AD4413"
+  },
+  "levels/yantar/lmap#4_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "24DBEFC4DC5EDEED70860A229D63BD8B2EA522C4"
+  },
+  "levels/yantar/lmap#4_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "5DE1DEC1187BCEED8BBF35983382F52016FD8CEA"
+  },
+  "levels/yantar/lmap#5_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "F70CCA4F537A1E2D57CB579DF8CCD221F334B874"
+  },
+  "levels/yantar/lmap#5_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "DEA2ED7BD1C24BC47222DAFB340BD030F5742783"
+  },
+  "levels/yantar/lmap#6_1.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "FEEC93F9F59074ABEB1A9A3D0BF4B2C09B78EFFB"
+  },
+  "levels/yantar/lmap#6_2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "0CEACF15F31E912F49F9B2254D109299D9D51A99"
   },
   "scripts/scripts": {
     "type": "folder",
@@ -4633,5 +7414,3495 @@
     "type": "file",
     "size": 29060595,
     "hash": "6021F045FB230D8B6A5BD3DA70801AE1889F80E9"
+  },
+  "textures/intro/ati.ogm": {
+    "type": "file",
+    "size": 1109803,
+    "hash": "E27216D56539BEDAF73E578502DBF3481027302D"
+  },
+  "textures/intro/ds_logo.ogm": {
+    "type": "file",
+    "size": 678612,
+    "hash": "A6BE348BB292F13C6247361ECFC76253DD9424F1"
+  },
+  "textures/intro/intro_add_01.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "BD009AE3AC38AC821D8B401B674ED123FC9382E5"
+  },
+  "textures/intro/intro_add_01.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1492930453F6030BAFE567700BCEA5AAA2A32C05"
+  },
+  "textures/intro/intro_add_02.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "55718957ADFFDE414A8AFBB01C28005764AD20FB"
+  },
+  "textures/intro/intro_add_02.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1492930453F6030BAFE567700BCEA5AAA2A32C05"
+  },
+  "textures/intro/intro_add_03.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "61FA05281B0C87D0FEF37808C494A47E07E94E71"
+  },
+  "textures/intro/intro_add_03.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1492930453F6030BAFE567700BCEA5AAA2A32C05"
+  },
+  "textures/intro/intro_agroprom.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "99EE1A05AB756842E8BB17C1C56B758A7C9182C6"
+  },
+  "textures/intro/intro_agroprom.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_agroprom2.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "FDDCF7C11E2584BE73435796AC0DA89F65A0E027"
+  },
+  "textures/intro/intro_agroprom2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_agroprom_underground.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "D59ACFA33541099AECD468A521FAFA122C8821A4"
+  },
+  "textures/intro/intro_agroprom_underground.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_back.dds": {
+    "type": "file",
+    "size": 136,
+    "hash": "219E723FBCC29F8B0BF6B04A484428415CE0E215"
+  },
+  "textures/intro/intro_back.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "6885986FCA26D4FD3F341CD0E3651B37BDCF667F"
+  },
+  "textures/intro/intro_darkvalley.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "250FDF611919DAA9A405C2952AFFDA1714A78D5F"
+  },
+  "textures/intro/intro_darkvalley.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_escape.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "445A636EBD7B22B5049D78F71D5376B6E159932E"
+  },
+  "textures/intro/intro_escape.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_escape2.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "266360DA11E44F0239D0DFB155AA6BF288CD351E"
+  },
+  "textures/intro/intro_escape2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_firestation.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "21C20C3384E8FEADEC50D0090AA2E8190F9CCF13"
+  },
+  "textures/intro/intro_garbage.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "61735C5182EDB3308B5398ED9C95A552C9C4A12E"
+  },
+  "textures/intro/intro_garbage.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_gsc-wp.ogm": {
+    "type": "file",
+    "size": 9385148,
+    "hash": "8A18B6F5EB2B8EE5121803FF3722F27C92BEEB6E"
+  },
+  "textures/intro/intro_gsc.ogm": {
+    "type": "file",
+    "size": 2398515,
+    "hash": "E193DEA9E8BF49A20E179F861A060F8E49025F51"
+  },
+  "textures/intro/intro_half.ogm": {
+    "type": "file",
+    "size": 42370224,
+    "hash": "6CC4160628DC8E277B47C1C2D9D9A9D0FDB95A65"
+  },
+  "textures/intro/intro_hospital.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "66072844B77A45AAF14E5AEACBCAA3F6B19AAD75"
+  },
+  "textures/intro/intro_hospital.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_hospital2.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "0C8CC687ECCA02DFD6D84EB4E9E15B28ED7CB148"
+  },
+  "textures/intro/intro_hospital2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_katacomb.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "66072844B77A45AAF14E5AEACBCAA3F6B19AAD75"
+  },
+  "textures/intro/intro_katacomb.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_katacomb2.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "0C8CC687ECCA02DFD6D84EB4E9E15B28ED7CB148"
+  },
+  "textures/intro/intro_katacomb2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_limansk.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "C9720003855F47B1B71C089EEB670D87ED9AB4B2"
+  },
+  "textures/intro/intro_limansk.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_limansk2.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "0575736CCCD0D3FC6EEFD2CE4AFA4EFC4C817CCF"
+  },
+  "textures/intro/intro_limansk2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_limansk3.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "35AF7BB263CD8992D6ADDBDF918527CC5B6362FB"
+  },
+  "textures/intro/intro_limansk3.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_map_pic_mp_agroprom.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "D9E23D5BF310ED2949F883994F29D509701A1F6F"
+  },
+  "textures/intro/intro_map_pic_mp_agroprom.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "20F4EDAB9A04282F9417F2A166434D53E34D7DA1"
+  },
+  "textures/intro/intro_map_pic_mp_atp.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "55F4E50E5179A95DF75DDE74A890AFC87F3DA9BF"
+  },
+  "textures/intro/intro_map_pic_mp_atp.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "20F4EDAB9A04282F9417F2A166434D53E34D7DA1"
+  },
+  "textures/intro/intro_map_pic_mp_autostation.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "89737EB833E169722C3B3377579292A7AB4337EC"
+  },
+  "textures/intro/intro_map_pic_mp_autostation.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "20F4EDAB9A04282F9417F2A166434D53E34D7DA1"
+  },
+  "textures/intro/intro_map_pic_mp_bath.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "09FCFCBB99921BC60AB92C6F54956CC473AAA9CE"
+  },
+  "textures/intro/intro_map_pic_mp_bath.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "20F4EDAB9A04282F9417F2A166434D53E34D7DA1"
+  },
+  "textures/intro/intro_map_pic_mp_darkvalley.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "AA47CB9E82BB31F036FB5A2FA40FA12C71187A94"
+  },
+  "textures/intro/intro_map_pic_mp_darkvalley.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "20F4EDAB9A04282F9417F2A166434D53E34D7DA1"
+  },
+  "textures/intro/intro_map_pic_mp_factory.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "AE0423B72BA70ECC9DC5BE2C54652962FCCC7D49"
+  },
+  "textures/intro/intro_map_pic_mp_factory.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "20F4EDAB9A04282F9417F2A166434D53E34D7DA1"
+  },
+  "textures/intro/intro_map_pic_mp_firestation.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "15AAC98F33E9177465D44AA5AAC5FC166A44BB97"
+  },
+  "textures/intro/intro_map_pic_mp_firestation.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "20F4EDAB9A04282F9417F2A166434D53E34D7DA1"
+  },
+  "textures/intro/intro_map_pic_mp_garbage.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "BA3C03F411398D0F2FC6C16ABCBDC4C270633393"
+  },
+  "textures/intro/intro_map_pic_mp_garbage.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "20F4EDAB9A04282F9417F2A166434D53E34D7DA1"
+  },
+  "textures/intro/intro_map_pic_mp_limansk.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "A98784798A55E54323484052B9FFC633A2766107"
+  },
+  "textures/intro/intro_map_pic_mp_limansk.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "20F4EDAB9A04282F9417F2A166434D53E34D7DA1"
+  },
+  "textures/intro/intro_map_pic_mp_lost_village.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "6AD1834D8B75424E25FB6AE4084F30C1459978CB"
+  },
+  "textures/intro/intro_map_pic_mp_lost_village.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "20F4EDAB9A04282F9417F2A166434D53E34D7DA1"
+  },
+  "textures/intro/intro_map_pic_mp_military_1.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "B2C69A39A35AA710F645DB1B4D3AE3776B668737"
+  },
+  "textures/intro/intro_map_pic_mp_military_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "20F4EDAB9A04282F9417F2A166434D53E34D7DA1"
+  },
+  "textures/intro/intro_map_pic_mp_military_2.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "2257E56BD455777DB90613160A318B8CBA63C95E"
+  },
+  "textures/intro/intro_map_pic_mp_military_2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "20F4EDAB9A04282F9417F2A166434D53E34D7DA1"
+  },
+  "textures/intro/intro_map_pic_mp_pool.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "8033B69AC38F2C304B2821739FA40E11BC345F4A"
+  },
+  "textures/intro/intro_map_pic_mp_pool.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "20F4EDAB9A04282F9417F2A166434D53E34D7DA1"
+  },
+  "textures/intro/intro_map_pic_mp_railroad.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "7BEA0E7FE064667701CCF9B42E28635D5DAC7DE0"
+  },
+  "textures/intro/intro_map_pic_mp_railroad.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "20F4EDAB9A04282F9417F2A166434D53E34D7DA1"
+  },
+  "textures/intro/intro_map_pic_mp_rembasa.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "31D9D85604A73B047D5A6CF48D01EFE2DE7B8CFC"
+  },
+  "textures/intro/intro_map_pic_mp_rembasa.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "20F4EDAB9A04282F9417F2A166434D53E34D7DA1"
+  },
+  "textures/intro/intro_map_pic_mp_rostok.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "E89B3788E204CD3BC42FE93006FB07C433884422"
+  },
+  "textures/intro/intro_map_pic_mp_rostok.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "20F4EDAB9A04282F9417F2A166434D53E34D7DA1"
+  },
+  "textures/intro/intro_map_pic_mp_sport_center.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "49195C7ABB4090D84868212E4CAE14CEF84C9129"
+  },
+  "textures/intro/intro_map_pic_mp_sport_center.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "20F4EDAB9A04282F9417F2A166434D53E34D7DA1"
+  },
+  "textures/intro/intro_map_pic_mp_training_camp.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "E4F6B9E43C45FB6494C4075C5C2603F9E4AF46C0"
+  },
+  "textures/intro/intro_map_pic_mp_training_camp.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "20F4EDAB9A04282F9417F2A166434D53E34D7DA1"
+  },
+  "textures/intro/intro_map_pic_mp_workshop.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "1EB3B17AA13293F8CAC145F19E4AEDEF3857BD25"
+  },
+  "textures/intro/intro_map_pic_mp_workshop.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "20F4EDAB9A04282F9417F2A166434D53E34D7DA1"
+  },
+  "textures/intro/intro_marsh.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "DF317A43BB3E77B71947AA2E0AE7B16891E52797"
+  },
+  "textures/intro/intro_marsh.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1798911314A65B0FCCF2CB9323C69BCFFF993BA0"
+  },
+  "textures/intro/intro_marsh2.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "FB9BA6FFC7FB496DA5A8D1A6797D34F583C852EB"
+  },
+  "textures/intro/intro_marsh2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1798911314A65B0FCCF2CB9323C69BCFFF993BA0"
+  },
+  "textures/intro/intro_military.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "FAF517F70BCF98588C53CC27A52FBB9D0D16E126"
+  },
+  "textures/intro/intro_military.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_military2.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "4FAA980B0088E0A58CA225F4F5DB9195F90BDC08"
+  },
+  "textures/intro/intro_military2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_agroprom.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "D0BB37A1C03A5F3C925ED456B39E93C6EE3EEF9F"
+  },
+  "textures/intro/intro_mp_agroprom.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_atp.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "F42DAEF88DA54D685508F97CDC18A61E5665ACFF"
+  },
+  "textures/intro/intro_mp_atp.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_atp2.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "706D158F24B0845EF94FF170F118183E6A30FD33"
+  },
+  "textures/intro/intro_mp_atp2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_autostation.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "E00D84F72914003CFADA1BE8285CE8E5AF2E3F7C"
+  },
+  "textures/intro/intro_mp_autostation.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_bath.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "791EDE72C4FE963C3B72DAFBA04185DC1E4422B1"
+  },
+  "textures/intro/intro_mp_bath.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_darkvalley.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "572874311541D9932C524C680C9573FCCE4D5BF1"
+  },
+  "textures/intro/intro_mp_darkvalley.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "14440C1AD9BA2147ED9496A49A556CD131BABEBF"
+  },
+  "textures/intro/intro_mp_darkvalley2.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "08A87575CC66D2AA3682DD929E0167B37E21C7C2"
+  },
+  "textures/intro/intro_mp_darkvalley2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "14440C1AD9BA2147ED9496A49A556CD131BABEBF"
+  },
+  "textures/intro/intro_mp_factory.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "98333B39D98FA0576132D688BCC53B5DF97D336C"
+  },
+  "textures/intro/intro_mp_factory.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "14440C1AD9BA2147ED9496A49A556CD131BABEBF"
+  },
+  "textures/intro/intro_mp_firestation.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "171FA74DE32293A2BB90ABC461A8780ECFE1507F"
+  },
+  "textures/intro/intro_mp_firestation.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_garbage.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "2CC36D0846D1E73E7EE6C0F4B784712CB84AD95F"
+  },
+  "textures/intro/intro_mp_garbage.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "14440C1AD9BA2147ED9496A49A556CD131BABEBF"
+  },
+  "textures/intro/intro_mp_limansk.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "CDA1B8CA7E7E3EE7D55BFAFA20E89FF800CCB2AA"
+  },
+  "textures/intro/intro_mp_limansk.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_limansk2.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "CEBD9EDF7C8A2122953D838957A9AC18C81806DE"
+  },
+  "textures/intro/intro_mp_limansk2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_lost_village.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "ADC85000288B083EC6F5C45EC32D2301E5FBA80C"
+  },
+  "textures/intro/intro_mp_lost_village.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_military_1.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "4068AE92CA41E6E1CF74BDE8AC93D3C20E034621"
+  },
+  "textures/intro/intro_mp_military_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_military_2.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "259604CE444DC23F2F4213D4A89DFB18DEA4F655"
+  },
+  "textures/intro/intro_mp_military_2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_military_22.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "760AE0BCE2C3B3C0D33C5F900CA41F5FB01521E8"
+  },
+  "textures/intro/intro_mp_military_22.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_pool.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "08E4A4D573632BDB974715816B8B49BFBC285E06"
+  },
+  "textures/intro/intro_mp_pool.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_railroad.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "BE759808616232C5F6390B32426DC19F4B2116F8"
+  },
+  "textures/intro/intro_mp_railroad.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_rembasa.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "0892675159124D8204757FFB460F217728479C75"
+  },
+  "textures/intro/intro_mp_rembasa.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_rostok.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "149929E7CADB64F2FE4B675842C4817A289319EC"
+  },
+  "textures/intro/intro_mp_rostok.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_sport_center.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "8824692111A21F7A4B146AB62FBC4D304F01DDCE"
+  },
+  "textures/intro/intro_mp_sport_center.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_training_camp.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "7E9259150F38FA9D02F7E22D80E87983E6B39E40"
+  },
+  "textures/intro/intro_mp_training_camp.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_workshop.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "047206887972D587992612F96234BD3F4A4F20F5"
+  },
+  "textures/intro/intro_mp_workshop.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_mp_workshop2.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "5BAFC3711CEDA683CB82B0B23A9F3E392A2BB615"
+  },
+  "textures/intro/intro_mp_workshop2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_no_start_picture.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "671F54AA94D4FE97CECEDBEF4D1AF953DF796EAC"
+  },
+  "textures/intro/intro_no_start_picture.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_red_forest.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "40486250B35C0072580A99D800C34EDD164CF5D8"
+  },
+  "textures/intro/intro_red_forest.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_stancia_2.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "CFACA281631BF3D69D95E6191AEE70BF7BC6D66B"
+  },
+  "textures/intro/intro_stancia_2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/intro_stancia_22.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "837C2C2C0CC90FDD7D5194C2ED0EC0895E722079"
+  },
+  "textures/intro/intro_stancia_22.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "14440C1AD9BA2147ED9496A49A556CD131BABEBF"
+  },
+  "textures/intro/intro_yantar.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "8DB6135335EA20CA19AC9810C2213E442AD874A3"
+  },
+  "textures/intro/intro_yantar.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "82E7457EA73D22FCCD01DAB1D7D403D224FF7DA7"
+  },
+  "textures/intro/nvidia.ogm": {
+    "type": "file",
+    "size": 3760613,
+    "hash": "7FA720446D26119C4652C9559914B1E9FF5A5323"
+  },
+  "textures/intro/outro_half.ogm": {
+    "type": "file",
+    "size": 22894903,
+    "hash": "E289726CAD68EB89CBC00DB92FA223876C7F11D1"
+  },
+  "textures/map/map_agroprom.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "DCCF6E80524DFD585EA1DE00A775CD8E0A14747F"
+  },
+  "textures/map/map_agroprom.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_agroprom_underground#0.dds": {
+    "type": "file",
+    "size": 699216,
+    "hash": "ECBABD858C42D06FF679DB66D8534CAD2B1FEE57"
+  },
+  "textures/map/map_agroprom_underground#0.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C8A88D82F13921D96914FE96FD07DB318558278D"
+  },
+  "textures/map/map_agroprom_underground.dds": {
+    "type": "file",
+    "size": 699216,
+    "hash": "C10E22B9349BFB17C0FA3C7BE313A16420BEC87D"
+  },
+  "textures/map/map_agroprom_underground.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C8A88D82F13921D96914FE96FD07DB318558278D"
+  },
+  "textures/map/map_andy_test.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "89A79AEC3F4978F0D62B7728FB25BF30B19380D7"
+  },
+  "textures/map/map_andy_test.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9E267D921CF7F5790E5628F01EA48AE0605F2A1"
+  },
+  "textures/map/map_darkvalley.dds": {
+    "type": "file",
+    "size": 699216,
+    "hash": "B72E42751BFF3E1F5CE69B317CBFFFA30C0165B5"
+  },
+  "textures/map/map_darkvalley.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C8A88D82F13921D96914FE96FD07DB318558278D"
+  },
+  "textures/map/map_escape.dds": {
+    "type": "file",
+    "size": 2796368,
+    "hash": "0F9A45F400D7236D0E06E4DD72524695053B8E3D"
+  },
+  "textures/map/map_escape.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "63ABD8BB810FB3B6160B8F4FAEE72B8CD53368DD"
+  },
+  "textures/map/map_garbage.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "0CB229D742766F0D629F3E3A35E775AD8D24954A"
+  },
+  "textures/map/map_garbage.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_hospital.dds": {
+    "type": "file",
+    "size": 174928,
+    "hash": "BBD603FE3FCA45378CAE78C9D23186072F9B1AAC"
+  },
+  "textures/map/map_hospital.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E1233DC4BCFC1C4BDB14B3EE4A02074BD566EE3F"
+  },
+  "textures/map/map_jupiter.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "4F0E1EDF94A28F94C3F5AA2BD20E638A4295C129"
+  },
+  "textures/map/map_jupiter.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "9FE4237D0B817905256C196375960B161B5F5B1E"
+  },
+  "textures/map/map_limansk.dds": {
+    "type": "file",
+    "size": 699216,
+    "hash": "3B216643D591E5B2767BB8D72DD6B349C9766E9A"
+  },
+  "textures/map/map_limansk.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "CCC447FFB4BFB522BA8B99C8A0732842F15B7772"
+  },
+  "textures/map/map_marsh.dds": {
+    "type": "file",
+    "size": 5592560,
+    "hash": "CD98B939F87573BF6C11ADE9B80E6700B7CD8283"
+  },
+  "textures/map/map_marsh.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "5135FA265995111DBE070585F7C8C2BD3F4AE8C4"
+  },
+  "textures/map/map_military.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "4E71A5DC524B9D4101667063F612915D7980ECEC"
+  },
+  "textures/map/map_military.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_agroprom.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "D46891A1E0D78055200DF06BCABA878BE73A9A3F"
+  },
+  "textures/map/map_mp_agroprom.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_atp.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "E7062082CAD2E43669E0303AE645EE906C362789"
+  },
+  "textures/map/map_mp_atp.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_autostation#0.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "1DDF69339795B10A5C396B1F00F2C53E5C66B4BF"
+  },
+  "textures/map/map_mp_autostation#0.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "2F10434683580D0A9339FE0E61D2DF5946966244"
+  },
+  "textures/map/map_mp_autostation.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "D8A8F9B0E1A8B268CEAAA2A5753A1D665C9B10DB"
+  },
+  "textures/map/map_mp_autostation.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "2F10434683580D0A9339FE0E61D2DF5946966244"
+  },
+  "textures/map/map_mp_bath.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "720938FB5248B1B5CBE9C44243DF83A5902F6ADE"
+  },
+  "textures/map/map_mp_bath.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_mp_darkvalley.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "EEA40FFA77ACF188EDE4D88FABAAC8C8E381A6D2"
+  },
+  "textures/map/map_mp_darkvalley.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_factory.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "5AC5E26665E08AB2FCEB959430B119D5802BD33B"
+  },
+  "textures/map/map_mp_factory.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "95E8206208973D47A80C24EEA5BB3D741458F10D"
+  },
+  "textures/map/map_mp_firestation#0.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "370AF1E6C8A0684901FA044E12708FFFEC7D4C8A"
+  },
+  "textures/map/map_mp_firestation#0.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "2F10434683580D0A9339FE0E61D2DF5946966244"
+  },
+  "textures/map/map_mp_firestation.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "F70DD26B337D947CACF7A055E7DA7A5D937BD86C"
+  },
+  "textures/map/map_mp_firestation.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "2F10434683580D0A9339FE0E61D2DF5946966244"
+  },
+  "textures/map/map_mp_fog_net.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "28FAA9C6C27CF7BF5ED762CA1891F80749E8F9B5"
+  },
+  "textures/map/map_mp_fog_net.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_garbage#0.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "009F8DA6FF972BD963367A26C0361C8226F589E1"
+  },
+  "textures/map/map_mp_garbage#0.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_garbage.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "93587872047BA7E0300A2D1BBFD69310866CC434"
+  },
+  "textures/map/map_mp_garbage.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_isakovo.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "68670FE430FC2336C0A5ABB289021FD588E2444B"
+  },
+  "textures/map/map_mp_isakovo.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "98244BD3D4389CD52FA534C8A2FA4A30B31AFADC"
+  },
+  "textures/map/map_mp_limansk.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "ECC2E1A49B2A5190DEC7E0B18001684F8CF14357"
+  },
+  "textures/map/map_mp_limansk.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_lost_village.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "9880378FF62D1F5C4D14442BAEFAF6236128E368"
+  },
+  "textures/map/map_mp_lost_village.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_military_1#0.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "78DFA1AD03F5FDF2CD6190E6DC39DE7CB96E16B1"
+  },
+  "textures/map/map_mp_military_1#0.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_military_1.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "0556BAE94F93C0C85B40CCC32FEF842C74A43EEE"
+  },
+  "textures/map/map_mp_military_1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_military_2.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "DD79D4104346A258B02C3C9FBC17196733455B15"
+  },
+  "textures/map/map_mp_military_2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_pool#0.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "D46478A3A6DF16B1852A6C84570DBFD9E5DFC50A"
+  },
+  "textures/map/map_mp_pool#0.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_mp_pool#1.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "22C5D626F2FCBEA676C0C4833088994D72319EA9"
+  },
+  "textures/map/map_mp_pool#1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_mp_pool.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "964A189DC77B09545D3433D08CBC84DB5B65BFB8"
+  },
+  "textures/map/map_mp_pool.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_mp_railroad.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "471015742112017183398C31B8C2C359F5C0EC1F"
+  },
+  "textures/map/map_mp_railroad.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_rembasa.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "597A507E4A770C4FAEC4CFF65161A18C1347E2A1"
+  },
+  "textures/map/map_mp_rembasa.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "2C4C13ACEF72B49DEB7DBB9E54B65F8B3A083218"
+  },
+  "textures/map/map_mp_rostok.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "FB55EF7539E34AA5329CD21985EB19D6A2B14C44"
+  },
+  "textures/map/map_mp_rostok.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_sport_center#0.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "4A20C714202643D1D9A486C3ED7A655B2C2DE0D1"
+  },
+  "textures/map/map_mp_sport_center#0.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_mp_sport_center#1.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "C4A80520A32E590FAB9B43C7D7BCDD77EC079E6F"
+  },
+  "textures/map/map_mp_sport_center#1.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_mp_sport_center.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "A56A09EC8FB93CD97D6C194C2BFAA76ED189CD1F"
+  },
+  "textures/map/map_mp_sport_center.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_mp_training_camp.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "9C982C6F42136F286CE26C00083847498D0D71A6"
+  },
+  "textures/map/map_mp_training_camp.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_mp_workshop.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "4495838FE9543B52B39D0EABF74BF1DC52EDC077"
+  },
+  "textures/map/map_mp_workshop.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_net_test.dds": {
+    "type": "file",
+    "size": 349680,
+    "hash": "74117F8727AE01A34DEB73C2EEDE03C0ECAEE99D"
+  },
+  "textures/map/map_net_test.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "52A03650253310F7D855D390946A1A48667CA426"
+  },
+  "textures/map/map_radar.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "4A104E50AC7DCEE2F89EE1599A9F95CC2F1FBD74"
+  },
+  "textures/map/map_radar.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/map/map_red_forest.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "8DEA63C6EC710F8E5EB83490367BFF56C8B1AD86"
+  },
+  "textures/map/map_red_forest.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "33354E2621BFBFF6BA77BD21ECE191C299140A19"
+  },
+  "textures/map/map_stancia_2.dds": {
+    "type": "file",
+    "size": 699216,
+    "hash": "4BEFE8AE0C4498D068F00C4778F57ACC507B4896"
+  },
+  "textures/map/map_stancia_2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "07E775D72B11D18AA7F78AE64E79B5E82781E10D"
+  },
+  "textures/map/map_weapons_test.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "8F752AF8005D9F28F453A273941CB466E5AD9779"
+  },
+  "textures/map/map_weapons_test.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "2F10434683580D0A9339FE0E61D2DF5946966244"
+  },
+  "textures/map/map_yantar.dds": {
+    "type": "file",
+    "size": 1398256,
+    "hash": "26421AB2430420430362218901CA7F02822B98B0"
+  },
+  "textures/map/map_yantar.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E12F4C8468693B09C34427860947D7B110DB4560"
+  },
+  "textures/ui/1_hyuv_sq.ogm": {
+    "type": "file",
+    "size": 10040984,
+    "hash": "37953106FD18F9F39F56C5502A40D4491E0726BF"
+  },
+  "textures/ui/credits_back_512_v10.ogm": {
+    "type": "file",
+    "size": 3177030,
+    "hash": "1BDC97D8EDEC808118ACC44F4695340F32FC072A"
+  },
+  "textures/ui/cursor.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "E0B4A70403AE1A0B831596FD715C09EB2525609A"
+  },
+  "textures/ui/cursor.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/hud_map_point.dds": {
+    "type": "file",
+    "size": 144,
+    "hash": "287FC5F8E90E1774D43CD3B802B2C0D92EA7A9F4"
+  },
+  "textures/ui/hud_map_point.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "452756F02A48303978F181CEDBABB96FAEF626B4"
+  },
+  "textures/ui/ui_alife.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "4E92AA40A85DD648B39C1D7E491C617DB97D0CDD"
+  },
+  "textures/ui/ui_alife.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E1DC1C4CD7237D402E333C29BCE1BCF1DA63F441"
+  },
+  "textures/ui/ui_ani_cursor.seq": {
+    "type": "file",
+    "size": 172,
+    "hash": "93CDBF075D84B1F908F79DEECCA85D34D6DB8FBD"
+  },
+  "textures/ui/ui_ani_cursor_01.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "402466D3E8D3114DB1DF23B6394082473F8C11CE"
+  },
+  "textures/ui/ui_ani_cursor_01.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/ui_ani_cursor_02.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "89C5BE766370FD6697C1AEFD66DC5A6881B17B57"
+  },
+  "textures/ui/ui_ani_cursor_02.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/ui_ani_cursor_03.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "07149421033715E4876CC72461713FD5FB6E0330"
+  },
+  "textures/ui/ui_ani_cursor_03.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/ui_ani_cursor_04.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "9DC9685B726A98DCCD5465A5EBB1DF50A502F4E9"
+  },
+  "textures/ui/ui_ani_cursor_04.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/ui_ani_cursor_05.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "BA01A899CE7B76B65F7291DCBC1D3C5634072571"
+  },
+  "textures/ui/ui_ani_cursor_05.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/ui_ani_cursor_06.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "A18D1A8EE535B2932E9AA13D9CE3B8843D620DD6"
+  },
+  "textures/ui/ui_ani_cursor_06.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/ui_ani_cursor_07.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "FF76D70CC9F88F8CFFD90F96CC004C2F2C0526C9"
+  },
+  "textures/ui/ui_ani_cursor_07.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/ui_ani_cursor_08.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "0C276969556655B1B0A64FA941317DF9E1E14030"
+  },
+  "textures/ui/ui_ani_cursor_08.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/ui_asus_intro.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "5199A73B2103E6A54AD4BBDE495E72DD4A5F2799"
+  },
+  "textures/ui/ui_asus_intro.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "16E39C25167F00D4F2ABB4E2F35F6B6405C3A3AD"
+  },
+  "textures/ui/ui_blueteam.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "51277E2625E13663DFBC4BD6AE748B0A93624CBF"
+  },
+  "textures/ui/ui_blueteam.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E1DC1C4CD7237D402E333C29BCE1BCF1DA63F441"
+  },
+  "textures/ui/ui_bottom_background.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "B5856786013D7D4BB5463F379BF322E71EC6732D"
+  },
+  "textures/ui/ui_bottom_background.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "B5B9E4EB499AA7698FAC2E0854A44858490F21A0"
+  },
+  "textures/ui/ui_btn_assault_t.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "6878DE0BB6CDB4E6F4E8B91434F32AE812E89C05"
+  },
+  "textures/ui/ui_btn_assault_t.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "AF79FB7B174EA72ED606802493FB6D9114431640"
+  },
+  "textures/ui/ui_btn_equip_t.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "C769B88781E4985884B4F0800023F397EAB2556D"
+  },
+  "textures/ui/ui_btn_equip_t.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "AF79FB7B174EA72ED606802493FB6D9114431640"
+  },
+  "textures/ui/ui_btn_gren_t.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "AC6EA32BAC1921852C5CDC02C6CA7191000727D4"
+  },
+  "textures/ui/ui_btn_gren_t.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "AF79FB7B174EA72ED606802493FB6D9114431640"
+  },
+  "textures/ui/ui_btn_heavy_t.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "EE5F635B8E2C48D7DA0E470AF5E413B88AE286F5"
+  },
+  "textures/ui/ui_btn_heavy_t.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "AF79FB7B174EA72ED606802493FB6D9114431640"
+  },
+  "textures/ui/ui_btn_primary_e.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "B1B12940460F4CAB72CB61ED7877AF55F61C2BFA"
+  },
+  "textures/ui/ui_btn_primary_e.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "AF79FB7B174EA72ED606802493FB6D9114431640"
+  },
+  "textures/ui/ui_btn_shotgun_t.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "C29C4FC8362F0C33BC17F7B636862556214DFD41"
+  },
+  "textures/ui/ui_btn_shotgun_t.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "AF79FB7B174EA72ED606802493FB6D9114431640"
+  },
+  "textures/ui/ui_btn_sniper_t.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "57B2FF50E1F95E8B67EB8139F45B59CAF15A81D2"
+  },
+  "textures/ui/ui_btn_sniper_t.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "AF79FB7B174EA72ED606802493FB6D9114431640"
+  },
+  "textures/ui/ui_btn_triple_center_d.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "A073B66A9CAD48401EE6D1FA7CA41BECAB833E9B"
+  },
+  "textures/ui/ui_btn_triple_center_d.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_center_e.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "B6D22D4CFA39E3D4D4689B843DBFE14C2957D6F6"
+  },
+  "textures/ui/ui_btn_triple_center_e.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_center_h.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "202C8A8A41D192F1AC1CD99932DAA4D5CB8A3027"
+  },
+  "textures/ui/ui_btn_triple_center_h.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_center_t.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "5AA0BD5A7A6DEA1AAA3493DEF930777475917D42"
+  },
+  "textures/ui/ui_btn_triple_center_t.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_left_d.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "D25CBD076A5D35C8D4BC4EFCDB03A56CAC55E1AF"
+  },
+  "textures/ui/ui_btn_triple_left_d.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_left_e.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "EE53E5FEBCD536E532300C8EA43822262A3A8057"
+  },
+  "textures/ui/ui_btn_triple_left_e.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_left_h.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "516EDDC3DD0F149972C0981C351F7CCF9D042E14"
+  },
+  "textures/ui/ui_btn_triple_left_h.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_left_t.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "60CAF57BBD7C4898125DCD0CF6EA1CE19FAAA5EF"
+  },
+  "textures/ui/ui_btn_triple_left_t.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_right_d.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "D6DF9C7E9165BBF488448492369CB779632A6354"
+  },
+  "textures/ui/ui_btn_triple_right_d.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_right_e.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "241B868E33879152D697962AF82E7CF5C875FA69"
+  },
+  "textures/ui/ui_btn_triple_right_e.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_right_h.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "719150B424D6E6810C9E656C0FDC6B426E84440B"
+  },
+  "textures/ui/ui_btn_triple_right_h.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_btn_triple_right_t.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "9FA43033ED37FAB031F286F80F9015E840B8FAE2"
+  },
+  "textures/ui/ui_btn_triple_right_t.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_button_01.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "CDE65725A580E1CCEF4D1BF966C84F1A38657571"
+  },
+  "textures/ui/ui_button_01.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_button_05.dds": {
+    "type": "file",
+    "size": 8320,
+    "hash": "1C075F5D9CB3B934EC84F24DF1D046D8892C8B54"
+  },
+  "textures/ui/ui_button_05.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1470F906964EB942B4C2FDEE75B71619F8F7604E"
+  },
+  "textures/ui/ui_button_06.dds": {
+    "type": "file",
+    "size": 8320,
+    "hash": "37340E266FD9126214A45208575EEF46B4D32A45"
+  },
+  "textures/ui/ui_button_06.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1470F906964EB942B4C2FDEE75B71619F8F7604E"
+  },
+  "textures/ui/ui_buy_menu.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "046F543FED09321D64EDA9BB7E14898758D2A9E7"
+  },
+  "textures/ui/ui_buy_menu.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_cm_connection_error.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "D0A0648C28ED259F5236B10C3E4E96E9FFDBF34D"
+  },
+  "textures/ui/ui_cm_connection_error.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0F8AE7273F55C03D7D74CE0CC7FD92FA3D5B4ED9"
+  },
+  "textures/ui/ui_common.dds": {
+    "type": "file",
+    "size": 4194432,
+    "hash": "584FE97C617F6953F493234546A959F94BC13DBB"
+  },
+  "textures/ui/ui_common.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C5020E82505AD73261FB59EC3DB1D0CC0FD48BCE"
+  },
+  "textures/ui/ui_dg_inventory_exchange_trade.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "A33C4FBE473059682A7867916444A716AF5BEE38"
+  },
+  "textures/ui/ui_dg_inventory_exchange_trade.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "9462D5C52373AB8711F2E8670E0610D341E7F921"
+  },
+  "textures/ui/ui_dg_time.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "2193EB1BD3E6DE99DC6305657D3792BCDE5D6CD5"
+  },
+  "textures/ui/ui_dg_time.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_disk_io.dds": {
+    "type": "file",
+    "size": 1152,
+    "hash": "7D3B8D22779D462F42CE8F51A5B48C9F836535AA"
+  },
+  "textures/ui/ui_disk_io.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "764828E505F489793422CED233AC59FC8657C7DC"
+  },
+  "textures/ui/ui_empty.dds": {
+    "type": "file",
+    "size": 144,
+    "hash": "E3B07E06952499C75D132295C38C492CAA9D58E1"
+  },
+  "textures/ui/ui_empty.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E62837F05A2D5C37799066B6EF65C30A06A14450"
+  },
+  "textures/ui/ui_enemy_frame.dds": {
+    "type": "file",
+    "size": 1152,
+    "hash": "C77C823A5F931C9AF5FCC13A397B328582056987"
+  },
+  "textures/ui/ui_enemy_frame.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "68359B478CEF6295CD6C7BD5D1DFA701B918C9CB"
+  },
+  "textures/ui/ui_fog_of_war.dds": {
+    "type": "file",
+    "size": 8320,
+    "hash": "6B5B1275B31F50AD885F8A809EAC8CB35AF5B1B0"
+  },
+  "textures/ui/ui_fog_of_war.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1470F906964EB942B4C2FDEE75B71619F8F7604E"
+  },
+  "textures/ui/ui_font_arial_14_1024.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "E76F78431240F3A1E67A90A09000817F2D7E4E61"
+  },
+  "textures/ui/ui_font_arial_14_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DD9D39B1BEC64EB1C26E08CA773B1A3CD55B5569"
+  },
+  "textures/ui/ui_font_arial_14_1024_cent.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "3809C38C17D9B67ABD1F60428524874ECE44EBFE"
+  },
+  "textures/ui/ui_font_arial_14_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_arial_14_1024_west.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "9831AC3D9A47CBA1B7F5C58116F661E65DC32B28"
+  },
+  "textures/ui/ui_font_arial_14_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "3F7CC900C87E3BE93291CB616CED400C01C8FDDC"
+  },
+  "textures/ui/ui_font_arial_14_1600.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "1272EAAF327336D067C5D4D0D3494D781267B010"
+  },
+  "textures/ui/ui_font_arial_14_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_arial_14_1600_cent.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "4530D3984AAE2B493DB162F6836E40A5C07F4956"
+  },
+  "textures/ui/ui_font_arial_14_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_arial_14_1600_west.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "A6D751D1B9B8CEFB3CD970EDDFAB61D5DBD13608"
+  },
+  "textures/ui/ui_font_arial_14_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_arial_14_800.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "E76F78431240F3A1E67A90A09000817F2D7E4E61"
+  },
+  "textures/ui/ui_font_arial_14_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "DD9D39B1BEC64EB1C26E08CA773B1A3CD55B5569"
+  },
+  "textures/ui/ui_font_arial_14_800_cent.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "1EF2F804F3E2BE42C76A73C05EC533E5DD995848"
+  },
+  "textures/ui/ui_font_arial_14_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_arial_14_800_west.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "9C70E23E8CF79E95860688B0E5084D45F073CCE3"
+  },
+  "textures/ui/ui_font_arial_14_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "3F7CC900C87E3BE93291CB616CED400C01C8FDDC"
+  },
+  "textures/ui/ui_font_arial_21_1024.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "A52D617D8AB0B253B61CADC72BF0DEC0B9731D7E"
+  },
+  "textures/ui/ui_font_arial_21_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_arial_21_1024_cent.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "E8366A8B1248CDECCE72D106C84B58FCE58FF75B"
+  },
+  "textures/ui/ui_font_arial_21_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_arial_21_1024_west.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "F255C41A1627DC91FBDE618F870CEF4829F442E7"
+  },
+  "textures/ui/ui_font_arial_21_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_arial_21_1600.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "2E9847F1D281F3C2737A63B8ACDC013632A38AB6"
+  },
+  "textures/ui/ui_font_arial_21_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C74F32D862322CEBAF32EC913C656F29471BBE7D"
+  },
+  "textures/ui/ui_font_arial_21_1600_cent.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "3A0DC5B99E658B51FB2466102AE13FD23825B8F4"
+  },
+  "textures/ui/ui_font_arial_21_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "FD69B1B357B09853225E9D2805415956880A060F"
+  },
+  "textures/ui/ui_font_arial_21_1600_west.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "CAFC0D3B683AE8075EDFE19350025332A60FFA23"
+  },
+  "textures/ui/ui_font_arial_21_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_arial_21_800.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "75F5F85288C133434652D27C0D6EC2ADFB45E9A4"
+  },
+  "textures/ui/ui_font_arial_21_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_arial_21_800_cent.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "7B65EFE21D0C10F304054252EC57F2D9C783C7C5"
+  },
+  "textures/ui/ui_font_arial_21_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_arial_21_800_west.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "0FB058CC877329D7A9340BF06231E1CF8AF3E481"
+  },
+  "textures/ui/ui_font_arial_21_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_console_02.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "0C6D4B114978448D968FE17CE7EB020FBAC71ECE"
+  },
+  "textures/ui/ui_font_console_02.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E1DC1C4CD7237D402E333C29BCE1BCF1DA63F441"
+  },
+  "textures/ui/ui_font_graff_19_1024.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "1AFC1DE28E1C8BBF6A1E90C70743B75FC989F7CD"
+  },
+  "textures/ui/ui_font_graff_19_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_graff_19_1024_cent.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "F2143C86A5118FC260BEBBA84A9B48551DCA7F3A"
+  },
+  "textures/ui/ui_font_graff_19_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_graff_19_1024_west.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "F87CD5B71E4A85306FEABEE6C0866DF75001966D"
+  },
+  "textures/ui/ui_font_graff_19_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_graff_19_1600.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "A54156FAF3C1191BE126D970BAB02ACD096234C8"
+  },
+  "textures/ui/ui_font_graff_19_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4C6410C5BBB5DCF5671FC40097461774D3899C9B"
+  },
+  "textures/ui/ui_font_graff_19_1600_cent.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "FBE9288D6103C9011787472D8FFF50D913522B74"
+  },
+  "textures/ui/ui_font_graff_19_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4C6410C5BBB5DCF5671FC40097461774D3899C9B"
+  },
+  "textures/ui/ui_font_graff_19_1600_west.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "2D80D195FA0491072F63FC82919913396840E57E"
+  },
+  "textures/ui/ui_font_graff_19_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4C6410C5BBB5DCF5671FC40097461774D3899C9B"
+  },
+  "textures/ui/ui_font_graff_19_800.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "BD4BACE61CC1ABD59E979EB6AFE4BE1980B70D7A"
+  },
+  "textures/ui/ui_font_graff_19_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_graff_19_800_cent.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "5F5092D54DC3FBAB801C34C6B3D6DF63E18F499C"
+  },
+  "textures/ui/ui_font_graff_19_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_graff_19_800_west.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "A10D865F385C2EC3473188F07763FBC841555DC6"
+  },
+  "textures/ui/ui_font_graff_19_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_graff_22_1024.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "11777D7673652A948DDFFD937BA98B7624C06DC6"
+  },
+  "textures/ui/ui_font_graff_22_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_graff_22_1024_cent.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "33CA885B7FCDDF36C53375FCE91729D8AF637C4C"
+  },
+  "textures/ui/ui_font_graff_22_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_graff_22_1024_west.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "505F248BD62F9A137DDFF4C3AB967368EB9F0129"
+  },
+  "textures/ui/ui_font_graff_22_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_graff_22_1600.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "281F0C28C48CB050A5309FAE37EA7841E42FE74E"
+  },
+  "textures/ui/ui_font_graff_22_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4C6410C5BBB5DCF5671FC40097461774D3899C9B"
+  },
+  "textures/ui/ui_font_graff_22_1600_cent.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "5AE9602C2805D03FDEE5AE001B3420781CD82AF0"
+  },
+  "textures/ui/ui_font_graff_22_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4C6410C5BBB5DCF5671FC40097461774D3899C9B"
+  },
+  "textures/ui/ui_font_graff_22_1600_west.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "828AA1E519FBF2290166C67E0C761D868284B2C1"
+  },
+  "textures/ui/ui_font_graff_22_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4C6410C5BBB5DCF5671FC40097461774D3899C9B"
+  },
+  "textures/ui/ui_font_graff_22_800.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "388C22ADCAE27B36DD9A813A1C1F438666BED457"
+  },
+  "textures/ui/ui_font_graff_22_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_graff_22_800_cent.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "5E017376E2B91B37B229F768DCBE6E115D67CB0F"
+  },
+  "textures/ui/ui_font_graff_22_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_graff_22_800_west.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "7C051070F599530A407702C0BC33AD60352BBE04"
+  },
+  "textures/ui/ui_font_graff_22_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_graff_32_1024.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "9BC7CBF96F6ABCEBE8A4A1EE59CE228977468273"
+  },
+  "textures/ui/ui_font_graff_32_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4C6410C5BBB5DCF5671FC40097461774D3899C9B"
+  },
+  "textures/ui/ui_font_graff_32_1024_cent.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "5AE9602C2805D03FDEE5AE001B3420781CD82AF0"
+  },
+  "textures/ui/ui_font_graff_32_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4C6410C5BBB5DCF5671FC40097461774D3899C9B"
+  },
+  "textures/ui/ui_font_graff_32_1024_west.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "31C4BAEDC15A46B2EB4D64D5E8F0DE5DFA77F658"
+  },
+  "textures/ui/ui_font_graff_32_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4C6410C5BBB5DCF5671FC40097461774D3899C9B"
+  },
+  "textures/ui/ui_font_graff_32_1600.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "76B4D8BDDCA3E06E9A798BAF647F816AED4EF835"
+  },
+  "textures/ui/ui_font_graff_32_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "110E6959D9004817924E4A9E09233522AFCC57D5"
+  },
+  "textures/ui/ui_font_graff_32_1600_cent.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "38A596D661C1E7280B3C2B19EE53160852CEFBB5"
+  },
+  "textures/ui/ui_font_graff_32_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "110E6959D9004817924E4A9E09233522AFCC57D5"
+  },
+  "textures/ui/ui_font_graff_32_1600_west.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "1172265E8DAF29588A2E9E48659C90F0DE81ADAB"
+  },
+  "textures/ui/ui_font_graff_32_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "110E6959D9004817924E4A9E09233522AFCC57D5"
+  },
+  "textures/ui/ui_font_graff_32_800.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "595DACBD2312A309F7ABE33C766624FA20BD025C"
+  },
+  "textures/ui/ui_font_graff_32_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_graff_32_800_cent.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "4F93E39D546E85EE259845DE1098954436675FD1"
+  },
+  "textures/ui/ui_font_graff_32_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_graff_32_800_west.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "4B3F0ED9A50CAA97AF2D2AA96BD3BF8973AC8CCB"
+  },
+  "textures/ui/ui_font_graff_32_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_graff_40_1024.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "17797B3C2CFBF71F51840FD7C8F19F27B3BA0DFA"
+  },
+  "textures/ui/ui_font_graff_40_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "110E6959D9004817924E4A9E09233522AFCC57D5"
+  },
+  "textures/ui/ui_font_graff_40_1024_cent.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "1F85F2A469B1BA43C3B5C91A47938B03B944A8B8"
+  },
+  "textures/ui/ui_font_graff_40_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "110E6959D9004817924E4A9E09233522AFCC57D5"
+  },
+  "textures/ui/ui_font_graff_40_1024_west.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "04B26C5EC01285E510B881F524B49A52CEC903FE"
+  },
+  "textures/ui/ui_font_graff_40_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4C6410C5BBB5DCF5671FC40097461774D3899C9B"
+  },
+  "textures/ui/ui_font_graff_40_1600.dds": {
+    "type": "file",
+    "size": 2097280,
+    "hash": "0C999FE8153D2F2F9E354542DB11B0FFCB6ED87A"
+  },
+  "textures/ui/ui_font_graff_40_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "CEAA32868602493912931E9C31813BE8180D58C0"
+  },
+  "textures/ui/ui_font_graff_40_1600_cent.dds": {
+    "type": "file",
+    "size": 2097280,
+    "hash": "B9D122DAD13A42D1A8B3AEF7085349ECF2ED4D48"
+  },
+  "textures/ui/ui_font_graff_40_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "CEAA32868602493912931E9C31813BE8180D58C0"
+  },
+  "textures/ui/ui_font_graff_40_1600_west.dds": {
+    "type": "file",
+    "size": 2097280,
+    "hash": "9A85F430A25724465ED6C407CF1A3B76E857F508"
+  },
+  "textures/ui/ui_font_graff_40_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "CEAA32868602493912931E9C31813BE8180D58C0"
+  },
+  "textures/ui/ui_font_graff_40_800.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "14744C8DE2243CB87F343E1BC901709400348213"
+  },
+  "textures/ui/ui_font_graff_40_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4C6410C5BBB5DCF5671FC40097461774D3899C9B"
+  },
+  "textures/ui/ui_font_graff_40_800_cent.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "FBE9288D6103C9011787472D8FFF50D913522B74"
+  },
+  "textures/ui/ui_font_graff_40_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4C6410C5BBB5DCF5671FC40097461774D3899C9B"
+  },
+  "textures/ui/ui_font_graff_40_800_west.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "B53A86E9BC849008CF4D44850C1A0FCE5615141F"
+  },
+  "textures/ui/ui_font_graff_40_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4C6410C5BBB5DCF5671FC40097461774D3899C9B"
+  },
+  "textures/ui/ui_font_graff_50_1024.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "D57D3B9059F400D1DAC17B9BD438CDF4B6F3B83C"
+  },
+  "textures/ui/ui_font_graff_50_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "110E6959D9004817924E4A9E09233522AFCC57D5"
+  },
+  "textures/ui/ui_font_graff_50_1024_cent.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "751747D8DBFECB177D50F86154DECAA85D698050"
+  },
+  "textures/ui/ui_font_graff_50_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "110E6959D9004817924E4A9E09233522AFCC57D5"
+  },
+  "textures/ui/ui_font_graff_50_1024_west.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "C69860CFC42AB255F3296626324DBE4DDA655271"
+  },
+  "textures/ui/ui_font_graff_50_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "110E6959D9004817924E4A9E09233522AFCC57D5"
+  },
+  "textures/ui/ui_font_graff_50_1600.dds": {
+    "type": "file",
+    "size": 2097280,
+    "hash": "DE47AE7AF8E61EE7C8E46A986237BB0C8D903ACC"
+  },
+  "textures/ui/ui_font_graff_50_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "CEAA32868602493912931E9C31813BE8180D58C0"
+  },
+  "textures/ui/ui_font_graff_50_1600_cent.dds": {
+    "type": "file",
+    "size": 2097280,
+    "hash": "39D84CDAA3D65AA0B02F02722D0D5A9A8BB33811"
+  },
+  "textures/ui/ui_font_graff_50_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "CEAA32868602493912931E9C31813BE8180D58C0"
+  },
+  "textures/ui/ui_font_graff_50_1600_west.dds": {
+    "type": "file",
+    "size": 2097280,
+    "hash": "69B87ABB0AEB30CB8310F2B6B45C3AA6466DA48C"
+  },
+  "textures/ui/ui_font_graff_50_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "CEAA32868602493912931E9C31813BE8180D58C0"
+  },
+  "textures/ui/ui_font_graff_50_800.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "2509CD4A7ACCC4F6956B2904C719DE920495145B"
+  },
+  "textures/ui/ui_font_graff_50_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "110E6959D9004817924E4A9E09233522AFCC57D5"
+  },
+  "textures/ui/ui_font_graff_50_800_cent.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "1F85F2A469B1BA43C3B5C91A47938B03B944A8B8"
+  },
+  "textures/ui/ui_font_graff_50_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "110E6959D9004817924E4A9E09233522AFCC57D5"
+  },
+  "textures/ui/ui_font_graff_50_800_west.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "04B26C5EC01285E510B881F524B49A52CEC903FE"
+  },
+  "textures/ui/ui_font_graff_50_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4C6410C5BBB5DCF5671FC40097461774D3899C9B"
+  },
+  "textures/ui/ui_font_hud_01.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "A2C2F172A25E23DC9702F80F3CEBBA2524DB5893"
+  },
+  "textures/ui/ui_font_hud_01.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "30B0ECDBC00D72F43E4C1A18D7F3163E845CA494"
+  },
+  "textures/ui/ui_font_hud_02.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "C7FB9E8DAEF8D988C50189928A6E744E938739F9"
+  },
+  "textures/ui/ui_font_hud_02.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E1DC1C4CD7237D402E333C29BCE1BCF1DA63F441"
+  },
+  "textures/ui/ui_font_letter_16_1024.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "1272EAAF327336D067C5D4D0D3494D781267B010"
+  },
+  "textures/ui/ui_font_letter_16_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_letter_16_1024_cent.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "4530D3984AAE2B493DB162F6836E40A5C07F4956"
+  },
+  "textures/ui/ui_font_letter_16_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_letter_16_1024_west.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "AC8E1C9247AC7DB5A8A58851E8432DF87A8FCE71"
+  },
+  "textures/ui/ui_font_letter_16_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_letter_16_1600.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "A42F44C643E1140AA3CD18327A2FF5FDEF6AC37B"
+  },
+  "textures/ui/ui_font_letter_16_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_letter_16_1600_cent.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "E8366A8B1248CDECCE72D106C84B58FCE58FF75B"
+  },
+  "textures/ui/ui_font_letter_16_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_letter_16_1600_west.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "7086505C23F2E6537566D28748537A7C772C4916"
+  },
+  "textures/ui/ui_font_letter_16_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_letter_16_800.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "E31FC3EA13AC701BD12725444965B9A1F5934AB8"
+  },
+  "textures/ui/ui_font_letter_16_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_letter_16_800_cent.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "3D6285D7D52237DB1D3BEB6E9E1EBF9A3BF2A4B2"
+  },
+  "textures/ui/ui_font_letter_16_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_letter_16_800_west.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "9831AC3D9A47CBA1B7F5C58116F661E65DC32B28"
+  },
+  "textures/ui/ui_font_letter_16_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "3F7CC900C87E3BE93291CB616CED400C01C8FDDC"
+  },
+  "textures/ui/ui_font_letter_18_1024.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "BF36E17758A2421FE519B112041A8462523323DC"
+  },
+  "textures/ui/ui_font_letter_18_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_letter_18_1024_cent.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "DDD5B58670208352A39C430BFFF0B97631AB914C"
+  },
+  "textures/ui/ui_font_letter_18_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_letter_18_1024_west.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "27759342B29814E0929089B9A019AEA38F10613E"
+  },
+  "textures/ui/ui_font_letter_18_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_letter_18_1600.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "46A3CA117596D7FEDDD69AC8D704204A49F131A0"
+  },
+  "textures/ui/ui_font_letter_18_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_letter_18_1600_cent.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "305B3BAFCA553EC2EA23FF7672276383B8746232"
+  },
+  "textures/ui/ui_font_letter_18_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_letter_18_1600_west.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "A8B063441A990C7D4A78609254BE59DB53BBCFAE"
+  },
+  "textures/ui/ui_font_letter_18_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_letter_18_800.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "E57604A354C5A23C841BDB34B8A83D2F19DD0498"
+  },
+  "textures/ui/ui_font_letter_18_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_letter_18_800_cent.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "F505D39310EC7DBCC6D6A7F5FE344BB8408D21E3"
+  },
+  "textures/ui/ui_font_letter_18_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_letter_18_800_west.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "AC8E1C9247AC7DB5A8A58851E8432DF87A8FCE71"
+  },
+  "textures/ui/ui_font_letter_18_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E9095C4E03758F8B6BD4AFE17A799772954F65D3"
+  },
+  "textures/ui/ui_font_letter_25_1024.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "363AE8C76F25D23D09B8FE4F7788AE8F8A5BDF87"
+  },
+  "textures/ui/ui_font_letter_25_1024.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4C6410C5BBB5DCF5671FC40097461774D3899C9B"
+  },
+  "textures/ui/ui_font_letter_25_1024_cent.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "3A0DC5B99E658B51FB2466102AE13FD23825B8F4"
+  },
+  "textures/ui/ui_font_letter_25_1024_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "FD69B1B357B09853225E9D2805415956880A060F"
+  },
+  "textures/ui/ui_font_letter_25_1024_west.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "2213C8ECCDDD07CAE02D4F99266998F5CFD11FEC"
+  },
+  "textures/ui/ui_font_letter_25_1024_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4C6410C5BBB5DCF5671FC40097461774D3899C9B"
+  },
+  "textures/ui/ui_font_letter_25_1600.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "9EC47953ED8207BA539DB70C1B75DA19BBFC56B8"
+  },
+  "textures/ui/ui_font_letter_25_1600.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "110E6959D9004817924E4A9E09233522AFCC57D5"
+  },
+  "textures/ui/ui_font_letter_25_1600_cent.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "D064B2945C9CE790E9EA114B4E35A846EE79E25C"
+  },
+  "textures/ui/ui_font_letter_25_1600_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4C6410C5BBB5DCF5671FC40097461774D3899C9B"
+  },
+  "textures/ui/ui_font_letter_25_1600_west.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "C3683D5BBF6C5351965845A6E45E1705BFBED56E"
+  },
+  "textures/ui/ui_font_letter_25_1600_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "4C6410C5BBB5DCF5671FC40097461774D3899C9B"
+  },
+  "textures/ui/ui_font_letter_25_800.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "71E31104D6CAFC825630615532D130D13F35E36B"
+  },
+  "textures/ui/ui_font_letter_25_800.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_letter_25_800_cent.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "B314A318DF17BA0537B199A205DA52CF1B2C8C75"
+  },
+  "textures/ui/ui_font_letter_25_800_cent.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_font_letter_25_800_west.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "F255C41A1627DC91FBDE618F870CEF4829F442E7"
+  },
+  "textures/ui/ui_font_letter_25_800_west.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D54A509B99457B771B7B4226CF6AC1EEC698F63D"
+  },
+  "textures/ui/ui_frame_over_lb.dds": {
+    "type": "file",
+    "size": 8320,
+    "hash": "BC3F3359A0320AE55D5A2DC65D2D0D2D28CCC1AB"
+  },
+  "textures/ui/ui_frame_over_lb.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "214907D46727A56FED1B68144348F96108B9700D"
+  },
+  "textures/ui/ui_frame_over_lt.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "A5ED52117256CE35A7062422733AC042A7DFBFF5"
+  },
+  "textures/ui/ui_frame_over_lt.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0810E29FB2EB801E34CADBC4E4244968600635AF"
+  },
+  "textures/ui/ui_global_map.dds": {
+    "type": "file",
+    "size": 1398248,
+    "hash": "531A48401B69A3FF8CFB557C2D32D43B1BD48C62"
+  },
+  "textures/ui/ui_global_map.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "A621A900FE7A2F6B9AEB9E8BEB202FF9235EEAF4"
+  },
+  "textures/ui/ui_greenteam.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "5724724393EA74ED971DBFA7A129F7C28C47689E"
+  },
+  "textures/ui/ui_greenteam.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "5C3AF35F0C1E9ECA869C0B88D1C68F8B3D035625"
+  },
+  "textures/ui/ui_grid.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "6BCC26C2300F198513C2FD1057AB2BBA82D9E974"
+  },
+  "textures/ui/ui_grid.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1470F906964EB942B4C2FDEE75B71619F8F7604E"
+  },
+  "textures/ui/ui_gs_logo.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "63F8B856EA63E51ECEA3914C45B4348651B6A50A"
+  },
+  "textures/ui/ui_gs_logo.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "3D6F98189166592775B0C02001B5F3741D793428"
+  },
+  "textures/ui/ui_hud.dds": {
+    "type": "file",
+    "size": 4194432,
+    "hash": "A23F4EC4113287DDE0757C7932ED442A3E1027F6"
+  },
+  "textures/ui/ui_hud.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C5020E82505AD73261FB59EC3DB1D0CC0FD48BCE"
+  },
+  "textures/ui/ui_hud_grenade_mark.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "62A80E9C49FF3C73488483662A7219B1DAD2CAA6"
+  },
+  "textures/ui/ui_hud_grenade_mark.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "06756A6470BAF88B2284FA17E20D4F002E5B70E6"
+  },
+  "textures/ui/ui_hud_hit_mark.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "61D16E8C535F8D0C2A6B5148BFA70F3B02492756"
+  },
+  "textures/ui/ui_hud_hit_mark.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "06756A6470BAF88B2284FA17E20D4F002E5B70E6"
+  },
+  "textures/ui/ui_hud_map_arrow.dds": {
+    "type": "file",
+    "size": 1152,
+    "hash": "DEC1670D67F9341FFC5C63211BD98327F2BF1A37"
+  },
+  "textures/ui/ui_hud_map_arrow.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "764828E505F489793422CED233AC59FC8657C7DC"
+  },
+  "textures/ui/ui_icon_equipment.dds": {
+    "type": "file",
+    "size": 2097280,
+    "hash": "2F3F8875C0B0F435E76C3DB0B9553CFEC19A7F1C"
+  },
+  "textures/ui/ui_icon_equipment.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "85AE0D0F5EBBE50405F7634B9BFE1695CC35B888"
+  },
+  "textures/ui/ui_icons_npc.dds": {
+    "type": "file",
+    "size": 2097280,
+    "hash": "91CF0A84CD086B2779F8B6045EA598862A6DEA8D"
+  },
+  "textures/ui/ui_icons_npc.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D00693CA031B9281A369B5C4CA027DE605B46646"
+  },
+  "textures/ui/ui_iconstotal.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "C8DE93ABF88651E44D8DFE653F4C06EDCD686061"
+  },
+  "textures/ui/ui_iconstotal.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "F0D594CDD578A3E24B56A079F2164C065FAC0C02"
+  },
+  "textures/ui/ui_ingame2_back_01.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "754206967402B9733A013C2D21F1B89F7197BF29"
+  },
+  "textures/ui/ui_ingame2_back_01.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_ingame2_back_02.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "3CB039D6535B2FF8FD57B5E9500D482E966F9612"
+  },
+  "textures/ui/ui_ingame2_back_02.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_ingame2_back_03.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "7C2873E786E33D2FB9C28DFCE1275BDCA9D7F10D"
+  },
+  "textures/ui/ui_ingame2_back_03.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_ingame2_back_add2_w.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "3542D0F81CBEE3890940466B53F884EA2B39F726"
+  },
+  "textures/ui/ui_ingame2_back_add2_w.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_ingame2_back_add3_w.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "12F4B3478F2A820420F436AC39045ADB74D050B5"
+  },
+  "textures/ui/ui_ingame2_back_add3_w.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_ingame2_back_add_w.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "7EAF2C8B81C1A3C94029F46A377989244C97CCD2"
+  },
+  "textures/ui/ui_ingame2_back_add_w.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_ingame2_common.dds": {
+    "type": "file",
+    "size": 4194432,
+    "hash": "043B1A276D0DAA7276747432BE2954D45209440D"
+  },
+  "textures/ui/ui_ingame2_common.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C5020E82505AD73261FB59EC3DB1D0CC0FD48BCE"
+  },
+  "textures/ui/ui_inv_info_over_b.dds": {
+    "type": "file",
+    "size": 262272,
+    "hash": "B4BD69143DD9296D1B18563540121A40A4383B1E"
+  },
+  "textures/ui/ui_inv_info_over_b.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "9462D5C52373AB8711F2E8670E0610D341E7F921"
+  },
+  "textures/ui/ui_inv_info_over_lt.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "A53FD4E80A1F7EEA85A57C0B51F964D0C9C831DE"
+  },
+  "textures/ui/ui_inv_info_over_lt.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_inventory.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "F2D899A48C7F6B36AD256327B7C99E07B8AE0FD8"
+  },
+  "textures/ui/ui_inventory.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "F0D594CDD578A3E24B56A079F2164C065FAC0C02"
+  },
+  "textures/ui/ui_inventory2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "FFEB1A8F306A204A399E37E09A0E99C163D3ECAB"
+  },
+  "textures/ui/ui_inventory2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_load.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "1E6966F265C4513F38E3B0A24BF82C5E9800E0ED"
+  },
+  "textures/ui/ui_load.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_load_en.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "7B111B2F31D73508981F9537454675C315388AB7"
+  },
+  "textures/ui/ui_load_en.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_load_ru.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "FB8965BF25C84044034ABEF7F451F99317A69A0A"
+  },
+  "textures/ui/ui_load_ru.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_logos.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "115F15BF6684002C3E20063F4F3E0E43C029B703"
+  },
+  "textures/ui/ui_logos.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "7F2BED88DE5861078B5B5A634FC210380C35A5CC"
+  },
+  "textures/ui/ui_magnifier.dds": {
+    "type": "file",
+    "size": 8320,
+    "hash": "92B06A9D9AC7E66A6FF9BB4862A1DB3B97B00A6C"
+  },
+  "textures/ui/ui_magnifier.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C753C5F46C7E3E174BC0215EA410EFC2A635DECF"
+  },
+  "textures/ui/ui_magnifier2.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "396BB166726576A85229C32791B419FF26C49CF8"
+  },
+  "textures/ui/ui_magnifier2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "0A954CDA61CC9605BE14F9C5AE22DA7058501B0E"
+  },
+  "textures/ui/ui_mainmenu2.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "4B62696D3C803129F20612F4AB2406906C7E9373"
+  },
+  "textures/ui/ui_mainmenu2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "7F2BED88DE5861078B5B5A634FC210380C35A5CC"
+  },
+  "textures/ui/ui_map_arrow_02.dds": {
+    "type": "file",
+    "size": 1152,
+    "hash": "84051DFEED08F75290D1D79D005B31C86FF4BE96"
+  },
+  "textures/ui/ui_map_arrow_02.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "764828E505F489793422CED233AC59FC8657C7DC"
+  },
+  "textures/ui/ui_map_description.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "5155774A0A41187EB88F4EBAD6A98571B99A07FA"
+  },
+  "textures/ui/ui_map_description.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_mg_progress_efficiency_empty.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "57C6FEF041353C69301AECD75190706BE1444945"
+  },
+  "textures/ui/ui_mg_progress_efficiency_empty.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "6C6A2FB3A67D4D85C716ECFABA6366C215117AAC"
+  },
+  "textures/ui/ui_mg_progress_efficiency_full.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "FCA913012E67A09C3C0F7A29342149185D7EEE43"
+  },
+  "textures/ui/ui_mg_progress_efficiency_full.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "6C6A2FB3A67D4D85C716ECFABA6366C215117AAC"
+  },
+  "textures/ui/ui_mini_af_spot.dds": {
+    "type": "file",
+    "size": 192,
+    "hash": "7BB3CFF151ECFD66B8FD78EF607AFC9EBA12B876"
+  },
+  "textures/ui/ui_mini_af_spot.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "F31320B011CD3CF29544F6795A3EF2B39855D517"
+  },
+  "textures/ui/ui_mm2_back_video.ogm": {
+    "type": "file",
+    "size": 2760655,
+    "hash": "F4DE9C95C703E570D403B2570FD16DF43189993B"
+  },
+  "textures/ui/ui_mm2_pautina.ogm": {
+    "type": "file",
+    "size": 942300,
+    "hash": "D4344E61AAE6E7819C05D20164B80DD8729631D2"
+  },
+  "textures/ui/ui_mm_coal.ogm": {
+    "type": "file",
+    "size": 237561,
+    "hash": "393749733A8DF6E581C0B3F7689862CA266895F4"
+  },
+  "textures/ui/ui_mm_credits_back.ogm": {
+    "type": "file",
+    "size": 6267259,
+    "hash": "D6A421AC29AD470FE02FD5155289F4CE325FED3E"
+  },
+  "textures/ui/ui_mm_fire.ogm": {
+    "type": "file",
+    "size": 69944,
+    "hash": "94CFE4E9DDD83103AE642FCD09E7DD02F2F3033C"
+  },
+  "textures/ui/ui_mm_main_back_crop.ogm": {
+    "type": "file",
+    "size": 1789705,
+    "hash": "EC8232D97C66726D85FD70F6A577CEAE4586CA4A"
+  },
+  "textures/ui/ui_mm_newspaper.ogm": {
+    "type": "file",
+    "size": 850739,
+    "hash": "8FDC84C470E7426DAA174A7F436EE4977675A956"
+  },
+  "textures/ui/ui_mm_rug02.ogm": {
+    "type": "file",
+    "size": 549678,
+    "hash": "F9B96011E7CABEC05AAC7F3121ACEA82A43C996C"
+  },
+  "textures/ui/ui_mm_window_back_crop.ogm": {
+    "type": "file",
+    "size": 1771398,
+    "hash": "30939522626B579C3B8E7D824C05F46109961E54"
+  },
+  "textures/ui/ui_models_multiplayer.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "0290354FE191993F226FDBB989417C2FAF124F67"
+  },
+  "textures/ui/ui_models_multiplayer.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_mp_frags_selection.dds": {
+    "type": "file",
+    "size": 144,
+    "hash": "1EEB64D169153A2308B29BCA2F222E0D183C271B"
+  },
+  "textures/ui/ui_mp_frags_selection.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E62837F05A2D5C37799066B6EF65C30A06A14450"
+  },
+  "textures/ui/ui_mp_icon_kill.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "871D0AAC8677316CFFD47882F827D2DFF3ACFA1A"
+  },
+  "textures/ui/ui_mp_icon_kill.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E1DC1C4CD7237D402E333C29BCE1BCF1DA63F441"
+  },
+  "textures/ui/ui_mp_main.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "C3B0141AFDAC999D221CD14F59BFE753343150CF"
+  },
+  "textures/ui/ui_mp_main.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_mp_skin_select_anim.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "3C872B854B582FA7A0AF8AD449E36A0DC8AFF870"
+  },
+  "textures/ui/ui_mp_skin_select_anim.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "AF79FB7B174EA72ED606802493FB6D9114431640"
+  },
+  "textures/ui/ui_noise.seq": {
+    "type": "file",
+    "size": 180,
+    "hash": "6DAC4CDEB0ED9F0B15BD9562C5CD6030B33F8DC7"
+  },
+  "textures/ui/ui_noise_00.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "C597C23436A0B0FA6FF0EE98867797B820BC8F4A"
+  },
+  "textures/ui/ui_noise_00.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "06756A6470BAF88B2284FA17E20D4F002E5B70E6"
+  },
+  "textures/ui/ui_noise_01.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "42573B7C5FBBF17231218C9CB5409D1448F8C8E4"
+  },
+  "textures/ui/ui_noise_01.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "06756A6470BAF88B2284FA17E20D4F002E5B70E6"
+  },
+  "textures/ui/ui_noise_02.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "B5F07B4DDF45CD8772DB4F2F9704FB2788498573"
+  },
+  "textures/ui/ui_noise_02.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "06756A6470BAF88B2284FA17E20D4F002E5B70E6"
+  },
+  "textures/ui/ui_noise_03.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "333F44E2E1144BF4DEBE1938F0BF460A83828550"
+  },
+  "textures/ui/ui_noise_03.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "06756A6470BAF88B2284FA17E20D4F002E5B70E6"
+  },
+  "textures/ui/ui_noise_04.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "7FC43CDF4EDC944D08A3FC7275F2C6DAEBC2FA40"
+  },
+  "textures/ui/ui_noise_04.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "06756A6470BAF88B2284FA17E20D4F002E5B70E6"
+  },
+  "textures/ui/ui_nomap.dds": {
+    "type": "file",
+    "size": 43832,
+    "hash": "1638E5B2984F76425388BF0E327106AA23010855"
+  },
+  "textures/ui/ui_nomap.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "BD387BD035493389E7D95EDD7A737E935BEAECD2"
+  },
+  "textures/ui/ui_nomap2.dds": {
+    "type": "file",
+    "size": 4224,
+    "hash": "230688580444A2261635034EA22BFE64EDE7BE4C"
+  },
+  "textures/ui/ui_nomap2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "59F1A093F2662ABBC699B372F72BAAA0AE825917"
+  },
+  "textures/ui/ui_npc_monster.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "F49B6BB893417D3C5DD5A6CFFCF0CDB5533483B3"
+  },
+  "textures/ui/ui_npc_monster.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "22A4EE67C1B139AFF7893296980A2D3721608C48"
+  },
+  "textures/ui/ui_npc_unique.dds": {
+    "type": "file",
+    "size": 2097280,
+    "hash": "B60769E87C195D882C707FCC455C11BAF869F65E"
+  },
+  "textures/ui/ui_npc_unique.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D4B79B5046580D12901DB0A06C25499C2C823C38"
+  },
+  "textures/ui/ui_numpad.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "0D477AD2B4EDE2E522D8C3BA142016600B3B4DF8"
+  },
+  "textures/ui/ui_numpad.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_nvidia_intro.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "976A1B649237428F689A3EBB1C7D25C0506CDE9C"
+  },
+  "textures/ui/ui_nvidia_intro.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "17EE24C49CBA362BBAA3F6F6569EEC9254B9FACB"
+  },
+  "textures/ui/ui_old_textures.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "2D887F760B124B0EF58BFFC24849AA951761E334"
+  },
+  "textures/ui/ui_old_textures.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "F0D594CDD578A3E24B56A079F2164C065FAC0C02"
+  },
+  "textures/ui/ui_options_menu_static.dds": {
+    "type": "file",
+    "size": 524416,
+    "hash": "9DD502040E28A274EDB4FE8AE9B68BEBCDDE9CF5"
+  },
+  "textures/ui/ui_options_menu_static.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "662D6C4EEC8D5F4441A98DA8BEF82E0C25E883B6"
+  },
+  "textures/ui/ui_pda2.dds": {
+    "type": "file",
+    "size": 4194432,
+    "hash": "C207BCA50A5FE032A37D100933F50FCE36AF58B9"
+  },
+  "textures/ui/ui_pda2.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C5020E82505AD73261FB59EC3DB1D0CC0FD48BCE"
+  },
+  "textures/ui/ui_pda2_noice.dds": {
+    "type": "file",
+    "size": 4194432,
+    "hash": "04ED3F0F75A8FB953773D8D63826C78AD03816D4"
+  },
+  "textures/ui/ui_pda2_noice.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C5020E82505AD73261FB59EC3DB1D0CC0FD48BCE"
+  },
+  "textures/ui/ui_pda2_rank_(test).thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "7F2BED88DE5861078B5B5A634FC210380C35A5CC"
+  },
+  "textures/ui/ui_pda_anims_01.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "B4EB5B377D0623D6CD163C305841A5CFAAAF222A"
+  },
+  "textures/ui/ui_pda_anims_01.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_pda_anims_03.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "6820D2D3380E97524D7016413C41CBCE45EAD27E"
+  },
+  "textures/ui/ui_pda_anims_03.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_pda_anims_04.dds": {
+    "type": "file",
+    "size": 16512,
+    "hash": "1D70091B1136436BD201368DEA578E49F07161AB"
+  },
+  "textures/ui/ui_pda_anims_04.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "C40CE73F7BAC4D4B80A25678F1D39B4C67A11778"
+  },
+  "textures/ui/ui_pda_contacts_offline.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "EC16323F97964CC1FCB051B883E2AC4816F92903"
+  },
+  "textures/ui/ui_pda_contacts_offline.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "54EF6EEBB387166E09C3279F905FD5781BF80275"
+  },
+  "textures/ui/ui_pda_contacts_online.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "B961408A1F6E27F5455F3EA6C8D9AA829D62CD2E"
+  },
+  "textures/ui/ui_pda_horizontal_line.dds": {
+    "type": "file",
+    "size": 192,
+    "hash": "ED8FFE909B7F5A23B4BC71BA7D6C94C74EFA1B67"
+  },
+  "textures/ui/ui_pda_horizontal_line.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "1A5BC4CE146C5C59D2E394A4134FF8D1AFD59D7A"
+  },
+  "textures/ui/ui_pda_vertical_line_l_l.dds": {
+    "type": "file",
+    "size": 2176,
+    "hash": "6C207EFB1408BB30F0FD782367C715E2E4F74BE5"
+  },
+  "textures/ui/ui_pda_vertical_line_l_l.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E8E014545BB3A9965F2E8F1167418A0F7BD241BC"
+  },
+  "textures/ui/ui_pda_vertical_line_l_r.dds": {
+    "type": "file",
+    "size": 2176,
+    "hash": "184A2C00AB656FB3295E1BDB3CFF70AD5A91D28F"
+  },
+  "textures/ui/ui_pda_vertical_line_l_r.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E8E014545BB3A9965F2E8F1167418A0F7BD241BC"
+  },
+  "textures/ui/ui_pda_vertical_line_r_l.dds": {
+    "type": "file",
+    "size": 2176,
+    "hash": "30CF97AE7D1F56709B8FC11682E56E23ADEDC0BB"
+  },
+  "textures/ui/ui_pda_vertical_line_r_l.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E8E014545BB3A9965F2E8F1167418A0F7BD241BC"
+  },
+  "textures/ui/ui_pda_vertical_line_r_r.dds": {
+    "type": "file",
+    "size": 2176,
+    "hash": "19CB55B6C00C2F8D73C19710938C5970E07EEF82"
+  },
+  "textures/ui/ui_pda_vertical_line_r_r.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E8E014545BB3A9965F2E8F1167418A0F7BD241BC"
+  },
+  "textures/ui/ui_pop_up_active_back.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "A737580AAE6A9A715767BCFFF87596A5FA0C611D"
+  },
+  "textures/ui/ui_pop_up_active_back.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "54EF6EEBB387166E09C3279F905FD5781BF80275"
+  },
+  "textures/ui/ui_power_progress.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "2A75981E1FEF57D253330DC797982D4DDE32E75A"
+  },
+  "textures/ui/ui_power_progress.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "D3E15DCD51FD329FEB2AD165F3AC6CCF14A9D9D1"
+  },
+  "textures/ui/ui_scb_back.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "4728EDD3DE588554E473262EC41E718195AA5273"
+  },
+  "textures/ui/ui_scb_back_v.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "130AA7D2DCE84729C56B3AED4D504962712306A2"
+  },
+  "textures/ui/ui_scb_back_v.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "54EF6EEBB387166E09C3279F905FD5781BF80275"
+  },
+  "textures/ui/ui_scb_down_arrow.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "AF83398BC121C9DE4E68E735F2040050F2F999AC"
+  },
+  "textures/ui/ui_scb_down_arrow.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "54EF6EEBB387166E09C3279F905FD5781BF80275"
+  },
+  "textures/ui/ui_scb_left_arrow.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "260C1D31C085589DA87073861A3B1FED5D64E46D"
+  },
+  "textures/ui/ui_scb_left_arrow.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "56859482CA0EF10D41DAF4FD5EA84863099887FF"
+  },
+  "textures/ui/ui_scb_right_arrow.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "A92E00E56394202E7738F03C4E6533679139D551"
+  },
+  "textures/ui/ui_scb_right_arrow.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "56859482CA0EF10D41DAF4FD5EA84863099887FF"
+  },
+  "textures/ui/ui_scb_rigth_arrow.dds": {
+    "type": "file",
+    "size": 640,
+    "hash": "5A971A8425F221DBC1FA6F79EC344F49074D5CC6"
+  },
+  "textures/ui/ui_scb_rigth_arrow.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "87BC35680FD504707EDD89344455BDF2B40E6498"
+  },
+  "textures/ui/ui_scb_scroll_box.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "3C4F8890E5885E7D1E8788078AAC618A23AE8F7F"
+  },
+  "textures/ui/ui_scb_scroll_box.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "56859482CA0EF10D41DAF4FD5EA84863099887FF"
+  },
+  "textures/ui/ui_scb_scroll_box_v.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "18F663269F40F4E4571710B00FF9C17728377310"
+  },
+  "textures/ui/ui_scb_scroll_box_v.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "54EF6EEBB387166E09C3279F905FD5781BF80275"
+  },
+  "textures/ui/ui_scb_up_arrow.dds": {
+    "type": "file",
+    "size": 384,
+    "hash": "AE5E5D1762FABCDC68AE686EC4C95AF339C6F58E"
+  },
+  "textures/ui/ui_scb_up_arrow.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "54EF6EEBB387166E09C3279F905FD5781BF80275"
+  },
+  "textures/ui/ui_skull.dds": {
+    "type": "file",
+    "size": 65664,
+    "hash": "72D8A556B012500A86044A5E2CE92208AFF92C77"
+  },
+  "textures/ui/ui_skull.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E1DC1C4CD7237D402E333C29BCE1BCF1DA63F441"
+  },
+  "textures/ui/ui_static_loadgameinfo.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "4059DC1FF9C95EA5FAD44443683F01CE8AE6EE50"
+  },
+  "textures/ui/ui_static_loadgameinfo.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "F98974A5EEB47B9BC93130865FF04A90F735E233"
+  },
+  "textures/ui/ui_statistics.dds": {
+    "type": "file",
+    "size": 1048704,
+    "hash": "7E959FB8C89680DB54497D1F124332663D2C6765"
+  },
+  "textures/ui/ui_statistics.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "E10A9ABDAE0AC21BFB39A891723B60A8A7A9DE17"
+  },
+  "textures/ui/ui_top_background.dds": {
+    "type": "file",
+    "size": 32896,
+    "hash": "6556F97B487D47018061FF2B7789AB404FC14211"
+  },
+  "textures/ui/ui_top_background.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "B5B9E4EB499AA7698FAC2E0854A44858490F21A0"
+  },
+  "textures/ui/ui_trade_list_back.dds": {
+    "type": "file",
+    "size": 131200,
+    "hash": "584E865077BD78C50EB56F08ED1F16870B0F05EC"
+  },
+  "textures/ui/ui_trade_list_back.thm": {
+    "type": "file",
+    "size": 138,
+    "hash": "F98974A5EEB47B9BC93130865FF04A90F735E233"
+  },
+  "textures/ui/ui_vid_back_01.ogm": {
+    "type": "file",
+    "size": 1397142,
+    "hash": "C01732E3883C219B12BEF4BC072990FEC43FCE78"
+  },
+  "textures/ui/ui_vid_back_02.ogm": {
+    "type": "file",
+    "size": 642220,
+    "hash": "4C5C8D60BB8E8E0EDE3ABB3F801AA2E12559CB05"
+  },
+  "textures/ui/ui_vid_back_03.ogm": {
+    "type": "file",
+    "size": 907052,
+    "hash": "4D5DC68550D184EC98A79456A0B4573449A2FD3B"
+  },
+  "textures/ui/ui_vid_back_04.ogm": {
+    "type": "file",
+    "size": 299535,
+    "hash": "D4B88AEE947F486A08F8D849486F9A4B9B3727AD"
   }
 }
