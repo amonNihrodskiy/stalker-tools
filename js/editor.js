@@ -134,6 +134,16 @@ function undoChange() {
   if (!project || drag || $('properties').open) return
   const action = historyStack.pop()
   if (!action) return
+  if (action.squadFiles) {
+    for (const [path, old] of action.squadFiles) {
+      if (old) project.logicFiles.set(path, old)
+      else project.logicFiles.delete(path)
+    }
+    historyUI()
+    count()
+    if (graphical && !routeMode()) categories()
+    return
+  }
   if (action.portion) {
     if (action.previous) project.logicFiles.set(action.portion, action.previous)
     else project.logicFiles.delete(action.portion)
@@ -419,7 +429,13 @@ async function placeObject(e, hit) {
     }
     if (r.fields.has('shape0:offset')) changes['shape0:offset'] = '0,0,0'
   }
-  if (r.cls === 'smart_terrain') changes.custom_data = source.campComment || ''
+  if (r.cls === 'smart_terrain') {
+    changes.custom_data = source.campComment || ''
+    if (project.version === 10) {
+      const config = ['[smart_terrain]', 'sim_type = default', 'squad_capacity = 1']
+      changes.custom_data = [changes.custom_data, ...config].filter(Boolean).join('\r\n')
+    }
+  }
   if (isEntryZone(r)) {
     const v = values(source)
     if (v.custom_data.includes('new_location.metka'))
@@ -462,7 +478,8 @@ async function placeObject(e, hit) {
       _panel: 'dest',
     })
   else if (r.cls === 'smart_terrain') {
-    properties(it, { _panel: 'logic' })
+    if (features.startSquads) squadWizard(it)
+    else properties(it, { _panel: 'logic' })
   } else if (source.generated) properties(it)
   $('resume').textContent = 'Добавлен #' + r.id + ' · Проверьте высоту, вершины и логику шаблона'
 }

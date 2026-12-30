@@ -166,6 +166,43 @@ $('folder').onchange = async (e) => {
     if (!$('workspace').hidden) openSpawn()
   }
 }
+async function readSpawnOrRecover(bytes, next, token) {
+  try {
+    return parse(bytes, next.vertices)
+  } catch (error) {
+    if (!directory || token !== request) throw error
+    const dir = directory
+    let backup, recovered
+    try {
+      const file = await localFile(dir, 'spawns/all.spawn.bak')
+      check(file.size <= 32000000)
+      backup = new Uint8Array(await file.arrayBuffer())
+      const profile = gameProfiles[gameId]
+      if (profile.version === 10) inspectSpawn(backup, profile)
+      recovered = parse(backup, next.vertices)
+      check(recovered.version === profile.version && recovered.objects > 0)
+    } catch {
+      throw Error(error.message + ' · Нет подходящей копии all.spawn.bak')
+    }
+    if (token !== request || !(await compassPrompt(
+      error.message + ' В all.spawn.bak найдено объектов — ' + recovered.objects +
+      '. Восстановить только all.spawn из копии? Текущий файл останется в spawns под именем all.spawn.failed-<дата>. Конфиги не изменятся. Если в них есть ссылки на новые лагеря, проверьте их после восстановления.',
+      'Восстановить all.spawn',
+    ))) throw error
+    check(dir === directory && token === request, 'Папка игры изменилась')
+    await allow(dir, 'readwrite')
+    const parent = await child(dir, 'spawns', true)
+    const target = await child(parent, 'all.spawn')
+    const msg = 'Файл изменился. Откройте проект заново.'
+    await verify(target, bytes, msg)
+    const archive = await parent.getFileHandle('all.spawn.failed-' + Date.now(), {create:true})
+    await writeChecked(archive, bytes)
+    await verify(await child(parent, 'all.spawn.bak'), backup, msg)
+    await verify(target, bytes, msg)
+    await writeChecked(target, backup)
+    return recovered
+  }
+}
 async function openSpawn() {
   if (local && !gamedata.root) return chooseFolder()
   if (!(await mayReplace())) return
@@ -187,8 +224,11 @@ async function openSpawn() {
     operation('Декомпиляция all.spawn', 65)
     await new Promise((resolve) => setTimeout(resolve, 25))
     if (token !== request) return
-    const loaded = parse(bytes, next.vertices)
+    const loaded = await readSpawnOrRecover(bytes, next, token)
+    if (token !== request) return
     check(loaded.version === gameProfiles[gameId].version, 'Версия спавна не соответствует выбранной игре')
+    if (loaded.version === 10)
+      check(loaded.vertices.includes(gameProfiles[gameId].level), 'Проверьте папку игры «' + gameProfiles[gameId].title + '»')
     next.vertices = loaded.vertices
     catalog = next
     check(loaded.groups.size, 'Спавн пуст')
@@ -317,6 +357,7 @@ $('build').onclick = async () => {
   document.querySelector('.shell').inert = true
   try {
     await buildStep('Проверка меток и сюжетных ID', 1)
+    if (features.startSquads) checkSquadCamps()
     for (const r of project.added) {
       if (
         r.cls !== 'smart_terrain' ||
@@ -326,7 +367,7 @@ $('build').onclick = async () => {
         continue
       const v = values(r)
       check(
-        /^\s*\[smart_terrain\]/im.test(v.custom_data) && /^\s*type\s*=\s*\w+/im.test(v.custom_data),
+        /^\s*\[smart_terrain\]/im.test(v.custom_data) && (features.startSquads || /^\s*type\s*=\s*\w+/im.test(v.custom_data)),
         'Настройте лагерь перед сборкой · ' + v.name,
       )
     }
@@ -414,6 +455,8 @@ $('build').onclick = async () => {
       worldEditor.saved(mapPatch)
       await buildStep('Проверка и обновление проекта', 4)
       const level = $('location').value
+      for (const [path, change] of project.logicFiles)
+        if (catalog.squadFiles?.has(path)) catalog.squadFiles.set(path, change.text)
       project = parse(bytes, catalog.vertices)
       logicInfoCache.delete(catalog)
       $('flight').dispatchEvent(new Event('compiled'))

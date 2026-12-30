@@ -324,7 +324,10 @@ async function loadCatalog(bytes, token) {
       try {
         const text = decodeConfig(await (file.getFile ? await file.getFile() : file).arrayBuffer())
         if (path === 'config/system.ltx') system = text
-        if (path === 'config/misc/simulation.ltx' && features.startSquads) cat.startPositions = startPositions(text)
+        if (features.startSquads && /^config\/misc\/(?:simulation|squad_descr[\w.-]*|faction_[\w.-]+)\.ltx$/.test(path)) {
+          cat.squadFiles ??= new Map()
+          cat.squadFiles.set(path, text)
+        }
         if (path.includes('/gameplay/') && path.endsWith('.xml')) {
           indexLogicXml(cat, path, text)
           if (/<(?:specific_character|character)\s|#include/.test(text)) xmlFiles.set(path, text)

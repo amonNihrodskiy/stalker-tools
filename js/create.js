@@ -784,13 +784,20 @@ function openNew() {
     node.replaceChildren(sectionBadge({index: icons[id]}), schemas[id][0])
   }
   const enabled = Object.keys(schemas).filter(id =>
-    (id !== 'camp' || features.gulag) &&
     (project.version !== 10 || [...sections.values()].some(s => s.kind === id)))
   packet.value = enabled[0] || 'item'
   packet.onclick = () => {
     const dialog = logicPopup('Тип пакета')
     dialog.classList.add('packetPicker')
     const grid = lv(dialog, 'div', '', 'packetGrid')
+    if (features.startSquads) {
+      const squad = lvButton(grid, 'Стартовый отряд', () => {
+        dialog.close()
+        $('library').close()
+        squadWizard()
+      })
+      squad.prepend(sectionBadge({index:0}))
+    }
     for (const id of Object.keys(schemas)) {
       const card = lvButton(grid, '', () => {
         packet.value = id
@@ -800,7 +807,7 @@ function openNew() {
       packetCard(card, id)
       if (!enabled.includes(id)) {
         card.disabled = true
-        card.title = id === 'camp' ? 'Мастер лагерей доступен только для ТЧ' : 'Нет подходящего пакета в all.spawn этой игры'
+        card.title = 'Нет подходящего пакета в all.spawn этой игры'
       }
       card.setAttribute('aria-pressed', String(packet.value === id))
     }
@@ -815,6 +822,9 @@ function openNew() {
     const kind = packet.value
     packetCard(packet, kind)
     $('campNameField').hidden = kind !== 'camp'
+    const fixedSphere = kind === 'camp' && features.startSquads
+    $('newShape').querySelector('[value=box]').disabled = fixedSphere
+    if (fixedSphere) $('newShape').querySelector('[value=sphere]').checked = true
     $('newForm').querySelector('.storyRequest').hidden =
       !['restrictor', 'physical', 'human', 'transition', 'box'].includes(kind)
     const choices = [...sections.values()].filter((s) => s.kind === kind)

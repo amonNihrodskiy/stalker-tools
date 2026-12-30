@@ -38,3 +38,22 @@ test('opaque state preserved, malformed outer chunks rejected', () => {
   assert.deepEqual(assemble(p, new Map([[r, renderSection(r)]])), bytes)
   assert.throws(() => parse(bytes.slice(0, -1)))
 })
+
+test('nonempty client data precedes the spawn ID and survives edits', () => {
+  const src = freshPacket({ kind: 'camp', cls: 'smart_terrain' })
+  const at = src.packet.spawn
+  const bytes = new Uint8Array([...src.raw.slice(0, at), 8, 4, 3, ...src.raw.slice(at)])
+  const view = new DataView(bytes.buffer)
+  view.setUint16(at - 2, 3, true)
+  for (const key of src.fields.get('name').sizes) {
+    if (key < 0) view.setUint16(~key, view.getUint16(~key, true) + 3, true)
+    else view.setUint32(key, view.getUint32(key, true) + 3, true)
+  }
+  const p = parse(bytes)
+  const r = row(p)
+  assert.equal(r.packet.spawn, at + 3)
+  const edited = assemble(p, new Map([[r, renderSection(r).replace('position = 0,0,0', 'position = 2,3,4')]]))
+  assert.deepEqual([...edited.slice(at, at + 3)], [8, 4, 3])
+  assert.equal(row(parse(edited)).fields.get('position').value, '2,3,4')
+  assert.throws(() => parse(edited.slice(0, -1)), /Оборван блок/)
+})

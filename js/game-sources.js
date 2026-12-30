@@ -77,12 +77,23 @@ async function gameDirectory(root, profile) {
     'Нужна распакованная gamedata с ' + profile.config + '/gameplay или spawns/all.spawn.',
   )
   if (spawn) {
-    const bytes = new Uint8Array(await spawn.arrayBuffer())
-    check(
-      bytes.length >= 12 && new DataView(bytes.buffer).getUint32(8, true) === profile.version,
-      'Версия all.spawn не соответствует игре «' + profile.title + '».',
-    )
-    if (profile.version === 10) inspectSpawn(bytes, profile)
+    try {
+      const bytes = new Uint8Array(await spawn.arrayBuffer())
+      check(
+        bytes.length >= 12 && new DataView(bytes.buffer).getUint32(8, true) === profile.version,
+        'Версия all.spawn не соответствует игре «' + profile.title + '».',
+      )
+      if (profile.version === 10) inspectSpawn(bytes, profile)
+    } catch (error) {
+      // A broken primary file shouldn't make the recovery dialog unreachable.
+      if (profile.version !== 10) throw error
+      try {
+        const backup = await localFile(dir, 'spawns/all.spawn.bak')
+        inspectSpawn(new Uint8Array(await backup.arrayBuffer()), profile)
+      } catch {
+        throw error
+      }
+    }
   }
   return dir
 }

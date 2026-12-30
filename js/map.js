@@ -370,6 +370,7 @@ function categories() {
 function filterItems() {
   bulkSelection = null
   const q = $('find').value.trim().toLowerCase()
+  for (const pin of squadPins) pin.line.hidden = !pin.search.includes(q)
   visible = items.filter(
     (it) =>
       typeVisible(it) &&
@@ -752,6 +753,7 @@ function hit(e) {
   return best
 }
 canvas.onpointerdown = (e) => {
+  if (e.button === 0 && !placing && !routeMode() && modeTool === 'pick' && showSquadsAt(e.offsetX,e.offsetY)) return
   if (squadPin) {
     squadPin = null
     draw()
@@ -944,11 +946,14 @@ canvas.ondblclick = (e) => {
 }
 $('all').onclick = () => {
   typeFilters.clear()
+  squadHidden = false
+  squadOff.clear()
   hiddenKinds.clear()
   categories()
 }
 $('none').onclick = () => {
   typeFilters.clear()
+  squadHidden = true
   kinds.forEach((_, i) => hiddenKinds.add(i))
   categories()
 }

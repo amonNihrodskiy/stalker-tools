@@ -1762,11 +1762,29 @@ body dialog.compassPrompt {
 #gameFolders .gameFolder > div { flex:1 1 150px; min-width:0 }
 #gameFolders small { display:block; margin-top:5px; color:var(--dim); overflow-wrap:anywhere }
 #gameFolders button { min-width:144px; justify-content:center }
-#categories .squadButton {width:100%;margin:5px 0;font-size:13px;padding:8px}
-dialog.startSquads[open] {display:flex;flex-direction:column;width:min(750px,95vw);height:min(720px,90vh);gap:12px}
+dialog.startSquads[open] {display:flex;flex-direction:column;width:min(810px,95vw);height:min(730px,92vh);gap:12px}
 .startSquads p {margin:0;line-height:1.45;color:var(--dim)}
-.startSquads .squadList {overflow:auto;display:grid;gap:7px;align-content:start}
-.startSquads .squadList button {display:grid;justify-items:start;gap:5px;text-align:left;white-space:normal;overflow-wrap:anywhere}
-.startSquads .squadList small {color:var(--dim);text-transform:none}
+.squadFields,.startSquads .squadList {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.squadFields label {display:grid;gap:5px;min-width:0}
+.squadFields :is(input,select) {width:100%;min-width:0}
+.startSquads .squadList {overflow:auto;flex:1;align-content:start}
+.startSquads .squadList button {display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 10px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.startSquads .squadList canvas {grid-row:span 2;width:44px;height:44px;align-self:center}
+.startSquads .squadList small,.squadLine small {color:var(--dim);text-transform:none}
 .startSquads .squadList strong {color:var(--accent)}
-#mut .mutField button:disabled,#categories .squadButton:disabled,.packetPicker button:disabled {opacity:.52;cursor:not-allowed}
+.squadChosen {display:flex;gap:5px;flex-wrap:wrap;overflow:auto;max-height:90px}
+.squadChosen:empty {display:none}
+#categories .squadTree>button {width:100%;margin:5px 0;font-size:13px;padding:7px}
+#categories .squadLine {display:flex;align-items:center;gap:5px}
+#categories .squadLine button {display:flex;align-items:center;gap:6px;text-align:left;white-space:normal;flex:1;padding:6px 2px;font-size:13px;background:transparent;box-shadow:none;border:0}
+#categories .squadLine button:hover {color:var(--accent)}
+.squadLine span {flex:1;overflow-wrap:anywhere}
+.squadLine small {display:block;font-weight:400;font-size:11px}
+#mut .mutField button:disabled,.packetPicker button:disabled {opacity:.52;cursor:not-allowed}
+.squadRoster {overflow:auto;display:grid;gap:12px}
+.squadRoster section {padding:12px;border:1px solid var(--dim);border-radius:5px;display:grid;gap:6px}
+.squadRoster strong {color:var(--accent)}
+.squadRoster section div {display:flex;align-items:center;gap:10px}
+.squadRoster small {color:var(--dim);margin-left:auto}
+.squadRoster canvas {width:36px;height:36px}
+.squadLine canvas {width:22px;height:22px}

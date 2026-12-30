@@ -8,7 +8,7 @@ const gameProfiles = {
 // Stock game mechanics. Shared LTX keys alone do not imply engine support.
 const gameFeatures = {
   soc: { mutantLoot: true, gulag: true, startSquads: false },
-  cs: { mutantLoot: false, gulag: false, startSquads: false },
+  cs: { mutantLoot: false, gulag: false, startSquads: true },
   cop: { mutantLoot: false, gulag: false, startSquads: true },
 }
 const requestedGame =

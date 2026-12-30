@@ -91,15 +91,98 @@ test('stock game capabilities are independent of shared configuration keys', () 
   for (const id of Object.keys(gameProfiles)) {
     assert.equal(features[id].mutantLoot, id === 'soc')
     assert.equal(features[id].gulag, id === 'soc')
-    assert.equal(features[id].startSquads, id === 'cop')
+    assert.equal(features[id].startSquads, id !== 'soc')
   }
 })
 
 test('simulation preserves repeated squads and separates starting locations', () => {
   const parseStarts = Function(read('start-squads.js') + ';return startPositions')()
-  const starts = parseStarts('[start_position_zaton]\na = base ; comment\na = base, dock\n[other]\nb=x\n[start_position_jupiter]\nb = station')
+  const starts = parseStarts(
+    '[start_position_zaton]\na = base ; comment\na = base, dock\n[other]\nb=x\n[start_position_jupiter]\nb = station',
+  )
   assert.deepEqual(starts.get('zaton'), [
-    { id: 'a', smart: 'base' }, { id: 'a', smart: 'base' }, { id: 'a', smart: 'dock' },
+    { id: 'a', smart: 'base' },
+    { id: 'a', smart: 'base' },
+    { id: 'a', smart: 'dock' },
   ])
   assert.deepEqual(starts.get('jupiter'), [{ id: 'b', smart: 'station' }])
+})
+
+test('CS squad edits preserve CRLF, repeated camps, comments and unrelated sections', () => {
+  const { startingRows, squadInsert } = Function(
+    'check',
+    read('start-squads.js') + ';return {startingRows, squadInsert}',
+  )(assert.ok)
+  const source =
+    '[faction]\r\nname = csky\r\n\r\n[start_position] ; marsh\r\na = base, base\r\n[next]\r\nb = other'
+  const text = squadInsert(source, 'start_position', 'new_team', 'camp')
+  assert.equal(text.replace('new_team = camp\r\n', ''), source)
+  assert.deepEqual(startingRows(text, 'start_position'), [
+    { id: 'new_team', smart: 'camp' },
+    { id: 'a', smart: 'base' },
+    { id: 'a', smart: 'base' },
+  ])
+  assert.throws(() => squadInsert(source, 'start_position_zaton', 'new_team', 'camp'))
+})
+
+test('CoP squad edits target only the exact level', () => {
+  const { startingRows, squadInsert } = Function(
+    'check',
+    read('start-squads.js') + ';return {startingRows, squadInsert}',
+  )(assert.ok)
+  const source = '[start_position_zaton_b52]\na = base\n[start_position_zaton]\n; b = old'
+  const text = squadInsert(source, 'start_position_zaton', 'new_team', 'camp')
+  assert.deepEqual(startingRows(text, 'start_position_zaton'), [{ id: 'new_team', smart: 'camp' }])
+  assert.deepEqual(startingRows(text, 'start_position_zaton_b52'), [{ id: 'a', smart: 'base' }])
+})
+
+test('CS and CoP packets preserve variable client data and reject invalid lengths', () => {
+  const { freshPacket, parse, assemble, renderSection } = Function(
+    read('spawn.js') +
+      '\n' +
+      read('catalog.js').split('const fallbackNames')[0] +
+      '\n' +
+      read('create.js').split('const schemas')[0] +
+      ';return {freshPacket,parse,assemble,renderSection}',
+  )()
+  for (const [version, level] of [
+    [122, 'marsh'],
+    [128, 'zaton'],
+  ]) {
+    const template = freshPacket({ kind: 'camp', cls: 'smart_terrain' })
+    const spawn = template.packet.spawn
+    const size = spawn - 2
+    const graph = sample(level)
+    const bytes = Uint8Array.from([
+      ...template.raw.slice(0, size - 2),
+      255,
+      255,
+      8,
+      0,
+      3,
+      0,
+      17,
+      18,
+      19,
+      ...template.raw.slice(spawn),
+      ...graph.slice(92),
+    ])
+    const view = new DataView(bytes.buffer)
+    view.setUint32(8, 10, true)
+    view.setUint16(spawn - 6, version, true)
+    for (const key of template.fields.get('name').sizes) {
+      if (key < 0) view.setUint16(~key, view.getUint16(~key, true) + 5, true)
+      else view.setUint32(key, view.getUint32(key, true) + 5, true)
+    }
+    const project = parse(bytes)
+    const r = project.groups.get('alife_' + level + '.ltx')[0]
+    assert.equal(r.packet.spawn, spawn + 5)
+    const edited = assemble(
+      project,
+      new Map([[r, renderSection(r).replace('position = 0,0,0', 'position = 1,2,3')]]),
+    )
+    assert.deepEqual([...edited.slice(spawn + 2, spawn + 5)], [17, 18, 19])
+    view.setUint16(spawn, 65535, true)
+    assert.throws(() => parse(bytes), /длина состояния/)
+  }
 })

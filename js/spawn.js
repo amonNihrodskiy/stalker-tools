@@ -13,33 +13,43 @@ function parse(bytes, vertices = null) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
   const u = (i) => view.getUint32(i, true),
     short = (i) => view.getUint16(i, true)
-  function chunks([i, end]) {
+  let section = 'заголовок'
+  function chunks(range) {
+    check(range, 'Нет блока · ' + section)
+    let [i, end] = range
     const out = new Map()
     while (i < end) {
-      check(i + 8 <= end)
+      check(i + 8 <= end, 'Оборван заголовок · ' + section + ' · байт ' + i)
       const id = u(i),
         next = i + 8 + u(i + 4)
-      check(next <= end && !out.has(id))
+      check(next <= end, 'Оборван блок ' + id + ' · ' + section + ' · байт ' + i)
+      check(!out.has(id), 'Повторный блок ' + id + ' · ' + section)
       out.set(id, [i + 8, next])
       i = next
     }
     return out
   }
   const root = chunks([0, bytes.length])
-  check(root.has(0))
+  check(root.has(0) && root.get(0)[1] - root.get(0)[0] >= 44, 'Нет полного заголовка all.spawn')
   const version = u(root.get(0)[0])
-  check(version === 8 || (version === 10 && root.has(4) && typeof graphLevels === 'function'))
+  check(
+    version === 8 || (version === 10 && root.has(4) && typeof graphLevels === 'function'),
+    'Версия all.spawn · ' + version + (version === 10 ? ' · нет встроенного графа' : ' · не поддерживается'),
+  )
   if (version === 10) {
     const [a, b] = root.get(4)
     vertices = graphLevels(bytes.buffer.slice(bytes.byteOffset + a, bytes.byteOffset + b), bytes)
   }
   function records(c) {
+    check(c.has(0) && c.has(1), 'Нет таблицы · ' + section)
     const r = chunks(c.get(1))
-    check(r.size === u(c.get(0)[0]))
+    check(r.size === u(c.get(0)[0]), 'Не совпадает число записей · ' + section)
     return r
   }
-  const objects = records(chunks(root.get(1))),
-    paths = records(chunks(root.get(3)))
+  section = 'объекты'
+  const objects = records(chunks(root.get(1)))
+  section = 'маршруты'
+  const paths = records(chunks(root.get(3)))
   const decoder = new TextDecoder('windows-1251')
   const groups = new Map()
   function row(type, level, id, name, cls) {
@@ -52,7 +62,7 @@ function parse(bytes, vertices = null) {
   function stringAt(i, end) {
     let j = i
     while (j < end && bytes[j]) j++
-    check(j < end)
+    check(j < end, 'Не завершена строка · ' + section)
     return [decoder.decode(bytes.subarray(i, j)), j + 1]
   }
   // Every editable property points at the original packet. Unknown bytes stay intact.
@@ -106,19 +116,31 @@ function parse(bytes, vertices = null) {
   const byVertex = (g) =>
     vertices ? vertices[g] : g < 2800 ? levels[graph.findLastIndex((v) => g >= v)] : undefined
   for (const [id, c] of objects) {
+    section = 'объект №' + id
     const rec = chunks(c),
       packets = chunks(rec.get(1)),
       [p, end] = packets.get(0),
       [update, last] = packets.get(1)
-    check(short(p + 2) === 1 && p + 2 + short(p) === end && short(update) + update + 2 === last)
+    check(
+      short(p + 2) === 1 && p + 2 + short(p) === end && short(update) + update + 2 === last,
+      'Неверная длина пакета · ' + section,
+    )
     const [cls, j] = stringAt(p + 4, end),
       [name, k] = stringAt(j, end),
       pos = k + 2
     const modern = version === 10
     const packetVersion = short(pos + 34)
-    const sizeAt = pos + (modern ? 44 : 42)
     check(
-      (modern ? [122, 128].includes(packetVersion) : packetVersion === 118) && sizeAt + short(sizeAt) === end,
+      modern ? [122, 128].includes(packetVersion) : packetVersion === 118,
+      section + ' · ' + name + ' · неподдерживаемая версия пакета ' + packetVersion,
+    )
+    // The client data block precedes the spawn ID. Its length need not be zero.
+    const clientSizeAt = pos + (modern ? 40 : 38)
+    check(clientSizeAt + 6 <= end, 'Оборван пакет · ' + section)
+    const sizeAt = clientSizeAt + 4 + short(clientSizeAt)
+    check(
+      sizeAt + 2 <= end && sizeAt + short(sizeAt) === end,
+      'Неверная длина состояния · ' + section + ' · ' + name + ' · версия ' + packetVersion,
     )
     // v118 humans put the trader block BEFORE ALife. Mod section names are arbitrary.
     // Both identity strings and the displayed name may be non-empty.
@@ -376,7 +398,11 @@ function parse(bytes, vertices = null) {
     try {
       special()
     } catch (err) {
-      if (err instanceof RangeError || err.message.startsWith('Повреждённый')) {
+      if (
+        err instanceof RangeError ||
+        err.message.startsWith('Повреждённый') ||
+        err.message.startsWith('Не завершена строка')
+      ) {
         for (const key of [...r.fields.keys()].slice(before)) r.fields.delete(key)
         r.partial = true
       } else throw err
@@ -394,6 +420,7 @@ function parse(bytes, vertices = null) {
     }
   }
   for (const [id, c] of paths) {
+    section = 'маршрут №' + id
     const rec = chunks(c),
       [name] = stringAt(...rec.get(0)),
       body = chunks(rec.get(1)),
@@ -402,7 +429,7 @@ function parse(bytes, vertices = null) {
     for (const [n, chunk] of records(body)) {
       const [p, end] = chunks(chunk).get(1),
         [, pos] = stringAt(p, end)
-      check(pos + 22 === end)
+      check(pos + 22 === end, 'Неверная точка ' + n + ' · ' + section + ' · ' + name)
       if (u(pos + 16) !== 0xffffffff) level ??= byVertex(short(pos + 20))
       points.push({ n, p, end })
     }
