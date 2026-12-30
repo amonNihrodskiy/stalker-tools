@@ -6,7 +6,7 @@
   <link rel="icon" href="compass.svg?v=2" type="image/svg+xml" />
   <title>COMPASS</title>
   <link rel="stylesheet" href="flight.css?v=10" />
-  <link rel="stylesheet" href="style.css?v=edit19" /><link rel="stylesheet" href="zone.css?v=quest12" /><link
+  <link rel="stylesheet" href="style.css?v=edit19" /><link rel="stylesheet" href="zone.css?v=camp90" /><link
     rel="stylesheet"
     href="npc.css?v=edit52"
   />
@@ -302,10 +302,14 @@
               </div>
               <form id="newForm">
                 <div class="newGrid">
-                  <label>Тип пакета<select id="newKind"></select></label>
+                  <div class="packetField">Тип пакета
+                    <button type="button" id="newKind" aria-haspopup="dialog"></button>
+                  </div>
                   <input type="hidden" id="newClass" />
                   <button type="button" id="pickSection" aria-label="Выбрать объект" aria-haspopup="dialog"></button>
-                  <label>Имя объекта<input id="newName" /></label>
+                  <label id="campNameField" hidden>Название лагеря для поиска
+                    <input id="campName" maxlength="80" placeholder="Например, Бандиты у моста" />
+                  </label>
                   <fieldset id="newShape">
                     <legend>Форма</legend>
                     <label>
@@ -647,20 +651,20 @@
       · отмена
     </footer>
   </section>
-  <script src="spawn.js?v=camp79"></script>
+  <script src="spawn.js?v=camp90"></script>
   <script src="storage.js"></script>
   <script src="gamedata.js"></script>
   <script src="app.js?v=quest12"></script>
   <script src="assets.js?v=angle1"></script>
-  <script src="catalog.js?v=7"></script>
+  <script src="catalog.js?v=camp90"></script>
   <script src="inventory.js"></script>
   <script src="markers.js"></script>
   <script src="groups.js"></script>
   <script src="spots.js?v=story1"></script>
   <script src="properties.js?v=story1"></script>
-  <script src="map.js?v=camp79"></script>
-  <script src="editor.js?v=story1"></script>
-  <script src="create.js?v=camp79"></script>
+  <script src="map.js?v=camp90"></script>
+  <script src="editor.js?v=camp90"></script>
+  <script src="create.js?v=camp90"></script>
   <script src="vertices.js?v=camp79"></script>
   <script src="navigation.js"></script>
   <script src="teleport.js"></script>
@@ -684,7 +688,7 @@
   <script src="quest-rules.js?v=1"></script>
   <script src="quest-news.js?v=1"></script>
   <script src="quest-atlas.js?v=1"></script>
-  <script src="quests.js?v=16"></script>
+  <script src="quests.js?v=camp90"></script>
   <script src="factions.js?v=quests1"></script>
   <script src="mutants.js?v=quests1"></script>
   <script src="level-import.js"></script>

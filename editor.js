@@ -321,11 +321,30 @@ $('addObject').onclick = () => {
       else b.prepend(sectionBadge({ index: kind, sign: meta.sign }))
       b.onclick = () => {
         const request = $('copyForm').readStory()
-        placing = request && storyTargetKind(kind) ? { ...r, storyRequest: request } : r
-        $('library').close()
-        $('placement').hidden = false
-        $('placementText').textContent = placementHint(meta.title || r.name)
-        canvas.style.cursor = 'copy'
+        function startCopy(comment = '') {
+          placing = request && storyTargetKind(kind) ? { ...r, storyRequest: request } : r
+          if (comment) placing = { ...r, campComment: comment }
+          $('library').close()
+          $('placement').hidden = false
+          $('placementText').textContent = placementHint(campLabel(comment) || meta.title || r.name)
+          canvas.style.cursor = 'copy'
+        }
+        if (r.cls !== 'smart_terrain') return startCopy()
+        const d = logicPopup('Название нового лагеря для поиска')
+        const input = lv(d, 'input')
+        input.maxLength = 80
+        input.placeholder = 'Например, Бандиты у моста'
+        const error = lv(d, 'p')
+        lvButton(d, 'Выбрать место на карте', () => {
+          try {
+            const comment = campComment(input.value)
+            d.close()
+            startCopy(comment)
+          } catch (e) {
+            error.textContent = e.message
+          }
+        })
+        input.focus()
       }
       box.append(b)
     }
@@ -374,16 +393,22 @@ async function placeObject(e, hit) {
     destination = await chooseDestination(null, position)
     if (!destination || placing !== source) return
   }
+  const usedNames = new Set()
+  for (const rows of project.groups.values())
+    for (const row of rows)
+      if (row.packet) usedNames.add(drafts.has(row) ? values(row).name : row.name)
   const r = cloneRow(source, fileName('alife'))
+  let suffix = r.id
+  while (usedNames.has(r.cls + '_added_' + suffix)) suffix++
   const changes = {
     position,
-    name: source.newName || r.cls + '_added_' + r.id,
+    name: r.cls + '_added_' + suffix,
     ...destination,
     game_vertex_id: near.v.game_vertex_id,
     level_vertex_id: near.v.level_vertex_id,
     distance: near.v.distance,
   }
-  if (r.cls === 'smart_terrain') changes.custom_data = ''
+  if (r.cls === 'smart_terrain') changes.custom_data = source.campComment || ''
   if (isEntryZone(r)) {
     const v = values(source)
     if (v.custom_data.includes('new_location.metka'))

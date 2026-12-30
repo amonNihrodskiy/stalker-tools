@@ -1386,6 +1386,13 @@
     if (source !== src) return
     for (const code of source.cat.maps.keys())
       if (!serviceLevel(code)) targetAreas.set(code, levelLabel(source.cat, code))
+    indexTargets(source, spawn, registry, objectTitles)
+  }
+  function indexTargets(source, spawn, registry, objectTitles) {
+    const campsOnly = !registry
+    if (campsOnly) {
+      for (const [key, target] of targets) if (target.kind === 6) targets.delete(key)
+    }
     const add = (key, item = {}) => {
       if (!key) return
       const data = { key, kind: kinds.length, area: 'unknown', ...item }
@@ -1395,7 +1402,7 @@
         .toLowerCase()
       targets.set(key.toLowerCase(), data)
     }
-    for (const [sid, key] of registry) add(key, { sid })
+    if (registry) for (const [sid, key] of registry) add(key, { sid })
     if (!spawn) return
     const cat = spawn === project ? catalog : source.cat
     for (const [file, rows] of spawn.groups) {
@@ -1404,6 +1411,7 @@
         level = levelLabel(cat, area)
       if (!serviceLevel(area)) targetAreas.set(area, level)
       for (const r of rows) {
+        if (campsOnly && r.cls !== 'smart_terrain') continue
         const live = spawn === project && drafts.has(r) ? values(r) : null
         const sid = Number(live?.story_id ?? r.fields.get('story_id')?.value)
         const isCamp = r.cls === 'smart_terrain'
@@ -1429,7 +1437,9 @@
           symbol,
           kind,
           sprite: meta.sprite,
-          title: objectTitles.get(sid) || (isCamp ? live?.name || r.name : meta.title),
+          title: isCamp
+            ? campLabel(live?.custom_data ?? r.fields.get('custom_data')?.value) || live?.name || r.name
+            : objectTitles.get(sid) || meta.title,
           name: live?.name || r.name,
           pos: pos.length === 3 && pos.every(Number.isFinite) ? pos : null,
         })
@@ -1455,10 +1465,11 @@
   }
   function pickTarget(key, restrict, done) {
     const camps = restrict?.includes(6)
+    if (camps && project && directory === src.root) indexTargets(src, project)
     const d = logicPopup(camps ? 'Выбор лагеря' : 'Объект на карте')
     d.classList.add('qPicker', 'qTargetBrowser')
     const search = lv(d, 'input')
-    search.placeholder = 'Имя объекта, локация или Story ID'
+    search.placeholder = camps ? 'Название или ID лагеря на любой локации' : 'Имя объекта, локация или Story ID'
     const filters = lv(d, 'div', '', 'qKinds')
     const layout = lv(d, 'div', '', 'qTargetLayout')
     const locations = lv(layout, 'div', '', 'qLocations')
@@ -1643,6 +1654,7 @@
     for (const [code, title] of areas) {
       const b = btn(locations, '', () => {
         area = code
+        if (camps) search.value = ''
         draw()
       })
       const thumb = lv(b, 'span', '', 'qMapThumb')
@@ -1660,13 +1672,14 @@
     thumbnails()
     function draw() {
       const terms = search.value.toLowerCase().trim().split(/\s+/)
+      const globalSearch = camps && !!terms[0]
       for (const [code, b] of typeButtons) b.setAttribute('aria-pressed', String(code === kind))
-      for (const [code, b] of locationButtons) b.setAttribute('aria-pressed', String(code === area))
+      for (const [code, b] of locationButtons) b.setAttribute('aria-pressed', String(!globalSearch && code === area))
       grid.replaceChildren()
       buttons.clear()
       previewed = null
       const matches = pool.filter(
-        (t) => t.area === area && t.kind === kind && terms.every((term) => t.search.includes(term)),
+        (t) => (globalSearch || t.area === area) && t.kind === kind && terms.every((term) => t.search.includes(term)),
       )
       for (const t of matches) {
         const card = btn(grid, '', () => choose(t), 'qTarget')
@@ -1681,7 +1694,7 @@
           grid,
           'p',
           camps
-            ? 'На этой локации лагеря не найдены'
+            ? (globalSearch ? 'Лагеря не найдены' : 'На этой локации лагеря не найдены')
             : !pool.length
               ? 'Нет доступных объектов со Story ID'
               : search.value

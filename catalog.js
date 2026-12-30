@@ -394,6 +394,10 @@ async function loadCatalog(bytes, token) {
   return cat
 }
 function metadata(r, fields, cat = catalog) {
+  if (r.cls === 'smart_terrain') {
+    const title = campLabel(fields?.custom_data ?? r.fields.get('custom_data')?.value)
+    if (title) return { title, sprite: null }
+  }
   const config = settingsFor(cat, r.cls)
   const sign =
     typeof objectSign === 'function' &&

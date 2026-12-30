@@ -726,7 +726,40 @@ body dialog#modelGallery {
   color: var(--accent);
   padding-right: 6px;
 }
-#newForm .newGrid label:has(#newName) {
+#newForm .packetField {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  grid-column: 1/-1;
+}
+#newForm .newGrid:has(#campNameField:not([hidden])) .packetField {
+  grid-column: 1;
+}
+#newKind, .packetGrid button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  text-align: left;
+  padding: 6px 10px;
+}
+#newKind::after { content: '›'; margin-left: auto; color: var(--accent); font-size: 20px }
+#newKind canvas, .packetGrid canvas { width: 30px; height: 30px; flex: none }
+dialog.packetPicker { width: min(680px, 94vw) }
+.packetGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(260px,100%),1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.packetGrid button { min-height: 54px }
+.packetGrid [aria-pressed=true] {
+  color: var(--accent);
+  background: var(--active);
+  border-color: var(--gold);
+  box-shadow: inset 3px 0 var(--gold);
+}
+#newForm #campNameField:not([hidden]) {
   grid-column: 2;
   grid-row: 1;
 }
@@ -1719,3 +1752,7 @@ body dialog.compassPrompt {
     #resume, #mapWarning, #newError, #propError, #gridProgress, #importProgress):not(#operation,#folderNote,#selectionCount) {display:none!important}
 #operation { inset:auto 20px 18px auto; margin:0; width:fit-content; }
 #operation[hidden], #operation progress[hidden] {display:none!important}
+@media (max-width: 640px) {
+  #newForm #campNameField:not([hidden]) { grid-column: 1/-1; grid-row: 2 }
+  #newForm .newGrid:has(#campNameField:not([hidden])) #pickSection { grid-row: 3 }
+}

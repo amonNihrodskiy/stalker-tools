@@ -218,3 +218,18 @@ test('camp boundaries apply independently to each shift and default to unrestric
   day.out_rest = ['bad"name']
   assert.throws(() => campScript(source, plan), /имя рестриктора/)
 })
+
+test('camp search label survives binary compilation without changing the engine name', () => {
+  const { campLabel, campComment } = Function(read('spawn.js') + '\nreturn {campLabel, campComment}')()
+  const project = parse(freshPacket({ kind: 'camp', cls: 'smart_terrain' }).raw)
+  const terrain = [...project.groups.values()].flat().find(r => r.cls === 'smart_terrain')
+  const label = 'Бандиты у моста'
+  const data = campComment(label) + '\n\n[smart_terrain]\ntype = esc_test'
+  const draft = renderSection(terrain).replace('<<END\n\nEND', '<<END\n' + data + '\nEND')
+  const loaded = parse(assemble(project, new Map([[terrain, draft]])))
+  const row = [...loaded.groups.values()].flat().find(r => r.cls === 'smart_terrain')
+  assert.equal(row.name, terrain.name)
+  assert.equal(campLabel(row.fields.get('custom_data').value), label)
+  assert.equal(campComment('  '), '')
+  assert.throws(() => campComment('Мост\n[logic]'))
+})

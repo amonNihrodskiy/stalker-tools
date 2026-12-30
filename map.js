@@ -1071,7 +1071,8 @@ function properties(it, restored = {}) {
   $('properties').dispatchEvent(new Event('refreshProperties'))
   form.logicEditor = null
   form.replaceChildren()
-  $('objTitle').textContent = '#' + r.id + ' · ' + it.name
+  const label = r.cls === 'smart_terrain' && campLabel(v.custom_data)
+  $('objTitle').textContent = ['#' + r.id, label, it.name].filter(Boolean).join(' · ')
   $('propError').textContent = ''
   const controls = new Map()
   function field(key, label, val, multi = false, locked = false) {

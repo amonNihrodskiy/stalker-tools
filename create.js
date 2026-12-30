@@ -758,14 +758,37 @@ function sectionCard(node, item) {
 }
 function openNew() {
   const { sections, profiles } = projectOptions()
-  $('newKind').replaceChildren(...Object.entries(schemas).map(([id, [name]]) => new Option(name, id)))
+  const packet = $('newKind')
+  const icons = {item:4, outfit:14, ammo:11, weapon:10, shotgun:10, physical:12, box:2,
+    camp:6, restrictor:1, transition:8, lamp:3, human:0, monster:13, anomaly:5}
+  function packetCard(node, id) {
+    node.replaceChildren(sectionBadge({index: icons[id]}), schemas[id][0])
+  }
+  packet.value = 'item'
+  packet.onclick = () => {
+    const dialog = logicPopup('Тип пакета')
+    dialog.classList.add('packetPicker')
+    const grid = lv(dialog, 'div', '', 'packetGrid')
+    for (const id of Object.keys(schemas)) {
+      const card = lvButton(grid, '', () => {
+        packet.value = id
+        sync()
+        dialog.close()
+      })
+      packetCard(card, id)
+      card.setAttribute('aria-pressed', String(packet.value === id))
+    }
+    grid.querySelector('[aria-pressed=true]').focus()
+  }
   profileSelector(profiles)
   $('newModelArea').replaceChildren()
-  $('newName').value = ''
+  $('campName').value = ''
   $('newError').textContent = ''
   let cards
   function sync() {
-    const kind = $('newKind').value
+    const kind = packet.value
+    packetCard(packet, kind)
+    $('campNameField').hidden = kind !== 'camp'
     $('newForm').querySelector('.storyRequest').hidden =
       !['restrictor', 'physical', 'human', 'transition', 'box'].includes(kind)
     const choices = [...sections.values()].filter((s) => s.kind === kind)
@@ -809,7 +832,6 @@ function openNew() {
     $('newProfile').value = spec?.profile || ''
     profileCaption()
     $('newVisual').dispatchEvent(new Event('change'))
-    $('newName').placeholder = $('newClass').value + '_added_' + (project.objects + project.added.length)
   }
   const profileCaption = $('newProfile').onchange
   $('newProfile').onchange = () => {
@@ -849,20 +871,14 @@ function openNew() {
       check(!sections.has(cls) || sections.get(cls).kind === kind, 'Проверьте тип секции')
       check(kind !== 'human' || spec.profile, 'Выберите профиль сталкера')
       check($('newModelArea').hidden || spec.visual, 'Укажите модель объекта')
-      const name = $('newName').value.trim() || $('newName').placeholder
-      check(
-        ![...project.groups.values()].some((rs) =>
-          rs.some((r) => r.packet && (drafts.has(r) ? values(r).name : r.name) === name),
-        ),
-        'Имя уже занято',
-      )
+      const comment = kind === 'camp' ? campComment($('campName').value) : ''
       placing = freshPacket(spec)
-      placing.newName = name
+      placing.campComment = comment
       placing.storyRequest = $('newForm').readStory()
       $('library').close()
       $('placement').hidden = false
       $('placementText').textContent = placementHint(
-        $('pickSection').querySelector('strong')?.textContent || name,
+        campLabel(comment) || $('pickSection').querySelector('strong')?.textContent || cls,
       )
       canvas.style.cursor = 'copy'
     } catch (err) {

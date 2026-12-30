@@ -456,6 +456,16 @@ function parse(bytes, vertices = null) {
 const methods = { u8: 'Uint8', u16: 'Uint16', u32: 'Uint32', f: 'Float32' }
 const width = { u8: 1, u16: 2, u32: 4, f: 4 }
 
+// Keep the editor label separate from the engine's smart terrain name.
+function campLabel(data) {
+  return /^; compass_camp = ([^\r\n]+)/m.exec(data || '')?.[1].trim() || ''
+}
+function campComment(text) {
+  const label = text.trim()
+  check(!/[\r\n\[\]]/.test(label) && [...label].every(c => cp1251.has(c)),
+    'В названии лагеря используйте символы Windows-1251 без квадратных скобок')
+  return label ? '; compass_camp = ' + label : ''
+}
 function renderSection(r) {
   let text = '[' + (r.cls === 'way' ? r.name : r.id) + ']',
     last = ''
