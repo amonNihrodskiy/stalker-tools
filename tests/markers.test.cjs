@@ -39,3 +39,15 @@ test('anomaly picker identifies variants without guessing modded names', () => {
   assert.equal(anomalyLabel('zone_custom_strong', 'Туман').label, 'Туман · Сила — сильная')
   assert.equal(anomalyLabel('zone_custom').label, 'Неизвестная аномалия')
 })
+
+test('CS and CoP mines and fields retain their family across power variants', () => {
+  const families = {
+    mine_gravitational: 'gravitational', mine_electric: 'electric', mine_acidic: 'acid',
+    mine_thermal: 'heat', mine_steam: 'steam', field_radioactive: 'radiation',
+    field_thermal: 'heatField', field_acidic: 'acidField', field_psychic: 'psychic',
+    mine_chemical: 'chemical', mine_static: 'staticMine',
+  }
+  for (const [family, type] of Object.entries(families))
+    for (const power of ['weak', 'average', 'strong'])
+      assert.equal(anomalyType('zone_' + family + '_' + power), type)
+})

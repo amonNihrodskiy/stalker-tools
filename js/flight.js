@@ -1349,6 +1349,10 @@
         true,
       )
     }
+    listen(dialog, 'squadFocus', (e) => {
+      lookAt(world(e.detail), 5, 8)
+      request()
+    })
     listen(dialog, 'routeFocus', () => {
       if (pointSelection) lookAt(world(pointSelection.xyz), 5, 8)
       request()

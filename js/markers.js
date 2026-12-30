@@ -31,6 +31,16 @@ const anomalySigns = {
   zero: ['Невесомость', '#84caff', 'M6 12A6 3 0 1 0 18 12A6 3 0 1 0 6 12M8 6L12 2L16 6M8 18L12 22L16 18'],
   emi: ['Электромагнитный импульс', '#80e3fa', 'M2 12H6L9 5L14 19L17 12H22M6 20Q12 24 18 20M6 4Q12 0 18 4'],
   monolith: ['Монолит', '#e4ddff', 'M8 18L6 6L13 2L17 6L16 18L12 21ZM12 21L13 8L6 6M13 8L17 6'],
+  gravitational: ['Гравитационная аномалия', '#c59cff', 'M3 9C5 2 20 2 21 9S5 20 5 12S16 6 16 11S9 16 10 11'],
+  steam: ['Паровая аномалия', '#9adeee', 'M3 20H21M6 16Q2 13 6 10T6 4M12 17Q8 14 12 11T12 2M18 16Q14 13 18 10T18 4'],
+  psychic: ['Пси-поле', '#eb96ee', 'M3 5V10Q3 16 12 16T21 10V5M12 3V21M8 21H16'],
+  chemical: ['Химическая аномалия', '#adf380', 'M9 3H15M10 4V10L3 21H21L14 10V4M7 15H17'],
+  acidField: ['Кислотное поле', '#b1e845', 'M2 17Q7 13 12 17T22 17M2 21H22M12 2Q4 13 12 13T12 2'],
+  heatField: ['Термическое поле', '#ff9254', 'M2 20H22M5 15Q2 11 6 6M12 16Q8 10 13 3M19 15Q16 11 20 6'],
+  firetube: ['Огненный столб', '#ff6940', 'M4 21H20M9 18L6 5L12 9L17 2L15 18'],
+  staticMine: ['Статическая мина', '#ffbe54', 'M12 3V21M3 12H21M5 5L19 19M19 5L5 19M7 12A5 5 0 1 0 17 12A5 5 0 1 0 7 12'],
+  electricBall: ['Шаровая молния', '#59caff', 'M9 3A10 10 0 1 0 18 4M14 2L7 13H13L10 21L18 10H12Z'],
+  acidBall: ['Кислотный шар', '#bafa67', 'M2 8L9 3M3 14L14 5M6 15A7 7 0 1 0 20 15A7 7 0 1 0 6 15'],
   unknown: [
     'Неизвестная аномалия',
     '#e4bcff',
@@ -43,6 +53,21 @@ function anomalyType(cls) {
     .replace(/^(zone_|anomaly_)/, '')
     .replace(/_(?:weak|average|strong|killing)(?:_noart)?$/, '')
   const type = {
+    mine_gravitational: 'gravitational',
+    mine_electric: 'electric',
+    mine_thermal: 'heat',
+    mine_thermal_firetube: 'firetube',
+    mine_acidic: 'acid',
+    mine_chemical: 'chemical',
+    mine_steam: 'steam',
+    mine_static: 'staticMine',
+    mine_field_no_damage: 'mine',
+    field_acidic: 'acidField',
+    field_thermal: 'heatField',
+    field_radioactive: 'radiation',
+    field_psychic: 'psychic',
+    fireball_electric_zone: 'electricBall',
+    fireball_acidic_zone: 'acidBall',
     zharka_static: 'heat',
     zharka: 'heat',
     zhar: 'heat',
@@ -78,6 +103,7 @@ function anomalyLabel(cls, localized) {
   const type = anomalyType(key)
   const family = type === 'unknown' ? 'Прочие аномалии' : anomalySigns[type][0]
   const variant = {
+    zone_mine_field_no_damage: 'Минное поле без урона',
     zone_teleport_out: 'Выход из телепорта',
     zone_teleport_monolith: 'Телепорт Монолита',
     zone_sarcofag: 'Зона Саркофага',

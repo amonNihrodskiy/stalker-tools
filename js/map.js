@@ -8,7 +8,7 @@ const kinds = [
   ['Ящики и тайники', '#eec372', /^inventory_box$|^box_|^yashik/],
   ['Источники света', '#fff2a0', /lights_|search_light/],
   ['Артефакты', '#30ffcb', /^af_/],
-  ['Аномалии', '#d891ff', /^zone_|fireball_zone/],
+  ['Аномалии', '#d891ff', /^zone_|^fireball_(?:(?:electric|acidic)_)?zone$/],
   ['Смарт-террейны', '#a6f67e', /^smart_terrain/],
   ['Спавнеры', '#ff829f', /^respawn/],
   ['Переходы', '#fff', /^level_changer/],
@@ -117,10 +117,11 @@ function categoryOf(r, visual) {
     /(^|\/)(box|box_[^/]*|yashik[^/]*|equipment_cache)(\/|$)/.test(modelKey(visual))
   )
     return 2
-  if (/^(zone_|anomaly_|fireball_zone$)/.test(cls) || r.fields.has('artefact_spawn_count')) return 5
+  if (/^(zone_|anomaly_|fireball_(?:(?:electric|acidic)_)?zone$)/.test(cls) || r.fields.has('artefact_spawn_count')) return 5
   return kinds.findIndex(([, color, re], i) => (i === 13 ? r.fields.has('g_team') : re.test(cls)))
 }
 function syncMap(keepWorld = false) {
+  squadPin = null
   bulkSelection = null
   if (!keepWorld) worldEditor.leave()
   if (!graphical || $('flight').dataset.level !== $('location').value)
@@ -259,6 +260,7 @@ function categories() {
   const container = $('categories'),
     scroll = container.scrollTop
   container.replaceChildren()
+  squadMenu(container)
   kinds.forEach(([name, color], i) => {
     const members = items.filter((it) => it.kind === i)
     if (!members.length) return
@@ -687,6 +689,7 @@ function draw() {
   for (const it of visible) if (it !== selected && !it.meta.sprite) marker(it)
   for (const it of visible) if (it !== selected && it.meta.sprite) marker(it)
   if (selected) marker(selected)
+  drawSquadPin()
 }
 // Project each local half-axis to the map and invert the basis for pointer deltas.
 function boxHandle(it, e) {
@@ -749,6 +752,10 @@ function hit(e) {
   return best
 }
 canvas.onpointerdown = (e) => {
+  if (squadPin) {
+    squadPin = null
+    draw()
+  }
   if (routeMode()) return routeDown(e)
   if (placing) {
     const source = placing

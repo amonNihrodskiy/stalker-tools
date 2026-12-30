@@ -5,9 +5,16 @@ const gameProfiles = {
   cs: { title: 'Чистое небо', config: 'configs', version: 10, level: 'marsh' },
   cop: { title: 'Зов Припяти', config: 'configs', version: 10, level: 'zaton' },
 }
+// Stock game mechanics. Shared LTX keys alone do not imply engine support.
+const gameFeatures = {
+  soc: { mutantLoot: true, gulag: true, startSquads: false },
+  cs: { mutantLoot: false, gulag: false, startSquads: false },
+  cop: { mutantLoot: false, gulag: false, startSquads: true },
+}
 const requestedGame =
   typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('game')
 const gameId = Object.hasOwn(gameProfiles, requestedGame) ? requestedGame : 'soc'
+const features = gameFeatures[gameId]
 const gameKey = (key, id = gameId) => 'compass:' + id + ':' + key
 function preference(key, value, id = gameId) {
   try {

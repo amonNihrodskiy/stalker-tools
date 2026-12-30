@@ -85,3 +85,21 @@ test('one theme, independent folder revisions', () => {
   assert.equal(prefs('cs')('folderRevision'), 'cs-directory')
   assert.equal(prefs('cop')('folderRevision'), null)
 })
+
+test('stock game capabilities are independent of shared configuration keys', () => {
+  const features = Function(read('gamedata.js').split('function preference')[0] + ';return gameFeatures')()
+  for (const id of Object.keys(gameProfiles)) {
+    assert.equal(features[id].mutantLoot, id === 'soc')
+    assert.equal(features[id].gulag, id === 'soc')
+    assert.equal(features[id].startSquads, id === 'cop')
+  }
+})
+
+test('simulation preserves repeated squads and separates starting locations', () => {
+  const parseStarts = Function(read('start-squads.js') + ';return startPositions')()
+  const starts = parseStarts('[start_position_zaton]\na = base ; comment\na = base, dock\n[other]\nb=x\n[start_position_jupiter]\nb = station')
+  assert.deepEqual(starts.get('zaton'), [
+    { id: 'a', smart: 'base' }, { id: 'a', smart: 'base' }, { id: 'a', smart: 'dock' },
+  ])
+  assert.deepEqual(starts.get('jupiter'), [{ id: 'b', smart: 'station' }])
+})

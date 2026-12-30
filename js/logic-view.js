@@ -1630,7 +1630,12 @@ async function mountLogic(host, it) {
     }
   }
   render()
-  if (!camp || !existing) {
+  if (camp && !features.gulag) {
+    wizard.hidden = true
+    const unavailable = lvButton(bar, 'Создать лагерь', null)
+    unavailable.disabled = true
+    unavailable.title = 'Мастер ролей использует систему гулагов ТЧ. В этой игре лагеря работают через отряды.'
+  } else if (!camp || !existing) {
     let template
     const switchMode = () => {
       if (!wizard.hidden) {

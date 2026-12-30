@@ -1786,6 +1786,13 @@ if (typeof document !== 'undefined') (() => {
   function field(grid,f,advanced=false) {
     const label = el(grid,'div')
     label.className='mutField'
+    if (!features.mutantLoot && (f.id===lootKey || f.id===chanceKey)) {
+      el(label,'strong',f.id===lootKey?'Предмет':'Шанс выпадения')
+      const button=el(label,'button','Недоступно')
+      button.disabled=true
+      label.title='В игре «'+gameProfiles[gameId].title+'» нет обыска мутантов.'
+      return
+    }
     const chance = !advanced && f.id==='spawn_inventory_item_probability' && Number.isFinite(Number(value(f)))
     const caption=el(label,'strong',chance?'Шанс выпадения':f.label)
     if (!advanced && (tips[f.id] || page===1)) help(caption,f.id,f.label)
@@ -1958,6 +1965,7 @@ if (typeof document !== 'undefined') (() => {
       block('Характеристики','health maxhealthvalue ph_mass panic_threshold')
       block('Восприятие','eye_range eye_fov')
       block('Добыча','spawn_inventory_item_section spawn_inventory_item_probability')
+      if (!features.mutantLoot) el(info,'small','В игре «'+gameProfiles[gameId].title+'» нельзя обыскивать мутантов.')
     } else {
       block('Атака','minattackdist maxattackdist hit_type')
       block('Прыжок','jump_min_dist jump_max_dist jump_delay')

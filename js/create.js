@@ -783,7 +783,10 @@ function openNew() {
   function packetCard(node, id) {
     node.replaceChildren(sectionBadge({index: icons[id]}), schemas[id][0])
   }
-  packet.value = 'item'
+  const enabled = Object.keys(schemas).filter(id =>
+    (id !== 'camp' || features.gulag) &&
+    (project.version !== 10 || [...sections.values()].some(s => s.kind === id)))
+  packet.value = enabled[0] || 'item'
   packet.onclick = () => {
     const dialog = logicPopup('Тип пакета')
     dialog.classList.add('packetPicker')
@@ -795,6 +798,10 @@ function openNew() {
         dialog.close()
       })
       packetCard(card, id)
+      if (!enabled.includes(id)) {
+        card.disabled = true
+        card.title = id === 'camp' ? 'Мастер лагерей доступен только для ТЧ' : 'Нет подходящего пакета в all.spawn этой игры'
+      }
       card.setAttribute('aria-pressed', String(packet.value === id))
     }
     grid.querySelector('[aria-pressed=true]').focus()

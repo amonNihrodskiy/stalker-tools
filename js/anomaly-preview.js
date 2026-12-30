@@ -72,7 +72,7 @@ function anomalyPreview(T, resources) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
       return seed / 4294967296
     }
-    if (type === 'electric' || type === 'emi') {
+    if (['electric', 'electricBall', 'emi', 'psychic'].includes(type)) {
       for (let i = 0; i < 12; i++) {
         const a = i * 2.4
         strand(
@@ -83,7 +83,7 @@ function anomalyPreview(T, resources) {
         )
       }
       speck([0, 0.36, 0], 0.09, white)
-    } else if (['heat', 'camp', 'fireball'].includes(type)) {
+    } else if (['heat', 'camp', 'fireball', 'heatField', 'firetube', 'steam'].includes(type)) {
       for (let i = 0; i < 19; i++) {
         const a = i * 2.4,
           r = 0.46 * random(),
@@ -107,7 +107,7 @@ function anomalyPreview(T, resources) {
           0.015,
           i === 0 ? white : accent,
         )
-    } else if (type === 'acid' || type === 'radiation' || type === 'mine') {
+    } else if (['acid', 'acidField', 'acidBall', 'chemical', 'radiation', 'mine', 'staticMine'].includes(type)) {
       for (let i = 0; i < 4; i++)
         strand(
           56,

@@ -6,7 +6,7 @@ const setup = Function(`
   const canvas={clientWidth:800,clientHeight:600,setPointerCapture(){}}
   const bounds=[-500,-500,500,500],terrainRect=null,graphical=true,placing=false
   const it={xyz:[0,8,0],v:{'upd:position':'0,8,0'},r:{}}
-  let drag,selected,cx=0,cz=0,scale,modeTool='move',frame,time=0,edits=0
+  let squadPin=null,drag,selected,cx=0,cz=0,scale,modeTool='move',frame,time=0,edits=0
   const performance={now:()=>time},requestAnimationFrame=f=>{frame=f;return 1}
   const cancelAnimationFrame=()=>frame=null
   const dragGround=()=>null
