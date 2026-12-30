@@ -80,7 +80,7 @@ function logicPlan({ name, camp, roles, mode, flag, delay, condition, hit, death
       jobs.push({
         section,
         npc: role.name,
-        online: role[shift + 'Online'],
+        online: role[shift + 'Online'] === true,
         title,
         states: role.night === 'same' ? '0,1' : shift === 'day' ? '0' : '1',
       })
@@ -208,7 +208,7 @@ function campScript(source, plan) {
             j.states +
             '}, ' +
             campRestrictions(j) +
-            (typeof j.online === 'boolean' ? ', online=' + j.online : '') +
+            (j.online === true ? ', online=true' : '') +
             ', predicate=function(info) return info.name == "' +
             j.npc +
             '" end})',

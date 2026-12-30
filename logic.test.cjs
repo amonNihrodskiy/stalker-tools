@@ -115,7 +115,7 @@ test('Monster den uses mob paths, server object checks and two shifts', () => {
     'function load_job(sj,gname,type)\nend\nfunction load_states(gname,type)\nend\nfunction checkMonster(comm,kind)\n return false\nend'
   const lua = campScript(source, plan)
   assert.match(lua, /state=\{0\}.*online=true/)
-  assert.match(lua, /state=\{1\}.*online=false/)
+  assert.doesNotMatch(lua, /state=\{1\}.*online=/)
   assert.match(lua, /function checkMonster\(comm, kind, compass_rank, compass_obj\)/)
   assert.match(lua, /compass_obj:name\(\) == "esc_dog_1"/)
   assert.match(

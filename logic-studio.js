@@ -681,9 +681,8 @@ function openLogicStudio(it, dlg, seed) {
     return control
   }
   const simulationModes = [
-    [undefined, 'A-Life', 'При удалении игрока переходит в офлайн, при приближении возвращается.'],
     [true, 'Онлайн', 'Остаётся активным на текущей локации даже вдали от игрока.'],
-    [false, 'Офлайн', 'Не появится даже рядом с игроком, пока действует эта роль.'],
+    [false, 'Офлайн', 'Уходит в офлайн при удалении игрока и возвращается при приближении.'],
   ]
   function roles() {
     const side = page(
@@ -759,7 +758,7 @@ function openLogicStudio(it, dlg, seed) {
             simulation.hidden = r[shift] === 'same'
             const buttons = el(simulation, 'div', '', 'campTabs')
             buttons.setAttribute('role', 'group')
-            buttons.setAttribute('aria-label', 'Режим A-Life · ' + r.name + (day ? ' · День' : ' · Ночь'))
+            buttons.setAttribute('aria-label', 'Режим активности · ' + r.name + (day ? ' · День' : ' · Ночь'))
             const hint = el(simulation, 'small')
             const field = shift + 'Online'
             function setMode(mode) {
@@ -771,7 +770,7 @@ function openLogicStudio(it, dlg, seed) {
             }
             for (const [value, label, text] of simulationModes)
               btn(buttons, label, () => setMode(value)).title = text
-            setMode(r[field])
+            setMode(r[field] ?? false)
             let settings
             if (den) {
               settings = el(block, 'div', '', 'denSettings')
@@ -1372,8 +1371,7 @@ function openLogicStudio(it, dlg, seed) {
         )
       }
       for (const j of plan.jobs)
-        if (typeof j.online === 'boolean')
-          el(side, 'p', j.title + ' · ' + (j.online ? 'Всегда онлайн' : 'Всегда офлайн'))
+        el(side, 'p', j.title + (j.online ? ' · Онлайн' : ' · Офлайн'))
       for (const j of plan.jobs)
         for (const [key, label] of Object.entries(boundaryLabels))
           if (j[key].length) el(side, 'p', j.title + ' · ' + label + ' · ' + j[key].join(', '))
