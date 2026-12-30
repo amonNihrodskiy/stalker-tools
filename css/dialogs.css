@@ -13,6 +13,9 @@
 #talk {
   height: 100%;
 }
+#talk:has(#talkIntro:not([hidden])) {
+  display: block;
+}
 #talk:has(#talkIntro:not([hidden])) .projectBar button,
 #talkStatus:empty {
   display: none;
