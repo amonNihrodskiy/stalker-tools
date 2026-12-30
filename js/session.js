@@ -11,6 +11,7 @@ function clearSession() {
   } catch {}
 }
 async function cacheProject() {
+  if (gameId !== 'soc') return
   const revision = gamedata.revision
   const token = request
   const key = cacheId || 'spawn-' + crypto.getRandomValues(new Uint32Array(4)).join('-')
@@ -70,6 +71,7 @@ async function cacheProject() {
   }
 }
 function saveView() {
+  if (gameId !== 'soc') return
   if (!project || !cacheId || restoring) return false
   const dialog = $('properties').open
   const view = {
@@ -339,7 +341,7 @@ document.addEventListener('visibilitychange', () => {
 })
 local = true
 syncSourceUI()
-restore()
+if (gameId === 'soc') restore()
 gamedata.register({
   name: 'all.spawn',
   dirty: () => spawnDirty() || worldEditor.dirty(),

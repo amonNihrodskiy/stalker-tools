@@ -6,7 +6,7 @@ const graph = [
   0, 252, 416, 703, 811, 1109, 1168, 1308, 1438, 1529, 1545, 1862, 2117, 2273, 2402, 2467, 2517, 2661,
 ]
 const prefixes = 'esc gar agr kat val dar bar ros yan x16 mil rad pri aes sar mon aes2 bun'.split(' ')
-function check(ok, msg = 'Повреждённый файл или неподдерживаемая версия ТЧ') {
+function check(ok, msg = 'Повреждённый файл или неподдерживаемая версия all.spawn') {
   if (!ok) throw Error(msg)
 }
 function parse(bytes, vertices = null) {
@@ -26,7 +26,13 @@ function parse(bytes, vertices = null) {
     return out
   }
   const root = chunks([0, bytes.length])
-  check(root.has(0) && u(root.get(0)[0]) === 8)
+  check(root.has(0))
+  const version = u(root.get(0)[0])
+  check(version === 8 || (version === 10 && root.has(4) && typeof graphLevels === 'function'))
+  if (version === 10) {
+    const [a, b] = root.get(4)
+    vertices = graphLevels(bytes.buffer.slice(bytes.byteOffset + a, bytes.byteOffset + b), bytes)
+  }
   function records(c) {
     const r = chunks(c.get(1))
     check(r.size === u(c.get(0)[0]))
@@ -108,10 +114,15 @@ function parse(bytes, vertices = null) {
     const [cls, j] = stringAt(p + 4, end),
       [name, k] = stringAt(j, end),
       pos = k + 2
-    check(pos + 44 <= end && short(pos + 34) === 118 && pos + 42 + short(pos + 42) === end)
+    const modern = version === 10
+    const packetVersion = short(pos + 34)
+    const sizeAt = pos + (modern ? 44 : 42)
+    check(
+      (modern ? [122, 128].includes(packetVersion) : packetVersion === 118) && sizeAt + short(sizeAt) === end,
+    )
     // v118 humans put the trader block BEFORE ALife. Mod section names are arbitrary.
     // Both identity strings and the displayed name may be non-empty.
-    const start = pos + 44
+    const start = sizeAt + 2
     function afterString(offset) {
       if (offset < start || offset >= end) return -1
       const zero = bytes.subarray(offset, end).indexOf(0)
@@ -132,7 +143,7 @@ function parse(bytes, vertices = null) {
     const human = base !== null && base !== start
     const level = base === null ? undefined : byVertex(short(base))
     const r = row('alife', level, id, name, cls)
-    r.packet = { start: c[0] - 8, end: c[1], vertex: rec.get(0)[0], spawn: pos + 40 }
+    r.packet = { start: c[0] - 8, end: c[1], vertex: rec.get(0)[0], spawn: sizeAt - 2 }
     const sizes = [
       root.get(1)[0] - 4,
       chunks(root.get(1)).get(1)[0] - 4,
@@ -153,7 +164,7 @@ function parse(bytes, vertices = null) {
       r.partial = r.opaque = true
       continue
     }
-    const state = reader(r, pos + 44, end, [...sizes, ~(pos + 42)])
+    const state = reader(r, start, end, [...sizes, ~sizeAt])
     const { read, group, skip, left } = state
     const str = (k) => read(k, 'str'),
       f = (k) => read(k, 'f'),
@@ -441,6 +452,7 @@ function parse(bytes, vertices = null) {
     bytes,
     vertices,
     table,
+    version,
     added: [],
     deleted: new Set(),
     spotEdits: new Map(),
@@ -462,8 +474,10 @@ function campLabel(data) {
 }
 function campComment(text) {
   const label = text.trim()
-  check(!/[\r\n\[\]]/.test(label) && [...label].every(c => cp1251.has(c)),
-    'В названии лагеря используйте символы Windows-1251 без квадратных скобок')
+  check(
+    !/[\r\n\[\]]/.test(label) && [...label].every((c) => cp1251.has(c)),
+    'В названии лагеря используйте символы Windows-1251 без квадратных скобок',
+  )
   return label ? '; compass_camp = ' + label : ''
 }
 function renderSection(r) {

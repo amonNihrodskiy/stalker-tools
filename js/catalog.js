@@ -251,10 +251,11 @@ function readXml(cat, path, text) {
     }
   } else {
     for (const t of doc.querySelectorAll('texture[id][x][y][width][height]')) {
-      const name = t.parentElement.querySelector('file_name')?.textContent.trim()
+      const name = t.parentElement.querySelector('file_name')?.textContent.trim() || t.parentElement.getAttribute?.('name')
       if (name)
         cat.sprites.set(t.getAttribute('id').toLowerCase(), {
           name,
+          id: t.getAttribute('id'),
           rect: ['x', 'y', 'width', 'height'].map((k) => +t.getAttribute(k)),
         })
     }
@@ -389,6 +390,15 @@ async function loadCatalog(bytes, token) {
     } catch {}
   } else if (token === request) await onlineCharacters(cat, token)
   fillOutfitIcons(cat)
+  if (typeof gameId !== 'undefined' && gameId !== 'soc' && cat.vertices) {
+    for(const key of new Set(cat.vertices)){
+      try {
+        const text=decodeConfig(await (await localFile(directory,'levels/'+key+'/level.ltx')).arrayBuffer())
+        const map=text.match(/^\[level_map\]([^[]+)/im)
+        if(map)readLtx(cat,'['+key+']\n'+map[1])
+      }catch{}
+    }
+  }
   finishMaps(cat)
   await loadSpots(cat)
   return cat
@@ -763,6 +773,11 @@ function levelLabel(cat, key) {
   return (
     (label && label.toLowerCase() !== key.toLowerCase() ? label : null) ||
     cat.strings?.get(key.toLowerCase()) ||
+    ({marsh:'Болота',escape:'Кордон',garbage:'Свалка',darkvalley:'Тёмная долина',
+      agroprom:'Агропром',agroprom_underground:'Подземелья Агропрома',yantar:'Янтарь',
+      red_forest:'Рыжий лес',military:'Армейские склады',limansk:'Лиманск',hospital:'Госпиталь',
+      stancia_2:'ЧАЭС',zaton:'Затон',jupiter:'Юпитер',pripyat:'Припять',
+      jupiter_underground:'Путепровод «Припять-1»',labx8:'Лаборатория X-8'})[key] ||
     names[levels.indexOf(key.toLowerCase())] ||
     (key === 'unknown' ? 'Без привязки' : key)
   )

@@ -310,7 +310,7 @@ if (typeof document!=='undefined') (()=>{
       for (const path of [...localized.keys()].sort()) {
         const bytes=localized.get(path)
         readXml(src.cat,path,decodeConfig(bytes))
-        if (/^config\/text\/rus\/string_table_(?:items|general|enc_zone|outfits|weapons|enc_weapons\d*)\.xml$/.test(path)) {
+        if (/^config\/text\/rus\/(?:st_items_\w+|string_table_(?:items|general|enc_zone|outfits|weapons|enc_weapons\d*))\.xml$/.test(path)) {
           try {
             const doc=NpcXml.open(bytes)
             tables.set(path,{doc,keys:new Set(NpcXml.stringValues(doc).keys())})

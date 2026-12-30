@@ -136,8 +136,8 @@ function summary() {
   $('spawnJournal').hidden = !project
   $('panel').hidden = $('build').hidden = !project
   updateBuildState()
-  $('folderButton').textContent = directory || files.size ? 'Сменить папку' : 'Выбрать папку игры'
-  $('folderNote').textContent = directory
+  if (gameId === 'soc') $('folderButton').textContent = directory || files.size ? 'Сменить папку' : 'Выбрать папку игры'
+  if (gameId === 'soc') $('folderNote').textContent = directory
     ? 'Подключена папка ' + directory.name
     : files.size
       ? 'Подключена папка ' + files.values().next().value.webkitRelativePath.split('/')[0]
@@ -229,6 +229,8 @@ async function openSpawn() {
     await new Promise((resolve) => setTimeout(resolve, 25))
     if (token !== request) return
     const loaded = parse(bytes, next.vertices)
+    check(loaded.version === gameProfiles[gameId].version, 'Версия спавна не соответствует выбранной игре')
+    next.vertices = loaded.vertices
     catalog = next
     check(loaded.groups.size, 'Спавн пуст')
     project = loaded
@@ -477,6 +479,7 @@ $('build').onclick = async () => {
                 : patch
                   ? 'Спавн и метки записаны · копии .bak'
                   : 'all.spawn записан · копия .bak'
+      if (gameId !== 'soc') project.compiledMessage = 'Сборка сохранена в рабочей копии · для переноса нажмите «В игру»'
     } else {
       const a = document.createElement('a')
       a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))

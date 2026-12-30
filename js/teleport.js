@@ -69,7 +69,7 @@ function applyTeleport(it, level, name, zone, choices) {
     if (trigger) rememberRow(trigger)
     else {
       trigger = cloneRow(
-        freshPacket({ cls: 'space_restrictor', kind: 'restrictor', shape: 'box' }),
+        freshPacket({ cls: 'space_restrictor', kind: 'restrictor', shape: 'box' }, project),
         it.r.file,
       )
       action.added = true

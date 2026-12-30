@@ -11,24 +11,25 @@ function aiNodes(buffer) {
     z0 = f(24)
   const stride = Math.floor((f(36) - z0) / size + 1.501),
     columns = Math.floor((f(28) - x0) / size + 1.501)
+  const step = u(0) === 10 ? 23 : 21
   const none = 0x7fffff
   check(
-    u(0) === 8 &&
+    [8,10].includes(u(0)) &&
       n > 0 &&
       n < none &&
       size > 0 &&
       height > 0 &&
       stride > 1 &&
       columns > 0 &&
-      56 + n * 21 === buffer.byteLength,
-    'Нужна сетка level.ai версии 8',
+      56 + n * step === buffer.byteLength,
+    'Нужна сетка level.ai версии 8 или 10',
   )
   const edits = [],
     byKey = new Map()
-  const key = (i) => (i < n ? u(72 + i * 21) & 0xffffff : edits[i - n].key)
-  const y = (i) => (i < n ? y0 + (v.getUint16(75 + i * 21, true) * height) / 65535 : edits[i - n].y)
+  const key = (i) => (i < n ? u(51 + (i + 1) * step) & 0xffffff : edits[i - n].key)
+  const y = (i) => (i < n ? y0 + (v.getUint16(54 + (i + 1) * step, true) * height) / 65535 : edits[i - n].y)
   const link = (i, j) =>
-    i < n ? (u(56 + i * 21 + ((23 * j) >> 3)) >>> (23 * j) % 8) & none : edits[i - n].links[j]
+    i < n ? (u(56 + i * step + ((23 * j) >> 3)) >>> (23 * j) % 8) & none : edits[i - n].links[j]
   function first(k) {
     let a = 0,
       b = n
@@ -602,8 +603,8 @@ function createAiGrid({ T, scene, cam, level, request, view, followMouse, surfac
   $('gridCount').textContent = ''
   function refresh() {
     radius.parentElement.hidden = mode.value !== 'fill'
-    mode.disabled = !model || busy || !directory
-    generate.disabled = busy || !directory
+    mode.disabled = !model || busy || !directory || snapshot?.version === 10
+    generate.disabled = busy || !directory || snapshot?.version === 10
     toggle.disabled = busy
     bar.hidden = !busy
     const count = model ? model.grid.n + model.grid.edits.length - model.deleted.size : 0

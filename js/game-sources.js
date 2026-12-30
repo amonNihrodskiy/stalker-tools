@@ -30,74 +30,230 @@ function inspectSpawn(bytes, profile) {
   return { levels, objects: count(1), routes: count(3) }
 }
 
+async function cloudBytes(path) {
+  const base = 'https://raw.githubusercontent.com/amonNihrodskiy/stalker-tools/gamedata/'
+  const response = await fetch(
+    base + gameProfiles[gameId].folder + '/' + path.split('/').map(encodeURIComponent).join('/'),
+  )
+  check(response.ok, 'GitHub · ' + response.status + ' · ' + path)
+  return response.arrayBuffer()
+}
+
+async function workspaceFile(root, path, create = false) {
+  const parts = path.split('/')
+  check(
+    parts.every((k) => k && k !== '.' && k !== '..' && !k.includes('\\')),
+    'Некорректный путь',
+  )
+  const name = parts.pop()
+  for (const part of parts) root = await root.getDirectoryHandle(part, { create })
+  return root.getFileHandle(name, { create })
+}
+
+async function fingerprint(bytes) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (v) =>
+    v.toString(16).padStart(2, '0'),
+  ).join('')
+}
+
 async function gameSourceCard(id, profile) {
-  const host = lv(document.querySelector('#prefs .prefGrid'), 'article')
-  lv(host, 'h2', profile.title)
-  lv(host, 'p', 'Проверка gamedata · только чтение. Редактирование пока доступно для ТЧ.')
-  const row = lv(host, 'div', '', 'gameFolder')
-  const source = lv(row, 'strong')
-  const report = lv(host, 'p')
-  const key = gameKey('directory', id)
-  let dir
-  const url =
-    'https://raw.githubusercontent.com/amonNihrodskiy/stalker-tools/gamedata/' + profile.folder + '/gamedata/'
-  async function inspect(folder) {
-    operation('Проверка · ' + profile.title, null, id)
-    row.inert = true
+  const card = $('folderButton').closest('article')
+  card.querySelector('h2').textContent = profile.title
+  card.querySelector('p').textContent =
+    'Исходные файлы загружаются из GitHub. Редакторы сохраняют изменения в рабочую копию этого браузера.'
+  card.lastElementChild.textContent =
+    'Для записи выберите корневую папку игры. Изменённые файлы попадут в gamedata с резервными копиями .bak.'
+  const note = $('folderNote'),
+    choose = $('folderButton')
+  const publish = lvButton(card.querySelector('.gameFolder'), 'Записать в игру', () => run(publishChanges))
+  publish.className = 'primary'
+  const key = gameKey('gameRoot')
+  let target = (await remember(null, key).catch(() => null))?.root
+  const update = () => {
+    note.textContent = target ? target.name + ' / gamedata' : 'Папка игры не выбрана'
+    choose.hidden = !supported
+    publish.disabled = !target || !directory
+  }
+  async function run(fn) {
+    const shell = document.querySelector('.shell')
+    shell.inert = true
     try {
-      const read = async (path) => {
-        if (folder) return (await localFile(folder, path)).arrayBuffer()
-        const response = await fetch(url + path)
-        check(response.ok, 'GitHub · ' + response.status + ' · ' + path)
-        return response.arrayBuffer()
-      }
-      if (folder) await allow(folder, 'read')
-      const config = await read(profile.config + '/system.ltx')
-      check(/\[dialogs\]/i.test(decodeConfig(config)), 'Проверьте system.ltx')
-      const data = inspectSpawn(new Uint8Array(await read('spawns/all.spawn')), profile)
-      if (dir !== folder) await remember({ dir: folder }, key)
-      dir = folder
-      verify.hidden = !dir
-      source.textContent = dir ? dir.name : 'GitHub'
-      report.textContent =
-        'Локации · ' +
-        data.levels.length +
-        '　Объекты · ' +
-        data.objects +
-        '　Маршруты · ' +
-        data.routes +
-        '\n' +
-        data.levels.join(' · ')
-      operation('', undefined, id)
+      await fn()
     } catch (e) {
-      operation(profile.title + ' · ' + e.message, undefined, id)
+      if (e.name !== 'AbortError') operation(e.message)
     } finally {
-      row.inert = false
+      shell.inert = false
+      update()
     }
   }
-  row.inert = true
-  dir = (await remember(null, key).catch(() => null))?.dir ?? null
-  source.textContent = dir ? dir.name : 'GitHub'
-  const verify = lvButton(row, 'Проверить', () => inspect(dir))
-  verify.hidden = !dir
-  if (supported) {
-    lvButton(row, 'Выбрать папку', async () => {
-      try {
-        const root = await window.showDirectoryPicker({ id: id + '-game', mode: 'read' })
-        let folder = root
+  choose.onclick = () =>
+    run(async () => {
+      const root = await window.showDirectoryPicker({ id: id + '-game', mode: 'read' })
+      check(root.name.toLowerCase() !== 'gamedata', 'Выберите корень игры на один уровень выше gamedata')
+      const names = []
+      for await (const name of root.keys()) names.push(name.toLowerCase())
+      check(names.includes('bin') || names.includes('fsgame.ltx'), 'Выберите папку игры с bin или fsgame.ltx')
+      if (names.includes('gamedata')) {
         try {
-          folder = await child(root, 'gamedata', true)
+          const file = await localFile(root, 'gamedata/spawns/all.spawn')
+          inspectSpawn(new Uint8Array(await file.arrayBuffer()), profile)
         } catch (e) {
           if (e.name !== 'NotFoundError') throw e
         }
-        await inspect(folder)
-      } catch (e) {
-        if (e.name !== 'AbortError') operation(e.message, undefined, id)
       }
+      const stored = await remember(null, key)
+      const same = stored?.root && (await root.isSameEntry(stored.root))
+      await remember({ root, hashes: same ? stored.hashes : {} }, key)
+      target = root
     })
+  update()
+  const home = await navigator.storage.getDirectory()
+  const cache = await home.getDirectoryHandle('compass-' + id + '-v1', { create: true })
+  const work = await cache.getDirectoryHandle('gamedata', { create: true })
+  let baseline
+  async function loadCloud() {
+    try {
+      baseline = JSON.parse(await (await localFile(cache, 'original.json')).text())
+    } catch (e) {
+      if (e.name !== 'NotFoundError') throw e
+      operation('Загрузка · ' + profile.title, null)
+      const raw = await cloudBytes('workspace.gz')
+      const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))
+      const bytes = new Uint8Array(await new Response(stream).arrayBuffer())
+      const end = new DataView(bytes.buffer).getUint32(0, true) + 4
+      const files = Object.entries(JSON.parse(new TextDecoder().decode(bytes.subarray(4, end))))
+      baseline = {}
+      let i = 0
+      async function worker() {
+        while (i < files.length) {
+          const [file, [offset, length, digest]] = files[i++]
+          if (i % 30 === 0) operation('Подготовка · ' + profile.title, (100 * i) / files.length)
+          const path = file.replace(/^configs\//, 'config/')
+          const data = bytes.subarray(end + offset, end + offset + length)
+          check((await fingerprint(data)) === digest, 'Ошибка загрузки ' + file)
+          baseline[path] = digest
+          await writeChecked(await workspaceFile(work, path, true), data)
+        }
+      }
+      await Promise.all(Array.from({ length: 6 }, worker))
+      await writeChecked(
+        await workspaceFile(cache, 'original.json', true),
+        new TextEncoder().encode(JSON.stringify(baseline)),
+      )
+    }
+    const spawn = new Uint8Array(await (await localFile(work, 'spawns/all.spawn')).arrayBuffer())
+    inspectSpawn(spawn, profile)
+    // Existing readers expect a separate game.graph.
+    const view = new DataView(spawn.buffer)
+    for (let i = 0; i < spawn.length; i += 8 + view.getUint32(i + 4, true)) {
+      if (view.getUint32(i, true) !== 4) continue
+      await writeChecked(
+        await workspaceFile(work, 'game.graph', true),
+        spawn.subarray(i + 8, i + 8 + view.getUint32(i + 4, true)),
+      )
+      break
+    }
+    directory = work
+    summary()
+    operation('')
+    update()
   }
-  lvButton(row, 'Из облака', () => inspect(null))
-  row.inert = false
+  async function publishChanges() {
+    check(
+      ![...gamedata.editors].some((e) => e.busy?.() || e.dirty?.()),
+      'Сначала сохраните изменения в редакторах',
+    )
+    await allow(target, 'readwrite')
+    operation('Сравнение файлов…', null)
+    const before = new Map(),
+      writes = new Map()
+    async function scan(dir, base = '') {
+      for await (const [name, h] of dir.entries()) {
+        const path = base + name
+        if (h.kind === 'directory') {
+          await scan(h, path + '/')
+          continue
+        }
+        if (path === 'game.graph' || name.endsWith('.bak')) continue
+        const data = new Uint8Array(await (await h.getFile()).arrayBuffer())
+        const digest = await fingerprint(data)
+        const dest = 'gamedata/' + path.replace(/^config\//, 'configs/')
+        if (digest === baseline[path] && !previous[dest]) continue
+        try {
+          const bytes = new Uint8Array(await (await localFile(target, dest)).arrayBuffer())
+          const old = await fingerprint(bytes)
+          if (old === digest) continue
+          check(old === baseline[path] || old === previous[dest], 'В игре другая версия файла · ' + dest)
+          before.set(dest, bytes)
+        } catch (e) {
+          if (e.name !== 'NotFoundError') throw e
+        }
+        writes.set(dest, data)
+      }
+    }
+    const stored = await remember(null, key)
+    check(
+      stored?.root && (await stored.root.isSameEntry(target)),
+      'Папка игры изменилась в другой вкладке. Откройте настройки заново.',
+    )
+    const previous = stored.hashes || {}
+    await scan(work)
+    operation('')
+    if (!writes.size) return operation('Нет изменений для записи')
+    if (
+      !(await compassPrompt(
+        profile.title + ' · ' + target.name + '\n' + [...writes.keys()].join('\n'),
+        'Записать в игру',
+      ))
+    )
+      return
+    await LevelImport.commit(target, { before, writes }, (msg, i, n) =>
+      operation(msg, n ? (100 * i) / n : null),
+    )
+    for (const [path, data] of writes) previous[path] = await fingerprint(data)
+    await remember({ root: target, hashes: previous }, key)
+    operation('Записано файлов · ' + writes.size)
+  }
+  await loadCloud()
 }
 
-for (const [id, profile] of Object.entries(gameProfiles)) if (profile.folder) gameSourceCard(id, profile)
+for (const button of document.querySelectorAll('nav [data-game]')) {
+  const active = button.dataset.game === gameId
+  button.classList.toggle('on', active)
+  button.setAttribute('aria-pressed', active)
+  button.onclick = async () => {
+    if (active) return
+    const editors = [...gamedata.editors]
+    if (document.querySelector('.shell').inert || compiling || editors.some((e) => e.busy?.()))
+      return operation('Дождитесь завершения операции')
+    if (
+      editors.some((e) => e.dirty?.()) &&
+      !(await compassPrompt('При смене игры несохранённые правки будут потеряны.', 'Сменить игру'))
+    )
+      return
+    const url = new URL(location.href)
+    url.searchParams.set('game', button.dataset.game)
+    location.assign(url)
+  }
+}
+if (gameId !== 'soc') {
+  for (const name of ['importLevel', 'dropLevel']) $(name).hidden = true
+  const shortcut = document.createElement('button')
+  shortcut.textContent = 'Рабочая копия → В игру'
+  shortcut.title = 'Настройки записи изменений в папку игры'
+  shortcut.onclick = () => $('settings').click()
+  $('bugReport').before(shortcut)
+  const shell = document.querySelector('.shell')
+  shell.inert = true
+  gameSourceCard(gameId, gameProfiles[gameId])
+    .catch((e) => {
+      operation('Не удалось открыть данные · ' + e.message)
+      $('intro').querySelector('p').textContent = e.message
+      for (const tool of document.querySelectorAll('aside button')) tool.disabled = true
+      $('load').textContent = 'Повторить загрузку'
+      $('load').onclick = () => location.reload()
+    })
+    .finally(() => {
+      shell.inert = false
+    })
+}

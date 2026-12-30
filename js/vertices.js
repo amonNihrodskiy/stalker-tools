@@ -5,6 +5,7 @@ function levelIndex(ai, table, spawn, level, vertices) {
   const u = (p) => a.getUint32(p, true),
     f = (p) => a.getFloat32(p, true),
     c = (p) => g.getUint32(p, true)
+  const step = u(0) === 10 ? 23 : 21
   const n = u(4),
     size = f(8),
     height = f(12),
@@ -13,11 +14,13 @@ function levelIndex(ai, table, spawn, level, vertices) {
     zmin = f(24)
   const stride = Math.floor((f(36) - zmin) / size + 1.501)
   const columns = Math.floor((f(28) - xmin) / size + 1.501)
-  check(u(0) === 8 && n && ai.byteLength === 56 + 21 * n && size > 0 && height > 0 && stride > 0)
+  check(
+    [8, 10].includes(u(0)) && n && ai.byteLength === 56 + step * n && size > 0 && height > 0 && stride > 0,
+  )
   check(
     c(0) === 0 &&
       c(4) === 44 &&
-      c(8) === 8 &&
+      c(8) === u(0) &&
       c(12) === n &&
       c(52) === 1 &&
       c(56) === 6 * n &&
@@ -25,7 +28,7 @@ function levelIndex(ai, table, spawn, level, vertices) {
   )
   for (let i = 0; i < 16; i++)
     check(a.getUint8(40 + i) === g.getUint8(20 + i) && g.getUint8(36 + i) === spawn[28 + i])
-  const packed = (i) => u(72 + 21 * i) & 0xffffff
+  const packed = (i) => u(51 + step * (i + 1)) & 0xffffff
   const lookup = ([x, y, z], layers) => {
     const col = Math.round((x - xmin) / size),
       row = Math.round((z - zmin) / size)
@@ -41,7 +44,7 @@ function levelIndex(ai, table, spawn, level, vertices) {
     let best,
       delta = Infinity
     for (let i = lo; i < n && packed(i) === key; i++) {
-      const h = ymin + (a.getUint16(75 + 21 * i, true) * height) / 65535
+      const h = ymin + (a.getUint16(54 + step * (i + 1), true) * height) / 65535
       const d = Math.abs(y - h)
       if (!layers && d >= delta) continue
       const id = g.getUint16(60 + i * 6, true),
@@ -60,7 +63,7 @@ function levelIndex(ai, table, spawn, level, vertices) {
     }
     return best
   }
-  lookup.height = (i) => ymin + (a.getUint16(75 + 21 * i, true) * height) / 65535
+  lookup.height = (i) => ymin + (a.getUint16(54 + step * (i + 1), true) * height) / 65535
   lookup.layers = (xyz) => {
     const layers = []
     lookup(xyz, layers)
@@ -68,6 +71,32 @@ function levelIndex(ai, table, spawn, level, vertices) {
   }
   lookup.spacing = size
   return lookup
+}
+// v10 embeds cross tables in chunk 4. Match both GUIDs before using a node ID.
+function embeddedTable(ai, bytes) {
+  const nodes = new DataView(ai).getUint32(4, true)
+  const length = 44 + nodes * 6
+  const guid = new Uint8Array(ai, 40, 16)
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
+  for (let p = bytes.lastIndexOf(guid[0]); p >= 16; p = bytes.lastIndexOf(guid[0], p - 1)) {
+    if (
+      p - 12 + length > bytes.length ||
+      view.getUint32(p - 16, true) !== length + 4 ||
+      view.getUint32(p - 12, true) !== 10 ||
+      view.getUint32(p - 8, true) !== nodes ||
+      !guid.every((x, i) => bytes[p + i] === x && bytes[p + 16 + i] === bytes[28 + i])
+    )
+      continue
+    const result = new Uint8Array(60 + 6 * nodes)
+    const header = new DataView(result.buffer)
+    header.setUint32(4, 44, true)
+    result.set(bytes.subarray(p - 12, p + 32), 8)
+    header.setUint32(52, 1, true)
+    header.setUint32(56, 6 * nodes, true)
+    result.set(bytes.subarray(p + 32, p + 32 + 6 * nodes), 60)
+    return result.buffer
+  }
+  throw Error('AI-сетка не соответствует графу локации')
 }
 const navigationCache = new WeakMap()
 function prepareLevel(level) {
@@ -86,11 +115,15 @@ function prepareLevel(level) {
   state.extent = aiFile
     .then((buffer) => {
       const header = new DataView(buffer)
-      if (header.getUint32(0, true) === 8) return [16, 24, 28, 36].map((i) => header.getFloat32(i, true))
+      if ([8, 10].includes(header.getUint32(0, true)))
+        return [16, 24, 28, 36].map((i) => header.getFloat32(i, true))
     })
     .catch(() => null)
   if (undergroundParents.has(level)) state.plan = aiFile.then(walkablePlan).catch(() => null)
-  Promise.all([aiFile, asset(base + 'gct')])
+  Promise.all([
+    aiFile,
+    snapshot.version === 10 ? aiFile.then((ai) => embeddedTable(ai, snapshot.bytes)) : asset(base + 'gct'),
+  ])
     .then(([ai, gct]) => {
       state.lookup = levelIndex(ai, gct, snapshot.bytes, level, snapshot.vertices)
     })
@@ -105,7 +138,9 @@ function vertexStatus(state) {
   $('vertexNote').textContent = state.loading
     ? 'Чтение навигации…'
     : state.lookup
-      ? 'Навигация · level.ai + level.gct'
+      ? typeof project !== 'undefined' && project.version === 10
+        ? 'Навигация · level.ai + all.spawn'
+        : 'Навигация · level.ai + level.gct'
       : 'Нет совместимой навигации. Привязка вершин приблизительная, по исходным объектам и маршрутам.'
 }
 function samples(level) {

@@ -1400,7 +1400,7 @@ function openLogicStudio(it, dlg, seed) {
         let created
         try {
           if (plan.extra) {
-            const r = cloneRow(freshPacket(plan.extra), fileName('alife'))
+            const r = cloneRow(freshPacket(plan.extra, project), fileName('alife'))
             action.added = true
             const v = values(it.r)
             updateRow(r, {

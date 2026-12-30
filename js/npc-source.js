@@ -54,7 +54,7 @@ class NpcSource {
     for (const key of ['game_relations','communities_relations','communities_sympathy']) this.cat.sections.delete(key)
     readLtx(this.cat,text)
     this.groupNames=names
-    if (xml) this.russian.set('config/text/rus/string_table_general.xml',{text:xml.text,ids:new Set(names.keys())})
+    if (xml) this.russian.set((typeof gameId !== 'undefined' && gameId !== 'soc' ? 'config/text/rus/ui_st_pda.xml' : 'config/text/rus/string_table_general.xml'),{text:xml.text,ids:new Set(names.keys())})
   }
   drawSprite(parent, sprite, button) {
     if (!sprite) return
@@ -246,7 +246,7 @@ class NpcSource {
     await this.pool(paths, async (path) => {
       try {
         const data = await this.read(path)
-        if (path==='config/text/rus/string_table_general.xml') {
+        if (path===(typeof gameId !== 'undefined' && gameId !== 'soc' ? 'config/text/rus/ui_st_pda.xml' : 'config/text/rus/string_table_general.xml')) {
           try { this.groupNames=NpcXml.stringValues(NpcXml.open(data)) } catch {}
         }
         if (/\/death_(generic|deneric)\.ltx$/i.test(path)) {

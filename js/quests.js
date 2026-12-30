@@ -109,6 +109,7 @@
     src = path = task = original = current = null
     for (const map of [files, infos, tasks, pending, articles, articleDrafts, registeredArticles]) map.clear()
     dialogs.clear()
+    nativeTasks.clear()
     targets.clear()
     targetAreas.clear()
     weatherCycles.clear()
@@ -194,6 +195,195 @@
       })
     }
   }
+  const nativeTasks = new Map()
+  let nativeDraft
+  function registerTasks(p, bytes, text) {
+    const records = taskSections(text).filter((s) => s.title || s.fields.has('condlist_0'))
+    if (!records.length && !nativeTasks.has(p)) return
+    if (gameId === 'cs') for (const rec of records)
+      rec.icon = rec.fields.get('compass_icon') || 'ui_pda2_mtask_overlay'
+    nativeTasks.set(p, { bytes: new Uint8Array(bytes), text })
+    tasks.set(p, records)
+  }
+  function nativeForm(rec) {
+    original = rec
+    changed = false
+    body.replaceChildren()
+    const cs = gameId === 'cs'
+    const keys = cs ? ['name', 'text'] : ['title', 'descr']
+    const fields = new Map(
+      rec?.fields ||
+        Object.entries(
+          cs
+            ? { type: 'storyline', task_type: 'storyline', prior: '1', target_cond: 'true' }
+            : { storyline: 'true', prior: '1' },
+        ),
+    )
+    const draft = (nativeDraft = { id: rec?.id || '', fields, words: new Map() })
+    const main = block(body, 'Задание в КПК')
+    field(main, 'ID квеста', draft.id, rec ? null : (v) => (draft.id = v))
+    for (const [i, k] of keys.entries()) {
+      const value = fields.get(k) || ''
+      const complex = /[{},]/.test(value)
+      field(
+        main,
+        (i ? 'Описание' : 'Название') + (complex ? ' · условие LTX' : ''),
+        complex ? value : tr(value),
+        (v) => {
+          if (complex) fields.set(k, v)
+          else draft.words.set(k, v)
+        },
+      )
+    }
+    const props = block(body, 'Параметры задания')
+    const captions = {
+      prior: 'Приоритет',
+      target: 'Цель',
+      target_story_ids: 'Story ID цели',
+      icon: 'Значок',
+      type: 'Тип',
+      task_type: 'Тип задачи',
+      storyline: 'Сюжетное задание',
+      reward_money: 'Награда в рублях',
+      reward_item: 'Предметы в награду',
+    }
+    const iconKey = cs ? 'compass_icon' : 'icon'
+    if (cs) {
+      captions.compass_icon = 'Значок'
+      lv(props, 'small', 'Свой значок ЧН требует изменения scripts/task_objects.script. Редактор подготовит его при сохранении.')
+    }
+    const inputs = new Map()
+    for (const k of new Set(['prior', iconKey, cs ? 'target_story_ids' : 'target', ...fields.keys()])) {
+      if ((cs && k === 'icon') || keys.includes(k) || /^condlist_\d+$/.test(k)) continue
+      inputs.set(
+        k,
+        field(props, captions[k] || k, fields.get(k), (v) => fields.set(k, v)),
+      )
+    }
+    const icons = [...src.cat.sprites].filter(([id]) => /^(ui_mt_|ui_ingame2_)/i.test(id))
+    if (icons.length)
+      btn(props, 'Выбрать значок', () => {
+        const d = logicPopup('Значок задания')
+        const grid = lv(d, 'div', '', 'qTiles')
+        for (const [id, sprite] of icons) {
+          const option = btn(grid, '', () => {
+            inputs.get(iconKey).value = sprite.id || id
+            fields.set(iconKey, sprite.id || id)
+            change()
+            d.close()
+          })
+          option.title = id
+          src.drawSprite(lv(option, 'span', '', 'questIcon'), sprite)
+        }
+      })
+    if (cs)
+      btn(props, 'Выбрать объект на карте', () =>
+        pickTarget('', [0, 1, 2, 8, 9, 12], (t) => {
+          inputs.get('target_story_ids').value = String(t.sid)
+          fields.set('target_story_ids', String(t.sid))
+          change()
+        }),
+      )
+    const rules = block(body, 'Условия задания')
+    function condition(k, v) {
+      const row = lv(rules, 'div', '', 'qRow')
+      const input = field(row, k, v, (value) => fields.set(k, value))
+      btn(row, '×', () => {
+        fields.set(k, '')
+        row.remove()
+        change()
+      }).title = 'Очистить условие'
+      return input
+    }
+    for (const [k, v] of fields) if (/^condlist_\d+$/.test(k) && v) condition(k, v)
+    for (const [label, outcome] of [
+      ['Завершение', 'complete'],
+      ['Провал', 'fail'],
+    ]) {
+      btn(rules, '＋ ' + label, () =>
+        pickInfo(
+          '',
+          (info) => {
+            let i = 0
+            while (fields.get('condlist_' + i)) i++
+            const k = 'condlist_' + i,
+              v = '{+' + info + '} ' + outcome
+            fields.set(k, v)
+            condition(k, v)
+            change()
+          },
+          false,
+          portionContext,
+        ),
+      )
+    }
+    if (rec)
+      removeButton(main, 'Удалить квест', async () => {
+        if (await compassPrompt('Удалить задание ' + rec.id + '?', 'Удалить')) await saveNative(true)
+      })
+    drawList()
+    controls()
+    status('')
+  }
+  async function saveNative(remove = false) {
+    if (busy) return
+    busy = true
+    controls()
+    try {
+      const { id, fields, words } = nativeDraft
+      if (!original) check(![...tasks.values()].flat().some((s) => s.id === id), 'Такой ID уже существует')
+      const doc = nativeTasks.get(path)
+      const before = new Map(),
+        writes = new Map(),
+        translations = {}
+      if (!remove)
+        for (const [k, v] of words) {
+          const key = 'compass_task_' + id + '_' + k
+          fields.set(k, v ? key : '')
+          if (v) translations[key] = v
+        }
+      if (!remove) check(fields.get(gameId === 'cs' ? 'name' : 'title'), 'Введите название')
+      const next = patchTask(doc.text, original, id, fields, gameId === 'cs', remove)
+      const bytes = LevelImport.encodeLike(doc.bytes, next)
+      if (!remove && gameId === 'cs' && fields.get('compass_icon')) {
+        const script = 'scripts/task_objects.script'
+        const data = new Uint8Array(await src.read(script))
+        const text = decodeConfig(data)
+        const updated = csTaskIconScript(text)
+        if (updated !== text) {
+          before.set(script, data)
+          writes.set(script, LevelImport.encodeLike(data, updated))
+        }
+      }
+      if (Object.keys(translations).length) {
+        const table = 'config/text/rus/st_quests_general.xml'
+        const xml = NpcXml.open(await src.read(table))
+        const result = NpcXml.translations(xml, null, translations).result
+        before.set(table, xml.bytes)
+        writes.set(table, result.bytes)
+      }
+      before.set(path, doc.bytes)
+      writes.set(path, bytes)
+      await LevelImport.commit(src.root, { before, writes }, () => {})
+      for (const [k, v] of Object.entries(translations)) src.cat.strings.set(k, v)
+      tasks.set(path, [])
+      registerTasks(path, bytes, next)
+      changed = false
+      openFile(
+        path,
+        Math.max(
+          0,
+          tasks.get(path).findIndex((r) => r.id === id),
+        ),
+      )
+      status('Сохранено в рабочей копии')
+    } catch (e) {
+      status(e.message)
+    } finally {
+      busy = false
+      controls()
+    }
+  }
   async function load() {
     busy = true
     controls()
@@ -259,6 +449,8 @@
           const bytes = await src.read(p),
             text = decodeConfig(bytes)
           if (p.endsWith('.ltx')) {
+            if (gameId !== 'soc' && /^config\/misc\/(?:tm_\w+|task_manager)\.ltx$/.test(p))
+              registerTasks(p, bytes, text)
             readLtx(src.cat, text)
             return
           }
@@ -268,7 +460,7 @@
           }
           if (/\/gameplay\/(?:character_desc|npc_profile)/.test(p)) readXml(src.cat, p, text)
           if (p.includes('/ui/')) {
-            if (text.includes('<file_name>') || p.includes('/map_spots')) {
+            if (text.includes('<file_name>') || text.includes('<file name=') || p.includes('/map_spots')) {
               readXml(src.cat, p, text)
               if (p === QuestAtlas.path) files.set(p, NpcXml.open(bytes))
             }
@@ -369,7 +561,11 @@
         for (const code of codes) factions.set(code, communityTitle(code, src.cat.strings.get(code)))
       }
       const ordered = [...tasks.keys()].sort()
-      openFile(ordered.find((p) => tasks.get(p).length) || ordered[0])
+      openFile(
+        ordered.find((p) => /tm_(marsh|zaton)\.ltx$/.test(p)) ||
+          ordered.find((p) => tasks.get(p).length) ||
+          ordered[0],
+      )
     } catch (e) {
       reset()
       $('questIntro').hidden = true
@@ -483,6 +679,7 @@
   }
   let labels, comments
   function select(rec, stepIndex = 0) {
+    if (nativeTasks.has(path)) return nativeForm(rec)
     const doc = files.get(path)
     comments = []
     const raw = rec
@@ -1469,7 +1666,9 @@
     const d = logicPopup(camps ? 'Выбор лагеря' : 'Объект на карте')
     d.classList.add('qPicker', 'qTargetBrowser')
     const search = lv(d, 'input')
-    search.placeholder = camps ? 'Название или ID лагеря на любой локации' : 'Имя объекта, локация или Story ID'
+    search.placeholder = camps
+      ? 'Название или ID лагеря на любой локации'
+      : 'Имя объекта, локация или Story ID'
     const filters = lv(d, 'div', '', 'qKinds')
     const layout = lv(d, 'div', '', 'qTargetLayout')
     const locations = lv(layout, 'div', '', 'qLocations')
@@ -1674,12 +1873,16 @@
       const terms = search.value.toLowerCase().trim().split(/\s+/)
       const globalSearch = camps && !!terms[0]
       for (const [code, b] of typeButtons) b.setAttribute('aria-pressed', String(code === kind))
-      for (const [code, b] of locationButtons) b.setAttribute('aria-pressed', String(!globalSearch && code === area))
+      for (const [code, b] of locationButtons)
+        b.setAttribute('aria-pressed', String(!globalSearch && code === area))
       grid.replaceChildren()
       buttons.clear()
       previewed = null
       const matches = pool.filter(
-        (t) => (globalSearch || t.area === area) && t.kind === kind && terms.every((term) => t.search.includes(term)),
+        (t) =>
+          (globalSearch || t.area === area) &&
+          t.kind === kind &&
+          terms.every((term) => t.search.includes(term)),
       )
       for (const t of matches) {
         const card = btn(grid, '', () => choose(t), 'qTarget')
@@ -1694,7 +1897,9 @@
           grid,
           'p',
           camps
-            ? (globalSearch ? 'Лагеря не найдены' : 'На этой локации лагеря не найдены')
+            ? globalSearch
+              ? 'Лагеря не найдены'
+              : 'На этой локации лагеря не найдены'
             : !pool.length
               ? 'Нет доступных объектов со Story ID'
               : search.value
@@ -2163,6 +2368,7 @@
     }
   }
   async function save() {
+    if (nativeTasks.has(path)) return saveNative()
     status('Сохранение квеста…')
     busy = true
     controls()
@@ -2363,6 +2569,13 @@ async function commitQuests(plans) {
 }
 
 function sectionLabel(path) {
+  if (path.endsWith('.ltx')) {
+    const zone = path.split('/').pop().slice(0, -4).replace(/^tm_/, '')
+    return (
+      { task_manager: 'Общие задания', sim: 'Симуляция', garbadge: 'Свалка', upgrades: 'Улучшения' }[zone] ||
+      levelLabel(catalog, zone)
+    )
+  }
   const key = path
     .split('/')
     .pop()

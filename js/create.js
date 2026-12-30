@@ -1,7 +1,20 @@
 // Independent writers for supported SoC v118 packets. No source entity is copied.
-function freshPacket(spec) {
+function freshPacket(spec, active) {
   const { cls, kind, visual = '', profile = '', shape = 'sphere' } = spec
   check(/^[\w.-]+$/.test(cls), 'Неверное имя секции')
+  // Preserve the native version and all opaque class-specific state.
+  if (active?.version === 10) {
+    const matches = []
+    for (const rows of active.groups.values()) for (const r of rows) {
+      if (!r.packet || r.template || r.cls !== cls || r.opaque) continue
+      if (r.fields.has('shapes') && (r.fields.get('shapes').value !== 'shape0' ||
+          r.fields.get('shape0:type').value !== shape)) continue
+      matches.push(r)
+    }
+    const template = matches.find(r => !r.fields.get('custom_data')?.value) || matches[0]
+    check(template, 'Нет совместимого пакета этой секции и формы в текущем all.spawn')
+    return { ...template, generated: spec }
+  }
   const word = (n) => [n & 255, (n >>> 8) & 255],
     int = (n) => [...word(n), ...word(n >>> 16)]
   const float = (n) => {
@@ -343,6 +356,12 @@ function projectOptions() {
           })
       }
   if (!sections.has('smart_terrain')) sections.set('smart_terrain', { cls: 'smart_terrain', kind: 'camp' })
+  if (project.version === 10) {
+    const available = new Set()
+    for (const rows of project.groups.values())
+      for (const r of rows) if (r.packet && !r.template && !r.opaque) available.add(r.cls)
+    for (const cls of sections.keys()) if (!available.has(cls)) sections.delete(cls)
+  }
   for (const id of catalog.profiles.keys()) profiles.add(id)
   for (const id of catalog.portraits.keys()) profiles.add(id)
   for (const [key, row] of savedNpcs().rows) {
@@ -872,7 +891,7 @@ function openNew() {
       check(kind !== 'human' || spec.profile, 'Выберите профиль сталкера')
       check($('newModelArea').hidden || spec.visual, 'Укажите модель объекта')
       const comment = kind === 'camp' ? campComment($('campName').value) : ''
-      placing = freshPacket(spec)
+      placing = freshPacket(spec, project)
       placing.campComment = comment
       placing.storyRequest = $('newForm').readStory()
       $('library').close()

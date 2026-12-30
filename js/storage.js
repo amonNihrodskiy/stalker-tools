@@ -63,6 +63,8 @@ async function asset(path) {
       }
       if (file) break
     }
+    if (!file && typeof gameId !== 'undefined' && gameId !== 'soc' && /^(levels|textures)\//.test(path))
+      return cloudBytes('gamedata/' + path)
     check(file, 'Нет файла ' + path)
     return file.arrayBuffer()
   }

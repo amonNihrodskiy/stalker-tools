@@ -5,7 +5,8 @@ const gameProfiles = {
   cs: { title: 'Чистое небо', config: 'configs', version: 10, folder: 'CS', level: 'marsh' },
   cop: { title: 'Зов Припяти', config: 'configs', version: 10, folder: 'CoP', level: 'zaton' },
 }
-const gameId = 'soc'
+const requestedGame = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('game')
+const gameId = Object.hasOwn(gameProfiles, requestedGame) ? requestedGame : 'soc'
 const gameKey = (key, id = gameId) => 'compass:' + id + ':' + key
 function preference(key, value) {
   try {

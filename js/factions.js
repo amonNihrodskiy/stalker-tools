@@ -6,7 +6,7 @@
   const display=g=>communityTitle(g.id,g.name)
   let items
   let data, saved, root, bytes, encoding, text, busy=false, selected=0
-  const xmlPath='config/text/rus/string_table_general.xml'
+  const xmlPath=(typeof gameId !== 'undefined' && gameId !== 'soc' ? 'config/text/rus/ui_st_pda.xml' : 'config/text/rus/string_table_general.xml')
   let xml, names, repair=false, extras={}, originals={}
   const dirty=()=>!!data && (repair || JSON.stringify(data)!==saved || Object.keys(originals).some(k=>originals[k].text!==extras[k]))
   function reset() {

@@ -408,6 +408,17 @@ async function placeObject(e, hit) {
     level_vertex_id: near.v.level_vertex_id,
     distance: near.v.distance,
   }
+  if (project.version === 10 && source.generated) {
+    changes.custom_data = ''
+    const {visual,profile} = source.generated
+    if (visual && r.fields.has('visual_name')) changes.visual_name = visual
+    if (profile && r.fields.has('character_profile')) {
+      changes.character_profile = profile
+      changes.specific_character = ''
+      changes.character_name = ''
+    }
+    if (r.fields.has('shape0:offset')) changes['shape0:offset'] = '0,0,0'
+  }
   if (r.cls === 'smart_terrain') changes.custom_data = source.campComment || ''
   if (isEntryZone(r)) {
     const v = values(source)

@@ -152,7 +152,7 @@ async function npcModelParts(source, path, images = source) {
         ' файлов   ·   ' +
         all().length +
         ' НПС' +
-        (root.kind === 'directory' ? '   ·   запись в папку' : '   ·   экспорт копии XML')
+        (root.kind === 'directory' ? (gameId === 'soc' ? '   ·   запись в папку' : '   ·   рабочая копия') : '   ·   экспорт копии XML')
       $('npcErrors').hidden = !src.errors.length
       $('npcErrors').querySelector('pre').textContent = src.errors.join('\n')
       file.replaceChildren()
