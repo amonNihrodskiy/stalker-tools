@@ -355,7 +355,19 @@ function categories() {
       typeLabel(a[1].it).localeCompare(typeLabel(b[1].it), 'ru', { numeric: true }),
     )) {
       let icon
-      if (it.anomaly || it.stash || (i === 1 && it.meta.sign)) {
+      if (i === 1 && (key === 'Без меток' || key === 'С метками')) {
+        icon = categoryIcon(i)
+        if (key === 'С метками') {
+          const g = icon.getContext('2d')
+          g.beginPath()
+          g.arc(15.5, 4.5, 3.5, 0, Math.PI * 2)
+          g.fillStyle = '#ffcf55'
+          g.strokeStyle = '#101917'
+          g.lineWidth = 1.5
+          g.fill()
+          g.stroke()
+        }
+      } else if (it.anomaly || it.stash || (i === 1 && it.meta.sign)) {
         icon = document.createElement('canvas')
         icon.width = icon.height = 20
         icon.getContext('2d').drawImage(it.stash || anomalyIcon(it.anomaly || it.meta.sign), 0, 0, 20, 20)

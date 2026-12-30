@@ -100,10 +100,10 @@ function squadMember(id, faction) {
   }[cfg.spec_rank]
   item.title = npc?.name || (monster ? item.label.replace(/^Мутант · /, '') : grade) || squadFaction(faction)
   if (monster) item.sprite = monsterSprite(catalog.sprites, cfg.icon) || item.sprite
-  else if (!item.sprite || item.sprite.id === 'ui_npc_u_actor') {
+  else if (!item.sprite || ['ui_ingame2_hero', 'ui_npc_u_actor'].includes(item.sprite.id?.toLowerCase())) {
     const pool = catalog.byClass.get(catalog.profiles.get(cfg.character_profile)?.group) || []
     const candidate = [...pool, ...catalog.portraits.values()].find(
-      (p) => p.community === faction && p.icon !== 'ui_npc_u_actor' && catalog.sprites.has(p.icon),
+      (p) => p.community === faction && !['ui_ingame2_hero', 'ui_npc_u_actor'].includes(p.icon) && catalog.sprites.has(p.icon),
     )
     item.sprite = catalog.sprites.get(candidate?.icon)
   }

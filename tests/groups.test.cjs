@@ -136,3 +136,22 @@ test('Burer falls back to the CoP PDA portrait and respects custom NPC icons', (
   sprites.set('ui_npc_monster_burer', { name: 'custom' })
   assert.equal(metadata(r, {}, cat).sprite.name, 'custom')
 })
+
+test('Random stalkers use rank portraits before the inherited hero mesh', () => {
+  const ids = ['ui_ingame2_neutral_1', 'ui_ingame2_neutral_2', 'ui_ingame2_neutral_2_mask']
+  const hero = 'ui_ingame2_hero'
+  const cat = {
+    ...catalog,
+    byVisual: new Map([['actors/hero', hero]]),
+    byClass: new Map(),
+    sprites: new Map([...ids, hero].map(id => [id, { id }])),
+  }
+  for (const [rank, id] of ids.entries()) {
+    const cls = 'sim_default_stalker_' + rank
+    const choices = rank ? [ids[2], ids[1]] : [id, id]
+    cat.byClass.set(cls, choices.map(icon => ({ icon, community: 'stalker' })))
+    const fields = { character_profile: cls, visual_name: 'actors/hero.ogf' }
+    assert.equal(metadata({ cls, fields: new Map() }, fields, cat).sprite.id, id)
+  }
+  assert.equal(metadata({ cls: 'actor', fields: new Map() }, { visual_name: 'actors/hero' }, cat).sprite.id, hero)
+})

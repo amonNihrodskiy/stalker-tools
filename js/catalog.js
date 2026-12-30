@@ -640,7 +640,19 @@ function characterInfo(cat, r, fields, config = settingsFor(cat, r.cls)) {
     (explicit && !/^generate_name/i.test(explicit) && (cat.strings.get(explicit) || explicit)) ||
     nameOf(key) ||
     ''
-  const icon = person?.icon || cat.byVisual.get(visual) || link?.icon || ''
+  // Random NPCs can inherit the actor's placeholder mesh. Prefer their class portraits.
+  const actor = profile === 'actor' || r.cls === 'actor'
+  const usable = id => id && (actor || !['ui_ingame2_hero', 'ui_npc_u_actor'].includes(id))
+  const options = pool.map(p => p.icon).filter(id => usable(id) && cat.sprites.has(id))
+  const preferred = {
+    sim_default_stalker_1: 'ui_ingame2_neutral_2',
+    sim_default_stalker_2: 'ui_ingame2_neutral_2_mask',
+    sim_default_stalker_3: 'ui_ingame2_neutral_3',
+    sim_default_stalker_4: 'ui_ingame2_neutral_4',
+  }[profile]
+  const representative = options.includes(preferred) ? preferred : options[0]
+  const modelIcon = cat.byVisual.get(visual)
+  const icon = person?.icon || representative || (usable(modelIcon) && modelIcon) || link?.icon || ''
   const base = icon.replace(/^ui_npc_u_|^ui_iconsnpc_/, '') || visual.split('/').at(-1)
   const sprite =
     cat.sprites.get(icon) || cat.sprites.get('ui_iconsnpc_' + base) || cat.sprites.get('ui_npc_u_' + base)
@@ -648,7 +660,7 @@ function characterInfo(cat, r, fields, config = settingsFor(cat, r.cls)) {
   if (!cat.standardPortraits) {
     for (const candidate of candidates) {
       const similar = cat.sprites.get(candidate.icon)
-      if (similar) return { name, factionSource, community, sprite: similar, approximate: true }
+      if (similar && usable(candidate.icon)) return { name, factionSource, community, sprite: similar, approximate: true }
     }
     if (!cat.hasNpcAtlas) return { name, factionSource, community }
   }
