@@ -130,7 +130,7 @@
   const editor = { name: 'Редактор квестов', reset, dirty, busy: () => busy }
   gamedata.register(editor)
   panel.onkeydown = (e) => e.stopPropagation()
-  for (const key of ['settings', 'work', 'npcTool', 'mutTool', 'facTool', 'gearTool'])
+  for (const key of ['talkTool','settings', 'work', 'npcTool', 'mutTool', 'facTool', 'gearTool'])
     $(key).addEventListener(
       'click',
       () => {

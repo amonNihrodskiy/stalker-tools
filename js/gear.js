@@ -279,7 +279,7 @@ if (typeof document!=='undefined') (()=>{
   gamedata.register(editor)
   panel.onkeydown=e=>e.stopPropagation()
   window.addEventListener('beforeunload',e=>{if (dirty()) {e.preventDefault();e.returnValue=true}})
-  for (const id of ['questTool','settings','work','npcTool','mutTool','facTool']) $(id).addEventListener('click',()=>{
+  for (const id of ['talkTool','questTool','settings','work','npcTool','mutTool','facTool']) $(id).addEventListener('click',()=>{
     panel.hidden=true
     $('gearTool').classList.remove('on')
   },true)

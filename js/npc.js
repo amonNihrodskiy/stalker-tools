@@ -80,7 +80,7 @@ async function npcModelParts(source, path, images = source) {
     status.textContent = ''
     controls()
   }
-  for (const id of ['questTool','gearTool','settings', 'work', 'mutTool', 'facTool'])
+  for (const id of ['talkTool','questTool','gearTool','settings', 'work', 'mutTool', 'facTool'])
     $(id).addEventListener(
       'click',
       () => {
@@ -1189,6 +1189,12 @@ async function npcModelParts(source, path, images = source) {
     }
     refresh()
   }
+  document.addEventListener('compassDialogSaved', ({detail}) => {
+    if (!src || src.root !== detail.root) return
+    src.readDialogs(detail.p,detail.text)
+    for (const [id,text] of Object.entries(detail.edits)) src.cat.strings.set(id,text)
+    if (person && page === 3) render()
+  })
   function dialogs() {
     if (!src.ready) return void el(body, 'p', 'Чтение диалогов…')
     const start = 'start_dialog', topics = 'actor_dialog'

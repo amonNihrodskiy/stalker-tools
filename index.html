@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="css/logic-studio.css?v=look105" />
   <link rel="stylesheet" href="css/bug-report.css" />
   <link rel="stylesheet" href="css/quests.css?v=15" />
+  <link rel="stylesheet" href="css/dialogs.css?v=1">
   <header>
     <button id="menuToggle" aria-controls="toolMenu" aria-expanded="true" title="Скрыть меню" aria-label="Скрыть меню">
       <svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
@@ -43,7 +44,7 @@
       <button id="gearTool"><b>▦</b> Снаряжение и предметы</button>
       <small>Сюжет</small>
       <button id="questTool"><b>☷</b> Редактор квестов</button>
-      <button disabled title="В разработке"><b>◫</b> Редактор диалогов</button>
+      <button id="talkTool"><b>◫</b> Редактор диалогов</button>
       <small>Файлы и данные</small>
       <button disabled title="В разработке"><b>▤</b> Редактор gamedata</button>
       <button data-planned="Редактирование конфигов и скриптов с возможностью автоматизировать повторяющиеся операции."><b>▥</b> Работа с файлами</button>
@@ -54,6 +55,28 @@
       <button disabled title="В разработке"><b>✧</b> Редактор партиклов</button>
     </aside>
     <main>
+      <section id="talk" hidden>
+        <div class="row projectBar"><h1>Редактор диалогов</h1>
+          <button id="talkNew">＋ Новый диалог</button><button id="talkReset">↶ Сбросить</button>
+          <button class="primary" id="talkSave">Сохранить</button>
+        </div>
+        <div class="editorIntro" id="talkIntro">
+          <img class="editorScene" src="assets/images/dialogs.webp" alt="">
+          <img src="assets/images/compass.svg?v=2" width="90" height="90" alt="">
+          <h2>Редактор диалогов</h2>
+          <p>Читайте разговоры, создавайте развилки и задавайте условия для ответов.</p>
+          <button class="primary" id="talkOpen">Открыть редактор</button>
+        </div>
+        <output id="talkStatus" role="status"></output>
+        <div id="talkWork" hidden>
+          <div class="talkPane talkIndex"><select id="talkFile" aria-label="Раздел"></select>
+            <input type="search" id="talkSearch" placeholder="Найти реплику или диалог">
+            <div id="talkList"></div>
+          </div>
+          <div class="talkPane"><div class="talkBar"><button id="talkRead">☰　Чтение</button><button id="talkBuild">⌘　Конструктор</button><span id="talkTools"></span></div>
+            <div id="talkView"></div></div>
+        </div>
+      </section>
       <section id="quest" hidden>
         <div class="row projectBar">
           <h1>Редактор квестов</h1>
@@ -679,17 +702,17 @@
   <script src="js/npc-xml.js?v=edit27"></script>
   <script src="js/npc-supplies.js"></script>
   <script src="js/npc-source.js?v=local104"></script>
-  <script src="js/npc.js?v=local104"></script>
+  <script src="js/npc.js?v=dialogs117"></script>
   <script src="js/faction-files.js?v=2"></script>
-  <script src="js/gear.js?v=absorption112"></script>
+  <script src="js/gear.js?v=dialogs117"></script>
   <script src="js/quest-lua.js?v=2"></script>
   <script src="js/quest-rules.js?v=1"></script>
   <script src="js/quest-news.js?v=1"></script>
   <script src="js/quest-atlas.js?v=1"></script>
   <script src="js/task-ltx.js"></script>
-  <script src="js/quests.js?v=local104"></script>
-  <script src="js/factions.js?v=local104"></script>
-  <script src="js/mutants.js?v=types113"></script>
+  <script src="js/quests.js?v=dialogs117"></script>
+  <script src="js/factions.js?v=dialogs117"></script>
+  <script src="js/mutants.js?v=dialogs117"></script>
   <script src="js/level-import.js?v=local104"></script>
   <script src="js/level-resources.js"></script>
   <script src="js/level-remove.js"></script>
@@ -720,5 +743,7 @@
   </dialog>
   <div id="bugNotice" role="status" hidden></div>
   <script src="js/game-sources.js?v=squads110"></script>
+  <script src="js/dialog-data.js?v=1"></script>
+  <script src="js/dialogs.js?v=1"></script>
   <script src="js/bug-report.js"></script>
 </html>

@@ -1,0 +1,360 @@
+#talk,
+.talkPane,
+#talkView,
+.talkSide,
+.talkOptions,
+.talkResults {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  gap: 9px;
+}
+#talk {
+  height: 100%;
+}
+#talk:has(#talkIntro:not([hidden])) .projectBar button,
+#talkStatus:empty {
+  display: none;
+}
+#talkIntro {
+  overflow: hidden;
+}
+#talkIntro .editorScene {
+  height: 100%;
+}
+.light #talkIntro .editorScene {
+  filter: brightness(1.32) saturate(0.8);
+}
+.light #talkIntro:before {
+  background: radial-gradient(ellipse at center, #fff4dcef 0, #efdeb9c9 30%, transparent 74%);
+}
+.light #talkIntro :is(h2, p) {
+  text-shadow: 0 1px 3px #fff;
+  color: #2b2619;
+}
+#talkWork,
+.talkFrame {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  gap: 10px;
+  grid-template-columns: clamp(210px, 24%, 345px) minmax(0, 1fr);
+}
+.talkPane {
+  background: var(--grain), var(--card);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--gold);
+  padding: 11px;
+}
+.talkPane input,
+.talkPane select,
+.talkPane textarea,
+.talkModal input:not([type='checkbox']) {
+  width: 100%;
+  min-width: 0;
+}
+#talkList,
+.talkResults,
+.talkSide,
+.talkOptions,
+.talkLog,
+.talkPan {
+  overflow: auto;
+}
+#talkList button,
+.talkResults button,
+.talkOptions button {
+  display: block;
+  white-space: normal;
+  text-align: left;
+  width: 100%;
+  padding: 11px;
+  line-height: 1.45;
+}
+#talkList button {
+  margin-bottom: 5px;
+}
+#talkList span,
+.talkNode span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+#talk small,
+.talkModal small {
+  color: var(--dim);
+  font-weight: 400;
+  display: block;
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+#talk strong,
+#talkStatus,
+.talkModal output {
+  color: var(--accent);
+}
+.talkBar,
+#talkTools,
+.talkLine {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#talkTools {
+  margin-left: auto;
+}
+#talkView,
+.talkLog {
+  flex: 1;
+}
+.talkLog,
+.talkPan {
+  background-color: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.talkLog {
+  padding: clamp(14px, 3vw, 44px);
+  background-image: var(--grain);
+}
+.talkMine,
+.talkOther {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 18px;
+  align-items: flex-start;
+}
+.talkMine {
+  justify-content: end;
+}
+.talkLog img {
+  width: 58px;
+  height: 58px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.talkLog div div {
+  max-width: 78%;
+  padding: 13px 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0 12px 12px;
+}
+.talkMine div {
+  background: var(--active) !important;
+  border-radius: 12px 0 12px 12px !important;
+}
+.talkLog p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  margin: 6px 0 0;
+}
+.talkOptions {
+  max-height: 38%;
+  gap: 5px;
+}
+.talkOptions button,
+.talkResults button,
+.talkSide > * {
+  flex-shrink: 0;
+}
+.talkFrame {
+  grid-template-columns: minmax(0, 1fr) clamp(220px, 30%, 330px);
+}
+.talkPan {
+  cursor: grab;
+  background-image: radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.talkPan:active {
+  cursor: grabbing;
+}
+.talkBoard {
+  position: relative;
+  min-height: 100%;
+  min-width: 100%;
+}
+.talkBoard svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  pointer-events: none;
+}
+.talkBoard path {
+  stroke: var(--dim);
+  stroke-width: 2;
+  fill: none;
+}
+.talkBoard path.active {
+  stroke: var(--gold);
+  stroke-width: 3;
+}
+#talk .talkNode {
+  position: absolute;
+  white-space: normal;
+  width: 220px;
+  height: 106px;
+  padding: 12px;
+  text-align: left;
+  line-height: 1.4;
+  border-left: 4px solid #749e98;
+  background: var(--grain), var(--card);
+  border-radius: 7px;
+}
+#talk .talkNode.player {
+  border-left-color: var(--gold);
+}
+#talk .talkNode.on {
+  background: var(--active);
+  outline: 2px solid var(--gold);
+}
+.talkNode:after,
+.talkNode:before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 5px);
+  width: 8px;
+  height: 8px;
+  background: var(--well);
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+}
+.talkNode:before {
+  left: -8px;
+}
+.talkNode:after {
+  right: -7px;
+}
+.talkNode strong {
+  display: block;
+  margin-bottom: 6px;
+}
+.talkNode b {
+  position: absolute;
+  right: 9px;
+  top: 6px;
+  color: var(--accent);
+  font-size: 10px;
+}
+.talkNode span {
+  font-weight: 400;
+}
+.talkSide {
+  padding: 12px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.talkSide strong:not(:first-child) {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.talkLine {
+  flex-wrap: nowrap;
+}
+.talkLine > :first-child {
+  min-width: 0;
+  flex: 1;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font-size: 13px;
+}
+.talkSide textarea {
+  resize: vertical;
+  font: inherit;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  padding: 9px;
+}
+dialog.talkModal[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: min(480px, 94vw);
+  height: auto;
+  max-height: 78vh;
+  overflow: auto;
+}
+.talkModal > :not(.talkResults) {
+  flex-shrink: 0;
+}
+.talkModal label {
+  overflow-wrap: anywhere;
+}
+.talkModal input[type='checkbox'] {
+  accent-color: var(--gold);
+  margin-right: 8px;
+}
+@media (max-width: 960px) {
+  #talkWork {
+    grid-template-columns: 185px minmax(0, 1fr);
+  }
+  .talkFrame {
+    grid-template-columns: 1fr;
+    grid-template-rows: 55% 1fr;
+  }
+  .talkBar button {
+    padding: 5px;
+  }
+}
+#talk .editorClose {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 34px;
+  padding: 0;
+}
+#talk .editorClose svg {
+  width: 19px;
+  height: 19px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+}
+#talk .talkSide textarea {
+  min-height: 94px;
+  height: 116px;
+}
+#talk .talkNode,
+#talkList button {
+  display: block;
+}
+#talk .talkNode span {
+  -webkit-line-clamp: 3;
+}
+#talk .talkNode strong {
+  font-size: 13px;
+}
+#talk .talkNode {
+  font-size: 14px;
+}
+#talk .talkSide button {
+  white-space: normal;
+}
+#talk .talkLine button:first-child {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#talk .talkBar button.on {
+  box-shadow: inset 0 -2px var(--gold);
+}
+#talkIntro .editorScene {
+  object-position: center 48%;
+}
+.talkResults small {
+  margin-top: 6px;
+  color: var(--dim);
+  font-weight: 400;
+  display: block;
+}

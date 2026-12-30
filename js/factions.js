@@ -22,7 +22,7 @@
   window.addEventListener('beforeunload',e=>{
     if (dirty()) {e.preventDefault();e.returnValue=true}
   })
-  for (const id of ['questTool','gearTool','settings','work','npcTool','mutTool']) $(id).addEventListener('click',()=>{
+  for (const id of ['talkTool','questTool','gearTool','settings','work','npcTool','mutTool']) $(id).addEventListener('click',()=>{
     panel.hidden=true
     $('facTool').classList.remove('on')
   },true)
