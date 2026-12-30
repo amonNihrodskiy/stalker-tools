@@ -107,6 +107,14 @@ function squadMember(id, faction) {
     )
     item.sprite = catalog.sprites.get(candidate?.icon)
   }
+  const profile = cfg.character_profile?.toLowerCase() || id
+  const link = catalog.profiles.get(profile)
+  const pool = catalog.byClass.get(link?.group || profile) || []
+  const portrait = catalog.portraits.get(cfg.specific_character || link?.ref || profile)
+  item.previewModel = monster ? cfg.visual :
+    portrait?.visual || pool.find(p => p.icon === item.sprite?.id?.toLowerCase())?.visual ||
+    pool.find(p => p.visual)?.visual || cfg.visual
+  if (/stalker_hero/i.test(item.previewModel)) item.previewModel = null
   item.unique = !!(cfg.story_id && cfg.story_id !== '-1')
   return item
 }
@@ -231,6 +239,7 @@ function filterSquadPins(q) {
     p.matches = p.search.includes(q)
     for (const g of p.groups) lines.add(g)
   }
+  if (squadPin && !activeSquad(squadPin)) squadPin = null
   for (const g of lines) g.line.hidden = !g.rows.some((p) => p.matches)
 }
 function activeSquad(p) {
@@ -261,7 +270,7 @@ function squadMenu(container) {
   label.append(categoryIcon(0))
   lv(label, 'span', 'Стартовые отряды')
   lv(label, 'small', rows.length)
-  head.title = 'Игра создаёт эти отряды при начале новой игры. Нажмите на категорию, чтобы посмотреть и изменить отряды.'
+  head.title = 'Игра создаёт эти отряды при начале новой игры. Выберите отряд на карте и нажмите «Свойства».'
   const groups = new Map()
   for (const row of rows) {
     row.groups = []
@@ -288,7 +297,8 @@ function squadMenu(container) {
     box.checked = !!n && n === groups.size
     box.indeterminate = n > 0 && !box.checked
     filterSquadPins($('find').value.trim().toLowerCase())
-    squadPin = null
+    markSelected()
+    $('flight').dispatchEvent(new Event('squadFilter'))
     scheduleDraw()
   }
   box.onchange = () => {
@@ -314,48 +324,46 @@ function squadMenu(container) {
       else squadOff.add(g.name)
       sync()
     }
-    const open = lvButton(line, '', () =>
-      showRoster(
-        g.rows.filter((p) => p.matches),
-        g.name,
-        true,
-      ),
-    )
-    open.title = 'Посмотреть и изменить отряды'
+    line.onclick = e => { if (e.target === line) b.click() }
+    const open = lvButton(line, '', () => b.click())
+    open.title = 'Показать или скрыть отряды'
     open.append(squadIcon(g.member))
     lv(open, 'span', g.name)
     lv(open, 'small', g.rows.length)
   }
   sync()
 }
-function drawSquadPin() {
+function activeSquadSpots() {
   const spots = new Map()
   for (const pin of squadPins) {
     if (!activeSquad(pin)) continue
     const k = pin.xyz.join(',')
-    const spot = spots.get(k) || { pin, n: 0 }
-    spot.n++
+    const spot = spots.get(k) || { pin, rows: [] }
+    spot.rows.push(pin)
     if (pin === squadPin) spot.pin = pin
     spots.set(k, spot)
   }
+  return [...spots.values()]
+}
+function drawSquadPin() {
+  for (const { pin, rows } of activeSquadSpots())
+    paintSquadPin(ctx, pin, rows.length, px(pin.xyz[0]), py(pin.xyz[2]))
+}
+function paintSquadPin(ctx, pin, n, x, y) {
   ctx.save()
-  for (const { pin, n } of spots.values()) {
-    const x = px(pin.xyz[0]),
-      y = py(pin.xyz[2])
-    ctx.fillStyle = '#171d19'
-    ctx.fillRect(x - 12, y - 27, 24, 24)
-    ctx.strokeStyle = pin === squadPin ? '#ffd264' : '#7fcbdb'
-    ctx.strokeRect(x - 12, y - 27, 24, 24)
-    ctx.drawImage(pin.icons[pin.groups.findIndex(g => g.box.checked)], x - 10, y - 25, 20, 20)
-    ctx.font = 'bold 12px Arial'
-    ctx.textAlign = 'center'
-    const title = pin === squadPin ? pin.title : n > 1 ? '×' + n : ''
-    if (title) {
-      const w = ctx.measureText(title).width + 8
-      ctx.fillRect(x - w / 2, y - 46, w, 18)
-      ctx.fillStyle = '#ffd264'
-      ctx.fillText(title, x, y - 33)
-    }
+  ctx.fillStyle = '#171d19'
+  ctx.fillRect(x - 12, y - 27, 24, 24)
+  ctx.strokeStyle = pin === squadPin ? '#ffd264' : '#7fcbdb'
+  ctx.strokeRect(x - 12, y - 27, 24, 24)
+  ctx.drawImage(pin.icons[pin.groups.findIndex(g => g.box.checked)], x - 10, y - 25, 20, 20)
+  ctx.font = 'bold 12px Arial'
+  ctx.textAlign = 'center'
+  const title = pin === squadPin ? pin.title : n > 1 ? '×' + n : ''
+  if (title) {
+    const w = ctx.measureText(title).width + 8
+    ctx.fillRect(x - w / 2, y - 46, w, 18)
+    ctx.fillStyle = '#ffd264'
+    ctx.fillText(title, x, y - 33)
   }
   ctx.restore()
 }
@@ -665,17 +673,24 @@ function checkSquadCamps() {
     )
 }
 
-function showSquadsAt(x, y) {
-  const hit = squadPins.find(
-    (p) =>
-      activeSquad(p) && p.xyz && Math.abs(px(p.xyz[0]) - x) <= 12 && Math.abs(py(p.xyz[2]) - y - 15) <= 12,
-  )
+function selectSquadAt(x, y) {
+  const hit = activeSquadSpots().findLast(({ pin }) =>
+    Math.abs(px(pin.xyz[0]) - x) <= 12 && Math.abs(py(pin.xyz[2]) - y - 15) <= 12,
+  )?.pin
   if (!hit) return false
-  const matches = squadPins.filter((p) => p.xyz?.join(',') === hit.xyz.join(',') && activeSquad(p))
-  showRoster(matches, 'Отряды в точке появления')
+  selectSquad(hit)
   return true
 }
-function showRoster(matches, title, locate = false) {
+function selectSquad(pin) {
+  selected = bulkSelection = null
+  squadPin = pin
+  markSelected()
+  draw()
+}
+function inspectSquad() {
+  const matches = activeSquadSpots().find(spot => spot.pin === squadPin)?.rows
+  if (!matches) return
+  const title = 'Отряды в точке появления'
   const d = logicPopup(title)
   d.classList.add('startSquads')
   lv(d, 'p', 'Состав на начало игры. Позже отряды могут перемещаться.')
@@ -689,21 +704,6 @@ function showRoster(matches, title, locate = false) {
         ? names.join(' и ') + ' · ' + row.title.split(' · ').at(-1)
         : row.title
     lv(head, 'strong', caption)
-    if (locate && row.xyz)
-      lvButton(head, 'На карте', () => {
-        d.close()
-        for (const group of row.groups)
-          if (!group.box.checked) {
-            group.box.checked = true
-            group.box.onchange()
-          }
-        squadPin = row
-        cx = row.xyz[0]
-        cz = row.xyz[2]
-        scale = Math.max(4, scale)
-        draw()
-        $('flight').dispatchEvent(new CustomEvent('squadFocus', { detail: row.xyz }))
-      })
     lvButton(head, 'Изменить', () => {
       d.close()
       squadWizard(null, row)

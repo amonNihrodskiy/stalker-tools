@@ -49,3 +49,22 @@ test('filters combine named stalkers and group mutant variants by species', () =
     assert.equal(squadSpecies({ index: 13, cls }), 'Кабаны')
   assert.equal(squadSpecies({ index: 13, cls: 'flesh_normal' }), 'Плоти')
 })
+test('map selects the top squad without opening properties, filters clear hidden selections', () => {
+  const map = Function(code + `
+    let selected = {}, bulkSelection = [{}]
+    const px = x => x, py = z => z, markSelected = () => {}, draw = () => {}
+    return { squadPins, selectSquadAt, activeSquadSpots, filterSquadPins,
+      state: () => [squadPin, selected, bulkSelection] }
+  `)()
+  const group = { box: { checked: true }, line: {}, rows: map.squadPins }
+  const make = x => ({ xyz: [x, 0, 40], matches: true, groups: [group], search: 'boar' })
+  const a = make(10), b = make(11), c = make(11)
+  map.squadPins.push(a, b, c)
+  assert.equal(map.selectSquadAt(11, 25), true)
+  assert.deepEqual(map.state(), [b, null, null])
+  assert.deepEqual(map.activeSquadSpots()[1].rows, [b, c])
+  group.box.checked = false
+  map.filterSquadPins('')
+  assert.equal(map.state()[0], null)
+  assert.equal(map.selectSquadAt(11, 25), false)
+})

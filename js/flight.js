@@ -531,6 +531,31 @@
         request()
       }
     }
+    let squadSpots, modelCandidates
+    function refreshSquads() {
+      squadSpots = level && !routeMode() ? activeSquadSpots() : []
+      modelCandidates = pins.slice()
+      // Preview only. The simulation picks the actual roster and positions at game start.
+      for (const { pin, rows } of squadSpots) {
+        const members = []
+        for (const row of rows) {
+          const count = row.random ? parseInt(row.cfg.npc_in_squad, 10) || 1 : row.members.length
+          for (let i = 0; i < count && row.members.length && members.length < 6; i++)
+            members.push(row.members[i % row.members.length])
+        }
+        const [x, y, z] = pin.xyz
+        members.forEach(({ previewModel }, i) => {
+          if (!previewModel) return
+          const angle = (2 * Math.PI * i) / members.length
+          const radius = members.length === 1 ? 0 : Math.max(0.8, members.length * 0.25)
+          modelCandidates.push({
+            squad: pin, model: previewModel, v: {},
+            xyz: [x + radius * Math.cos(angle), y, z + radius * Math.sin(angle)],
+          })
+        })
+      }
+    }
+    refreshSquads()
     // X-Ray setXYZ uses setHPB(y, x, z). With Z mirrored by world() and
     // scale.z = -1, the corresponding Three.js Euler angles are x, y, -z.
     function setSpawnRotation(obj, [x, y, z]) {
@@ -548,7 +573,7 @@
     }
     function syncModels() {
       const nearby = []
-      for (const it of pins) {
+      for (const it of modelCandidates) {
         const name = pathOf(it)
         if (!name || missing.has(name)) continue
         const [x, y, z] = it.xyz,
@@ -670,6 +695,7 @@
     }
     function focus() {
       if (item) lookAt(world(point || item.xyz), 3, 6)
+      else if (level && squadPin) lookAt(world(squadPin.xyz), 3, 6)
     }
     const fields = []
     const precision = $('flightFields')
@@ -943,7 +969,7 @@
     function controls() {
       updateTools()
       $('flightPick').hidden = !item
-      $('flightFocus').disabled = !item
+      $('flightFocus').disabled = !item && !(level && squadPin)
       $('flightMove').classList.toggle('on', mode)
       $('flightCancel').disabled = !(mode || point || angles || zoneScale)
       $('flightApply').disabled = !(point || angles || zoneScale)
@@ -1305,6 +1331,15 @@
           ctx.strokeRect(x - 11, y - 11, 22, 22)
         }
       }
+      for (const { pin, rows } of squadSpots) {
+        vector.copy(world(pin.xyz))
+        vector.y += 1.9
+        vector.project(cam)
+        if (Math.max(Math.abs(vector.x), Math.abs(vector.y), Math.abs(vector.z)) > 1) continue
+        const x = ((1 + vector.x) * w) / 2, y = ((1 - vector.y) * h) / 2
+        paintSquadPin(ctx, pin, rows.length, x, y)
+        spots.push({ x, y: y - 15, it: { squad: pin } })
+      }
       $('flightCoords').textContent =
         label(xyz(cam.position)) +
         ' · ' +
@@ -1349,9 +1384,9 @@
         true,
       )
     }
-    listen(dialog, 'squadFocus', (e) => {
-      lookAt(world(e.detail), 5, 8)
-      request()
+    listen(dialog, 'squadFilter', () => {
+      refreshSquads()
+      controls()
     })
     listen(dialog, 'routeFocus', () => {
       if (pointSelection) lookAt(world(pointSelection.xyz), 5, 8)
@@ -1362,6 +1397,7 @@
       if ((bulkSelection || (routeMode() && selectedPoints.size)) && following) followMouse(false)
       if (bulkSelection || selected || routeMode()) ai.clearSelection()
       pins = routeMode() ? [] : visible.slice()
+      refreshSquads()
       if (item !== selected || !pins.includes(item)) {
         item = pins.includes(selected) ? selected : null
         reset()
@@ -1477,6 +1513,10 @@
       ray.setFromCamera({ x: (2 * e.offsetX) / hud.width - 1, y: 1 - (2 * e.offsetY) / hud.height }, cam)
     }
     function pick(e) {
+      for (let i = spots.length - 1; i >= 0; i--) {
+        const s = spots[i]
+        if (s.it.squad && Math.abs(s.x - e.offsetX) <= 12 && Math.abs(s.y - e.offsetY) <= 12) return s.it
+      }
       aim(e)
       const model = ray.intersectObjects([...models.values()], true)[0]
       // Ignore wireframe children. Their line tolerance can exceed the entire box.
@@ -1508,6 +1548,15 @@
       const gridOnly = ai.editing() && ai.painting()
       const target = mode || placing || gridOnly || e.button !== 0 ? null : pick(e)
       if (target || mode || placing) ai.clearSelection()
+      if (target?.squad) {
+        if (point || angles || zoneScale) status.textContent = 'Примените правки или отмените их'
+        else {
+          item = null
+          selectSquad(target.squad)
+          reset()
+        }
+        return
+      }
       if (target && e.shiftKey && e.button === 0) {
         if (point || angles || zoneScale) status.textContent = 'Примените правки или отмените их'
         else toggleObject(target)
@@ -1702,7 +1751,7 @@
       for (const b of pda.querySelectorAll('#flight button, #flightTools button')) b.onclick = null
     }
     reset()
-    if (item) {
+    if (item || (level && squadPin)) {
       focus()
     } else if (
       data.textures?.includes('terrain/terrain_escape') &&

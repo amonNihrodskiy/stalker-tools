@@ -414,13 +414,14 @@ function filterItems() {
   draw()
 }
 function markSelected() {
-  $('inspect').disabled = routeMode() ? !routeSelection : !selected
+  if (selected || bulkSelection || routeMode()) squadPin = null
+  $('inspect').disabled = routeMode() ? !routeSelection : !selected && !squadPin
   const size = routeMode() ? selectedPoints.size : bulkSelection?.length || 0
   const count = $('selectionCount')
   count.hidden = !size
   count.textContent = (routeMode() ? 'Выбрано точек · ' : 'Выбрано объектов · ') + size
   const remove = $('removeMap')
-  remove.disabled = !size && !remove.dataset.grid && $('inspect').disabled
+  remove.disabled = !!squadPin || (!size && !remove.dataset.grid && $('inspect').disabled)
   if (!routeMode() && !remove.dataset.grid) {
     remove.title = size ? 'Удалить выделенные объекты · ' + size : 'Удалить объект'
     remove.setAttribute('aria-label', remove.title)
@@ -428,6 +429,7 @@ function markSelected() {
   document.querySelector('[data-tool=scale]').disabled = routeMode() && !(routeSelection?.points.length > 1)
 }
 function focusMapItem(item) {
+  squadPin = null
   bulkSelection = null
   selected = visible.includes(item) ? item : null
   if (selected) {
@@ -439,6 +441,7 @@ function focusMapItem(item) {
 }
 $('inspect').onclick = () => {
   if (routeMode()) return routeDialog('edit')
+  if (squadPin) return inspectSquad()
   if (selected) properties(selected)
 }
 // Cover the viewport with a little extra room to pan along the shorter axis.
@@ -780,9 +783,10 @@ function hit(e) {
   return best
 }
 canvas.onpointerdown = (e) => {
-  if (e.button === 0 && !placing && !routeMode() && modeTool === 'pick' && showSquadsAt(e.offsetX,e.offsetY)) return
+  if (e.button === 0 && !placing && !routeMode() && modeTool === 'pick' && selectSquadAt(e.offsetX,e.offsetY)) return
   if (squadPin) {
     squadPin = null
+    markSelected()
     draw()
   }
   if (routeMode()) return routeDown(e)
@@ -967,6 +971,7 @@ canvas.onlostpointercapture =
       drag = null
     }
 canvas.ondblclick = (e) => {
+  if (squadPin) return
   if (routeMode() || placing) return
   const it = hit(e)
   if (it && modeTool === 'pick') properties(it)
