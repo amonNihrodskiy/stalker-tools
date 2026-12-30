@@ -99,7 +99,7 @@ function squadMember(id, faction) {
     master: 'Мастер',
   }[cfg.spec_rank]
   item.title = npc?.name || (monster ? item.label.replace(/^Мутант · /, '') : grade) || squadFaction(faction)
-  if (monster) item.sprite = catalog.sprites.get(cfg.icon?.toLowerCase()) || item.sprite
+  if (monster) item.sprite = monsterSprite(catalog.sprites, cfg.icon) || item.sprite
   else if (!item.sprite || item.sprite.id === 'ui_npc_u_actor') {
     const pool = catalog.byClass.get(catalog.profiles.get(cfg.character_profile)?.group) || []
     const candidate = [...pool, ...catalog.portraits.values()].find(

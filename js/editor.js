@@ -15,6 +15,8 @@ const symbols = [
   'M4 5l5 1 2 4 9 8-3 3-9-9-4-2zM4 20l5-5M14 9l5-5M17 3l4 4',
   'M4 8l3 1 2-5 3 4 3-4 2 5 3-1M6 18l3-5q3-4 6 0l3 5-6 2z',
   'M4 8h16v12H4zM8 8V4h8v4M9 14h6M12 11v6',
+  'M3 20V9L12 3L21 9V20M7 20V12H17V20M3 20H21',
+  'M5 22V3M5 5Q9 1 14 5T21 5V15Q18 18 14 15T5 15',
 ]
 const badges = new Map()
 function markerIcon(i) {

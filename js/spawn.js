@@ -228,7 +228,7 @@ function parse(bytes, vertices = null) {
     function special() {
       const cls = human ? 'stalker' : r.cls
       if (
-        /^(zone_|fireball_zone|script_zone|space_restrictor|smart_terrain|respawn|level_changer|climable_object)/.test(
+        /^(anomal_zone$|camp_zone$|campfire$|smart_cover$|sim_faction$|zone_|fireball_zone|script_zone|space_restrictor|smart_terrain|respawn|level_changer|climable_object)/.test(
           cls,
         )
       ) {
@@ -244,7 +244,7 @@ function parse(bytes, vertices = null) {
           vec(key + 'offset')
           if (!box) f(key + 'radius')
         }
-        if (cls === 'climable_object') return
+        if (cls === 'climable_object' || cls === 'smart_cover') return
         group('cse_alife_space_restrictor')
         read('restrictor_type')
         if (cls === 'level_changer') {
@@ -403,6 +403,9 @@ function parse(bytes, vertices = null) {
         err.message.startsWith('Повреждённый') ||
         err.message.startsWith('Не завершена строка')
       ) {
+        // Keep a read-only preview hint when the rest of a prop packet is opaque.
+        const visual = r.fields.get('visual_name')?.value
+        if (modern && /^dynamics[\\/]/i.test(visual)) r.modelHint = visual
         for (const key of [...r.fields.keys()].slice(before)) r.fields.delete(key)
         r.partial = true
       } else throw err

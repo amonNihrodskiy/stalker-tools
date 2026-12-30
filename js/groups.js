@@ -1,5 +1,5 @@
 // Subgroups describe gameplay roles. Section names and model paths stay unchanged.
-const flatCategories = new Set([3, 4, 6, 7, 8, 11])
+const flatCategories = new Set([3, 4, 6, 7, 8, 11, 15, 16])
 const communityLabels = new Map(
   Object.entries({
     stalker: 'Сталкеры',
@@ -130,7 +130,9 @@ const weapons = [
   [/^wpn_(ak|abakan|lr300|groza|val|fn2000|g36|sig550|l85|m4|m16|famas|scar|an94)/, 'Автоматы'],
 ]
 const supplies = [
-  [/outfit|helmet|armor/, 'Броня'],
+  [/^toolkit_/, 'Инструменты'],
+  [/^jup_b200_tech_materials_/, 'Материалы для техника'],
+  [/outfit|helmet|helm_|armor/, 'Броня'],
   [/medkit|bandage|antirad|drug_|medicine|antidot|stimpack/, 'Медицина'],
   [/vodka|drink|water|beer/, 'Напитки'],
   [/bread|kolbasa|conserva|food|sausage|tushenka/, 'Еда'],
@@ -144,6 +146,8 @@ function subgroup(it, cat, edits) {
     match = (rules, key, fallback = 'Прочее') => rules.find(([re]) => re.test(key))?.[1] || fallback
   if (kind === 0) return factionLabel(it, cat)
   if (kind === 1) {
+    if (cls === 'anomal_zone') return 'Аномальные зоны'
+    if (cls === 'camp_zone') return 'Зоны лагерей'
     const mark = edits?.get(r.id) ?? cat.spots?.marks.get(+it.v.story_id)
     return mark?.type ? 'С метками' : 'Без меток'
   }
@@ -180,6 +184,7 @@ function subgroup(it, cat, edits) {
       if (cfg.slot === '1') return 'Пистолеты'
       if (/^ammo_(5\.45|5\.56|7\.62x39)/.test(ammo)) return 'Автоматы'
     } else {
+      if (cfg.quest_item === 'true') return 'Квестовые предметы'
       if (cfg.immunities_sect && cfg.burn_protection) return 'Броня'
       if (+cfg.eat_health > 0 || +cfg.eat_wounds_heal > 0) return 'Медицина'
       if (+cfg.eat_satiety > 0) return 'Еда'

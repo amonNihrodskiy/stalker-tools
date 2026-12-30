@@ -122,6 +122,8 @@ function anomalyLabel(cls, localized) {
   return { type, family, label, order: ['', 'weak', 'average', 'strong', 'killing'].indexOf(strength || '') }
 }
 const objectSigns = {
+  anomalyArea: ['Аномальная зона', '#d891ff', 'M12 2L22 20H2ZM12 8V13M12 16V17'],
+  campArea: ['Зона лагеря', '#ffc36b', 'M2 20L12 4L22 20ZM8 20L12 13L16 20M9 2L12 4L15 2'],
   cylinder: [
     'Взрывоопасный баллон',
     '#ff6251',
@@ -137,6 +139,8 @@ const objectSigns = {
   ],
 }
 function objectSign(cls, visual = '', name = '') {
+  if (cls === 'anomal_zone') return 'anomalyArea'
+  if (cls === 'camp_zone') return 'campArea'
   const id = cls + ' ' + visual + ' ' + name
   if (
     /fuel_?can|gas_?cylinder|explosive_(?:gas_?)?bal{1,2}on/i.test(id) ||

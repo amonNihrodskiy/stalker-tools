@@ -95,3 +95,34 @@ test('mesh categories support nested paths, mod folders and loose equipment', ()
   }))
     assert.equal(modelCategory(path), label)
 })
+
+test('Controller portraits use the atlas spelling, preferring an exact mod icon', () => {
+  const sprites = new Map([['ui_npc_monster_kontroler', { name: 'stock' }]])
+  const cat = { ...catalog, sections: new Map(), sprites }
+  readLtx(cat, '[m_controller_normal]\nicon = ui_npc_monster_controller')
+  const r = { cls: 'm_controller_normal', fields: new Map() }
+  assert.equal(metadata(r, {}, cat).sprite.name, 'stock')
+  sprites.set('ui_npc_monster_controller', { name: 'custom' })
+  assert.equal(metadata(r, {}, cat).sprite.name, 'custom')
+})
+
+test('Map separates CS and CoP zones, cover and props from inventory items', () => {
+  const map = fs.readFileSync(__dirname + '/../js/map.js', 'utf8')
+  const classify = Function(
+    'local',
+    fs.readFileSync(__dirname + '/../js/catalog.js', 'utf8') +
+      map.slice(0, map.indexOf('const hiddenKinds')) +
+      map.slice(map.indexOf('function categoryOf'), map.indexOf('function syncMap')) +
+      `readLtx(catalog, '[toolkit_1]\\ninv_grid_x = 0')
+       return (cls, modelHint) => kinds[categoryOf({cls, modelHint, fields: new Map()})][0]`,
+  )(true)
+  assert.equal(classify('anomal_zone'), 'Рестрикторы')
+  assert.equal(group(1, 'anomal_zone'), 'Аномальные зоны')
+  assert.equal(classify('camp_zone'), 'Рестрикторы')
+  assert.equal(group(1, 'camp_zone'), 'Зоны лагерей')
+  assert.equal(classify('smart_cover'), 'Укрытия и позиции')
+  assert.equal(classify('sim_faction'), 'Группировки')
+  assert.equal(classify('campfire'), 'Аномалии')
+  assert.equal(classify('krujka', 'dynamics/kitchen_room/kitchen_krujka'), 'Физические объекты')
+  assert.equal(classify('toolkit_1', 'dynamics/equipments/quest/box_toolkit'), 'Предметы')
+})

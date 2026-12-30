@@ -398,7 +398,7 @@ if (typeof document !== 'undefined') (() => {
     return source.cat.sprites
   }
   function portraitName(id) {
-    const stem=id.toLowerCase().replace(/^ui_npc_monster_|^ui_npc_/,'').replace(/^mutant_/,'')
+    const stem=id.toLowerCase().replace(/^ui_npc_monster_|^ui_npc_/,'').replace(/^mutant_/,'').replace(/^kontroler/,'controller')
     const kind=mutantTypes.find(([re])=>re.test(stem))
     if (!kind) return stem.replaceAll('_',' ')
     const suffix=stem.replace(kind[0],'').replaceAll('_',' ').trim()
@@ -420,7 +420,7 @@ if (typeof document !== 'undefined') (() => {
       ready.then(sprites=>{
         if (face.isConnected) {
           face.textContent='Нет портрета'
-          source.drawSprite(face,sprites.get(key.toLowerCase()))
+          source.drawSprite(face,monsterSprite(sprites,key))
         }
       })
     }

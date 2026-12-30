@@ -18,6 +18,8 @@ const kinds = [
   ['Физические объекты', '#beb5a4', /^(physic_|breakable_|climable_|climbable_|explosive_)/],
   ['Мутанты', '#ff635f', /./],
   ['Предметы', '#dfde93', /./],
+  ['Укрытия и позиции', '#6acaac', /^smart_cover$/],
+  ['Группировки', '#cfa9fa', /^sim_faction$/],
 ]
 const hiddenKinds = new Set()
 const canvas = $('terrain'),
@@ -101,7 +103,7 @@ function refreshItem(it) {
   it.kind = categoryOf(it.r, v.visual_name)
   it.model =
     !['ladder', 'breakable'].includes(it.meta.sign) && [2, 9, 12, 13].includes(it.kind)
-      ? modelKey(v.visual_name || settingsFor(catalog, it.r.cls).visual)
+      ? modelKey(v.visual_name || it.r.modelHint || settingsFor(catalog, it.r.cls).visual)
       : null
   it.subgroup = subgroup(it, catalog, project.spotEdits)
   it.stash = it.kind === 2 ? stashIcon(it.subgroup) : null
@@ -112,13 +114,26 @@ function refreshItem(it) {
 function categoryOf(r, visual) {
   if (r.fields.has('character_profile')) return 0
   const cls = r.cls
+  if (cls === 'smart_cover') return 15
+  if (cls === 'sim_faction') return 16
+  if (cls === 'anomal_zone' || cls === 'camp_zone') return 1
+  if (cls === 'campfire') return 5
   if (
     cls.startsWith('physic_') &&
     /(^|\/)(box|box_[^/]*|yashik[^/]*|equipment_cache)(\/|$)/.test(modelKey(visual))
   )
     return 2
   if (/^(zone_|anomaly_|fireball_(?:(?:electric|acidic)_)?zone$)/.test(cls) || r.fields.has('artefact_spawn_count')) return 5
-  return kinds.findIndex(([, color, re], i) => (i === 13 ? r.fields.has('g_team') : re.test(cls)))
+  const kind = kinds.findIndex(([, , re], i) => (i === 13 ? r.fields.has('g_team') : re.test(cls)))
+  if (kind !== 14) return kind
+  const cfg = settingsFor(catalog, cls)
+  if (cfg.class === 'AI_TRD_S') return 0
+  if (cfg.class === 'SPC_RS_S') return 1
+  if (cfg.class === 'O_PHYS_S') return 12
+  // Unpacked CS/CoP data can lack the LTX definitions for scenery props.
+  const path = modelKey(visual || r.modelHint || cfg.visual)
+  if (!cfg.class && cfg.inv_grid_x == null && !cfg.inv_name && path.startsWith('dynamics/')) return 12
+  return kind
 }
 function syncMap(keepWorld = false) {
   squadPin = null
@@ -340,10 +355,10 @@ function categories() {
       typeLabel(a[1].it).localeCompare(typeLabel(b[1].it), 'ru', { numeric: true }),
     )) {
       let icon
-      if (it.anomaly || it.stash) {
+      if (it.anomaly || it.stash || (i === 1 && it.meta.sign)) {
         icon = document.createElement('canvas')
         icon.width = icon.height = 20
-        icon.getContext('2d').drawImage(it.stash || anomalyIcon(it.anomaly), 0, 0, 20, 20)
+        icon.getContext('2d').drawImage(it.stash || anomalyIcon(it.anomaly || it.meta.sign), 0, 0, 20, 20)
       }
       const child = row(children, typeLabel(it), count, icon)
       child.parentElement.title = key
