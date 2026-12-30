@@ -126,3 +126,13 @@ test('Map separates CS and CoP zones, cover and props from inventory items', () 
   assert.equal(classify('krujka', 'dynamics/kitchen_room/kitchen_krujka'), 'Физические объекты')
   assert.equal(classify('toolkit_1', 'dynamics/equipments/quest/box_toolkit'), 'Предметы')
 })
+
+test('Burer falls back to the CoP PDA portrait and respects custom NPC icons', () => {
+  const sprites = new Map([['ui_ingame2_burer', { name: 'ui_actor_monsters_pda_1' }]])
+  const cat = { ...catalog, sections: new Map(), sprites }
+  readLtx(cat, '[burer_normal]\nicon = ui_npc_monster_burer\n[lx8_burer]:burer_normal')
+  const r = { cls: 'lx8_burer', fields: new Map() }
+  assert.equal(metadata(r, {}, cat).sprite.name, 'ui_actor_monsters_pda_1')
+  sprites.set('ui_npc_monster_burer', { name: 'custom' })
+  assert.equal(metadata(r, {}, cat).sprite.name, 'custom')
+})

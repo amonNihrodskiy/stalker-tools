@@ -416,6 +416,7 @@ function monsterSprite(sprites, icon) {
   if (!id) return
   const exact = sprites.get(id)
   if (exact) return exact
+  if (id === 'ui_npc_monster_burer') return sprites.get('ui_ingame2_burer')
   if (/^ui_npc_monster_controller(?:_\d+)?$/.test(id))
     return sprites.get(id.replace('controller', 'kontroler')) || sprites.get('ui_npc_monster_kontroler')
 }
