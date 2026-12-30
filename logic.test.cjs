@@ -36,6 +36,7 @@ test('named camp jobs, states and short paths match full names', () => {
   const source =
     'function load_job(sj,gname,type,squad,groups)\r\nend\r\nfunction load_states(gname,type)\r\nend\r\nfunction checkStalker(community,gtype,rank,obj)\r\nend'
   const lua = campScript(source, p)
+  assert.doesNotMatch(lua, /online=/)
   assert.match(lua, /state=\{0,1\}.*info.name == "esc_boss"/)
   assert.match(lua, /obj:name\(\) == "esc_guard"/)
   assert.throws(() => campScript(lua, p))
@@ -91,6 +92,8 @@ test('door logic replacement preserves collision settings', () => {
 test('Monster den uses mob paths, server object checks and two shifts', () => {
   const dog = {
     name: 'esc_dog_1',
+    dayOnline: true,
+    nightOnline: false,
     day: 'home',
     night: 'monster',
     dayHome: { min: 10, max: 30, aggressive: true },
@@ -111,6 +114,8 @@ test('Monster den uses mob paths, server object checks and two shifts', () => {
   const source =
     'function load_job(sj,gname,type)\nend\nfunction load_states(gname,type)\nend\nfunction checkMonster(comm,kind)\n return false\nend'
   const lua = campScript(source, plan)
+  assert.match(lua, /state=\{0\}.*online=true/)
+  assert.match(lua, /state=\{1\}.*online=false/)
   assert.match(lua, /function checkMonster\(comm, kind, compass_rank, compass_obj\)/)
   assert.match(lua, /compass_obj:name\(\) == "esc_dog_1"/)
   assert.match(

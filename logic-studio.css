@@ -1698,7 +1698,9 @@ button.xrTile,
 }
 dialog.lsRoleDialog {width:min(740px,95vw)}
 .lsRoleGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:8px;margin-top:14px}
-.lsRoleGrid button {min-height:72px}
+.lsRoleGrid button {min-height:80px;justify-content:flex-start;padding:10px 12px}
+.lsRoleGrid button > span {flex:1;min-width:0;overflow-wrap:anywhere}
+.lsRoleGrid small {min-height:2.7em}
 .lsRoleGrid strong,.lsRoleGrid small {display:block}
 .lsRoleGrid small {font:13px/1.35 system-ui;margin-top:4px}
 .lsRoleGrid button[aria-pressed=true],.lsScene [aria-pressed=true],#fields .lsMove[aria-pressed=true] {
@@ -1743,4 +1745,13 @@ dialog.lsScene[open] {
 }
 .campSetup .campZones [aria-pressed='mixed'] {
   border-style: dashed;
+}
+.campSimulation {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+#fields .campSimulation button {
+  flex: 1;
+  padding: 6px 4px;
 }

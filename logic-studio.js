@@ -680,6 +680,11 @@ function openLogicStudio(it, dlg, seed) {
     paint()
     return control
   }
+  const simulationModes = [
+    [undefined, 'A-Life', 'При удалении игрока переходит в офлайн, при приближении возвращается.'],
+    [true, 'Онлайн', 'Остаётся активным на текущей локации даже вдали от игрока.'],
+    [false, 'Офлайн', 'Не появится даже рядом с игроком, пока действует эта роль.'],
+  ]
   function roles() {
     const side = page(
       den ? 'Поведение стаи' : camp ? 'Чем займутся сталкеры?' : 'Поведение объекта',
@@ -743,12 +748,30 @@ function openLogicStudio(it, dlg, seed) {
               (v) => {
                 r[shift] = v
                 note.textContent = help[v]
+                simulation.hidden = v === 'same'
                 if (den) settings.hidden = v !== 'home'
               },
               help,
             )
             control.setAttribute('aria-label', r.name + (day ? ' · День' : ' · Ночь'))
             const note = el(block, 'small', help[r[shift]])
+            const simulation = el(block, 'div', '', 'campSimulation')
+            simulation.hidden = r[shift] === 'same'
+            const buttons = el(simulation, 'div', '', 'campTabs')
+            buttons.setAttribute('role', 'group')
+            buttons.setAttribute('aria-label', 'Режим A-Life · ' + r.name + (day ? ' · День' : ' · Ночь'))
+            const hint = el(simulation, 'small')
+            const field = shift + 'Online'
+            function setMode(mode) {
+              r[field] = mode
+              simulationModes.forEach(([value, , text], i) => {
+                buttons.children[i].setAttribute('aria-pressed', value === mode)
+                if (value === mode) hint.textContent = text
+              })
+            }
+            for (const [value, label, text] of simulationModes)
+              btn(buttons, label, () => setMode(value)).title = text
+            setMode(r[field])
             let settings
             if (den) {
               settings = el(block, 'div', '', 'denSettings')
@@ -1348,6 +1371,9 @@ function openLogicStudio(it, dlg, seed) {
             : '☀ ' + logicKinds[r.day] + '  ·  ☾ ' + logicKinds[r.night],
         )
       }
+      for (const j of plan.jobs)
+        if (typeof j.online === 'boolean')
+          el(side, 'p', j.title + ' · ' + (j.online ? 'Всегда онлайн' : 'Всегда офлайн'))
       for (const j of plan.jobs)
         for (const [key, label] of Object.entries(boundaryLabels))
           if (j[key].length) el(side, 'p', j.title + ' · ' + label + ' · ' + j[key].join(', '))
