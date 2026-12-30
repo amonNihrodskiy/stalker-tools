@@ -1250,24 +1250,7 @@ async function npcModelParts(source, path, images = source) {
           next: Array.from(node.querySelectorAll('next'), n => n.textContent.trim()),
         })
       }
-      // Empty routing phrases still pass the turn to the other speaker.
-      function expand(keys, npc) {
-        const found = [], seen = new Set()
-        const stack = keys.map(key => ({key,npc})).reverse()
-        while (stack.length) {
-          const turn = stack.pop()
-          const node = nodes.get(turn.key)
-          const code = turn.npc + ':' + turn.key
-          if (!node || seen.has(code)) continue
-          seen.add(code)
-          if (node.line) found.push({...turn, ...node})
-          else for (let i = node.next.length - 1; i >= 0; i--)
-            stack.push({ key:node.next[i], npc:!turn.npc })
-        }
-        return found
-      }
-      const first = nodes.has('0') ? '0' : nodes.keys().next().value
-      const result = { expand, begin:npc => expand([first],npc), xml, script:scriptInfo(id,xml) }
+      const result = { ...dialogTurns(nodes), xml, script:scriptInfo(id,xml) }
       graphs.set(id,result)
       return result
     }
@@ -1276,71 +1259,7 @@ async function npcModelParts(source, path, images = source) {
       return g.script?.title || g.begin(false)[0]?.line || (g.xml ? 'Нет готовых реплик' : 'Диалог не найден в файлах')
     }
     function reader(parent, choose) {
-      const history = el(parent,'div',undefined,'npHistory')
-      history.setAttribute('role','log')
-      const divider = el(parent,'div','','npDivider')
-      const options = el(parent,'div',undefined,'npAnswers')
-      function say(npc, line) {
-        const row = el(history,'div',undefined,npc ? 'npSpeaker' : 'npPlayer')
-        el(row,'strong',npc ? speaker : 'Меченый')
-        el(row,'p',line)
-        history.scrollTop = history.scrollHeight
-        return row
-      }
-      function choices(label) {
-        divider.textContent = label
-        options.replaceChildren()
-        options.scrollTop = 0
-      }
-      function answer(line, action) {
-        const b = btn(options,'',action)
-        el(b,'b',String(options.children.length).padStart(2,'0'))
-        el(b,'span',line)
-      }
-      function finish() {
-        choices('Диалог завершён')
-        if (choose && attached().length > 1) btn(options,'Выбрать другой диалог',choose)
-      }
-      function respond(g, turn) {
-        say(false,turn.line)
-        advance(g,g.expand(turn.next,true))
-      }
-      function advance(g, turns, seen = new Set()) {
-        // Preview one XML dialog. Without game state, use the first available NPC reply.
-        const npc = turns.find(t => t.npc && !seen.has(t.key))
-        if (npc && seen.size < 60) {
-          seen.add(npc.key)
-          say(true,npc.line)
-          return advance(g,g.expand(npc.next,false),seen)
-        }
-        const player = turns.filter(t => !t.npc)
-        if (!player.length) return finish()
-        choices('Ваши реплики')
-        for (const turn of player) answer(turn.line,()=>respond(g,turn))
-      }
-      return (id, npcFirst) => {
-        history.replaceChildren()
-        if (!id) {
-          choices('Нет диалога')
-          el(history,'p',choose ? 'У этого персонажа пока нет диалогов.' : 'Выберите диалог слева, чтобы прочитать его.')
-          return
-        }
-        const g = graph(id)
-        const first = g.begin(npcFirst)
-        if (first.length) return advance(g,first)
-        if (g.script) {
-          const info = g.script
-          el(history,'strong',info.title,'npScriptTitle')
-          el(history,'p',info.description)
-          if (!g.xml) el(history,'p','В профиле есть ссылка, но XML этого диалога не найден в текущей gamedata.')
-          if (info.fn) el(history,'small',info.fn)
-          choices('Скриптовый диалог')
-          el(options,'small','Реплики можно увидеть в игре. Просмотрщик не запускает игровые скрипты.')
-          return
-        }
-        el(history,'p',excerpt(id))
-        choices('Просмотр недоступен')
-      }
+      return dialogReader(parent,{speaker, graph, excerpt, choose, attached})
     }
     function restart() {
       const ids = attached()

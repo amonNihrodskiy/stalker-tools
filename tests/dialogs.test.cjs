@@ -56,3 +56,61 @@ test('a missing reply cannot be published', () => {
   d.phrases[0].next.push('404')
   assert.throws(() => data.build(doc, d, strings), /связанной/)
 })
+
+const { dialogTurns, dialogReader } = require('../js/dialog-reader.js')
+test('empty routing phrases alternate speakers and respect branch checks', () => {
+  const nodes = new Map([
+    ['0', { line: '', next: ['3', '4'] }],
+    ['3', { line: '', next: ['0', '31'] }],
+    ['4', { line: '', next: ['41'] }],
+    ['31', { line: 'Привет, дружище.', next: ['311'] }],
+    ['311', { line: 'Сколько бандитов?', next: [] }],
+    ['41', { line: 'До встречи.', next: [] }],
+  ])
+  const g = dialogTurns(nodes, (node) => node !== nodes.get('4'))
+  const turns = g.begin(true)
+  assert.deepEqual(
+    turns.map((t) => [t.key, t.npc]),
+    [['31', true]],
+  )
+  assert.deepEqual(turns[0].via, [nodes.get('0'), nodes.get('3')])
+  assert.equal(g.expand(turns[0].next, false)[0].npc, false)
+  assert.equal(g.begin(false)[0].npc, false)
+})
+test('a player opener stays in the answer list until clicked', () => {
+  global.gameId = 'cop'
+  global.lv = (parent, tag, textContent, className) => {
+    const n = {
+      tag,
+      textContent,
+      className,
+      children: [],
+      setAttribute() {},
+      replaceChildren() {
+        this.children = []
+      },
+    }
+    parent?.children.push(n)
+    return n
+  }
+  global.lvButton = (p, label, onclick) => Object.assign(lv(p, 'button', label), { onclick })
+  const box = lv(null, 'div')
+  const g = dialogTurns(
+    new Map([
+      ['0', { line: 'Есть дело.', next: ['1'] }],
+      ['1', { line: 'Слушаю.', next: [] }],
+    ]),
+  )
+  const sent = []
+  g.enter = (t) => sent.push(t.key)
+  const start = dialogReader(box, { speaker: 'Кирилл Левшин', graph: () => g, greeting: 'Привет!' })
+  start('test', false)
+  const [log, , answers] = box.children
+  assert.deepEqual(sent, [])
+  assert.equal(log.children[0].children[1].textContent, 'Привет!')
+  answers.children[0].onclick()
+  assert.deepEqual(sent, ['0', '1'])
+  assert.equal(log.children[1].children[0].textContent, 'Дегтярёв')
+  start('test', true)
+  assert.equal(log.children[0].children[1].textContent, 'Есть дело.')
+})

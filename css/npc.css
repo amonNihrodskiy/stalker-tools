@@ -574,13 +574,13 @@ main:has(#npc:not([hidden])) {
 }
 .npDivider:after {content:'';flex:1;height:1px;background:linear-gradient(90deg,#917443,transparent)}
 .npAnswers {padding:6px 14px;background:var(--grain),#111711}
-#npc .npAnswers button,#npc .npTopicList > button {
+:is(#npc,#talk) .npAnswers button,#npc .npTopicList > button {
   width:100%;text-align:left;font:15px/1.4 system-ui;padding:10px;
   background:none;box-shadow:none;border:0;border-radius:0;border-bottom:1px solid #85785d44
 }
-#npc .npAnswers button {display:flex;gap:14px;justify-content:flex-start;align-items:baseline;color:#f4e8cd}
-#npc .npAnswers button b {color:#dfa84a;font:14px monospace}
-#npc .npAnswers button:is(:hover,:focus-visible),#npc .npTopicList > button:enabled:hover {
+:is(#npc,#talk) .npAnswers button {display:flex;gap:14px;justify-content:flex-start;align-items:baseline;color:#f4e8cd}
+:is(#npc,#talk) .npAnswers button b {color:#dfa84a;font:14px monospace}
+:is(#npc,#talk) .npAnswers button:is(:hover,:focus-visible),#npc .npTopicList > button:enabled:hover {
   background:#b38a3438;box-shadow:inset 3px 0 var(--gold);color:var(--accent)
 }
 .npTopicList {flex:1}
@@ -596,7 +596,7 @@ main:has(#npc:not([hidden])) {
   .npTalkHead .npcPortrait,.npTalkHead small {display:none}
   .npHistory{padding:10px}
 }
-#npc .npTalkHead {flex-wrap:wrap}
+:is(#npc,#talk) .npTalkHead {flex-wrap:wrap}
 .npTalkHead .npcPortrait + div {min-width:130px}
 
 #npc .npAssigned .npOpenDialog {
@@ -664,8 +664,8 @@ main:has(#npc:not([hidden])) {
   border-color:var(--gold);background:var(--active);box-shadow:inset 3px 0 var(--gold)
 }
 
-#npc .npAnswers button > b {flex:none;white-space:nowrap;overflow-wrap:normal;align-self:baseline}
-#npc .npAnswers button > span {min-width:0;overflow-wrap:anywhere}
+:is(#npc,#talk) .npAnswers button > b {flex:none;white-space:nowrap;overflow-wrap:normal;align-self:baseline}
+:is(#npc,#talk) .npAnswers button > span {min-width:0;overflow-wrap:anywhere}
 .npScriptTitle {display:block;color:#ffc258;margin-bottom:10px}
 #npc .npHistory > small {color:#bdb7a0}
 .npScriptTag {display:inline-block;font:600 12px system-ui;color:#a9d2eb;background:#1b303b;padding:2px 7px;border:1px solid;border-radius:4px}
@@ -732,7 +732,7 @@ main:has(#npc:not([hidden])) {
   box-shadow:0 3px 10px var(--shade),inset 0 0 0 2px var(--edge);
 }
 .light .npPackTop,.light .npSpeaker > strong,.light b.npSpeaker,
-.light #npc .npHistory button,.light #npc .npAnswers button b {color:var(--accent)}
+.light #npc .npHistory button,.light :is(#npc,#talk) .npAnswers button b {color:var(--accent)}
 .light .npPackScroll {
   background:#e5e6d8;
   border-color:var(--well);
@@ -755,9 +755,9 @@ main:has(#npc:not([hidden])) {
 }
 .light .npHistory,.light .npAnswers {background:var(--grain),var(--well)}
 .light .npHistory,.light .npHistory p,.light .npcBag .npObjectIcon,
-.light #npc .npAnswers button,.light #npc .npTalkHead button:not(.primary) {color:var(--ink)}
+.light :is(#npc,#talk) .npAnswers button,.light :is(#npc,#talk) .npTalkHead button:not(.primary) {color:var(--ink)}
 .light .npPlayer > strong,.light b.npPlayer {color:#366028}
-.light #npc .npAnswers button:is(:hover,:focus-visible) {background:var(--active);color:var(--accent)}
+.light :is(#npc,#talk) .npAnswers button:is(:hover,:focus-visible) {background:var(--active);color:var(--accent)}
 .light .npStartTag {background:var(--active);color:var(--accent)}
 .light .npActorTag {background:#dcead0;color:#335a26}
 

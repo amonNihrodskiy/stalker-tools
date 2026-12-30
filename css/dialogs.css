@@ -2,7 +2,6 @@
 .talkPane,
 #talkView,
 .talkSide,
-.talkOptions,
 .talkResults {
   display: flex;
   flex-direction: column;
@@ -60,14 +59,11 @@
 #talkList,
 .talkResults,
 .talkSide,
-.talkOptions,
-.talkLog,
 .talkPan {
   overflow: auto;
 }
 #talkList button,
-.talkResults button,
-.talkOptions button {
+.talkResults button {
   display: block;
   white-space: normal;
   text-align: left;
@@ -110,59 +106,35 @@
 #talkTools {
   margin-left: auto;
 }
-#talkView,
-.talkLog {
+#talkView {
   flex: 1;
 }
-.talkLog,
 .talkPan {
   background-color: var(--well);
   border: 1px solid var(--line);
   border-radius: 5px;
 }
-.talkLog {
-  padding: clamp(14px, 3vw, 44px);
-  background-image: var(--grain);
+#talk .npTalk {
+  flex: 1;
+  min-height: 0;
 }
-.talkMine,
-.talkOther {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 18px;
-  align-items: flex-start;
-}
-.talkMine {
-  justify-content: end;
-}
-.talkLog img {
-  width: 58px;
-  height: 58px;
+#talk .npTalkHead .npcPortrait img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  border: 1px solid var(--line);
-  border-radius: 6px;
 }
-.talkLog div div {
-  max-width: 78%;
-  padding: 13px 18px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 0 12px 12px;
+#talk .npSpeaker > strong {
+  color: #ffc258;
 }
-.talkMine div {
-  background: var(--active) !important;
-  border-radius: 12px 0 12px 12px !important;
+#talk .npPlayer > strong {
+  color: #accc8d;
 }
-.talkLog p {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.5;
-  margin: 6px 0 0;
+.light #talk .npSpeaker > strong {
+  color: var(--accent);
 }
-.talkOptions {
-  max-height: 38%;
-  gap: 5px;
+.light #talk .npPlayer > strong {
+  color: #366028;
 }
-.talkOptions button,
 .talkResults button,
 .talkSide > * {
   flex-shrink: 0;
@@ -360,4 +332,33 @@ dialog.talkModal[open] {
   color: var(--dim);
   font-weight: 400;
   display: block;
+}
+.talkMenu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--card);
+  box-shadow: 0 4px 16px var(--shade);
+}
+.talkBoard path.talkWire {
+  stroke: var(--gold);
+  stroke-width: 3;
+  stroke-dasharray: 7 4;
+}
+#talk .talkBoard.linking .talkNode {
+  cursor: not-allowed;
+}
+#talk .talkBoard.linking .target {
+  cursor: crosshair;
+}
+#talk .talkBoard.linking .origin,
+#talk .talkBoard.linking .target:hover {
+  outline: 3px solid var(--gold);
+}
+#talk .npTalkHead .npcPortrait {
+  overflow: hidden;
+  border-radius: 6px;
 }

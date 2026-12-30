@@ -4,6 +4,7 @@
     tools = $('talkTools'),
     list = $('talkList'),
     search = $('talkSearch'),
+    kind = $('talkKind'),
     file = $('talkFile')
   const hero = { soc: 'Меченый', cs: 'Шрам', cop: 'Дегтярёв' }[gameId]
   const friend = gameId === 'soc' ? 'Седьмое Марта' : 'Кирилл Левшин'
@@ -49,6 +50,7 @@
   const infoPath = 'config/gameplay/info_portions.xml'
   const docs = new Map(),
     starts = new Set(),
+    actors = new Set(),
     infos = new Set(),
     funcs = { action: new Set(), precondition: new Set() },
     inventory = new Map(),
@@ -75,6 +77,8 @@
     rows = []
     docs.clear()
     starts.clear()
+    actors.clear()
+    kind.value = ''
     infos.clear()
     examples.clear()
     inventory.clear()
@@ -129,7 +133,8 @@
     controls()
   }
   const textOf = (p) =>
-    p?.value || (p?.dynamic ? 'Реплика из сценария' : p?.text.length ? 'Перевод не найден' : 'Без текста')
+    p?.value ||
+    (p?.dynamic ? 'Реплика из сценария' : p?.text[0] ? 'Текст реплики не найден' : 'Переход без реплики')
   function title(obj) {
     if (!obj.phrases.length)
       return (
@@ -139,7 +144,20 @@
           dm_hello_dialog: 'Приветствие',
         }[obj.id] || 'Разговор по сценарию'
       )
-    return textOf(obj.phrases.find((p) => p.id === '0') || obj.phrases[0])
+    const turns = dialogTurns(nodesFor(obj)).begin(starts.has(obj.id))
+    return (turns.find((t) => t.npc) || turns[0])?.line || 'Без реплик'
+  }
+  function nodesFor(obj) {
+    return new Map(
+      obj.phrases.map((p) => [
+        p.id,
+        {
+          p,
+          next: p.next,
+          line: (p.value || p.dynamic || p.text[0] ? textOf(p) : '').replace(/%c\[[^\]]*\]/gi, '').trim(),
+        },
+      ]),
+    )
   }
   async function load() {
     busy = true
@@ -164,6 +182,7 @@
           return
         }
         const plain = text.replace(/<!--[\s\S]*?-->/g, '')
+        for (const m of plain.matchAll(/<actor_dialog>\s*([^<]+)<\/actor_dialog>/g)) actors.add(m[1].trim())
         for (const m of plain.matchAll(/<start_dialog>\s*([^<]+)<\/start_dialog>/g)) starts.add(m[1].trim())
         for (const m of plain.matchAll(/<info_portion\s+[^>]*?\bid\s*=\s*["']([^"']+)/g)) infos.add(m[1])
         if (p === infoPath) {
@@ -210,7 +229,7 @@
               for (const key of b[f]) {
                 funcs[f]?.add(key)
                 const phrase = b.value || title(obj)
-                if (!examples.has(key) && /[а-яё]/i.test(phrase) && phrase !== 'Перевод не найден')
+                if (!examples.has(key) && /[а-яё]/i.test(phrase) && phrase !== 'Текст реплики не найден')
                   examples.set(key, phrase)
               }
           }
@@ -248,6 +267,11 @@
       y = list.scrollTop
     list.replaceChildren()
     for (const row of rows) {
+      if (
+        (kind.value === 'start_dialog' && !starts.has(row.id)) ||
+        (kind.value === 'actor_dialog' && !actors.has(row.id))
+      )
+        continue
       if ((file.value && row.p !== file.value) || !row.query.includes(q)) continue
       const btn = lvButton(list, '', async () => {
         if (row !== current && (await discard())) select(row)
@@ -260,6 +284,18 @@
     if (!list.childElementCount) lv(list, 'p', 'Ничего не найдено')
     list.scrollTop = y
   }
+  kind.onchange = () => {
+    index()
+    if (
+      current &&
+      !dirty &&
+      kind.value &&
+      (kind.value === 'start_dialog' ? starts : actors).has(current.id)
+    ) {
+      first = kind.value === 'start_dialog'
+      render()
+    }
+  }
   file.onchange = search.oninput = index
   const discard = () =>
     !dirty || compassPrompt('Отменить несохранённые изменения диалога?', 'Отменить изменения')
@@ -267,7 +303,7 @@
     current = row
     if (table) status('')
     d = DialogData.parse(docs.get(row.p), row.node, src.cat.strings)
-    first = starts.has(d.id)
+    first = kind.value ? kind.value === 'start_dialog' : starts.has(d.id)
     focus = d.phrases.find((p) => p.id === '0') || d.phrases[0]
     zoom = null
     scroll = null
@@ -362,47 +398,62 @@
   }
   function read() {
     const state = new Set(flags)
-    const log = lv(view, 'div', '', 'talkLog')
-    const options = lv(view, 'div', '', 'talkOptions')
-    lvButton(tools, 'Условия' + (test ? ' ✓' : ''), sandbox)
-    lvButton(tools, '↶ Сначала', render)
-    function available(b) {
+    const box = lv(view, 'div', '', 'npTalk'),
+      header = lv(box, 'div', '', 'npTalkHead')
+    const img = lv(lv(header, 'div', '', 'npcPortrait'), 'img')
+    img.src = 'assets/images/npc-avatars/' + (gameId === 'soc' ? 'march' : 'kirill') + '.jpg'
+    img.alt = friend
+    const identity = lv(header, 'div')
+    lv(identity, 'strong', friend)
+    lv(
+      identity,
+      'small',
+      test ? 'Проверка условий без запуска скриптов' : 'Просмотр без проверки условий и запуска скриптов',
+    )
+    const mode = lvSelect(
+      tools,
+      { start_dialog: 'Старт · начинает НПС', actor_dialog: 'Актор · начинает игрок' },
+      first ? 'start_dialog' : 'actor_dialog',
+      (v) => {
+        first = v === 'start_dialog'
+        render()
+      },
+    )
+    mode.setAttribute('aria-label', 'Кто начинает при чтении')
+    lvButton(header, 'Условия' + (test ? ' ✓' : ''), sandbox)
+    lvButton(header, 'Сначала', render)
+    function available(b, flags = state) {
       return (
         !test ||
-        (b.has_info.every((k) => state.has(k)) &&
-          b.dont_has_info.every((k) => !state.has(k)) &&
+        (b.has_info.every((k) => flags.has(k)) &&
+          b.dont_has_info.every((k) => !flags.has(k)) &&
           b.precondition.every((fn) => spec(fn)?.ok() ?? true))
       )
     }
-    function apply(b) {
-      if (test) {
-        b.give_info.forEach((k) => state.add(k))
-        b.disable_info.forEach((k) => state.delete(k))
-      }
+    function apply(b, flags) {
+      if (!test) return
+      b.give_info.forEach((k) => flags.add(k))
+      b.disable_info.forEach((k) => flags.delete(k))
     }
-    const map = new Map(d.phrases.map((p) => [p.id, p]))
-    function show(p, auto = true) {
-      focus = p
+    const g = dialogTurns(nodesFor(d), ({ p }, via) => {
+      if (!test) return true
+      const candidate = new Set(state)
+      for (const n of via) apply(n.p, candidate)
+      return available(p, candidate)
+    })
+    g.enter = (turn) => {
+      for (const n of turn.via) apply(n.p, state)
+      apply(turn.p, state)
+      focus = turn.p
       scroll = null
-      apply(p)
-      const mine = speaker(p) === hero
-      const row = lv(log, 'div', '', mine ? 'talkMine' : 'talkOther')
-      if (!mine)
-        lv(row, 'img').src = 'assets/images/npc-avatars/' + (gameId === 'soc' ? 'march' : 'kirill') + '.jpg'
-      const bubble = lv(row, 'div')
-      lv(bubble, 'strong', speaker(p))
-      lv(bubble, 'p', textOf(p))
-      options.replaceChildren()
-      const next = p.next.map((k) => map.get(k)).filter((n) => n && available(n))
-      if (auto && next.length === 1 && speaker(next[0]) === friend && mine) return show(next[0], false)
-      if (!next.length) lv(options, 'small', p.next.length ? 'Нет доступных ответов' : 'Конец разговора')
-      for (const n of next)
-        lvButton(options, (speaker(n) === hero ? '› ' : friend + ' · ') + textOf(n), () => show(n))
-      log.scrollTop = log.scrollHeight
     }
-    const start = map.get('0') || d.phrases[0]
-    if (available(d) && available(start)) show(start)
-    else lv(log, 'p', 'Разговор недоступен при выбранных условиях.')
+    if (!available(d)) g.begin = () => []
+    dialogReader(box, {
+      speaker: friend,
+      graph: () => g,
+      greeting: 'Привет! Добро пожаловать в compass!',
+      blocked: test ? 'Разговор недоступен при выбранных условиях' : 'Нет доступных реплик',
+    })(d.id, first)
   }
   function sandbox() {
     const modal = logicPopup('Условия чтения')
@@ -469,6 +520,61 @@
     board.style.height = height + 'px'
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
     board.append(svg)
+    const menu = lv(board, 'div', '', 'talkMenu')
+    menu.popover = 'auto'
+    const wire = document.createElementNS(svg.namespaceURI, 'path')
+    wire.classList.add('talkWire')
+    const cards = new Map()
+    let source = null,
+      cursor = null
+    function cancel() {
+      wire.remove()
+      menu.hidePopover()
+      source = null
+      board.classList.remove('linking')
+      for (const card of cards.values()) card.classList.remove('target', 'origin')
+    }
+    function drawWire() {
+      if (!source || !cursor) return
+      const { x, y } = new DOMPoint(cursor.clientX, cursor.clientY).matrixTransform(
+        svg.getScreenCTM().inverse(),
+      )
+      const a = source.x + 220,
+        b = source.y + 53,
+        dx = Math.max(32, Math.abs(x - a) / 2)
+      wire.setAttribute('d', `M${a} ${b} C${a + dx} ${b} ${x - dx} ${y} ${x} ${y}`)
+    }
+    function canLink(from, to) {
+      return from !== to && !from.next.includes(to.id)
+    }
+    function begin(p, e) {
+      cancel()
+      source = p
+      board.classList.add('linking')
+      cards.get(p).classList.add('origin')
+      for (const [q, card] of cards) card.classList.toggle('target', canLink(p, q))
+      svg.append(wire)
+      cursor = e
+      drawWire()
+      pan.focus({ preventScroll: true })
+    }
+    pan.tabIndex = 0
+    frame.onkeydown = (e) => {
+      if (e.key === 'Escape') cancel()
+    }
+    frame.onpointermove = (e) => {
+      if (source) {
+        cursor = e
+        drawWire()
+      }
+    }
+    pan.oncontextmenu = (e) => {
+      if (!source) return
+      e.preventDefault()
+      cancel()
+    }
+    board.title = 'ПКМ по реплике — связать с другой. Esc — отменить.'
+
     for (const [i, col] of levels.entries())
       col.forEach((p, j) => {
         p.x = 26 + i * 284
@@ -501,9 +607,29 @@
         svg.append(path)
       }
       const card = lvButton(board, '', () => {
+        if (source) {
+          if (!canLink(source, p)) return cancel()
+          source.next.push(p.id)
+          focus = source
+          changed()
+          cancel()
+          return render()
+        }
         focus = p
         render()
       })
+      cards.set(p, card)
+      card.oncontextmenu = (e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        if (source) return cancel()
+        menu.replaceChildren()
+        const command = lvButton(menu, 'Связать с…', (ev) => begin(p, ev))
+        command.disabled = !table || !!p.node?.single || !d.phrases.some((q) => canLink(p, q))
+        menu.showPopover()
+        menu.style.left = Math.max(0, Math.min(e.clientX, innerWidth - menu.offsetWidth - 6)) + 'px'
+        menu.style.top = Math.max(0, Math.min(e.clientY, innerHeight - menu.offsetHeight - 6)) + 'px'
+      }
       card.className = 'talkNode' + (p === focus ? ' on' : '') + (speaker(p) === hero ? ' player' : '')
       card.style.left = p.x + 'px'
       card.style.top = p.y + 'px'
@@ -525,10 +651,13 @@
     }
     pan.scrollTo(...scroll)
     pan.onscroll = () => {
-      if (pan.isConnected) scroll = [pan.scrollLeft, pan.scrollTop]
+      if (pan.isConnected) {
+        scroll = [pan.scrollLeft, pan.scrollTop]
+        drawWire()
+      }
     }
     pan.onpointerdown = (e) => {
-      if (e.target.closest('button')) return
+      if (e.button !== 0 || e.target.closest('button')) return
       pan.setPointerCapture(e.pointerId)
       const x = pan.scrollLeft + e.clientX,
         y = pan.scrollTop + e.clientY
@@ -606,21 +735,7 @@
         render()
         view.querySelector('textarea')?.focus()
       })
-      const options = d.phrases.filter(
-        (q) => q !== b && !b.next.includes(q.id) && (q.detached || q.depth % 2 !== b.depth % 2),
-      )
-      if (options.length)
-        lvButton(side, 'Связать с репликой…', () =>
-          choose(
-            'Связать с репликой',
-            options.map((q) => [q.id, '№ ' + q.id + ' · ' + textOf(q)]),
-            (k) => {
-              b.next.push(k)
-              changed()
-              render()
-            },
-          ),
-        )
+      if (d.phrases.some((p) => canLink(b, p))) lvButton(side, 'Связать с…', (e) => begin(b, e))
       const end = lvButton(side, (b.is_final[0] === '1' ? '✓ ' : '') + 'Завершить разговор', () => {
         b.is_final = b.is_final[0] === '1' ? [] : ['1']
         changed()
@@ -808,7 +923,7 @@
       if (created) {
         current = { id: d.id, p }
         rows.unshift(current)
-        file.value = ''
+        kind.value = file.value = ''
         search.value = ''
       }
       Object.assign(current, {

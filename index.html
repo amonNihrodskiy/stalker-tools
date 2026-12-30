@@ -8,13 +8,13 @@
   <link rel="stylesheet" href="css/flight.css?v=10" />
   <link rel="stylesheet" href="css/style.css?v=edit19" /><link rel="stylesheet" href="css/zone.css?v=squads110" /><link
     rel="stylesheet"
-    href="css/npc.css?v=edit52"
+    href="css/npc.css?v=reader118"
   />
   <link rel="stylesheet" href="css/properties.css" />
   <link rel="stylesheet" href="css/logic-studio.css?v=look105" />
   <link rel="stylesheet" href="css/bug-report.css" />
   <link rel="stylesheet" href="css/quests.css?v=15" />
-  <link rel="stylesheet" href="css/dialogs.css?v=2">
+  <link rel="stylesheet" href="css/dialogs.css?v=reader118">
   <header>
     <button id="menuToggle" aria-controls="toolMenu" aria-expanded="true" title="Скрыть меню" aria-label="Скрыть меню">
       <svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
@@ -70,6 +70,11 @@
         <output id="talkStatus" role="status"></output>
         <div id="talkWork" hidden>
           <div class="talkPane talkIndex"><select id="talkFile" aria-label="Раздел"></select>
+            <select id="talkKind" aria-label="Тип диалога">
+              <option value="">Все типы диалогов</option>
+              <option value="start_dialog">Старт · начинает НПС</option>
+              <option value="actor_dialog">Актор · начинает игрок</option>
+            </select>
             <input type="search" id="talkSearch" placeholder="Найти реплику или диалог">
             <div id="talkList"></div>
           </div>
@@ -702,7 +707,8 @@
   <script src="js/npc-xml.js?v=edit27"></script>
   <script src="js/npc-supplies.js"></script>
   <script src="js/npc-source.js?v=local104"></script>
-  <script src="js/npc.js?v=dialogs117"></script>
+  <script src="js/dialog-reader.js?v=1"></script>
+  <script src="js/npc.js?v=reader118"></script>
   <script src="js/faction-files.js?v=2"></script>
   <script src="js/gear.js?v=dialogs117"></script>
   <script src="js/quest-lua.js?v=2"></script>
@@ -744,6 +750,6 @@
   <div id="bugNotice" role="status" hidden></div>
   <script src="js/game-sources.js?v=squads110"></script>
   <script src="js/dialog-data.js?v=1"></script>
-  <script src="js/dialogs.js?v=1"></script>
+  <script src="js/dialogs.js?v=reader118"></script>
   <script src="js/bug-report.js"></script>
 </html>
