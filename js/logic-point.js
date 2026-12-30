@@ -1,14 +1,7 @@
-// Fly through the level, cutting above the chosen floor. X-Ray +Z is Three.js -Z.
+// Fly through the full level. X-Ray +Z is Three.js -Z.
 async function logicPointScene(level, start, paths, probe, place, view, active, title) {
   const dialog = logicPopup(title + ' · 3D')
   dialog.classList.add('lsScene')
-  const tools = lv(dialog, 'div', '', 'lsSceneTools')
-  const cut = lvButton(tools, 'Срез сверху', null)
-  const height = lv(tools, 'input')
-  height.type = 'range'
-  height.setAttribute('aria-label', 'Высота среза')
-  height.step = '0.1'
-  const label = lv(tools, 'output')
   const canvas = lv(dialog, 'canvas')
   const footer = lv(dialog, 'div', '', 'lsSceneTools')
   const status = lv(footer, 'strong', 'Выберите поверхность')
@@ -23,10 +16,9 @@ async function logicPointScene(level, start, paths, probe, place, view, active, 
   confirm.className = 'primary'
   confirm.disabled = true
   const help =
-    'ЛКМ · выбрать　 Ctrl · обзор мышью　 WASD · полёт　 Q/E · высота　 Shift · ускорение　 Колесо · вперёд и назад'
+    'ЛКМ · выбрать　 Тянуть мышью · обзор　 Ctrl · обзор мышью　 WASD · полёт　 Q/E · высота　 Shift · ускорение　 Колесо · вперёд и назад'
   const guide = lv(dialog, 'small', help)
-  let clipped = view.clipped ?? false,
-    selected,
+  let selected,
     renderer,
     observer,
     worker,
@@ -41,10 +33,9 @@ async function logicPointScene(level, start, paths, probe, place, view, active, 
     renderer?.dispose()
     renderer?.forceContextLoss()
   })
-  tools.inert = true
   operation('Чтение геометрии…', null, dialog)
   try {
-    const { engine, geometry, landscape, flightCamera, fly, turn, dolly, waypointMesh } =
+    const { engine, geometry, landscape, flightCamera, fly, rotateCamera, dolly, waypointMesh } =
       window.levelViewResources
     const T = await engine()
     let data = view.data
@@ -80,8 +71,7 @@ async function logicPointScene(level, start, paths, probe, place, view, active, 
     renderer = new T.WebGLRenderer({ canvas, antialias: true })
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
     scene.background = new T.Color(0xb5c4c7)
-    const ceiling = { value: 1e9 }
-    const terrain = landscape(T, scene, data, renderer.capabilities.isWebGL2, ceiling)
+    const terrain = landscape(T, scene, data, renderer.capabilities.isWebGL2)
     for (const resource of [
       terrain.mat,
       terrain.cutout,
@@ -133,7 +123,7 @@ async function logicPointScene(level, start, paths, probe, place, view, active, 
       cam.position.copy(view.position)
       cam.rotation.copy(view.rotation)
     }
-    lvButton(tools, '⌖', () => {
+    lvButton(footer, '⌖', () => {
       home()
       draw()
     }).title = 'Вернуться к точке'
@@ -144,7 +134,7 @@ async function logicPointScene(level, start, paths, probe, place, view, active, 
         try {
           place(selected)
           syncPins()
-          updateCut()
+          clearSelection()
           status.textContent = 'Точек · ' + active.points.length
         } catch (e) {
           status.textContent = e.message
@@ -155,8 +145,6 @@ async function logicPointScene(level, start, paths, probe, place, view, active, 
       Object.assign(view, {
         position: cam.position.clone(),
         rotation: cam.rotation.clone(),
-        clipped,
-        height: Number(height.value),
       })
       cam.aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight)
       cam.updateProjectionMatrix()
@@ -167,16 +155,7 @@ async function logicPointScene(level, start, paths, probe, place, view, active, 
       draw()
     })
     observer.observe(canvas)
-    height.min = Math.min(start[1] - 10, data.min[1])
-    height.max = Math.max(start[1] + 10, data.max[1] + 1)
-    height.value = view.height ?? start[1] + 1.6
-    function updateCut() {
-      const y = Number(height.value)
-      cut.setAttribute('aria-pressed', String(clipped))
-      label.textContent = clipped ? 'Y ' + y.toFixed(1) + ' м' : 'Все этажи'
-      ceiling.value = clipped ? y : 1e9
-      renderer.clippingPlanes = clipped ? [new T.Plane(new T.Vector3(0, -1, 0), y)] : []
-
+    function clearSelection() {
       cursor.visible = false
       selected = null
       confirm.disabled = true
@@ -184,25 +163,14 @@ async function logicPointScene(level, start, paths, probe, place, view, active, 
       status.textContent = 'Выберите поверхность'
       draw()
     }
-    cut.onclick = () => {
-      clipped = !clipped
-      updateCut()
-    }
-    height.oninput = () => {
-      clipped = true
-      updateCut()
-    }
-    tools.inert = false
-    updateCut()
+    clearSelection()
     const ray = new T.Raycaster()
     function pick(e, commit) {
       ray.setFromCamera(
         { x: (2 * e.offsetX) / canvas.clientWidth - 1, y: 1 - (2 * e.offsetY) / canvas.clientHeight },
         cam,
       )
-      const hit = ray
-        .intersectObjects(meshes, false)
-        .find((h) => !clipped || h.point.y <= Number(height.value))
+      const hit = ray.intersectObjects(meshes, false)[0]
       const result =
         hit &&
         probe(
@@ -308,16 +276,19 @@ async function logicPointScene(level, start, paths, probe, place, view, active, 
       canvas.setPointerCapture(e.pointerId)
       drag = { x: e.clientX, y: e.clientY, pitch: cam.rotation.x, yaw: cam.rotation.y }
     }
+    listen(canvas, 'mousemove', (e) => {
+      if (!following) return
+      rotateCamera(cam, cam.rotation.x, cam.rotation.y, e.movementX, e.movementY)
+      draw()
+    })
     canvas.onpointermove = (e) => {
-      if (following) {
-        turn(cam, cam.rotation.x, cam.rotation.y, e.movementX, e.movementY)
-        draw()
-      } else if (drag) {
+      if (following) return
+      if (drag) {
         const dx = e.clientX - drag.x,
           dy = e.clientY - drag.y
         if (Math.hypot(dx, dy) >= 4) drag.moved = true
         if (drag.moved) {
-          turn(cam, drag.pitch, drag.yaw, dx, dy)
+          rotateCamera(cam, drag.pitch, drag.yaw, dx, dy)
           draw()
         }
       } else if (!selected) pick(e, false)

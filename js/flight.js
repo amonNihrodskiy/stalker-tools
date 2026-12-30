@@ -137,7 +137,7 @@
   function dolly(cam, e, top) {
     cam.translateZ(Math.sign(e.deltaY) * (e.shiftKey ? 30 : Math.max(3, (cam.position.y - top) * 0.11)))
   }
-  function turn(cam, pitch, yaw, dx, dy) {
+  function rotateCamera(cam, pitch, yaw, dx, dy) {
     cam.rotation.set(Math.max(-1.56, Math.min(1.56, pitch - dy * 0.004)), yaw - dx * 0.004, 0, 'YXZ')
   }
   function waypointMesh(T, cube, wayPaint, refs, paint) {
@@ -160,7 +160,7 @@
     })
     return wayMesh
   }
-  window.levelViewResources = { engine, geometry, landscape, flightCamera, fly, dolly, turn, waypointMesh }
+  window.levelViewResources = { engine, geometry, landscape, flightCamera, fly, dolly, rotateCamera, waypointMesh }
   async function open() {
     const id = ++serial,
       level = $('location').value
@@ -262,7 +262,7 @@
     tex.wrapS = tex.wrapT = T.RepeatWrapping
     return tex
   }
-  function landscape(T, scene, data, webgl2, ceiling = null) {
+  function landscape(T, scene, data, webgl2) {
     const mapped = webgl2 && data.layers?.length
     const mapping = mapped ? new T.BufferAttribute(data.mapping, 3) : null
     const positions = new T.BufferAttribute(data.positions, 3)
@@ -289,10 +289,9 @@
       terrainReady: { value: false },
       ready: { value: false },
     }
-    if (ceiling) uniforms.ceiling = ceiling
     const mat = new T.ShaderMaterial({
       uniforms,
-      defines: { ...(mapped ? { LEVEL_UV: 1 } : {}), ...(ceiling ? { CUT_LEVEL: 1 } : {}) },
+      defines: mapped ? { LEVEL_UV: 1 } : {},
       side: T.DoubleSide,
       vertexShader: `varying vec3 p; attribute float surfaceKind; varying float kind;
     #ifdef LEVEL_UV
@@ -317,13 +316,7 @@
    uniform vec4 bounds;
    uniform bool hasMap,detail;
    uniform float mist;
-   #ifdef CUT_LEVEL
-   uniform float ceiling;
-   #endif
    void main(){
-    #ifdef CUT_LEVEL
-    if(p.y>ceiling)discard;
-    #endif
     vec3 n=normalize(cross(dFdx(p),dFdy(p)));
     float light=.67+.15*n.y+.36*max(0.,dot(n,normalize(vec3(-.5,.8,.4))));
     float fog=smoothstep(mist*.56,mist,distance(cameraPosition,p));
@@ -979,7 +972,7 @@
       zoneScale = null
       controls()
     }
-    function turn(amount) {
+    function rotateObject(amount) {
       const a = angles || rotation(item)
       a['xyz'.indexOf(axes.rotate)] += (amount * Math.PI) / 180
       angles = a
@@ -1397,7 +1390,7 @@
     })
     listen(hud, 'mousemove', (e) => {
       if (!following || document.querySelector('dialog[open]')) return
-      turn(cam, cam.rotation.x, cam.rotation.y, e.movementX, e.movementY)
+      rotateCamera(cam, cam.rotation.x, cam.rotation.y, e.movementX, e.movementY)
       request()
     })
     // Toggle on release so Ctrl+Z and other shortcuts keep their normal meaning.
@@ -1579,10 +1572,10 @@
         controls()
         return
       }
-      if (dragging.target) {
+      if (dragging.target && modeTool !== 'pick') {
         if (dragging.turn) {
           angles = [...dragging.angles]
-          turn(dx * (e.shiftKey ? 0.1 : 0.6))
+          rotateObject(dx * (e.shiftKey ? 0.1 : 0.6))
         } else if (modeTool === 'move') {
           const speed = dragging.unit * (e.shiftKey ? 0.1 : 1)
           const side = (e.clientX - dragging.lastX) * speed
@@ -1606,7 +1599,7 @@
         }
         return
       }
-      turn(cam, dragging.pitch, dragging.yaw, dx, dy)
+      rotateCamera(cam, dragging.pitch, dragging.yaw, dx, dy)
       request()
     })
     listen(hud, 'pointercancel', () => (dragging = null))
