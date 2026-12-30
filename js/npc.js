@@ -69,7 +69,7 @@ async function npcModelParts(source, path, images = source) {
     const remove = $('npcDelete')
     remove.disabled = !person || copyId !== undefined || !src?.ready || src.root.kind !== 'directory'
     remove.title = copyId !== undefined ? 'Сначала сохраните НПС' :
-      src && src.root.kind !== 'directory' ? 'Для удаления подключите папку gamedata' : 'Удалить НПС'
+      src && src.root.kind !== 'directory' ? 'Для удаления подключите папку игры' : 'Удалить НПС'
     $('npcReset').disabled = !dirty()
     $('npcSave').disabled = !dirty() || !src?.ready
     $('npcNew').disabled = !doc || dirty()
@@ -152,7 +152,7 @@ async function npcModelParts(source, path, images = source) {
         ' файлов   ·   ' +
         all().length +
         ' НПС' +
-        (root.kind === 'directory' ? (gameId === 'soc' ? '   ·   запись в папку' : '   ·   рабочая копия') : '   ·   экспорт копии XML')
+        (root.kind === 'directory' ? '   ·   запись в папку' : '   ·   экспорт копии XML')
       $('npcErrors').hidden = !src.errors.length
       $('npcErrors').querySelector('pre').textContent = src.errors.join('\n')
       file.replaceChildren()
@@ -539,7 +539,7 @@ async function npcModelParts(source, path, images = source) {
     function tracks() {
       clips.replaceChildren()
       const files = packs.get(path) || []
-      if (!files.length) return el(clips, 'p', 'Нет реплик для прослушивания. Подключите папку gamedata со sounds/characters_voice.')
+      if (!files.length) return el(clips, 'p', 'Нет реплик для прослушивания. Подключите папку игры с gamedata/sounds/characters_voice.')
       for (const file of files) {
         const short = file.slice(7 + path.length)
         if (situation.value && !short.startsWith(situation.value)) continue

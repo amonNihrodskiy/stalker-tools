@@ -37,7 +37,12 @@ test('CS and CoP use independent sources and reject mismatched graphs', () => {
   for (const id of ['cs', 'cop']) {
     const game = gameProfiles[id]
     const data = sample(game.level)
-    assert.deepEqual(inspectSpawn(data, game), { levels: [game.level], objects: 7, routes: 9 })
+    assert.deepEqual(inspectSpawn(data, game), {
+      vertices: [game.level],
+      levels: [game.level],
+      objects: 7,
+      routes: 9,
+    })
     assert.throws(() => inspectSpawn(data, gameProfiles[id === 'cs' ? 'cop' : 'cs']))
     assert.throws(() => inspectSpawn(data.subarray(0, -1), game))
     assert.throws(() => parse(Uint8Array.from(data)))
@@ -50,4 +55,33 @@ test('HTML assets and stylesheet URLs resolve after moving files', () => {
   for (const name of fs.readdirSync(root + 'css'))
     for (const [, path] of fs.readFileSync(root + 'css/' + name, 'utf8').matchAll(/url\(([^)]+)\)/g))
       assert.ok(fs.existsSync(root + 'css/' + path), path)
+})
+test('configuration directory follows the selected game, including inactive settings rows', () => {
+  const resolve = Function(
+    'window',
+    'gameId',
+    'gameProfiles',
+    read('storage.js') + ';return directoryName',
+  )({}, 'cop', gameProfiles)
+  const root = { name: 'GameData' }
+  assert.equal(resolve(root, 'config'), 'configs')
+  assert.equal(resolve(root, 'config', gameProfiles.cs), 'configs')
+  assert.equal(resolve(root, 'config', gameProfiles.soc), 'config')
+  assert.equal(resolve({ name: 'misc' }, 'config'), 'config')
+  assert.equal(resolve(root, 'scripts'), 'scripts')
+})
+test('one theme, independent folder revisions', () => {
+  const store = new Map()
+  const prefs = (game) =>
+    Function(
+      'location',
+      'localStorage',
+      read('gamedata.js') + ';return preference',
+    )({ search: '?game=' + game }, { getItem: (k) => store.get(k), setItem: (k, v) => store.set(k, v) })
+  prefs('cop')('theme', 'light')
+  prefs('soc')('folderRevision', 'cs-directory', 'cs')
+  assert.equal(prefs('cs')('theme'), 'light')
+  assert.equal(prefs('soc')('theme'), 'light')
+  assert.equal(prefs('cs')('folderRevision'), 'cs-directory')
+  assert.equal(prefs('cop')('folderRevision'), null)
 })

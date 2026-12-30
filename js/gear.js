@@ -284,7 +284,7 @@ if (typeof document!=='undefined') (()=>{
     controls()
     status.textContent='Чтение снаряжения…'
     try {
-      if (!gamedata.root) throw Error('Подключите gamedata в настройках.')
+      if (!gamedata.root) throw Error('Выберите папку игры в настройках.')
       src=new NpcSource(gamedata.root)
       await src.index({equipment:true})
       const uiFiles=[...src.paths.keys()].filter(path=>/^config\/ui\/.*\.xml$/.test(path))
@@ -320,7 +320,7 @@ if (typeof document!=='undefined') (()=>{
       rebuild()
       if (!rows.length) throw Error('В config не найдены предметы с параметрами инвентаря.')
       select(rows.find(r=>r.category==='Оружие')||rows[0])
-      status.textContent=writable()?'Загружено предметов · '+rows.length:'Только просмотр. Для записи подключите папку gamedata.'
+      status.textContent=writable()?'Загружено предметов · '+rows.length:'Только просмотр. Для записи подключите папку игры.'
     } catch(e) {
       reset()
       $('gearIntro').hidden=true
@@ -1210,7 +1210,7 @@ if (typeof document!=='undefined') (()=>{
     for (const p of parts.slice(0,-1)) dir=await child(dir,p,true)
     const handle=await child(dir,parts.at(-1))
     await verify(handle,before,'Файл изменился на диске. Запись отменена. '+path)
-    return {handle,before,after}
+    return {dir,handle,before,after}
   }
   const rankPath='config/mp/mp_ranks.ltx'
   function weapon(r) {
@@ -1232,7 +1232,7 @@ if (typeof document!=='undefined') (()=>{
     try {
       for (const w of writes) {
         await verify(w.handle,w.before,'Файл изменился на диске. '+w.handle.name)
-        await writeChecked(w.handle,w.after)
+        await writeChecked(w.handle,w.after,w.dir,w.before)
         done.push(w)
       }
     } catch(e) {

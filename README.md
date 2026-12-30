@@ -2,7 +2,7 @@
 
 [Открыть редактор](https://amonNihrodskiy.github.io/stalker-tools/) · [Данные ЧН и ЗП](https://github.com/amonNihrodskiy/stalker-tools/tree/gamedata) · [Сравнение форматов](docs/games.md)
 
-Вкладки [ТЧ](https://amonNihrodskiy.github.io/stalker-tools/), [ЧН](https://amonNihrodskiy.github.io/stalker-tools/?game=cs) и [ЗП](https://amonNihrodskiy.github.io/stalker-tools/?game=cop) используют общие редакторы. ЧН и ЗП при первом запуске загружают исходные данные из GitHub. Сохранение меняет рабочую копию в браузере. Чтобы перенести изменения, выберите корневую папку игры в настройках и нажмите «Записать в игру». Для записи нужен Chrome или Edge на компьютере. Перед очисткой данных сайта перенесите правки в игру.
+Вкладки [ТЧ](https://amonNihrodskiy.github.io/stalker-tools/), [ЧН](https://amonNihrodskiy.github.io/stalker-tools/?game=cs) и [ЗП](https://amonNihrodskiy.github.io/stalker-tools/?game=cop) используют общие редакторы. В настройках укажите корневую папку каждой установленной игры с распакованной `gamedata`. Тема общая для трёх игр. В Chrome и Edge редакторы читают локальные файлы и сохраняют правки прямо в выбранную игру с резервными копиями `.bak`. Данные прежней рабочей копии браузера автоматически не переносятся.
 
 ## Запуск
 

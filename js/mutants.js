@@ -190,7 +190,7 @@ if (typeof document !== 'undefined') (() => {
     if (busy) return
     if (dirty() && !await compassPrompt('Сбросить несохранённые изменения во всех файлах мутантов?')) return
     const root = gamedata.root
-    if (!root) { status.textContent = 'Подключите gamedata в настройках.'; return }
+    if (!root) { status.textContent = 'Выберите папку игры в настройках.'; return }
     const id = ++ticket
     busy = true
     controls()
@@ -259,7 +259,7 @@ if (typeof document !== 'undefined') (() => {
       d.button.classList.toggle('on',d===doc)
     }
     if (!doc.variant) page = 2
-    status.textContent = writable(doc) ? '' : 'Только просмотр. Для записи подключите папку gamedata.'
+    status.textContent = writable(doc) ? '' : 'Только просмотр. Для записи подключите папку игры.'
     render()
     controls()
   }
@@ -2029,7 +2029,7 @@ if (typeof document !== 'undefined') (() => {
       const dir=await child(await child(doc.src.root,'config',true),'creatures',true)
       const handle=await child(dir,doc.file)
       await verify(handle,doc.bytes,'Файл изменился на диске. Запись отменена. Перечитайте конфигурации.')
-      await writeChecked(handle,bytes)
+      await writeChecked(handle,bytes,dir,doc.bytes)
       const variant=doc.variant
       Object.assign(doc,MutantLtx.parse(text),{bytes})
       doc.edits.clear()

@@ -170,7 +170,6 @@ async function restore() {
         (local || snap.sourceUrl === sourceUrl),
       'Источник проекта изменился',
     )
-    if (!snap.local) sourceUrl = snap.sourceUrl || defaultSource
     local = snap.local
     syncSourceUI()
     directory = snap.directory
@@ -188,12 +187,9 @@ async function restore() {
       !view.camps?.length &&
       !view.logicFiles?.length &&
       !view.dialog
-    const refresh =
-      clean && (!local || (directory && (await directory.queryPermission({ mode: 'read' })) === 'granted'))
+    const refresh = clean && directory && (await directory.queryPermission({ mode: 'read' })) === 'granted'
     if (refresh) {
-      const currentFile = local
-        ? await localFile(directory, 'spawns/all.spawn')
-        : await onlineFile('spawns/all.spawn')
+      const currentFile = await localFile(directory, 'spawns/all.spawn')
       const bytes = new Uint8Array(await currentFile.arrayBuffer())
       if (
         view.compiledMessage &&
@@ -341,7 +337,7 @@ document.addEventListener('visibilitychange', () => {
 })
 local = true
 syncSourceUI()
-if (gameId === 'soc') restore()
+restore()
 gamedata.register({
   name: 'all.spawn',
   dirty: () => spawnDirty() || worldEditor.dirty(),

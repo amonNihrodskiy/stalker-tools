@@ -308,8 +308,11 @@ async function loadCatalog(bytes, token) {
   const cat = makeCatalog()
   if (local) {
     try {
-      const graphFile = directory ? await localFile(directory, 'game.graph') : files.get('game.graph')
-      if (graphFile) cat.vertices = graphLevels(await graphFile.arrayBuffer(), bytes)
+      if (typeof gameId !== 'undefined' && gameId !== 'soc') cat.vertices = inspectSpawn(bytes, gameProfiles[gameId]).vertices
+      else {
+        const graphFile = directory ? await localFile(directory, 'game.graph') : files.get('game.graph')
+        if (graphFile) cat.vertices = graphLevels(await graphFile.arrayBuffer(), bytes)
+      }
     } catch (e) {
       if (e.name !== 'NotFoundError') cat.warning = e.message
     }

@@ -101,7 +101,7 @@
     status(
       src.root.kind === 'directory'
         ? 'Есть несохранённые изменения'
-        : 'Просмотр · для записи подключите локальную папку gamedata в настройках',
+        : 'Просмотр · для записи подключите локальную папку игры в настройках',
     )
     controls()
   }
@@ -390,6 +390,7 @@
     busy = true
     controls()
     try {
+      await allow(src.root, 'readwrite')
       const { id, fields, words } = nativeDraft
       if (!original) check(![...tasks.values()].flat().some((s) => s.id === id), 'Такой ID уже существует')
       const doc = nativeTasks.get(path)
@@ -441,7 +442,7 @@
           tasks.get(path).findIndex((r) => r.id === id),
         ),
       )
-      status('Сохранено в рабочей копии')
+      status('Сохранено в папке игры')
     } catch (e) {
       status(e.message)
     } finally {
@@ -454,7 +455,7 @@
     controls()
     status('Чтение заданий и инфопорций…')
     try {
-      check(gamedata.root, 'Подключите gamedata в настройках.')
+      check(gamedata.root, 'Выберите папку игры в настройках.')
       src = new NpcSource(gamedata.root)
       await src.index({ quests: true })
       const online = typeof src.root === 'string'
@@ -788,7 +789,7 @@
     status(
       src.root.kind === 'directory'
         ? ''
-        : 'Просмотр · для записи подключите локальную папку gamedata в настройках',
+        : 'Просмотр · для записи подключите локальную папку игры в настройках',
     )
   }
   function append(parent, key, value = '') {
@@ -2375,18 +2376,20 @@
       let handle = src.root
       const parts = p.split('/')
       for (const part of parts.slice(0, -1)) handle = await child(handle, part, true)
-      handle = await child(handle, parts.at(-1))
+      const dir = handle
+      handle = await child(dir, parts.at(-1))
       await verify(handle, before.bytes, 'На диске изменён файл ' + p)
-      plans.push({ p, before, next, handle })
+      plans.push({ p, before, next, handle, dir })
     }
 
     return plans
   }
   async function addNewsPlan(plans, key, data) {
     if (!newsDoc || JSON.stringify(newsDoc.entries.get(key)) === JSON.stringify(data)) return
-    const handle = await child(await child(src.root, 'scripts', true), 'news_manager.script')
+    const dir = await child(src.root, 'scripts', true)
+    const handle = await child(dir, 'news_manager.script')
     const next = QuestNews.patch(newsDoc, key, data)
-    plans.push({ p: QuestNews.path, before: newsDoc, next, handle })
+    plans.push({ p: QuestNews.path, before: newsDoc, next, handle, dir })
     return next
   }
   async function deleteQuest() {
@@ -2620,7 +2623,7 @@ async function commitQuests(plans) {
     for (const plan of [...plans].reverse()) {
       await verify(plan.handle, plan.before.bytes, 'На диске изменён файл ' + plan.p)
       done.push(plan)
-      await writeChecked(plan.handle, plan.next.bytes)
+      await writeChecked(plan.handle, plan.next.bytes, plan.created ? null : plan.dir, plan.before.bytes)
     }
   } catch (e) {
     const errors = []

@@ -2,16 +2,27 @@
 // a project snapshot from replacing another game's folder or source URL.
 const gameProfiles = {
   soc: { title: 'Тень Чернобыля', config: 'config', version: 8 },
-  cs: { title: 'Чистое небо', config: 'configs', version: 10, folder: 'CS', level: 'marsh' },
-  cop: { title: 'Зов Припяти', config: 'configs', version: 10, folder: 'CoP', level: 'zaton' },
+  cs: { title: 'Чистое небо', config: 'configs', version: 10, level: 'marsh' },
+  cop: { title: 'Зов Припяти', config: 'configs', version: 10, level: 'zaton' },
 }
-const requestedGame = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('game')
+const requestedGame =
+  typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('game')
 const gameId = Object.hasOwn(gameProfiles, requestedGame) ? requestedGame : 'soc'
 const gameKey = (key, id = gameId) => 'compass:' + id + ':' + key
-function preference(key, value) {
+function preference(key, value, id = gameId) {
   try {
-    if (value !== undefined) localStorage.setItem(gameKey(key), value)
-    else return localStorage.getItem(gameKey(key)) ?? (gameId === 'soc' ? localStorage.getItem(key) : null)
+    if (key === 'theme') {
+      if (value !== undefined) localStorage.setItem('compass:theme', value)
+      else
+        return (
+          localStorage.getItem('compass:theme') ??
+          localStorage.getItem(gameKey('theme', 'soc')) ??
+          localStorage.getItem('theme')
+        )
+      return
+    }
+    if (value !== undefined) localStorage.setItem(gameKey(key, id), value)
+    else return localStorage.getItem(gameKey(key, id)) ?? (id === 'soc' ? localStorage.getItem(key) : null)
   } catch {}
 }
 const gamedata = {
@@ -58,7 +69,7 @@ const gamedata = {
     preference('sourceUrl', sourceUrl)
     preference('revision', this.revision)
     for (const editor of this.editors) editor.reset()
-    $('status').textContent = 'Источник обновлён для всех инструментов ТЧ.'
+    $('status').textContent = 'Папка обновлена для всех редакторов.'
     return true
   },
 }

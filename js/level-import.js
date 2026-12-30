@@ -807,7 +807,7 @@ const LevelImport = (() => {
         } catch (e) {
           if (e.name !== 'NotFoundError') throw e
           const holder = parent
-          parent = await parent.getDirectoryHandle(part, { create: true })
+          parent = await parent.getDirectoryHandle(directoryName(parent, part), { create: true })
           created.push(() => holder.removeEntry(part))
         }
       }

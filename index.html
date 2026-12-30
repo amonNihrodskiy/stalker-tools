@@ -6,7 +6,7 @@
   <link rel="icon" href="assets/images/compass.svg?v=2" type="image/svg+xml" />
   <title>COMPASS</title>
   <link rel="stylesheet" href="css/flight.css?v=10" />
-  <link rel="stylesheet" href="css/style.css?v=edit19" /><link rel="stylesheet" href="css/zone.css?v=camp90" /><link
+  <link rel="stylesheet" href="css/style.css?v=edit19" /><link rel="stylesheet" href="css/zone.css?v=local104" /><link
     rel="stylesheet"
     href="css/npc.css?v=edit52"
   />
@@ -207,19 +207,15 @@
         <h1>Настройки</h1>
         <div class="prefGrid">
           <article>
-            <h2>Папка игры</h2>
-            <p>Укажите папку «Тени Чернобыля». Все редакторы будут работать с одной gamedata.</p>
-            <div class="gameFolder">
-              <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 19V5h7l2 2h10v4M2 19l3-8h18l-3 8Z"/></svg>
-              <strong id="folderNote" role="status"></strong>
-              <button class="primary" id="folderButton">Выбрать папку игры</button>
-              <input type="file" hidden id="folder" webkitdirectory />
-            </div>
-            <p>Браузер может запросить разрешение на запись. Предыдущая сборка сохраняется в <code>all.spawn.bak</code>.</p>
+            <h2>Папки игр</h2>
+            <p>Для каждой игры выберите корневую папку с распакованной gamedata.</p>
+            <div id="gameFolders"></div>
+            <input type="file" hidden id="folder" webkitdirectory />
+            <p id="folderMode">Сохранение перезаписывает файлы выбранной игры. Предыдущие версии остаются рядом с расширением <code>.bak</code>.</p>
           </article>
           <article>
             <h2>Оформление</h2>
-            <p>Тема применяется ко всем редакторам.</p>
+            <p>Одна тема для всех игр и редакторов.</p>
             <div class="themeOptions">
               <button id="dark"><span aria-hidden="true"></span>Тёмная</button>
               <button id="light"><span aria-hidden="true"></span>Светлая</button>
@@ -653,11 +649,11 @@
     </footer>
   </section>
   <script src="js/spawn.js?v=trilogy1"></script>
-  <script src="js/storage.js?v=trilogy1"></script>
-  <script src="js/gamedata.js?v=trilogy1"></script>
-  <script src="js/app.js?v=trilogy1"></script>
+  <script src="js/storage.js?v=local104"></script>
+  <script src="js/gamedata.js?v=local104"></script>
+  <script src="js/app.js?v=local104"></script>
   <script src="js/assets.js?v=angle1"></script>
-  <script src="js/catalog.js?v=trilogy1"></script>
+  <script src="js/catalog.js?v=local104"></script>
   <script src="js/inventory.js"></script>
   <script src="js/markers.js"></script>
   <script src="js/groups.js"></script>
@@ -678,22 +674,22 @@
   <script src="js/logic-point.js?v=1"></script>
   <script src="js/logic-studio.js?v=trilogy1"></script>
   <script src="js/world.js"></script>
-  <script src="js/session.js?v=trilogy1"></script>
+  <script src="js/session.js?v=local104"></script>
   <script src="js/npc-xml.js?v=edit27"></script>
   <script src="js/npc-supplies.js"></script>
-  <script src="js/npc-source.js?v=trilogy2"></script>
-  <script src="js/npc.js?v=trilogy1"></script>
+  <script src="js/npc-source.js?v=local104"></script>
+  <script src="js/npc.js?v=local104"></script>
   <script src="js/faction-files.js?v=2"></script>
-  <script src="js/gear.js?v=trilogy1"></script>
+  <script src="js/gear.js?v=local104"></script>
   <script src="js/quest-lua.js?v=2"></script>
   <script src="js/quest-rules.js?v=1"></script>
   <script src="js/quest-news.js?v=1"></script>
   <script src="js/quest-atlas.js?v=1"></script>
   <script src="js/task-ltx.js"></script>
-  <script src="js/quests.js?v=trilogy2"></script>
-  <script src="js/factions.js?v=trilogy1"></script>
-  <script src="js/mutants.js?v=quests1"></script>
-  <script src="js/level-import.js"></script>
+  <script src="js/quests.js?v=local104"></script>
+  <script src="js/factions.js?v=local104"></script>
+  <script src="js/mutants.js?v=local104"></script>
+  <script src="js/level-import.js?v=local104"></script>
   <script src="js/level-resources.js"></script>
   <script src="js/level-remove.js"></script>
   <script id="levelDecoder" src="js/cform.js?v=4"></script>
@@ -722,6 +718,6 @@
     </form>
   </dialog>
   <div id="bugNotice" role="status" hidden></div>
-  <script src="js/game-sources.js?v=trilogy1"></script>
+  <script src="js/game-sources.js?v=local104"></script>
   <script src="js/bug-report.js"></script>
 </html>

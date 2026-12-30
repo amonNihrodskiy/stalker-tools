@@ -27,7 +27,13 @@ async function allow(dir, mode) {
     'Нет доступа к gamedata. Разрешите доступ в браузере.',
   )
 }
-async function child(dir, name, sub = false) {
+// Editors use config/ internally. Only the top-level directory differs between games.
+function directoryName(dir, name, profile) {
+  if (name !== 'config' || dir.name?.toLowerCase() !== 'gamedata') return name
+  return profile?.config ?? (typeof gameId === 'undefined' ? name : gameProfiles[gameId].config)
+}
+async function child(dir, name, sub = false, profile) {
+  if (sub) name = directoryName(dir, name, profile)
   const get = (n) => (sub ? dir.getDirectoryHandle(n) : dir.getFileHandle(n))
   try {
     return await get(name)
@@ -63,8 +69,6 @@ async function asset(path) {
       }
       if (file) break
     }
-    if (!file && typeof gameId !== 'undefined' && gameId !== 'soc' && /^(levels|textures)\//.test(path))
-      return cloudBytes('gamedata/' + path)
     check(file, 'Нет файла ' + path)
     return file.arrayBuffer()
   }
@@ -80,7 +84,12 @@ async function verify(handle, expected, message) {
     message,
   )
 }
-async function writeChecked(handle, bytes) {
+async function writeChecked(handle, bytes, parent, original) {
+  if (parent && original) {
+    const backup = await parent.getFileHandle(handle.name + '.bak', {create: true})
+    await writeChecked(backup, original)
+    await verify(handle, original, 'Файл изменился во время сохранения · ' + handle.name)
+  }
   const writer = await handle.createWritable()
   try {
     await writer.write(bytes)

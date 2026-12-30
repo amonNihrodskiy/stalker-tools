@@ -60,7 +60,7 @@
     status.textContent='Чтение game_relations.ltx…'
     try {
       root=gamedata.root
-      if (!root) throw Error('Подключите папку gamedata в настройках.')
+      if (!root) throw Error('Подключите папку игры в настройках.')
       bytes=new Uint8Array(await new NpcSource(root).read('config/creatures/game_relations.ltx'))
       encoding='utf-8'
       try { text=new TextDecoder(encoding,{fatal:true,ignoreBOM:true}).decode(bytes) }
@@ -102,7 +102,7 @@
     const writable=root.kind==='directory'
     $('facAdd').disabled=$('facDelete').disabled=$('facEdit').disabled=busy||!writable
     $('facSave').disabled=busy||!writable||!dirty()
-    status.textContent=message || (writable?dirty()?'Есть несохранённые изменения':'':'Только просмотр. Для записи подключите папку gamedata.')
+    status.textContent=message || (writable?dirty()?'Есть несохранённые изменения':'':'Только просмотр. Для записи подключите папку игры.')
   }
 
   // Keep the original section order, comments, unrelated rows and line endings.
@@ -195,7 +195,7 @@
         for (const part of parts.slice(0,-1)) dir=await child(dir,part,true)
         const handle=await child(dir,parts.at(-1))
         await verify(handle,before,'Файл изменился на диске. Откройте редактор заново. '+path)
-        if (after) writes.push({path,handle,before,after})
+        if (after) writes.push({path,dir,handle,before,after})
       }
       if (updated!==xml) await plan(xmlPath,xml.bytes,updated.bytes)
       for (const [type,file] of Object.entries(originals)) {
@@ -208,7 +208,7 @@
       try {
         for (const w of writes) {
           await verify(w.handle,w.before,'Файл изменился на диске. '+w.path)
-          await writeChecked(w.handle,w.after)
+          await writeChecked(w.handle,w.after,w.dir,w.before)
           done.push(w)
         }
       } catch(error) {

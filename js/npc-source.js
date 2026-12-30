@@ -76,12 +76,6 @@ class NpcSource {
       this.images.set(
         path,
         this.read(path)
-          .catch(error => {
-            // Workspaces created before the default mission atlas was bundled.
-            if (error.name === 'NotFoundError' && path === 'textures/ui/ui_pda2_noice.dds' && gameId !== 'soc')
-              return cloudBytes('gamedata/' + path)
-            throw error
-          })
           .then((b) => dds(b))
           .catch(() => null),
       )
@@ -379,11 +373,11 @@ class NpcSource {
           for (const part of parts.slice(0,-1)) dir=await child(dir,part,true)
           w.handle=await child(dir,parts.at(-1))
           await verify(w.handle,w.before,'Файл изменён. Перечитайте НПС. '+w.path)
-          await writeChecked(w.handle,w.after)
+          await writeChecked(w.handle,w.after,dir,w.before)
           done.push(w)
         }
         if (writes.length) await verify(handle,old.bytes,'Профиль изменён. Перечитайте НПС.')
-        await writeChecked(handle, result.bytes)
+        await writeChecked(handle, result.bytes, dir, old.bytes)
       } catch (error) {
         const failed=[]
         for (const w of done.reverse()) {

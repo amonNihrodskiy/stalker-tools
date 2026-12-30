@@ -57,7 +57,7 @@ test('refuse unsupported edits and broken files', () => {
   const person = complex.people[0]
   assert.throws(() => xml.build(complex, person, { ...person.values, name: 'test' }))
 })
-test('reading opens no writer, save checks external changes and writes one existing XML without backups', async () => {
+test('reading opens no writer, save checks external changes and backs up the original XML before overwriting it', async () => {
   const Source = Function(
     'window',
     'check',
@@ -71,7 +71,9 @@ test('reading opens no writer, save checks external changes and writes one exist
   )({}, assert.ok, () => ({}), '', xml)
   let data = xml.encode(raw, 'utf-8'),
     writes = 0
+  let backup
   const handle = {
+    name: 'character_desc_test.xml',
     kind: 'file',
     getFile: async () => new Blob([data]),
     createWritable: async () => {
@@ -84,7 +86,11 @@ test('reading opens no writer, save checks external changes and writes one exist
     queryPermission: async () => 'granted',
     getDirectoryHandle: async () => dir,
     getFileHandle: async (name) => {
-      assert.equal(name, 'character_desc_test.xml')
+      if (name === handle.name + '.bak') return {
+        name, getFile: async () => new Blob([backup]),
+        createWritable: async () => ({ write: async bytes => { backup = bytes.slice() }, close: async () => {} }),
+      }
+      assert.equal(name, handle.name)
       return handle
     },
   }
@@ -100,8 +106,10 @@ test('reading opens no writer, save checks external changes and writes one exist
   data[1]++
   await assert.rejects(source.save(path, result), /изменён/)
   assert.equal(writes, 0)
+  assert.equal(backup, undefined)
   data = d.bytes
   await source.save(path, result)
+  assert.deepEqual(backup, d.bytes)
   assert.deepEqual(data, result.bytes)
   assert.equal(writes, 1)
 })
@@ -176,7 +184,7 @@ test('failed NPC write rolls back separate Russian name and biography files', as
   const files=new Map(Object.entries(initial).map(([k,v])=>[k,Buffer.from(v)]))
   const dir={kind:'directory',queryPermission:async()=>'granted',getDirectoryHandle:async()=>dir,
     getFileHandle:async name=>({
-      getFile:async()=>new Blob([files.get(name)]),
+      name, getFile:async()=>new Blob([files.get(name)]),
       createWritable:async()=>{
         if(name===profile) throw Error('write failed')
         return {write:async bytes=>files.set(name,Buffer.from(bytes)),close:async()=>{}}
@@ -194,7 +202,10 @@ test('failed NPC write rolls back separate Russian name and biography files', as
   const result=await src.localize(path,'wolf',{name:'Волк',bio:'История'},keys=>xml.build(d,p,{...p.values,...keys}))
   assert.equal(result.translations.length,2)
   await assert.rejects(src.save(path,result),/write failed/)
-  for(const [k,v] of files) assert.equal(v.toString(),initial[k])
+  for(const [k,v] of Object.entries(initial)) {
+    assert.equal(files.get(k).toString(),v)
+    assert.equal(files.get(k+'.bak').toString(),v)
+  }
   assert.equal(src.cat.strings.size,0)
 })
 
