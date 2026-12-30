@@ -205,25 +205,30 @@ const GearLtx=(()=>{
     burn:'Ожог',strike:'Удар',shock:'Электрошок',wound:'Разрыв',radiation:'Радиозащита',
     telepatic:'Телепатия',chemical_burn:'Химический ожог',explosion:'Взрыв',fire_wound:'Пулестойкость'
   }
-  function addDamageSection(text,id,key,edits,defs) {
+  function addDamageSection(text,id,key,edits,defs,game='soc') {
     const base=id+'_'+companions[key]
     let ref=base,n=2
     while (defs.has(ref)) ref=base+'_'+n++
     const nl=text.includes('\r\n')?'\r\n':'\n'
     const lines=Object.keys(damageNames).map(type=>{
       const k=type+'_immunity'
-      const value=edits[k]??'1.0'
+      const value=edits[k]??(key==='hit_absorbation_sect'?coefficient(0,true,game):'1.0')
       if (!Number.isFinite(Number(value))) throw Error('Проверьте значение '+k)
       return k+' = '+value
     })
     return {ref,text:patch(text,id,{[key]:ref})+nl+'['+ref+']'+nl+lines.join(nl)+nl}
   }
-  function displayedPercent(value,artifact=false) {
-    return Number(((artifact===true?1-value:value)*100).toFixed(8))
+  // SoC stores the incoming damage multiplier. CS and CoP store absorption directly.
+  // CS uses a scaled editor readout: 0.002 in the file is 20 on the slider.
+  function percentScale(artifact,game) {
+    return artifact===true && game==='cs'?10000:100
   }
-  function coefficient(percent,artifact=false) {
-    if (artifact===true) percent=100-percent
-    const n=Number((percent/100).toFixed(10))
+  function displayedPercent(value,artifact=false,game='soc') {
+    return Number(((artifact===true && game==='soc'?1-value:value)*percentScale(artifact,game)).toFixed(8))
+  }
+  function coefficient(percent,artifact=false,game='soc') {
+    if (artifact===true && game==='soc') percent=100-percent
+    const n=Number((percent/percentScale(artifact,game)).toFixed(10))
     return Number.isInteger(n)?n.toFixed(1):String(n)
   }
   function effectDirection(key) {
@@ -650,7 +655,7 @@ if (typeof document!=='undefined') (()=>{
     exact.setAttribute('aria-label',label+' · точное значение')
     add(bar,'span','%')
     const initial=Number(raw)
-    const percent=GearLtx.displayedPercent(initial,artifact)*direction
+    const percent=GearLtx.displayedPercent(initial,artifact,gameId)*direction
     let negative=signed && percent<0
     let amount
     if (signed) {
@@ -684,7 +689,7 @@ if (typeof document!=='undefined') (()=>{
       slider.setAttribute('aria-valuetext',n+' %')
       wrap.classList.toggle('vulnerable',negative)
       if (amount) {
-        amount.textContent=words[negative?1:0]
+        amount.textContent=artifact && n===0?'Нет эффекта':words[negative?1:0]
         slider.setAttribute('aria-valuetext',amount.textContent+' '+n+' %')
       }
     }
@@ -694,18 +699,16 @@ if (typeof document!=='undefined') (()=>{
       if (!exact.validity.valid) return
       const n=+exact.value
       paint(n)
-      commit(GearLtx.coefficient(direction*(negative?-n:n),artifact))
+      commit(GearLtx.coefficient(direction*(negative?-n:n),artifact,gameId))
     }
+    const step=rate?0.01:effect?1:artifact && gameId!=='soc'?0.1:10
     slider.oninput=()=>{
-      // Snap the main control to tens, while preserving precise LTX values in the number field.
-      const step=rate?0.01:effect?1:10
       exact.value=Number((Math.round(+slider.value/step)*step).toFixed(8))
       exact.oninput()
     }
     slider.onkeydown=e=>{
       if (!['ArrowLeft','ArrowDown','ArrowUp','ArrowRight'].includes(e.key)) return
       e.preventDefault()
-      const step=rate?0.01:effect?1:10
       slider.value=+slider.value+(['ArrowUp','ArrowRight'].includes(e.key)?step:-step)
       slider.oninput()
     }
@@ -816,6 +819,7 @@ if (typeof document!=='undefined') (()=>{
       add(card,'h3',protect?'Воздействие артефакта':'Износ костюма')
       add(card,'small',protect?'Выберите тип воздействия для каждого параметра. Плюс даёт защиту, минус — уязвимость. При 0 % воздействия нет.':
         'Как быстро повреждается сам костюм. Чем меньше коэффициент, тем меньше износ. При 0 костюм от этого воздействия не портится.')
+      if (protect && gameId==='cs') add(card,'small','Шкала ЧН увеличена в 100 раз. 20 % в редакторе соответствуют коэффициенту 0,002 в файле.')
       if (!ref || (!draft.create && sharedSection(key)))
         add(card,'small','При изменении редактор создаст отдельную секцию для этого предмета.')
       if (ref && !draft.create && rows.some(r=>r!==current && r.cfg[key]===cfg[key] && defs.get(r.id).parents.includes(current.id) && !defs.get(r.id).values.has(key)))
@@ -823,8 +827,9 @@ if (typeof document!=='undefined') (()=>{
       const grid=add(card,'div',null,'gearFields')
       for (const k of types) {
         const prop=k+'_immunity'
-        const original=source[prop]??(protect||!ref?'1':'0')
-        if (draft.create && protect) (draft.special[key]??={})[prop]??='1.0'
+        const neutral=protect?GearLtx.coefficient(0,true,gameId):(!ref?'1':'0')
+        const original=source[prop]??neutral
+        if (draft.create && protect) (draft.special[key]??={})[prop]??=neutral
         statSlider(grid,names[k],prop,draft.special[key]?.[prop]??original,value=>{
           const edits=draft.special[key]??={}
           if (!draft.create && +value===+original) delete edits[prop]
@@ -1366,7 +1371,7 @@ if (typeof document!=='undefined') (()=>{
       const updates=new Map()
       for (const [key,edits] of Object.entries(draft.special)) {
         if (!current.cfg[key]) {
-          const created=GearLtx.addDamageSection(text,id,key,edits,defs)
+          const created=GearLtx.addDamageSection(text,id,key,edits,defs,gameId)
           changes[key]=created.ref
           text=created.text
           continue

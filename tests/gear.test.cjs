@@ -162,3 +162,25 @@ test('Arena items share a category while retaining their item settings',()=>{
   assert.equal(type('mp_wpn_ak74_arena',{}),'Мультиплеер')
   assert.equal(type('wpn_arena_test',{}),'Оружие')
 })
+
+test('CS and CoP artefact absorption uses direct percentages and neutral defaults',()=>{
+  const {displayedPercent,coefficient,addDamageSection}=require('../js/gear')
+  for (const game of ['cs','cop']) {
+    const samples=game==='cs'
+      ? [['0.0',0],['0.002',20],['0.0005',5],['0.005',50],['-0.001',-10],['0.01',100]]
+      : [['0.0',0],['0.002',0.2],['0.05',5],['-0.1',-10],['1.0',100]]
+    for (const [raw,percent] of samples) {
+      assert.equal(displayedPercent(+raw,true,game),percent)
+      assert.equal(coefficient(percent,true,game),raw)
+    }
+    const raw='[af_one]\ninv_name = first\n'
+    const {ref,text}=addDamageSection(raw,'af_one','hit_absorbation_sect',
+      {shock_immunity:coefficient(3.5,true,game)},definitions(raw),game)
+    const section=definitions(text).get(ref)
+    assert.equal(section.values.size,9)
+    for (const [key,entry] of section.values)
+      assert.equal(entry.value,key==='shock_immunity'?(game==='cs'?'0.00035':'0.035'):'0.0')
+    assert.equal(displayedPercent(0.7,false,game),70)
+    assert.equal(coefficient(30,false,game),'0.3')
+  }
+})
