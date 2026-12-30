@@ -1,0 +1,3629 @@
+{
+  "ai": {
+    "type": "folder",
+    "size": 14160,
+    "count": {
+      "folders": 2,
+      "files": 0
+    }
+  },
+  "anims": {
+    "type": "folder",
+    "size": 1103015,
+    "count": {
+      "folders": 3,
+      "files": 42
+    }
+  },
+  "configs": {
+    "type": "folder",
+    "size": 10351181,
+    "count": {
+      "folders": 13,
+      "files": 26
+    }
+  },
+  "levels": {
+    "type": "folder",
+    "size": 1629283480,
+    "count": {
+      "folders": 22,
+      "files": 0
+    }
+  },
+  "meshes": {
+    "type": "folder",
+    "size": 288195330,
+    "count": {
+      "folders": 4,
+      "files": 0
+    }
+  },
+  "scripts": {
+    "type": "folder",
+    "size": 2760645,
+    "count": {
+      "folders": 0,
+      "files": 273
+    }
+  },
+  "shaders": {
+    "type": "folder",
+    "size": 85203421,
+    "count": {
+      "folders": 4,
+      "files": 0
+    }
+  },
+  "sounds": {
+    "type": "folder",
+    "size": 468367389,
+    "count": {
+      "folders": 20,
+      "files": 1
+    }
+  },
+  "spawns": {
+    "type": "folder",
+    "size": 30619587,
+    "count": {
+      "folders": 0,
+      "files": 1
+    }
+  },
+  "textures": {
+    "type": "folder",
+    "size": 2505784114,
+    "count": {
+      "folders": 43,
+      "files": 6
+    }
+  },
+  "gamemtl.xr": {
+    "type": "file",
+    "size": 340984,
+    "hash": "A87B0884BA9C95D6A6CF53EE3FB397304290A54E"
+  },
+  "lanims.xr": {
+    "type": "file",
+    "size": 15420,
+    "hash": "798C6BB9BD972618F0369B273A44F07D26E10D95"
+  },
+  "particles.xr": {
+    "type": "file",
+    "size": 1184775,
+    "hash": "5FE466CC02A682031DEE9229EFD5BA932296A898"
+  },
+  "senvironment.xr": {
+    "type": "file",
+    "size": 794,
+    "hash": "84C3C84E48D80BF7EBA587AD4BD8E3B7459549EA"
+  },
+  "shaders.xr": {
+    "type": "file",
+    "size": 191315,
+    "hash": "BD9A1EE5189AAE557395B441B4695243D1D5E3B2"
+  },
+  "shaders_xrlc.xr": {
+    "type": "file",
+    "size": 4608,
+    "hash": "AD7BE93B6DABE7B35CA13D4699C6DCEA80639CE5"
+  },
+  "configs/creatures": {
+    "type": "folder",
+    "size": 434921,
+    "count": {
+      "folders": 0,
+      "files": 31
+    }
+  },
+  "configs/environment": {
+    "type": "folder",
+    "size": 431478,
+    "count": {
+      "folders": 4,
+      "files": 8
+    }
+  },
+  "configs/gameplay": {
+    "type": "folder",
+    "size": 1467849,
+    "count": {
+      "folders": 0,
+      "files": 43
+    }
+  },
+  "configs/misc": {
+    "type": "folder",
+    "size": 1152213,
+    "count": {
+      "folders": 2,
+      "files": 49
+    }
+  },
+  "configs/models": {
+    "type": "folder",
+    "size": 206881,
+    "count": {
+      "folders": 4,
+      "files": 1
+    }
+  },
+  "configs/mp": {
+    "type": "folder",
+    "size": 281860,
+    "count": {
+      "folders": 2,
+      "files": 16
+    }
+  },
+  "configs/prefetch": {
+    "type": "folder",
+    "size": 9186,
+    "count": {
+      "folders": 0,
+      "files": 4
+    }
+  },
+  "configs/scripts": {
+    "type": "folder",
+    "size": 2148366,
+    "count": {
+      "folders": 6,
+      "files": 51
+    }
+  },
+  "configs/text": {
+    "type": "folder",
+    "size": 1183201,
+    "count": {
+      "folders": 2,
+      "files": 0
+    }
+  },
+  "configs/ui": {
+    "type": "folder",
+    "size": 1533660,
+    "count": {
+      "folders": 1,
+      "files": 140
+    }
+  },
+  "configs/weapons": {
+    "type": "folder",
+    "size": 937472,
+    "count": {
+      "folders": 1,
+      "files": 44
+    }
+  },
+  "configs/weathers": {
+    "type": "folder",
+    "size": 326972,
+    "count": {
+      "folders": 0,
+      "files": 27
+    }
+  },
+  "configs/zones": {
+    "type": "folder",
+    "size": 48066,
+    "count": {
+      "folders": 0,
+      "files": 16
+    }
+  },
+  "configs/alife.ltx": {
+    "type": "file",
+    "size": 781,
+    "hash": "90076744E2C6DE75F80D86656BCC3FDB54B47E2C"
+  },
+  "configs/default_controls.ltx": {
+    "type": "file",
+    "size": 1202,
+    "hash": "136615794097C5CDC596C5DA2F2C92EDF432A7ED"
+  },
+  "configs/default_custom_data.ltx": {
+    "type": "file",
+    "size": 25,
+    "hash": "D315EA2FD70957BCD2957AFD6809EE9495CBC3CE"
+  },
+  "configs/defines.ltx": {
+    "type": "file",
+    "size": 3848,
+    "hash": "9C67DC04E81A40ABB3E78003D64978C4A50B6C36"
+  },
+  "configs/evaluation.ltx": {
+    "type": "file",
+    "size": 276,
+    "hash": "F61409F12E4EE8FC08DD3C0DF332700997657D07"
+  },
+  "configs/external.ltx": {
+    "type": "file",
+    "size": 109415,
+    "hash": "D69001730610BEA29F3E7E5F58CEDF6E72CC12FA"
+  },
+  "configs/extracontent.ltx": {
+    "type": "file",
+    "size": 258,
+    "hash": "D8C0027F04DA45245AC88ACA77B123799D30260E"
+  },
+  "configs/fonts.ltx": {
+    "type": "file",
+    "size": 2021,
+    "hash": "F194DAAF666E298EEE5DC3A5EBC95648FBC7B265"
+  },
+  "configs/game.ltx": {
+    "type": "file",
+    "size": 218,
+    "hash": "3E20F0174807DFFFCA42E9E4795694ECB8C57A73"
+  },
+  "configs/game_graphs.ltx": {
+    "type": "file",
+    "size": 5131,
+    "hash": "9E84B5B5ED81BE68490976793081A7AA78E35134"
+  },
+  "configs/game_levels.ltx": {
+    "type": "file",
+    "size": 28358,
+    "hash": "061E134AE2E2D9D01CA9E6C1230060CD34CC417F"
+  },
+  "configs/game_levels_music.ltx": {
+    "type": "file",
+    "size": 3264,
+    "hash": "A81A7721551123BE9DF8D68A7DDFA543571E45E8"
+  },
+  "configs/game_maps_mp.ltx": {
+    "type": "file",
+    "size": 1521,
+    "hash": "16D3D54F28D9D2A38D41E85B30FCB3135D007A79"
+  },
+  "configs/game_maps_single.ltx": {
+    "type": "file",
+    "size": 2226,
+    "hash": "DB0AE3A867DA5AEF87E3B87790B298458BF22884"
+  },
+  "configs/game_spawn_story_ids.ltx": {
+    "type": "file",
+    "size": 19,
+    "hash": "5B737061776E5F73746F72795F6964735D0D0A00"
+  },
+  "configs/game_story_ids.ltx": {
+    "type": "file",
+    "size": 163,
+    "hash": "A4A769DDDC365F729A1C50D8C150C6A6F4BB63EB"
+  },
+  "configs/item_upgrades.ltx": {
+    "type": "file",
+    "size": 2331,
+    "hash": "0137F7809CCA7AD49D8F51906FC22AE3D5D81F9A"
+  },
+  "configs/localization.ltx": {
+    "type": "file",
+    "size": 70,
+    "hash": "6C0C84BDD7D49A5D95FB156A16BDAAFFC3FB5C2E"
+  },
+  "configs/rspec_default.ltx": {
+    "type": "file",
+    "size": 551,
+    "hash": "A362BC42EF6B79DB28E1CB8E0E7F1BCC60A13AA4"
+  },
+  "configs/rspec_extreme.ltx": {
+    "type": "file",
+    "size": 539,
+    "hash": "B749BE930935580871ABD457E2F4ADCC8AECF605"
+  },
+  "configs/rspec_high.ltx": {
+    "type": "file",
+    "size": 547,
+    "hash": "7D6FDD3BE7949F333AC88786AF090F711B8A8F78"
+  },
+  "configs/rspec_low.ltx": {
+    "type": "file",
+    "size": 550,
+    "hash": "6160D82655389C99244E6FE01E6A49992F275AE1"
+  },
+  "configs/rspec_minimum.ltx": {
+    "type": "file",
+    "size": 548,
+    "hash": "26D75EAF6D67E3D33EB41D3FDB5FCBD9FD14AC1E"
+  },
+  "configs/script.ltx": {
+    "type": "file",
+    "size": 532,
+    "hash": "EF51BAFCCA3871982B874F420B9DEF5ABA1FB2AE"
+  },
+  "configs/smart_cover.ltx": {
+    "type": "file",
+    "size": 1545,
+    "hash": "BE8AB492C7A569FC417345AAE2C37F5E0193994D"
+  },
+  "configs/system.ltx": {
+    "type": "file",
+    "size": 23117,
+    "hash": "36C98E2A4C5717C014B90E0F66BB3F608BDFEB31"
+  },
+  "configs/creatures/actor.ltx": {
+    "type": "file",
+    "size": 17861,
+    "hash": "257021E92ED302E954BBB293CCF99FEB65C46D6F"
+  },
+  "configs/creatures/damages.ltx": {
+    "type": "file",
+    "size": 18002,
+    "hash": "8B9C0CDC29EC136BF583A756F9B6FB84C800A31F"
+  },
+  "configs/creatures/game_relations.ltx": {
+    "type": "file",
+    "size": 10575,
+    "hash": "E49F8CC9B37B7B15EE8FF09409FF3D472DEECB24"
+  },
+  "configs/creatures/helicopter.ltx": {
+    "type": "file",
+    "size": 8502,
+    "hash": "271F317F05D08FAE8DEEA2A667240077636A9B8E"
+  },
+  "configs/creatures/immunities.ltx": {
+    "type": "file",
+    "size": 5605,
+    "hash": "EA4876965362BD73D1996BE3C28AE7BAFD5332F5"
+  },
+  "configs/creatures/m_bloodsucker.ltx": {
+    "type": "file",
+    "size": 28448,
+    "hash": "BD4D8F7AF6D320036A67F77DCEA65A574B4C65EE"
+  },
+  "configs/creatures/m_boar.ltx": {
+    "type": "file",
+    "size": 21709,
+    "hash": "86FEC616CA48DA6CE318B4FFD02B386B7D289E76"
+  },
+  "configs/creatures/m_burer.ltx": {
+    "type": "file",
+    "size": 18237,
+    "hash": "C077D9F3BB4EA23BB37B0383FFF80D2966694BF1"
+  },
+  "configs/creatures/m_chimera.ltx": {
+    "type": "file",
+    "size": 16660,
+    "hash": "24CA509F78BB75492B06BC5F9299A9696C86DDA8"
+  },
+  "configs/creatures/m_controller.ltx": {
+    "type": "file",
+    "size": 20301,
+    "hash": "CCBC6C50CE1A75330042CA8F7616D5AAA953201E"
+  },
+  "configs/creatures/m_crow.ltx": {
+    "type": "file",
+    "size": 3787,
+    "hash": "AA4A809780976E8A5DEB4DA0847DB935B7A0A2A3"
+  },
+  "configs/creatures/m_dog.ltx": {
+    "type": "file",
+    "size": 19995,
+    "hash": "17516A6DE1A22ACB0FBED62B328ED4EEFCA029E2"
+  },
+  "configs/creatures/m_flesh.ltx": {
+    "type": "file",
+    "size": 19357,
+    "hash": "61CBA93F5091D373B7A5EBF5CDBACD6C136389A7"
+  },
+  "configs/creatures/m_giant.ltx": {
+    "type": "file",
+    "size": 16315,
+    "hash": "592129836E66DF8323B0B52A90B4FE9A7CD81595"
+  },
+  "configs/creatures/m_phantom.ltx": {
+    "type": "file",
+    "size": 1537,
+    "hash": "1BE43F4753B5395D4095B32C1329DDCF4310E670"
+  },
+  "configs/creatures/m_poltergeist.ltx": {
+    "type": "file",
+    "size": 19234,
+    "hash": "9F548FAB3148E8E060752831A82CF8EBB331ED42"
+  },
+  "configs/creatures/m_pseudodog.ltx": {
+    "type": "file",
+    "size": 20963,
+    "hash": "C8AAA3B517438A484497172DBBF7FE9A9C2BA189"
+  },
+  "configs/creatures/m_snork.ltx": {
+    "type": "file",
+    "size": 20326,
+    "hash": "B66CB39C6152756A4792E55D6A017AA216B1159A"
+  },
+  "configs/creatures/m_stalker.ltx": {
+    "type": "file",
+    "size": 30012,
+    "hash": "40F1A5176DB5E9CD3C8114D800A76BC4ACA69446"
+  },
+  "configs/creatures/m_stalker_monolith.ltx": {
+    "type": "file",
+    "size": 1786,
+    "hash": "87855399957A52B1AC953794BCCB11BE5DAE764B"
+  },
+  "configs/creatures/m_stalker_zombied.ltx": {
+    "type": "file",
+    "size": 7809,
+    "hash": "F8B90B5AB5B05DF59BC3B763EF4DBE38F4D20788"
+  },
+  "configs/creatures/m_tushkano.ltx": {
+    "type": "file",
+    "size": 11642,
+    "hash": "9505BAAB058E7B32AD56B52041B7EC9039487BF5"
+  },
+  "configs/creatures/monsters.ltx": {
+    "type": "file",
+    "size": 573,
+    "hash": "42863B9A46D1301F61302726BEACCDC2CB8D0FCB"
+  },
+  "configs/creatures/spawn_sections.ltx": {
+    "type": "file",
+    "size": 232,
+    "hash": "4FC5F7B70C1E2BD6CCB1908EB17ED9C68037314E"
+  },
+  "configs/creatures/spawn_sections_general.ltx": {
+    "type": "file",
+    "size": 9974,
+    "hash": "B61A58B8B0B09197D39C2FDB2FF7514248A5856A"
+  },
+  "configs/creatures/spawn_sections_jupiter.ltx": {
+    "type": "file",
+    "size": 28787,
+    "hash": "0F8C00E6C22028E7D68A4B669AE4930209194DF7"
+  },
+  "configs/creatures/spawn_sections_labx8.ltx": {
+    "type": "file",
+    "size": 3863,
+    "hash": "2629E1F536D2B1161B09377BF8870D8F43E15470"
+  },
+  "configs/creatures/spawn_sections_pripyat.ltx": {
+    "type": "file",
+    "size": 24385,
+    "hash": "3D087C1F612B6F164D38D83DF7900DBC38C240B8"
+  },
+  "configs/creatures/spawn_sections_underpass.ltx": {
+    "type": "file",
+    "size": 2524,
+    "hash": "53A203788E9944D631661F459D524D2C3558A36C"
+  },
+  "configs/creatures/spawn_sections_zaton.ltx": {
+    "type": "file",
+    "size": 25774,
+    "hash": "89FAB6E69848E1CEDC0950ADB44AB6CB4428A885"
+  },
+  "configs/creatures/stalkers.ltx": {
+    "type": "file",
+    "size": 146,
+    "hash": "B64BE95205E13B139D47E6EBD38AAF37823D97D9"
+  },
+  "configs/gameplay/character_artifacts.xml": {
+    "type": "file",
+    "size": 813,
+    "hash": "3BC19AEC3E1FD2FE1911C401D9E0030E167DBC84"
+  },
+  "configs/gameplay/character_criticals_1.xml": {
+    "type": "file",
+    "size": 57,
+    "hash": "6C7DD2FA5FB74AA74CCB9EADDA76C2006E30C2E7"
+  },
+  "configs/gameplay/character_criticals_2.xml": {
+    "type": "file",
+    "size": 57,
+    "hash": "6C7DD2FA5FB74AA74CCB9EADDA76C2006E30C2E7"
+  },
+  "configs/gameplay/character_criticals_3.xml": {
+    "type": "file",
+    "size": 57,
+    "hash": "6C7DD2FA5FB74AA74CCB9EADDA76C2006E30C2E7"
+  },
+  "configs/gameplay/character_criticals_4.xml": {
+    "type": "file",
+    "size": 57,
+    "hash": "6C7DD2FA5FB74AA74CCB9EADDA76C2006E30C2E7"
+  },
+  "configs/gameplay/character_criticals_5.xml": {
+    "type": "file",
+    "size": 57,
+    "hash": "6C7DD2FA5FB74AA74CCB9EADDA76C2006E30C2E7"
+  },
+  "configs/gameplay/character_criticals_6.xml": {
+    "type": "file",
+    "size": 57,
+    "hash": "6C7DD2FA5FB74AA74CCB9EADDA76C2006E30C2E7"
+  },
+  "configs/gameplay/character_desc_general.xml": {
+    "type": "file",
+    "size": 212828,
+    "hash": "76B571FDD4B92F4AA575B7F6A4DB5E764A2FE0AD"
+  },
+  "configs/gameplay/character_desc_jupiter.xml": {
+    "type": "file",
+    "size": 133461,
+    "hash": "05EBB00FE45F4E5C4CB61A94A52DB908CCA7D81E"
+  },
+  "configs/gameplay/character_desc_pripyat.xml": {
+    "type": "file",
+    "size": 44144,
+    "hash": "AFE54A87A4FD9021AF5F8C809E3E1C56478FC02A"
+  },
+  "configs/gameplay/character_desc_underpass.xml": {
+    "type": "file",
+    "size": 5841,
+    "hash": "CAE03591CF093B6BDD39601C98D5F533C5EFDE76"
+  },
+  "configs/gameplay/character_desc_zaton.xml": {
+    "type": "file",
+    "size": 75971,
+    "hash": "6E4A193B57A3BC5B546BD1B6C33B710555080D8C"
+  },
+  "configs/gameplay/character_dialogs.xml": {
+    "type": "file",
+    "size": 550,
+    "hash": "0A4C38AF697CE700D6B622BC56827A6F4BC3FE80"
+  },
+  "configs/gameplay/character_dialogs_no_guide.xml": {
+    "type": "file",
+    "size": 497,
+    "hash": "F694DEBC7FDE4D6AC43404ED733F845CA88342D2"
+  },
+  "configs/gameplay/character_drugs.xml": {
+    "type": "file",
+    "size": 49,
+    "hash": "DF71234CB84D2A030B6BC70202C9AC24D9235D22"
+  },
+  "configs/gameplay/character_drugs_2.xml": {
+    "type": "file",
+    "size": 141,
+    "hash": "107CAD9C595CF7F31DB4FA6F9493F91272407DC8"
+  },
+  "configs/gameplay/character_drugs_3.xml": {
+    "type": "file",
+    "size": 212,
+    "hash": "0478012A82B1F03AC331D7BEEA50634707ED6793"
+  },
+  "configs/gameplay/character_drugs_4.xml": {
+    "type": "file",
+    "size": 282,
+    "hash": "BCD1738BFBEE660F8CCFD8ADFA0C791C9530793E"
+  },
+  "configs/gameplay/character_drugs_mil.xml": {
+    "type": "file",
+    "size": 30,
+    "hash": "87C2B1C17B9086A3D7ED14905C7F00232C0BCCAC"
+  },
+  "configs/gameplay/character_drugs_sci.xml": {
+    "type": "file",
+    "size": 34,
+    "hash": "4BD1DFCF465855BF8066C3F575B18E26B77AD2C7"
+  },
+  "configs/gameplay/character_food.xml": {
+    "type": "file",
+    "size": 72,
+    "hash": "67B219A31D18ACEDAC58F6AF678740C18E5F9424"
+  },
+  "configs/gameplay/character_food_army.xml": {
+    "type": "file",
+    "size": 75,
+    "hash": "8159E7383802380E42C1EC45F18859D55AA08850"
+  },
+  "configs/gameplay/character_items.xml": {
+    "type": "file",
+    "size": 141,
+    "hash": "399CDC1A31F8D389EC198CE7D2B338BD88988FB0"
+  },
+  "configs/gameplay/character_items_2.xml": {
+    "type": "file",
+    "size": 142,
+    "hash": "D5F4C814D1C7893012B0F902C760FB453982BAC3"
+  },
+  "configs/gameplay/character_items_2_nl.xml": {
+    "type": "file",
+    "size": 116,
+    "hash": "81480C923FE0F2E786C0090B7F7ED09053F67B09"
+  },
+  "configs/gameplay/character_items_3.xml": {
+    "type": "file",
+    "size": 140,
+    "hash": "3C578EC345846C48DB265F36D6FA8EDDADEA8229"
+  },
+  "configs/gameplay/character_items_3_nl.xml": {
+    "type": "file",
+    "size": 113,
+    "hash": "D0EDF9B4214BAB3A823318E27A558DBA1BD6B2F5"
+  },
+  "configs/gameplay/character_items_monolith.xml": {
+    "type": "file",
+    "size": 53,
+    "hash": "C643F9970AADAFDDF6E358955640CB2FB1D73C26"
+  },
+  "configs/gameplay/character_items_nd.xml": {
+    "type": "file",
+    "size": 106,
+    "hash": "F9782A099CDC3CB411A6E31DE0C5D3551B64924C"
+  },
+  "configs/gameplay/character_items_nd_nl.xml": {
+    "type": "file",
+    "size": 79,
+    "hash": "111DFEA740E6ED4D5928AA232366320262609D6B"
+  },
+  "configs/gameplay/character_items_nl.xml": {
+    "type": "file",
+    "size": 114,
+    "hash": "39194C5B89D1B07A1576519674DC5FC22F0860A6"
+  },
+  "configs/gameplay/character_sell_weapons.xml": {
+    "type": "file",
+    "size": 291,
+    "hash": "DC00D19A41918DD068D5642874A77C75046C4DF7"
+  },
+  "configs/gameplay/dialogs.xml": {
+    "type": "file",
+    "size": 97792,
+    "hash": "F59FEC82CA88AC048D8E3304C1AD20611380044B"
+  },
+  "configs/gameplay/dialogs_jupiter.xml": {
+    "type": "file",
+    "size": 395213,
+    "hash": "7304ACF08059559084017B4DB34592C5A363F51F"
+  },
+  "configs/gameplay/dialogs_pripyat.xml": {
+    "type": "file",
+    "size": 84535,
+    "hash": "4F2197E64F69ECBD7E3B6B95B4D8DB76136ADB54"
+  },
+  "configs/gameplay/dialogs_zaton.xml": {
+    "type": "file",
+    "size": 324093,
+    "hash": "2C5613863CB1364AF691B7BB139A65E1687E0581"
+  },
+  "configs/gameplay/encyclopedia_infos.xml": {
+    "type": "file",
+    "size": 81,
+    "hash": "B8402A014F5CCC045D3B763F768D08C63E5ACA9D"
+  },
+  "configs/gameplay/info_jupiter.xml": {
+    "type": "file",
+    "size": 13710,
+    "hash": "5CDAEEA2692C1F33A1FB680476C1E00ED94009EB"
+  },
+  "configs/gameplay/info_portions.xml": {
+    "type": "file",
+    "size": 4520,
+    "hash": "3C1356FB39477C9915E184490234D44828ABA46E"
+  },
+  "configs/gameplay/info_pripyat.xml": {
+    "type": "file",
+    "size": 6612,
+    "hash": "A7FAF616F174289E8706D6B2B5CA7E3E0333218B"
+  },
+  "configs/gameplay/info_upgrades.xml": {
+    "type": "file",
+    "size": 1171,
+    "hash": "9C49800F15EFCC2B365DB07A268C4C176BCACFA6"
+  },
+  "configs/gameplay/info_zaton.xml": {
+    "type": "file",
+    "size": 31389,
+    "hash": "095BE620D1AFCC884737A5830C3FBE10CDE8A451"
+  },
+  "configs/gameplay/npc_profile.xml": {
+    "type": "file",
+    "size": 32096,
+    "hash": "EC2F32617388AB87D69F59DF44DC030DB98BAD72"
+  },
+  "configs/misc/outfit_upgrades": {
+    "type": "folder",
+    "size": 187624,
+    "count": {
+      "folders": 0,
+      "files": 16
+    }
+  },
+  "configs/misc/trade": {
+    "type": "folder",
+    "size": 126913,
+    "count": {
+      "folders": 0,
+      "files": 8
+    }
+  },
+  "configs/misc/achievements.ltx": {
+    "type": "file",
+    "size": 4827,
+    "hash": "237B491A6FB350C4995975141717CA70DF194727"
+  },
+  "configs/misc/artefacts.ltx": {
+    "type": "file",
+    "size": 43925,
+    "hash": "8C0EE0F12A680748EEA4CCB592391A5083D2F9AE"
+  },
+  "configs/misc/death_generic.ltx": {
+    "type": "file",
+    "size": 2394,
+    "hash": "ECDCC9903BD87B9772152CFD455C10B31688905D"
+  },
+  "configs/misc/death_items_by_communities.ltx": {
+    "type": "file",
+    "size": 3796,
+    "hash": "152C4664A75D4D42D724BFD312CBB01F5606DA1F"
+  },
+  "configs/misc/death_items_by_levels.ltx": {
+    "type": "file",
+    "size": 1442,
+    "hash": "C3763D6E8C79496A4E1FE0DDA4AAF158DF09CC68"
+  },
+  "configs/misc/death_items_count.ltx": {
+    "type": "file",
+    "size": 3747,
+    "hash": "4F055851586B9CE8642D32A4E1E1A6F613C10386"
+  },
+  "configs/misc/devices.ltx": {
+    "type": "file",
+    "size": 13331,
+    "hash": "382173252EB66FB9974DEEB85CDC5EA42E5285F2"
+  },
+  "configs/misc/dialog_manager.ltx": {
+    "type": "file",
+    "size": 16954,
+    "hash": "9AD9FE7831D90A6053BF37B354E6AED632937034"
+  },
+  "configs/misc/effectors.ltx": {
+    "type": "file",
+    "size": 1964,
+    "hash": "D565ED09175889E1E63A5AD6501F537AA84A2482"
+  },
+  "configs/misc/inventory_upgrades.ltx": {
+    "type": "file",
+    "size": 1056,
+    "hash": "3F382CB4F6BDCB9B27575C691099EA284E28364F"
+  },
+  "configs/misc/items.ltx": {
+    "type": "file",
+    "size": 19529,
+    "hash": "6074B7D30067D20273BCEC6380A37E5FAE9AFDD3"
+  },
+  "configs/misc/m_online_offline_group.ltx": {
+    "type": "file",
+    "size": 139,
+    "hash": "461DB6F0EA25090D6E0E50D083CB618290F66569"
+  },
+  "configs/misc/outfit.ltx": {
+    "type": "file",
+    "size": 38805,
+    "hash": "847D9680303C594778AB1F7BEAD886B379C5E742"
+  },
+  "configs/misc/ph_box_generic.ltx": {
+    "type": "file",
+    "size": 419,
+    "hash": "6C15CD0B9354A16645CCE9F3322F1C1D608B71F8"
+  },
+  "configs/misc/ph_box_items_by_communities.ltx": {
+    "type": "file",
+    "size": 7207,
+    "hash": "FF4D6810693013A59F7B5C7240E6EEF7DA791C36"
+  },
+  "configs/misc/ph_box_items_by_levels.ltx": {
+    "type": "file",
+    "size": 8203,
+    "hash": "B64B77F2CC5BA0526E9D11BC0A1DAB67E4287E82"
+  },
+  "configs/misc/ph_box_items_count.ltx": {
+    "type": "file",
+    "size": 4298,
+    "hash": "7BA84D0255352C79EB52F240E59CE7ADB0D640E9"
+  },
+  "configs/misc/postprocess.ltx": {
+    "type": "file",
+    "size": 6927,
+    "hash": "AE99483F5D237D28BB7E0F90DCCF3CD82DEC0A09"
+  },
+  "configs/misc/quest_items.ltx": {
+    "type": "file",
+    "size": 29903,
+    "hash": "B0BA8760BD8F0FD9FEBFA37BA8E026A856903AD4"
+  },
+  "configs/misc/radiation_counter.ltx": {
+    "type": "file",
+    "size": 8307,
+    "hash": "A7ADF5169AB39CFFA9B43D1C945749C6B9277DBD"
+  },
+  "configs/misc/script_sound.ltx": {
+    "type": "file",
+    "size": 10807,
+    "hash": "8A34CA42A718EEE92A350D27575499A09E60E2F9"
+  },
+  "configs/misc/script_sound_jupiter.ltx": {
+    "type": "file",
+    "size": 34820,
+    "hash": "2AFFACF2D45EC98C62CD3F2F63360AE310323C11"
+  },
+  "configs/misc/script_sound_music_and_stories.ltx": {
+    "type": "file",
+    "size": 7883,
+    "hash": "B4AABB4F450177B93398C719AE0D4D5EB246F0BF"
+  },
+  "configs/misc/script_sound_pripyat.ltx": {
+    "type": "file",
+    "size": 39694,
+    "hash": "F2A09B276F9EEE83A53CB7ED80124776D3FC22E9"
+  },
+  "configs/misc/script_sound_underpass.ltx": {
+    "type": "file",
+    "size": 22010,
+    "hash": "CB23EDD134A03B17AFB0ACB70EB5B3E99C7F0C31"
+  },
+  "configs/misc/script_sound_zaton.ltx": {
+    "type": "file",
+    "size": 30577,
+    "hash": "98756F0FB35660268EC7AAF31B220C88675CFA60"
+  },
+  "configs/misc/secret_jupiter.ltx": {
+    "type": "file",
+    "size": 6655,
+    "hash": "8BB6F53521095E14A111894DE09047C4E6F0E0F7"
+  },
+  "configs/misc/secret_pripyat.ltx": {
+    "type": "file",
+    "size": 3231,
+    "hash": "2A43A9D6EE59498B885C2F637EB4AC24D44C26BE"
+  },
+  "configs/misc/secret_zaton.ltx": {
+    "type": "file",
+    "size": 5203,
+    "hash": "B0113AE969565978D9C6E667673F34E1B1B95A2B"
+  },
+  "configs/misc/secrets.ltx": {
+    "type": "file",
+    "size": 766,
+    "hash": "CA51B0E3A735A8A0F9BED46DADDE00A089D89669"
+  },
+  "configs/misc/simulation.ltx": {
+    "type": "file",
+    "size": 11619,
+    "hash": "9FE5D44A531168FD9E483706716A32ECE9F65C8F"
+  },
+  "configs/misc/simulation_objects_props.ltx": {
+    "type": "file",
+    "size": 31983,
+    "hash": "E9B1719DBC9303E2DC549468E4F374C20CEEDD8E"
+  },
+  "configs/misc/smart_names.ltx": {
+    "type": "file",
+    "size": 1548,
+    "hash": "0972A544F5B5749D092F334EEF679B8B4833DF2D"
+  },
+  "configs/misc/smart_terrain_masks.ltx": {
+    "type": "file",
+    "size": 5246,
+    "hash": "CC3E46EF29E79208B6268067760D32265612BEC0"
+  },
+  "configs/misc/sound_stories.ltx": {
+    "type": "file",
+    "size": 664,
+    "hash": "3D1DFC7F601D911826323EEDB5A0F88881F1BB30"
+  },
+  "configs/misc/squad_behaviours.ltx": {
+    "type": "file",
+    "size": 720,
+    "hash": "F8317F3B736676CA28BB0B9EE8F84980FEF692DF"
+  },
+  "configs/misc/squad_descr.ltx": {
+    "type": "file",
+    "size": 21522,
+    "hash": "8DC01A5121D5024D34E30CECD1126202B52C4A1F"
+  },
+  "configs/misc/squad_descr_jupiter.ltx": {
+    "type": "file",
+    "size": 31038,
+    "hash": "65BC7E83E69197BA18D28FFFF6B07E1AA067488A"
+  },
+  "configs/misc/squad_descr_labx8.ltx": {
+    "type": "file",
+    "size": 3045,
+    "hash": "38BCB14B1232B94D79E7DABEA007D05CB565028D"
+  },
+  "configs/misc/squad_descr_pripyat.ltx": {
+    "type": "file",
+    "size": 25975,
+    "hash": "E24DA2EAA2E1764054D8B03EF9A79EFA80B30725"
+  },
+  "configs/misc/squad_descr_underpass.ltx": {
+    "type": "file",
+    "size": 7518,
+    "hash": "B26C6374AFED7DB11F63BC038E983784B2540467"
+  },
+  "configs/misc/squad_descr_zaton.ltx": {
+    "type": "file",
+    "size": 17681,
+    "hash": "5F5BEB0B601CD3B37ACBD5761C34BFB07FFBC2C4"
+  },
+  "configs/misc/stalkers_upgrade_info.ltx": {
+    "type": "file",
+    "size": 182969,
+    "hash": "10E9B22D4A27767E9086D6DB8B1C3848141ED5D4"
+  },
+  "configs/misc/surge_manager.ltx": {
+    "type": "file",
+    "size": 3514,
+    "hash": "EAB1B92168FCFB698894508F6803BFE36763DA5F"
+  },
+  "configs/misc/task_manager.ltx": {
+    "type": "file",
+    "size": 6468,
+    "hash": "E2B39DE34297B1A23E453948FA435452BA184A82"
+  },
+  "configs/misc/tm_jupiter.ltx": {
+    "type": "file",
+    "size": 41409,
+    "hash": "4EF9763950FE8F8281DE87B872C6A7F0B48F1FBD"
+  },
+  "configs/misc/tm_pripyat.ltx": {
+    "type": "file",
+    "size": 17744,
+    "hash": "33D011AC62930397DC215224763EB874B359CC29"
+  },
+  "configs/misc/tm_zaton.ltx": {
+    "type": "file",
+    "size": 40941,
+    "hash": "178CE4C72A6C4EC2FB296CD4D87CA885C471D073"
+  },
+  "configs/misc/travel_manager.ltx": {
+    "type": "file",
+    "size": 7253,
+    "hash": "3BC82F0CE397551FFB5A642A211DFE36B877ADA1"
+  },
+  "configs/text/rus/st_achievement.xml": {
+    "type": "file",
+    "size": 19495,
+    "hash": "A0C17CF7740B4050C4E6F1C8999B91338AA372E9"
+  },
+  "configs/text/rus/st_characters.xml": {
+    "type": "file",
+    "size": 9036,
+    "hash": "7DEB6E5BEAEDC487490F05713513C50088BAB1B3"
+  },
+  "configs/text/rus/st_dialog_manager.xml": {
+    "type": "file",
+    "size": 66555,
+    "hash": "D569EF097E782AC3A20AFDB0449D6CE779E62D97"
+  },
+  "configs/text/rus/st_dialogs.xml": {
+    "type": "file",
+    "size": 69201,
+    "hash": "7554249D2EFFF3100868BD0DD4E754F95D2A419C"
+  },
+  "configs/text/rus/st_dialogs_jupiter.xml": {
+    "type": "file",
+    "size": 224000,
+    "hash": "3020B97B4A46E5A7669412D77A60404E8EA32D6A"
+  },
+  "configs/text/rus/st_dialogs_pripyat.xml": {
+    "type": "file",
+    "size": 55633,
+    "hash": "CC80DE8CB8471B9F15522B7D35A2A36F824D8A5E"
+  },
+  "configs/text/rus/st_dialogs_zaton.xml": {
+    "type": "file",
+    "size": 169431,
+    "hash": "F62C005C61C27739512F886FC3FFAE74FE233614"
+  },
+  "configs/text/rus/st_generate_fnames.xml": {
+    "type": "file",
+    "size": 10800,
+    "hash": "0F7CF0D8225216B5675D9A52B5C0207F36E977C1"
+  },
+  "configs/text/rus/st_generate_snames.xml": {
+    "type": "file",
+    "size": 112338,
+    "hash": "A8210C2DE0242CD008DE2A59F1CCD3F1BFD8BB62"
+  },
+  "configs/text/rus/st_items_artefacts.xml": {
+    "type": "file",
+    "size": 10242,
+    "hash": "B263DCE331E1C42BDD5933737EC4C03C3C686E05"
+  },
+  "configs/text/rus/st_items_equipment.xml": {
+    "type": "file",
+    "size": 10447,
+    "hash": "7E7D7E45E36BB36406CC4D0987C04D30292D049A"
+  },
+  "configs/text/rus/st_items_outfit.xml": {
+    "type": "file",
+    "size": 9074,
+    "hash": "E622372EB287E35B8B4BC43D958312C016876652"
+  },
+  "configs/text/rus/st_items_quest.xml": {
+    "type": "file",
+    "size": 26438,
+    "hash": "018745FAECA1692097BFBB8194AB83E61144E168"
+  },
+  "configs/text/rus/st_items_weapons.xml": {
+    "type": "file",
+    "size": 36156,
+    "hash": "331D97DBBCEC2E829BB58AA0E12F3FBD99962BBE"
+  },
+  "configs/text/rus/st_items_weapons_upgrades.xml": {
+    "type": "file",
+    "size": 86378,
+    "hash": "04704FA88EE82CA4361A7E5A772E709406BF4CEE"
+  },
+  "configs/text/rus/st_land_names.xml": {
+    "type": "file",
+    "size": 4249,
+    "hash": "4E3B9BA5F61CEDCA9CC02C2D36AD9E4B71498EA5"
+  },
+  "configs/text/rus/st_mp_mapdesc.xml": {
+    "type": "file",
+    "size": 10588,
+    "hash": "8249CAF8B853BDA7DA25FF4638EAC18F14A76901"
+  },
+  "configs/text/rus/st_mp_speechmenu.xml": {
+    "type": "file",
+    "size": 1499,
+    "hash": "707602C232A4B93ED36026F50A45B23BB1A49D77"
+  },
+  "configs/text/rus/st_mp_teamdesc.xml": {
+    "type": "file",
+    "size": 1093,
+    "hash": "F7E9F0195AD4BF3379B47666B2A9F8541A3600F5"
+  },
+  "configs/text/rus/st_quests_general.xml": {
+    "type": "file",
+    "size": 633,
+    "hash": "47B135BB141B36198F2522E494880B78984255A7"
+  },
+  "configs/text/rus/st_quests_jupiter.xml": {
+    "type": "file",
+    "size": 38429,
+    "hash": "EF3684F00B9EFF408CF0A2B7E225D39B80A957BC"
+  },
+  "configs/text/rus/st_quests_pripyat.xml": {
+    "type": "file",
+    "size": 16273,
+    "hash": "8C3B227115E5B587A0E407B91D53EB0D133AFBDE"
+  },
+  "configs/text/rus/st_quests_zaton.xml": {
+    "type": "file",
+    "size": 41310,
+    "hash": "FEDCBE54230479F3DF1C163578D8D976FE232FD4"
+  },
+  "configs/text/rus/st_subtitles.xml": {
+    "type": "file",
+    "size": 15161,
+    "hash": "D4663C578CB313D3AD7BD852E984DF8E458B5CC3"
+  },
+  "configs/text/rus/ui_st_credits.xml": {
+    "type": "file",
+    "size": 16813,
+    "hash": "BF2EC991A9B4F1092CE582E126ABFF1167E32A2C"
+  },
+  "configs/text/rus/ui_st_inventory.xml": {
+    "type": "file",
+    "size": 8074,
+    "hash": "5655F4B3A673F4438D0B6B470C01396CA61930CE"
+  },
+  "configs/text/rus/ui_st_keybinding.xml": {
+    "type": "file",
+    "size": 5229,
+    "hash": "A47547F199CB9B72F8F60662D157E77203D9D3C8"
+  },
+  "configs/text/rus/ui_st_loadscreen.xml": {
+    "type": "file",
+    "size": 29888,
+    "hash": "5D82FD7D9A6ADD442B6E7E9F30B5E9363D2D0724"
+  },
+  "configs/text/rus/ui_st_mm.xml": {
+    "type": "file",
+    "size": 24841,
+    "hash": "AD333FB41D891FC22C353613263266ED70E13988"
+  },
+  "configs/text/rus/ui_st_mp.xml": {
+    "type": "file",
+    "size": 20151,
+    "hash": "15B8161989B5BE01E3EED284B5AD7CD07304DA16"
+  },
+  "configs/text/rus/ui_st_other.xml": {
+    "type": "file",
+    "size": 14748,
+    "hash": "B8BDC73EF0ADF8CD2086C0F0649C80985BB1A868"
+  },
+  "configs/text/rus/ui_st_pda.xml": {
+    "type": "file",
+    "size": 6976,
+    "hash": "F16E5F6D837A550751CF2C919DF8E4D158C374AD"
+  },
+  "configs/text/rus/ui_st_screen.xml": {
+    "type": "file",
+    "size": 11941,
+    "hash": "64E198E7A2A9B55E420AA81520630F5E21B3D4EA"
+  },
+  "configs/text/rus/untraslated.xml": {
+    "type": "file",
+    "size": 81,
+    "hash": "B821B8ACD7A90C79614202127449831B61955EAE"
+  },
+  "configs/ui/textures_descr": {
+    "type": "folder",
+    "size": 302667,
+    "count": {
+      "folders": 0,
+      "files": 60
+    }
+  },
+  "configs/ui/actor_menu.xml": {
+    "type": "file",
+    "size": 20301,
+    "hash": "2FC22E38231877DFCDBE35E0888966B32DCF8561"
+  },
+  "configs/ui/actor_menu_16.xml": {
+    "type": "file",
+    "size": 20890,
+    "hash": "E84080E43F4C0135A2D5E9FEB9F7209E2DA8B40F"
+  },
+  "configs/ui/actor_menu_item.xml": {
+    "type": "file",
+    "size": 13762,
+    "hash": "50BC4A0D4D5EFECBA954B54C0CCFD0D13FC08F2F"
+  },
+  "configs/ui/actor_menu_item_16.xml": {
+    "type": "file",
+    "size": 13877,
+    "hash": "8515BDE4B213142F2E024D0A4C647E2FC03F082F"
+  },
+  "configs/ui/af_params.xml": {
+    "type": "file",
+    "size": 4742,
+    "hash": "58023FB7FE1B53005D6C5FCA0BE31F709A919CC6"
+  },
+  "configs/ui/af_params_16.xml": {
+    "type": "file",
+    "size": 4676,
+    "hash": "C89A33BDCF2582B2E26936ECB424179A9AC06A40"
+  },
+  "configs/ui/booster_params.xml": {
+    "type": "file",
+    "size": 6838,
+    "hash": "84219636F3E6CCCD2634D59F7A5258A2049A72BF"
+  },
+  "configs/ui/booster_params_16.xml": {
+    "type": "file",
+    "size": 6742,
+    "hash": "32A302BCA232C4CCE0C335EA9EFB20024F393F09"
+  },
+  "configs/ui/buy_menu_item.xml": {
+    "type": "file",
+    "size": 4142,
+    "hash": "ACA5081239805996FA056747299276956C154BB0"
+  },
+  "configs/ui/buy_menu_item_16.xml": {
+    "type": "file",
+    "size": 4153,
+    "hash": "EA97EB82CB6D9C6AA8E7312F53734001F7103618"
+  },
+  "configs/ui/chat_mp.xml": {
+    "type": "file",
+    "size": 729,
+    "hash": "D43F1B8E8FCE5913314C7C839FF8D55BCF298ABB"
+  },
+  "configs/ui/color_defs.xml": {
+    "type": "file",
+    "size": 2026,
+    "hash": "56D59E231D311769AFE163201B4206FC5B82C1DE"
+  },
+  "configs/ui/demo_play_control.xml": {
+    "type": "file",
+    "size": 2895,
+    "hash": "A00D7D432CCEEB718F4C4B76D6AABBD2A2D8E28E"
+  },
+  "configs/ui/game_tutorials.xml": {
+    "type": "file",
+    "size": 53111,
+    "hash": "E505F26B40F01A5C56FEC786E9B0EEB8C5698EF0"
+  },
+  "configs/ui/grenade.xml": {
+    "type": "file",
+    "size": 162,
+    "hash": "3D6EDE72ED058951D6D1E75019A181B0F2611C08"
+  },
+  "configs/ui/heli_progress.xml": {
+    "type": "file",
+    "size": 238,
+    "hash": "F0F9857C278E967639895E286290194B4BD547EA"
+  },
+  "configs/ui/hint_item.xml": {
+    "type": "file",
+    "size": 510,
+    "hash": "69643CE4DF69351CA64FFAFC7686685C6AB64EC9"
+  },
+  "configs/ui/ingame_msglog_mp.xml": {
+    "type": "file",
+    "size": 239,
+    "hash": "F628590E902A704FD9582D9552D5524F6E3A741A"
+  },
+  "configs/ui/ingame_msglog_sp.xml": {
+    "type": "file",
+    "size": 229,
+    "hash": "A4DF07F4B31413C8782DDC485D58C21E899631BD"
+  },
+  "configs/ui/inventory_new.xml": {
+    "type": "file",
+    "size": 7363,
+    "hash": "4ACC6DA9C86A7DC2297A6AA92F32D181861257E0"
+  },
+  "configs/ui/inventory_new_16.xml": {
+    "type": "file",
+    "size": 7491,
+    "hash": "DA3493A2743D6BA30F567696F0B0E4374C3036AE"
+  },
+  "configs/ui/inventory_upgrade.xml": {
+    "type": "file",
+    "size": 54996,
+    "hash": "D625876D270AFE053A627556A1C0CCC87BC628CE"
+  },
+  "configs/ui/inventory_upgrade_16.xml": {
+    "type": "file",
+    "size": 54910,
+    "hash": "7BA789B1EF0F3BD7D24C4ABC3FC7FA0BF6ED028B"
+  },
+  "configs/ui/inventory_upgrade_info.xml": {
+    "type": "file",
+    "size": 519,
+    "hash": "B8B41A3C850A5C8DEC113F0D732B76574C86838F"
+  },
+  "configs/ui/inventory_upgrade_info_16.xml": {
+    "type": "file",
+    "size": 514,
+    "hash": "1916327C63606506352AB932E6F8F9FDE51BC69B"
+  },
+  "configs/ui/maingame.xml": {
+    "type": "file",
+    "size": 9858,
+    "hash": "5A7551A2DC6919490E82835B4E4A16FFDD9E54A7"
+  },
+  "configs/ui/maingame_16.xml": {
+    "type": "file",
+    "size": 11104,
+    "hash": "6F17107814D85041F180F40021BB78A1744B91F2"
+  },
+  "configs/ui/maingame_pda_msg.xml": {
+    "type": "file",
+    "size": 446,
+    "hash": "FCFCFA76350F9F81A376992357C0111BBAEC6B29"
+  },
+  "configs/ui/maingame_pda_msg_16.xml": {
+    "type": "file",
+    "size": 446,
+    "hash": "240AD96A9C992D66F435C6C1BA7C016162AC88AD"
+  },
+  "configs/ui/map_desc.xml": {
+    "type": "file",
+    "size": 1715,
+    "hash": "91EC9B2CB4AB78CD10B6C36132A394DE1E019CEE"
+  },
+  "configs/ui/map_desc_16.xml": {
+    "type": "file",
+    "size": 1759,
+    "hash": "1DEB0FA65B09CCB9C91848D34DDDC24C582C7F82"
+  },
+  "configs/ui/map_spots.xml": {
+    "type": "file",
+    "size": 46437,
+    "hash": "645267605E9132C433853DEFE2665F5105B46685"
+  },
+  "configs/ui/map_spots_16.xml": {
+    "type": "file",
+    "size": 47902,
+    "hash": "4B734E2278DE7D85813B25115D9A354F4B28963B"
+  },
+  "configs/ui/map_spots_complex.xml": {
+    "type": "file",
+    "size": 15638,
+    "hash": "D1677E230C67647A8478116B23264D92A9FA3C5F"
+  },
+  "configs/ui/map_spots_mp.xml": {
+    "type": "file",
+    "size": 7501,
+    "hash": "389A9EDCACEF5588A98D359876E7B7F7B6730193"
+  },
+  "configs/ui/map_spots_relations.xml": {
+    "type": "file",
+    "size": 1486,
+    "hash": "D6111E7CF905CF346BB1F80CE00C235364829A31"
+  },
+  "configs/ui/message_box.xml": {
+    "type": "file",
+    "size": 29785,
+    "hash": "38B9B7A371C2AD85BBEF51219C80EE1BD7C92967"
+  },
+  "configs/ui/message_box_16.xml": {
+    "type": "file",
+    "size": 29789,
+    "hash": "BE6582D995339419F5FD682FAC47DF2E580D6596"
+  },
+  "configs/ui/messages_window.xml": {
+    "type": "file",
+    "size": 1587,
+    "hash": "D3638782DE2610610917FAEACB038B23E6E9B1DB"
+  },
+  "configs/ui/motion_icon.xml": {
+    "type": "file",
+    "size": 559,
+    "hash": "AB981BE87258B8CE8F20DC41A6317343A1E93C80"
+  },
+  "configs/ui/mp_buy_menu.xml": {
+    "type": "file",
+    "size": 6512,
+    "hash": "280C769FF6E742F629B946CB4BAC5C8F19B4CC8E"
+  },
+  "configs/ui/mp_buy_menu_16.xml": {
+    "type": "file",
+    "size": 12048,
+    "hash": "E321C1C356E7DECF4CF171C2BB12837FA999012A"
+  },
+  "configs/ui/mp_buy_menu_buttons.xml": {
+    "type": "file",
+    "size": 8485,
+    "hash": "F9D4C7B193E85DE8B09D67C01EB687CFF209821E"
+  },
+  "configs/ui/mp_buy_menu_buttons_16.xml": {
+    "type": "file",
+    "size": 8792,
+    "hash": "788CB8F75CC4A7309B61DDF43A235263D883F80E"
+  },
+  "configs/ui/pda.xml": {
+    "type": "file",
+    "size": 2861,
+    "hash": "91E7A66A377C6264C4A0D34CBBAECF9CF9F0B0F3"
+  },
+  "configs/ui/pda_16.xml": {
+    "type": "file",
+    "size": 3271,
+    "hash": "29B128AED56F4502A108821411416C82E1915228"
+  },
+  "configs/ui/pda_character.xml": {
+    "type": "file",
+    "size": 2012,
+    "hash": "87FE597C9C34CB4D6053B535284DAB3492384D50"
+  },
+  "configs/ui/pda_dialog_character.xml": {
+    "type": "file",
+    "size": 1188,
+    "hash": "3BF2B9D6BB0D363725435DF6FA2741159487B24F"
+  },
+  "configs/ui/pda_dialog_character_16.xml": {
+    "type": "file",
+    "size": 1188,
+    "hash": "9FAF4841A83AA4FB8D9D25C9B094EB5C885271C1"
+  },
+  "configs/ui/pda_fraction_war.xml": {
+    "type": "file",
+    "size": 6489,
+    "hash": "DBA5D801687995D2500316F723F71AB966A10676"
+  },
+  "configs/ui/pda_fraction_war_16.xml": {
+    "type": "file",
+    "size": 6786,
+    "hash": "7E47726BA7508BDE71E155B37D8A5B5E3D6366A9"
+  },
+  "configs/ui/pda_logs.xml": {
+    "type": "file",
+    "size": 3348,
+    "hash": "FAAD8334804270ACC8EC23E36134C048008947A5"
+  },
+  "configs/ui/pda_logs_16.xml": {
+    "type": "file",
+    "size": 3405,
+    "hash": "0ECAF7533881FFC4B7E4C52301F3E69CEAD551CC"
+  },
+  "configs/ui/pda_ranking.xml": {
+    "type": "file",
+    "size": 5660,
+    "hash": "8040E29CCDFFFFE26AE26A4360DCA0FFD5298F2C"
+  },
+  "configs/ui/pda_ranking_16.xml": {
+    "type": "file",
+    "size": 5764,
+    "hash": "2A505E89C256F575BE4C3DA934A72D7A8D6816A2"
+  },
+  "configs/ui/pda_tasks.xml": {
+    "type": "file",
+    "size": 15298,
+    "hash": "35EC3AEE8603323E6D343E4EAE3A5A2DB642118E"
+  },
+  "configs/ui/pda_tasks_16.xml": {
+    "type": "file",
+    "size": 15596,
+    "hash": "BEEDD8EB71EB12EA046BD848235D14DEDD793D2E"
+  },
+  "configs/ui/scopes.xml": {
+    "type": "file",
+    "size": 1102,
+    "hash": "553F993CFC4565B463BA72FB585D943DC27B081E"
+  },
+  "configs/ui/scopes_16.xml": {
+    "type": "file",
+    "size": 2442,
+    "hash": "276BBF9504EF3FE25BE15D5078DBB0480A47E021"
+  },
+  "configs/ui/scroll_bar.xml": {
+    "type": "file",
+    "size": 3992,
+    "hash": "92AD55E36D18CCAE81FC142E5E17AA6A0E1CE998"
+  },
+  "configs/ui/scroll_bar_16.xml": {
+    "type": "file",
+    "size": 4076,
+    "hash": "0F176414EEADC7A672E72310AC4CD427FDD603C8"
+  },
+  "configs/ui/server_info.xml": {
+    "type": "file",
+    "size": 1582,
+    "hash": "CB243A13A0E65E42450DFF696B6D665A60C6BCCB"
+  },
+  "configs/ui/skin_selector.xml": {
+    "type": "file",
+    "size": 4339,
+    "hash": "E99215629702003F5F2457B1FB1F9BAF1C024497"
+  },
+  "configs/ui/skin_selector_16.xml": {
+    "type": "file",
+    "size": 7362,
+    "hash": "1466F77A3CDE2A460FBFDE46411482957EDF4FE9"
+  },
+  "configs/ui/spawn.xml": {
+    "type": "file",
+    "size": 2761,
+    "hash": "8C27164997E878795F020FFB05583B1B2E8909CE"
+  },
+  "configs/ui/spawn_16.xml": {
+    "type": "file",
+    "size": 5018,
+    "hash": "2D8BE6B66DB11C5E0EC797AAAB34E953B8C6D2A2"
+  },
+  "configs/ui/stalkers_ranking_character.xml": {
+    "type": "file",
+    "size": 1453,
+    "hash": "91E92D4E3AF0B300F0A44D970FAD4F4E60393894"
+  },
+  "configs/ui/stalkers_ranking_character_16.xml": {
+    "type": "file",
+    "size": 1450,
+    "hash": "7924BA543C9055CD0D3DC8AD54E96646EF950411"
+  },
+  "configs/ui/statisticwnd.xml": {
+    "type": "file",
+    "size": 1808,
+    "hash": "A2AC2F91D529E742287965E7F085B6669EEE7D15"
+  },
+  "configs/ui/stats.xml": {
+    "type": "file",
+    "size": 5263,
+    "hash": "D320DDDF20CAC998769BED1E429DAF9378700183"
+  },
+  "configs/ui/stats_16.xml": {
+    "type": "file",
+    "size": 5287,
+    "hash": "632D9E6373E8B891C0A2CC26508336564648D996"
+  },
+  "configs/ui/strelok_progress.xml": {
+    "type": "file",
+    "size": 202,
+    "hash": "5BF087DFEF8F761FEEC0A3199FE1A5F31C4AC93B"
+  },
+  "configs/ui/talk.xml": {
+    "type": "file",
+    "size": 3092,
+    "hash": "CA2037C4C1814B42CD9AAE2EEC4CB8AB1A42BC4F"
+  },
+  "configs/ui/talk_16.xml": {
+    "type": "file",
+    "size": 3201,
+    "hash": "29C9B278E5DF17A61FC8F891C455F37ECE0BF5CE"
+  },
+  "configs/ui/talk_character.xml": {
+    "type": "file",
+    "size": 874,
+    "hash": "6B07169E1269500BDD0C24C599B2A550EFFD0DC8"
+  },
+  "configs/ui/talk_character_16.xml": {
+    "type": "file",
+    "size": 916,
+    "hash": "4F9CE959838B45A60744E6E6E024FA8E6F7EF1FD"
+  },
+  "configs/ui/trade_character.xml": {
+    "type": "file",
+    "size": 1150,
+    "hash": "3C2E1E351FE9B314C5C9AB1DE9BB34D760EEA582"
+  },
+  "configs/ui/ui_credits.xml": {
+    "type": "file",
+    "size": 714,
+    "hash": "C77B165EF69322AE27928A33A76FF5631D86FEB8"
+  },
+  "configs/ui/ui_credits_16.xml": {
+    "type": "file",
+    "size": 1032,
+    "hash": "C7F1F7F7D537AAB9BFB6AAFDEF31A450A7CCDFD2"
+  },
+  "configs/ui/ui_credits_base.xml": {
+    "type": "file",
+    "size": 59426,
+    "hash": "2175FB5A995087E8259F77646B8CFEBBA3EDFB59"
+  },
+  "configs/ui/ui_custom_msgs.xml": {
+    "type": "file",
+    "size": 11439,
+    "hash": "E095ED34E33F2CF10E12C3591F7CF385E59062AC"
+  },
+  "configs/ui/ui_detector_artefact.xml": {
+    "type": "file",
+    "size": 22727,
+    "hash": "3E7B58FDBFA6C2C6F878AB4024107F22A674FE27"
+  },
+  "configs/ui/ui_game_ahunt.xml": {
+    "type": "file",
+    "size": 3278,
+    "hash": "AB58609817A01E7C63745AA324A3864CCBC68ED1"
+  },
+  "configs/ui/ui_game_ahunt_16.xml": {
+    "type": "file",
+    "size": 3323,
+    "hash": "54B743BA3CF6BC4BA13FE51B33A961B03B3B2514"
+  },
+  "configs/ui/ui_game_cta.xml": {
+    "type": "file",
+    "size": 3278,
+    "hash": "AB58609817A01E7C63745AA324A3864CCBC68ED1"
+  },
+  "configs/ui/ui_game_cta_16.xml": {
+    "type": "file",
+    "size": 3323,
+    "hash": "54B743BA3CF6BC4BA13FE51B33A961B03B3B2514"
+  },
+  "configs/ui/ui_game_dm.xml": {
+    "type": "file",
+    "size": 2985,
+    "hash": "0DBDD24C2170511EA83B33233C2B70A9AE0A9000"
+  },
+  "configs/ui/ui_game_dm_16.xml": {
+    "type": "file",
+    "size": 3001,
+    "hash": "95B700560DA335D6F86BDE3380828B774AA8A774"
+  },
+  "configs/ui/ui_game_over.xml": {
+    "type": "file",
+    "size": 924,
+    "hash": "B8B79EA65B22C3084C0B5D8A9F57AE01EE6FAF1C"
+  },
+  "configs/ui/ui_game_tdm.xml": {
+    "type": "file",
+    "size": 3086,
+    "hash": "841A57938C9B0D664327A02F1BC751EDD1840D25"
+  },
+  "configs/ui/ui_game_tdm_16.xml": {
+    "type": "file",
+    "size": 3129,
+    "hash": "32F71C2BF786E53B9E2D11EF397CCBF9B78A3AF5"
+  },
+  "configs/ui/ui_keybinding.xml": {
+    "type": "file",
+    "size": 3258,
+    "hash": "8AEC591B2F2DBCCB26F1E38D521C932A409A072D"
+  },
+  "configs/ui/ui_mapinfo.xml": {
+    "type": "file",
+    "size": 353,
+    "hash": "2F7D7A705E47070794030FD0ED3DA3D17BCC791D"
+  },
+  "configs/ui/ui_mm_load_dlg.xml": {
+    "type": "file",
+    "size": 2349,
+    "hash": "B142000CF87CF1C3BBCD07816A221872A12515BA"
+  },
+  "configs/ui/ui_mm_load_dlg_16.xml": {
+    "type": "file",
+    "size": 2760,
+    "hash": "71238145D8E0F020B2243B495A81D0184BA68652"
+  },
+  "configs/ui/ui_mm_main.xml": {
+    "type": "file",
+    "size": 4541,
+    "hash": "7703FB35272AD2BC4FD31FD0A6AB0E7DC66269F8"
+  },
+  "configs/ui/ui_mm_main_16.xml": {
+    "type": "file",
+    "size": 4888,
+    "hash": "7ADCFFE7C7AE9FC955E48B1AD1BD353D36DF4A4E"
+  },
+  "configs/ui/ui_mm_mp.xml": {
+    "type": "file",
+    "size": 4672,
+    "hash": "175E244248D77B4465083790EA3B61697BDBB226"
+  },
+  "configs/ui/ui_mm_mp_16.xml": {
+    "type": "file",
+    "size": 6953,
+    "hash": "DFFFED87AB324F7C219AF510723C3FBC3ADEFEBF"
+  },
+  "configs/ui/ui_mm_mp_gamespy.xml": {
+    "type": "file",
+    "size": 7009,
+    "hash": "6353643848BA339BBACD45B1F29312194CBEFD24"
+  },
+  "configs/ui/ui_mm_mp_gamespy_16.xml": {
+    "type": "file",
+    "size": 7609,
+    "hash": "73F2B069BBADD5578D1A87F329E8509FAC3B7D5A"
+  },
+  "configs/ui/ui_mm_mp_localnet.xml": {
+    "type": "file",
+    "size": 2229,
+    "hash": "9590DAD533A6C3C05C432463A1A92F50C38CA912"
+  },
+  "configs/ui/ui_mm_mp_localnet_16.xml": {
+    "type": "file",
+    "size": 2660,
+    "hash": "9606F019A0645DE338149BBEA9AD34BEEC275DB8"
+  },
+  "configs/ui/ui_mm_mp_offline.xml": {
+    "type": "file",
+    "size": 4751,
+    "hash": "241240F88EF74258DF2BE4E26DFA6C8299190953"
+  },
+  "configs/ui/ui_mm_mp_offline_16.xml": {
+    "type": "file",
+    "size": 5073,
+    "hash": "98A8E5370819E0DCF4F5D8F636921A2F58F00EA3"
+  },
+  "configs/ui/ui_mm_mp_tabclient.xml": {
+    "type": "file",
+    "size": 7067,
+    "hash": "4E9390778D397ED842C85435859568669489CB37"
+  },
+  "configs/ui/ui_mm_mp_tabclient_16.xml": {
+    "type": "file",
+    "size": 7873,
+    "hash": "1BDEE916F2A7BB2F14E80D012239D60575A84538"
+  },
+  "configs/ui/ui_mm_mp_tabdemo.xml": {
+    "type": "file",
+    "size": 3563,
+    "hash": "D85CE86E5DCE4083E957A163AA295C48A996F237"
+  },
+  "configs/ui/ui_mm_mp_tabdemo_16.xml": {
+    "type": "file",
+    "size": 3337,
+    "hash": "E48B7187CC101A778B0F1C73DA105EB7C48363D6"
+  },
+  "configs/ui/ui_mm_mp_taboptions.xml": {
+    "type": "file",
+    "size": 12895,
+    "hash": "5A5FBA6C3BEA0A1D6B4250F175E47A0AED595F67"
+  },
+  "configs/ui/ui_mm_mp_taboptions_16.xml": {
+    "type": "file",
+    "size": 12849,
+    "hash": "DF33CD7D542B67985A8964B2DC9621501CDAA921"
+  },
+  "configs/ui/ui_mm_mp_tabprofile.xml": {
+    "type": "file",
+    "size": 6845,
+    "hash": "12BEA28ABB497F955E97889E5E3CA10699E3B6F8"
+  },
+  "configs/ui/ui_mm_mp_tabprofile_16.xml": {
+    "type": "file",
+    "size": 6395,
+    "hash": "B053D7B3C73B1D0A1B6238D44A1C61B3193A58E1"
+  },
+  "configs/ui/ui_mm_mp_tabserver.xml": {
+    "type": "file",
+    "size": 5005,
+    "hash": "27BD9F7FC3F4ABBE56E9A1384519883C2DF2A119"
+  },
+  "configs/ui/ui_mm_mp_tabserver_16.xml": {
+    "type": "file",
+    "size": 5122,
+    "hash": "54506632FA6737547C321A150CDA8F43FC57E4FF"
+  },
+  "configs/ui/ui_mm_opt.xml": {
+    "type": "file",
+    "size": 31666,
+    "hash": "18DF90FD99BAD2A143D0035B1F24FE55659D2D56"
+  },
+  "configs/ui/ui_mm_opt_16.xml": {
+    "type": "file",
+    "size": 32397,
+    "hash": "90AF3AA8A802E97FB9263F5FA4C99CE5A0B0198D"
+  },
+  "configs/ui/ui_mm_save_dlg.xml": {
+    "type": "file",
+    "size": 2117,
+    "hash": "F7264213F282FA02D3520F46DD1AF951DDF1AEEF"
+  },
+  "configs/ui/ui_mm_save_dlg_16.xml": {
+    "type": "file",
+    "size": 2417,
+    "hash": "C49EF6A97E5BC827299CBD0BC25A18437C5AB350"
+  },
+  "configs/ui/ui_mp_achivements.xml": {
+    "type": "file",
+    "size": 197,
+    "hash": "34EAE0BE92E4C9F1EB986D6EFAEA6FDD22864EAB"
+  },
+  "configs/ui/ui_mp_admin_menu.xml": {
+    "type": "file",
+    "size": 4125,
+    "hash": "1C9D8595E3E959DCF57AE25EEFE567216D5EDCED"
+  },
+  "configs/ui/ui_mp_awards.xml": {
+    "type": "file",
+    "size": 27383,
+    "hash": "8B3272BEB443F493004DBEF6623EB5FF40C67D04"
+  },
+  "configs/ui/ui_mp_awards_16.xml": {
+    "type": "file",
+    "size": 28641,
+    "hash": "65BA82DF738C2CBF292A7098D08037F69F2149A8"
+  },
+  "configs/ui/ui_numpad_wnd.xml": {
+    "type": "file",
+    "size": 2369,
+    "hash": "C8961A136D8E18E531C7F4CC55A46D4391DCCDC5"
+  },
+  "configs/ui/ui_scenes_dlg.xml": {
+    "type": "file",
+    "size": 3413,
+    "hash": "9FAFD0F2BE1DD1CBFFD8F3756A64DBAD4D670B46"
+  },
+  "configs/ui/ui_sleep_dialog.xml": {
+    "type": "file",
+    "size": 5430,
+    "hash": "EB9D3ED81505C1EE88015BEF93110D1FE0804B10"
+  },
+  "configs/ui/ui_sleep_dialog_16.xml": {
+    "type": "file",
+    "size": 5501,
+    "hash": "332AB929E90D4C260F212EA525B9C53A2195ECA2"
+  },
+  "configs/ui/ui_spawn_dlg.xml": {
+    "type": "file",
+    "size": 2884,
+    "hash": "5C36A928C659072C15A413F93114270CBCE837E3"
+  },
+  "configs/ui/ui_team_panels_ahunt.xml": {
+    "type": "file",
+    "size": 21830,
+    "hash": "5198387A124941FCDAB243CE098AC6A29062757E"
+  },
+  "configs/ui/ui_team_panels_ahunt_16.xml": {
+    "type": "file",
+    "size": 21827,
+    "hash": "3F58EEC910DEECEA015343CBF85F05061D90E2C9"
+  },
+  "configs/ui/ui_team_panels_cta.xml": {
+    "type": "file",
+    "size": 21832,
+    "hash": "C3FC953A6A1E4BBC29032FE0A01DEBBFC97B527E"
+  },
+  "configs/ui/ui_team_panels_cta_16.xml": {
+    "type": "file",
+    "size": 21827,
+    "hash": "3F58EEC910DEECEA015343CBF85F05061D90E2C9"
+  },
+  "configs/ui/ui_team_panels_dm.xml": {
+    "type": "file",
+    "size": 10267,
+    "hash": "99E831460B61CE10ADED5436717564A1335329B5"
+  },
+  "configs/ui/ui_team_panels_dm_16.xml": {
+    "type": "file",
+    "size": 10271,
+    "hash": "5F6600F0CCC054943A84AEF69ECD70BC8AE61952"
+  },
+  "configs/ui/ui_team_panels_tdm.xml": {
+    "type": "file",
+    "size": 20522,
+    "hash": "7BCC66C345CCE5E457D4AF96A306F658B97DC90F"
+  },
+  "configs/ui/ui_team_panels_tdm_16.xml": {
+    "type": "file",
+    "size": 20517,
+    "hash": "E2D9EF3A28CA890246E574BC6EC81391E2E10757"
+  },
+  "configs/ui/video_templ.xml": {
+    "type": "file",
+    "size": 219,
+    "hash": "F18976B9940F8D70A1FDA340840B298A0F131BF0"
+  },
+  "configs/ui/voting_category.xml": {
+    "type": "file",
+    "size": 11150,
+    "hash": "01FAA2C824F916E89A494ED92CFF0C6A75CD5517"
+  },
+  "configs/ui/voting_category_16.xml": {
+    "type": "file",
+    "size": 11402,
+    "hash": "BD59D0F62575C619A3B865FC6F3E95FB52E21270"
+  },
+  "configs/ui/zone_map.xml": {
+    "type": "file",
+    "size": 928,
+    "hash": "CBAD9A06693BC1E352EBB7D3E6B98FC9E5165435"
+  },
+  "configs/weapons/upgrades": {
+    "type": "folder",
+    "size": 492017,
+    "count": {
+      "folders": 0,
+      "files": 30
+    }
+  },
+  "configs/weapons/delayed_action_fuse.ltx": {
+    "type": "file",
+    "size": 115,
+    "hash": "63021B815D6A197C72DF848C36194CCA694D4F2C"
+  },
+  "configs/weapons/upgrades_properties.ltx": {
+    "type": "file",
+    "size": 9913,
+    "hash": "D7AF3B04150392DECA6ED6F2D93257E3AC9034A6"
+  },
+  "configs/weapons/w_abakan.ltx": {
+    "type": "file",
+    "size": 13275,
+    "hash": "E5FAE98F647CD69147BDD57110B2DC7A270D344C"
+  },
+  "configs/weapons/w_ak74.ltx": {
+    "type": "file",
+    "size": 13106,
+    "hash": "FAFC386B66FC46AA5EE45D0EFD47A57D0386D5BC"
+  },
+  "configs/weapons/w_ak74u.ltx": {
+    "type": "file",
+    "size": 12221,
+    "hash": "F1D91B0742CBF138CB234A58ABCA373E06C0E8A9"
+  },
+  "configs/weapons/w_beretta.ltx": {
+    "type": "file",
+    "size": 10108,
+    "hash": "C6E8A827BA4E253DBE2B5814A2497F666B80F910"
+  },
+  "configs/weapons/w_binoc.ltx": {
+    "type": "file",
+    "size": 5405,
+    "hash": "DE10864BB58C9AAF88BD07430C7CE99C05F79797"
+  },
+  "configs/weapons/w_bm16.ltx": {
+    "type": "file",
+    "size": 8457,
+    "hash": "42CDBF3F83EFDEFF2EC3542114E384BB20DF9A93"
+  },
+  "configs/weapons/w_bolt.ltx": {
+    "type": "file",
+    "size": 1773,
+    "hash": "0022AC3CC2C9AD288AC7D1AC2DAE1F8401BA604B"
+  },
+  "configs/weapons/w_colt1911.ltx": {
+    "type": "file",
+    "size": 8972,
+    "hash": "B3DC62B02004F7E8F0AE2663A110B4A10C207F88"
+  },
+  "configs/weapons/w_desert_eagle.ltx": {
+    "type": "file",
+    "size": 9228,
+    "hash": "D45427515DE82770EE4BF1AD98A52FAE50D45E05"
+  },
+  "configs/weapons/w_f1.ltx": {
+    "type": "file",
+    "size": 3048,
+    "hash": "72CBFB0E86C953B6F2F46B2D8510D5971F1550A2"
+  },
+  "configs/weapons/w_fn2000.ltx": {
+    "type": "file",
+    "size": 10985,
+    "hash": "C7932D235C6E5A0D914037F05A2A22BAD05EA144"
+  },
+  "configs/weapons/w_fort.ltx": {
+    "type": "file",
+    "size": 9144,
+    "hash": "4447A4CC7D4C68BCE0C8F1F350E765E71A894037"
+  },
+  "configs/weapons/w_g36.ltx": {
+    "type": "file",
+    "size": 10949,
+    "hash": "DDE0EFF4BB891A1FC20FD1133DC157839ED8C6D0"
+  },
+  "configs/weapons/w_gauss.ltx": {
+    "type": "file",
+    "size": 9163,
+    "hash": "76C3A09C933D5B28D69CF1D570D785166E083A97"
+  },
+  "configs/weapons/w_gd5.ltx": {
+    "type": "file",
+    "size": 3422,
+    "hash": "32D6B1C737540B3CBBFA67A06033F25300423F97"
+  },
+  "configs/weapons/w_groza.ltx": {
+    "type": "file",
+    "size": 13441,
+    "hash": "971D293F42CBED6949AF6D4748D6D3E4F5E4FDD0"
+  },
+  "configs/weapons/w_hpsa.ltx": {
+    "type": "file",
+    "size": 8733,
+    "hash": "5A9588A7B76FB7D235A52CFC90A28EED9A56CC70"
+  },
+  "configs/weapons/w_knife.ltx": {
+    "type": "file",
+    "size": 6945,
+    "hash": "B858E488AD3313B6F467F3E7E2EC93A9898E0067"
+  },
+  "configs/weapons/w_l85.ltx": {
+    "type": "file",
+    "size": 10650,
+    "hash": "E10446A86FA218F69335DB7F332B6E12A7273069"
+  },
+  "configs/weapons/w_lr300.ltx": {
+    "type": "file",
+    "size": 11873,
+    "hash": "38B8ED9A4D9CCDCB7231FACA512506C524CF6F4E"
+  },
+  "configs/weapons/w_mounted.ltx": {
+    "type": "file",
+    "size": 3551,
+    "hash": "3F7605F2284AEA99C7FAF77AC6B5DC91DB6CA477"
+  },
+  "configs/weapons/w_mp5.ltx": {
+    "type": "file",
+    "size": 12267,
+    "hash": "13DB22B9068766A118BC889A7CCD965FF59C5573"
+  },
+  "configs/weapons/w_pb.ltx": {
+    "type": "file",
+    "size": 8590,
+    "hash": "44479F4CA6471435DFB28F6CCFBF1C01577F4135"
+  },
+  "configs/weapons/w_pkm.ltx": {
+    "type": "file",
+    "size": 10196,
+    "hash": "CE37DE67884391079AA2408724B527A2EEA68E67"
+  },
+  "configs/weapons/w_pm.ltx": {
+    "type": "file",
+    "size": 9180,
+    "hash": "C3BB8EE8D1DBA26E55F0A0CC0FE033B9567EDF3A"
+  },
+  "configs/weapons/w_protecta.ltx": {
+    "type": "file",
+    "size": 8712,
+    "hash": "389C7E2D8A140303E3897DD2F3C71038DC4D0F93"
+  },
+  "configs/weapons/w_rg6.ltx": {
+    "type": "file",
+    "size": 6883,
+    "hash": "91141D28BCDE7270F0239D4F963485F5BB0ECF55"
+  },
+  "configs/weapons/w_rgd5.ltx": {
+    "type": "file",
+    "size": 3669,
+    "hash": "832CA168DF5AFDE55DCD76D0E2CEBBEC7B26A1DC"
+  },
+  "configs/weapons/w_rpg7.ltx": {
+    "type": "file",
+    "size": 8984,
+    "hash": "300E95968B9214E07E710967D8B0CC0F8EE8C768"
+  },
+  "configs/weapons/w_sig220.ltx": {
+    "type": "file",
+    "size": 10659,
+    "hash": "D9779325AA9306BB3E0F740853ECC866B8EB6E56"
+  },
+  "configs/weapons/w_sig550.ltx": {
+    "type": "file",
+    "size": 12046,
+    "hash": "C2FDC154C501A553CC8382C233411C5585FBFA90"
+  },
+  "configs/weapons/w_spas12.ltx": {
+    "type": "file",
+    "size": 9540,
+    "hash": "49B79FAC8700D4017A09BB1A08DA3A3413CF06B4"
+  },
+  "configs/weapons/w_svd.ltx": {
+    "type": "file",
+    "size": 10060,
+    "hash": "79639C42E3D0E0EBB196D4B549A72E59C2A7A35D"
+  },
+  "configs/weapons/w_svu.ltx": {
+    "type": "file",
+    "size": 10248,
+    "hash": "51CC10F9548C9BC3695F871E37844AB07A13D399"
+  },
+  "configs/weapons/w_toz34.ltx": {
+    "type": "file",
+    "size": 8330,
+    "hash": "CBD1BF7A8DE1C08910820FD36B49891EEFADA1AE"
+  },
+  "configs/weapons/w_usp45.ltx": {
+    "type": "file",
+    "size": 11697,
+    "hash": "78B8120D28FA403901638D109AE1EB50C2F829FD"
+  },
+  "configs/weapons/w_val.ltx": {
+    "type": "file",
+    "size": 10331,
+    "hash": "BA49F036A3A8C6DDF400DAB93B35982F6DB95A44"
+  },
+  "configs/weapons/w_vintorez.ltx": {
+    "type": "file",
+    "size": 12585,
+    "hash": "9B7AEF3C1AC61C52D90CC1B412DDD6213BB24FC7"
+  },
+  "configs/weapons/w_walther.ltx": {
+    "type": "file",
+    "size": 10317,
+    "hash": "2FFCC1B1843D40F66079659836C844DB9451D5D4"
+  },
+  "configs/weapons/w_wincheaster1300.ltx": {
+    "type": "file",
+    "size": 8223,
+    "hash": "99D3E6E3AB4AF3315CF35096A8DF8D0FD0C7ECC9"
+  },
+  "configs/weapons/weapon_upgrades.ltx": {
+    "type": "file",
+    "size": 17391,
+    "hash": "7B63C0560B42A2CEE6A5FE236A30F57404A9E7B3"
+  },
+  "configs/weapons/weapons.ltx": {
+    "type": "file",
+    "size": 51070,
+    "hash": "0854A9C96D76FFAF8C1E010A157D5E42ABA939A4"
+  },
+  "levels/jupiter": {
+    "type": "folder",
+    "size": 264576646,
+    "count": {
+      "folders": 2,
+      "files": 46
+    }
+  },
+  "levels/jupiter_underground": {
+    "type": "folder",
+    "size": 62584665,
+    "count": {
+      "folders": 1,
+      "files": 20
+    }
+  },
+  "levels/labx8": {
+    "type": "folder",
+    "size": 26561519,
+    "count": {
+      "folders": 0,
+      "files": 21
+    }
+  },
+  "levels/mp_agroprom": {
+    "type": "folder",
+    "size": 32433639,
+    "count": {
+      "folders": 2,
+      "files": 22
+    }
+  },
+  "levels/mp_atp": {
+    "type": "folder",
+    "size": 42013102,
+    "count": {
+      "folders": 1,
+      "files": 23
+    }
+  },
+  "levels/mp_autostation": {
+    "type": "folder",
+    "size": 73371140,
+    "count": {
+      "folders": 2,
+      "files": 23
+    }
+  },
+  "levels/mp_bath": {
+    "type": "folder",
+    "size": 31655816,
+    "count": {
+      "folders": 1,
+      "files": 20
+    }
+  },
+  "levels/mp_darkvalley": {
+    "type": "folder",
+    "size": 28335637,
+    "count": {
+      "folders": 2,
+      "files": 22
+    }
+  },
+  "levels/mp_factory": {
+    "type": "folder",
+    "size": 50699679,
+    "count": {
+      "folders": 1,
+      "files": 24
+    }
+  },
+  "levels/mp_firestation": {
+    "type": "folder",
+    "size": 32515629,
+    "count": {
+      "folders": 1,
+      "files": 25
+    }
+  },
+  "levels/mp_garbage": {
+    "type": "folder",
+    "size": 45217080,
+    "count": {
+      "folders": 2,
+      "files": 23
+    }
+  },
+  "levels/mp_limansk": {
+    "type": "folder",
+    "size": 64895505,
+    "count": {
+      "folders": 2,
+      "files": 28
+    }
+  },
+  "levels/mp_lost_village": {
+    "type": "folder",
+    "size": 49429775,
+    "count": {
+      "folders": 1,
+      "files": 24
+    }
+  },
+  "levels/mp_pool": {
+    "type": "folder",
+    "size": 6842678,
+    "count": {
+      "folders": 0,
+      "files": 14
+    }
+  },
+  "levels/mp_pripyat": {
+    "type": "folder",
+    "size": 38074329,
+    "count": {
+      "folders": 1,
+      "files": 22
+    }
+  },
+  "levels/mp_railroad": {
+    "type": "folder",
+    "size": 68558114,
+    "count": {
+      "folders": 2,
+      "files": 30
+    }
+  },
+  "levels/mp_rembasa": {
+    "type": "folder",
+    "size": 36956396,
+    "count": {
+      "folders": 1,
+      "files": 24
+    }
+  },
+  "levels/mp_rostok": {
+    "type": "folder",
+    "size": 65625852,
+    "count": {
+      "folders": 2,
+      "files": 24
+    }
+  },
+  "levels/mp_sport_center": {
+    "type": "folder",
+    "size": 19453116,
+    "count": {
+      "folders": 0,
+      "files": 20
+    }
+  },
+  "levels/mp_workshop": {
+    "type": "folder",
+    "size": 47920802,
+    "count": {
+      "folders": 1,
+      "files": 25
+    }
+  },
+  "levels/pripyat": {
+    "type": "folder",
+    "size": 256628922,
+    "count": {
+      "folders": 2,
+      "files": 46
+    }
+  },
+  "levels/zaton": {
+    "type": "folder",
+    "size": 284933439,
+    "count": {
+      "folders": 2,
+      "files": 49
+    }
+  },
+  "scripts/_g.script": {
+    "type": "file",
+    "size": 23059,
+    "hash": "98C2D719C2E534C79C8A75595AB2F510FD12D5C3"
+  },
+  "scripts/actor_menu.script": {
+    "type": "file",
+    "size": 1977,
+    "hash": "8C9F09FB6964AA908CDC4B61528E28F02F31F612"
+  },
+  "scripts/actor_proxy.script": {
+    "type": "file",
+    "size": 1905,
+    "hash": "A1D107467B3022BE2CC64367127C43C85FAE5DBA"
+  },
+  "scripts/benchmark.script": {
+    "type": "file",
+    "size": 1405,
+    "hash": "B18CF3F60035E8D92C3EF717B092FE20AA7CC382"
+  },
+  "scripts/bind_anomaly_field.script": {
+    "type": "file",
+    "size": 1557,
+    "hash": "A4CCF5F65939B5445338F332CB0240B73727B12B"
+  },
+  "scripts/bind_anomaly_zone.script": {
+    "type": "file",
+    "size": 16065,
+    "hash": "AB9E746D81227DCC40761AD484AA35684073661B"
+  },
+  "scripts/bind_artefact.script": {
+    "type": "file",
+    "size": 2196,
+    "hash": "A6CD422BD73F37AE4BF052633BDF80BFFDCDC0CB"
+  },
+  "scripts/bind_camp.script": {
+    "type": "file",
+    "size": 1702,
+    "hash": "67493A950AADEFE3236A4756F1210218B03E74DD"
+  },
+  "scripts/bind_campfire.script": {
+    "type": "file",
+    "size": 2714,
+    "hash": "E953B9ECCF0159067E888473180832F923483027"
+  },
+  "scripts/bind_crow.script": {
+    "type": "file",
+    "size": 3190,
+    "hash": "2303D33B271DD70C6E0338546D64D5A7A4A9A733"
+  },
+  "scripts/bind_door_labx8.script": {
+    "type": "file",
+    "size": 7533,
+    "hash": "AB87F938832834D37ABC68BB5FEC94A7BE6DFB36"
+  },
+  "scripts/bind_faction.script": {
+    "type": "file",
+    "size": 669,
+    "hash": "B00FDAD75BFAA92A602D55AD8F84E22383CBB33A"
+  },
+  "scripts/bind_heli.script": {
+    "type": "file",
+    "size": 6786,
+    "hash": "C794C66EA145905E17AAE1F5C38E7F0B56DFDFB6"
+  },
+  "scripts/bind_level_changer.script": {
+    "type": "file",
+    "size": 2482,
+    "hash": "2CE91CDD6152F2699E9AFFD50DE92D3BB2C3985B"
+  },
+  "scripts/bind_monster.script": {
+    "type": "file",
+    "size": 11503,
+    "hash": "9F51609FA594D434F548D197B6B4CB022CF27744"
+  },
+  "scripts/bind_physic_object.script": {
+    "type": "file",
+    "size": 6460,
+    "hash": "6B5E0A5987494517D9CBB1394BA6B7B63F9E0557"
+  },
+  "scripts/bind_restrictor.script": {
+    "type": "file",
+    "size": 3473,
+    "hash": "370BFFA21E2DF1FEC47C076358C50212BB158443"
+  },
+  "scripts/bind_signal_light.script": {
+    "type": "file",
+    "size": 3996,
+    "hash": "E4ECA3BEB07F671443FF05E161985CFF4D07B87D"
+  },
+  "scripts/bind_smart_cover.script": {
+    "type": "file",
+    "size": 1022,
+    "hash": "E513506977CF2A13B48548F5DD3CED52C4C4AFE3"
+  },
+  "scripts/bind_smart_terrain.script": {
+    "type": "file",
+    "size": 2100,
+    "hash": "1A6C4479F77BE508915892386876DE1D0D7F9E28"
+  },
+  "scripts/bind_stalker.script": {
+    "type": "file",
+    "size": 19492,
+    "hash": "9A101C3D02AD9D1D85AF0FFA83633B484C0094AA"
+  },
+  "scripts/cam_effector_sets.script": {
+    "type": "file",
+    "size": 7679,
+    "hash": "2FCBEE1F1086520EF8A84D6B7D9AC6BE396756BF"
+  },
+  "scripts/ce_new_attachable_item.script": {
+    "type": "file",
+    "size": 294,
+    "hash": "918BDC2B79248C54E1E57C77C2B04026B8612F68"
+  },
+  "scripts/ce_new_game_dm.script": {
+    "type": "file",
+    "size": 527,
+    "hash": "195C6E7DF4E06F746DB67B1FB794A8A1A7993FC3"
+  },
+  "scripts/ce_switcher.script": {
+    "type": "file",
+    "size": 2088,
+    "hash": "4267429E92277757A3B8159654377B7AD1B4EC13"
+  },
+  "scripts/check_logic_path.script": {
+    "type": "file",
+    "size": 3903,
+    "hash": "8887B85BBF5C00E1F91E3066C5FBCA4CF0B5242F"
+  },
+  "scripts/class_registrator.script": {
+    "type": "file",
+    "size": 11286,
+    "hash": "F4D7144157DED687B7BA48F17739300EEC2C7190"
+  },
+  "scripts/combat_restrictor.script": {
+    "type": "file",
+    "size": 1644,
+    "hash": "909DD4B591A3D9B9F73EC627E13CDF1EF1F2CCEE"
+  },
+  "scripts/cover_manager.script": {
+    "type": "file",
+    "size": 5502,
+    "hash": "B050AFD7C5DC632BA5C3FDC9689F2F4D0B15113E"
+  },
+  "scripts/db.script": {
+    "type": "file",
+    "size": 2339,
+    "hash": "4F6881D0F61DB104F10559D3166AAC6EEE02BECE"
+  },
+  "scripts/death_manager.script": {
+    "type": "file",
+    "size": 7778,
+    "hash": "B03D7E51C857656F9F18A5F3B2C0AF6939D4F729"
+  },
+  "scripts/dialog_manager.script": {
+    "type": "file",
+    "size": 32981,
+    "hash": "11218BA1AC327D769A42C0905ED88FF63DD50449"
+  },
+  "scripts/dialogs.script": {
+    "type": "file",
+    "size": 31661,
+    "hash": "ED84AB0D3B8C0229A5A2BA1017E5E75495BC22E7"
+  },
+  "scripts/dialogs_jupiter.script": {
+    "type": "file",
+    "size": 49095,
+    "hash": "72F0CB5721705D49F42110FBDA5992763B87AED0"
+  },
+  "scripts/dialogs_pripyat.script": {
+    "type": "file",
+    "size": 9056,
+    "hash": "050645A36F77F19C7017A2EE72189BD2C3519A36"
+  },
+  "scripts/dialogs_zaton.script": {
+    "type": "file",
+    "size": 57501,
+    "hash": "46036DFBC5D53C4EBE769A907E35DBEBA4760548"
+  },
+  "scripts/game_registrator.script": {
+    "type": "file",
+    "size": 932,
+    "hash": "88903BCFB30D70084FF995740ADE2A09562B0B2F"
+  },
+  "scripts/game_relations.script": {
+    "type": "file",
+    "size": 10777,
+    "hash": "1207082771B2D2C7A1A5BAAC19536E403C360B10"
+  },
+  "scripts/game_stats.script": {
+    "type": "file",
+    "size": 5231,
+    "hash": "4F69267FBFAE7F3BC7F6D5DDB304793B6B7704EE"
+  },
+  "scripts/game_types.script": {
+    "type": "file",
+    "size": 761,
+    "hash": "B5F44F0FD440B630AB362308F6380E93C06AB86A"
+  },
+  "scripts/gulag_general.script": {
+    "type": "file",
+    "size": 36354,
+    "hash": "6B8C1CFD301BCD6B1F954CA66A370BD10CE84B98"
+  },
+  "scripts/heli_combat.script": {
+    "type": "file",
+    "size": 25378,
+    "hash": "3EDDD9EF55300E967B8C28EFB28A96B8639174D5"
+  },
+  "scripts/heli_fire.script": {
+    "type": "file",
+    "size": 6380,
+    "hash": "DE24402718AA82FBF08FBC0EB2A3F483F67A8D4F"
+  },
+  "scripts/heli_fly.script": {
+    "type": "file",
+    "size": 6595,
+    "hash": "5B637F023DF5D0328A6D78D7574BE9A430DDD7B3"
+  },
+  "scripts/heli_look.script": {
+    "type": "file",
+    "size": 2179,
+    "hash": "DE93C18E8F7A22E8A5A9A7102A693532B022DBB2"
+  },
+  "scripts/heli_move.script": {
+    "type": "file",
+    "size": 11132,
+    "hash": "BE95592A77312ECCD1C34C4E534FBF40D8BF6246"
+  },
+  "scripts/heli_snd.script": {
+    "type": "file",
+    "size": 2213,
+    "hash": "4898BCB4C6D1AD79F7EC0015DF1199D10CAE2415"
+  },
+  "scripts/inventory_upgrades.script": {
+    "type": "file",
+    "size": 8308,
+    "hash": "DA79BEAE464133AA54BE67A5CCB719790E556D2A"
+  },
+  "scripts/jump_level.script": {
+    "type": "file",
+    "size": 824,
+    "hash": "8B2F18028B52929AE793AD60C013A8377DB39F05"
+  },
+  "scripts/lain_test_bl.script": {
+    "type": "file",
+    "size": 179,
+    "hash": "C6A39BE949337E27A17C3E22ED8DD2937FCD2249"
+  },
+  "scripts/level_psy_antenna.script": {
+    "type": "file",
+    "size": 7090,
+    "hash": "1911E587928FA131107ED8BE4A56BF1D061046F3"
+  },
+  "scripts/level_weathers.script": {
+    "type": "file",
+    "size": 7771,
+    "hash": "F3FD8C99BC0AB79D059E221A70B1B1B1BEDD7B20"
+  },
+  "scripts/loadscreen.script": {
+    "type": "file",
+    "size": 3879,
+    "hash": "4C6689AA2B0E444B355EA0A02352C6587907CFDC"
+  },
+  "scripts/lua_help.script": {
+    "type": "file",
+    "size": 256384,
+    "hash": "279B9CEACCF71DB0D00AFFAF42642222C019B0C2"
+  },
+  "scripts/memusage.script": {
+    "type": "file",
+    "size": 242,
+    "hash": "42CCA0A824E7967D73CC451393F8734B771A0DFC"
+  },
+  "scripts/mob_camp.script": {
+    "type": "file",
+    "size": 11238,
+    "hash": "32F8597042FA145495BE76638AE5781220AD86D8"
+  },
+  "scripts/mob_combat.script": {
+    "type": "file",
+    "size": 1600,
+    "hash": "9642A7DD8B1567E704EBCDA669E89ED9D0922FB8"
+  },
+  "scripts/mob_death.script": {
+    "type": "file",
+    "size": 1539,
+    "hash": "07355134DC8C1FCC4FE42A861208CAE73366F64E"
+  },
+  "scripts/mob_home.script": {
+    "type": "file",
+    "size": 5265,
+    "hash": "4176FA227973BA7E01EA1360CADFD33E5E3A4D52"
+  },
+  "scripts/mob_jump.script": {
+    "type": "file",
+    "size": 4347,
+    "hash": "1C43CF3FFEB04DDFAA1B7B49A51D2695AC4B4024"
+  },
+  "scripts/mob_remark.script": {
+    "type": "file",
+    "size": 5342,
+    "hash": "D16C83E0124118F05088D69D5B61439F1E5893ED"
+  },
+  "scripts/mob_state_mgr.script": {
+    "type": "file",
+    "size": 850,
+    "hash": "4F9CBC468F45180C43F9E5B6B5C25EEF0B4F1C0E"
+  },
+  "scripts/mob_walker.script": {
+    "type": "file",
+    "size": 9735,
+    "hash": "770AB95EBCBA108BA58FD35D93E7CC676E2E0CE3"
+  },
+  "scripts/modules.script": {
+    "type": "file",
+    "size": 4849,
+    "hash": "83BF4C956CA21A2AD6146BDB14A0E3E142176BA3"
+  },
+  "scripts/move_mgr.script": {
+    "type": "file",
+    "size": 20607,
+    "hash": "536DB92CEEEED7D418EA248D5FA84744638E61E8"
+  },
+  "scripts/news_manager.script": {
+    "type": "file",
+    "size": 9814,
+    "hash": "6923EF0A346A6C83CD1C7F2B23004B72CFC09D1A"
+  },
+  "scripts/object_collection.script": {
+    "type": "file",
+    "size": 2484,
+    "hash": "2F8BA93D610C579F2D66B7AD065B4D2C47848767"
+  },
+  "scripts/outro_bad.script": {
+    "type": "file",
+    "size": 460,
+    "hash": "9246FFE631F1F58ABF26B7002F7DA83DFA71CD6E"
+  },
+  "scripts/outro_balanced_good.script": {
+    "type": "file",
+    "size": 1002,
+    "hash": "F7B7519F44B5125782200FF45442FA3E91FF02D3"
+  },
+  "scripts/outro_cond.script": {
+    "type": "file",
+    "size": 5568,
+    "hash": "7D8E23CEE4DBEEBE6BE720B3855F7C3DC8065A41"
+  },
+  "scripts/outro_good.script": {
+    "type": "file",
+    "size": 1164,
+    "hash": "499C5990838D55EAC16AFAA9CC3B58BA5B2EE1AE"
+  },
+  "scripts/pda.script": {
+    "type": "file",
+    "size": 12588,
+    "hash": "E9B9CF0FA30B4DCEBAF474B17D1B601FE55E56F3"
+  },
+  "scripts/ph_appforce.script": {
+    "type": "file",
+    "size": 2229,
+    "hash": "61F1C9FD2F11574B043212EB4370EEAD27A904B9"
+  },
+  "scripts/ph_button.script": {
+    "type": "file",
+    "size": 2918,
+    "hash": "8446BBFA9E452552E278ED9E1F8EEF8745F3CE71"
+  },
+  "scripts/ph_code.script": {
+    "type": "file",
+    "size": 3121,
+    "hash": "79E39B2FED5A51C6EA577F1DAAB8E255CE94352E"
+  },
+  "scripts/ph_death.script": {
+    "type": "file",
+    "size": 1512,
+    "hash": "CFB8884BE0C93B4709A3765B2CD7CADA8176229E"
+  },
+  "scripts/ph_door.script": {
+    "type": "file",
+    "size": 11842,
+    "hash": "614DF64BBC4CAB7FA1D77D13D5D2108CB2F62373"
+  },
+  "scripts/ph_hit.script": {
+    "type": "file",
+    "size": 3209,
+    "hash": "AA74C3E937ED4A44D1C2E03BCD5BAC6C423717B1"
+  },
+  "scripts/ph_idle.script": {
+    "type": "file",
+    "size": 2911,
+    "hash": "2E0F02F2FE6938A99E44F38ACD21EED77D24C9C4"
+  },
+  "scripts/ph_minigun.script": {
+    "type": "file",
+    "size": 15845,
+    "hash": "1C790618B681C86DF90287053C03E8D6DE6A01E3"
+  },
+  "scripts/ph_on_hit.script": {
+    "type": "file",
+    "size": 2162,
+    "hash": "6DF265335415D9338D0E588076BF3A80806A6F5E"
+  },
+  "scripts/ph_oscillate.script": {
+    "type": "file",
+    "size": 3901,
+    "hash": "CEC58AD051AC81347294AE638433508CFEADF4FB"
+  },
+  "scripts/ph_sound.script": {
+    "type": "file",
+    "size": 4048,
+    "hash": "588EFA2A21A2D092499505979417CAF18976B0EC"
+  },
+  "scripts/phantom_manager.script": {
+    "type": "file",
+    "size": 801,
+    "hash": "1C9CEC23FAA0884DA4ADA9C5B668D027A2BF5933"
+  },
+  "scripts/post_combat_idle.script": {
+    "type": "file",
+    "size": 5149,
+    "hash": "D0643A44065361ED403219936D022B6AD3169F71"
+  },
+  "scripts/profiler.script": {
+    "type": "file",
+    "size": 5248,
+    "hash": "787764B54CCAB283C8AAA61F36B6E547A2316205"
+  },
+  "scripts/ranks.script": {
+    "type": "file",
+    "size": 2217,
+    "hash": "36B28E2F4742BB9619B7D6FA81CE30307E8AEE05"
+  },
+  "scripts/release_body_manager.script": {
+    "type": "file",
+    "size": 6109,
+    "hash": "319C87A43098EB99519FB31B4B07DF2851AD8DE5"
+  },
+  "scripts/restrictor_manager.script": {
+    "type": "file",
+    "size": 4428,
+    "hash": "4323F50EA1E6B12C53B1C3E95A8449D30B1D908B"
+  },
+  "scripts/se_actor.script": {
+    "type": "file",
+    "size": 5513,
+    "hash": "DFFB04945A61ED528E57E8AA0843B674FED0AE0D"
+  },
+  "scripts/se_artefact.script": {
+    "type": "file",
+    "size": 1380,
+    "hash": "FBE11AFC5CBB937AE78908D53835C6AD89F5F768"
+  },
+  "scripts/se_heli.script": {
+    "type": "file",
+    "size": 579,
+    "hash": "43D78ECD5C7DD62D079F307CEF9F473297C94A7F"
+  },
+  "scripts/se_item.script": {
+    "type": "file",
+    "size": 16856,
+    "hash": "A002F5418D5343BF6C6A8CD4CEF50C7DF87C2DA4"
+  },
+  "scripts/se_level_changer.script": {
+    "type": "file",
+    "size": 1303,
+    "hash": "BCAD2CA66B10CEC52B08B8208805337B5FD94974"
+  },
+  "scripts/se_monster.script": {
+    "type": "file",
+    "size": 4596,
+    "hash": "A90E991585D54EE269B495DA45508550E876B88C"
+  },
+  "scripts/se_new_attachable_item.script": {
+    "type": "file",
+    "size": 17591,
+    "hash": "88E143D1E20B02976071B826EDA294575F33232D"
+  },
+  "scripts/se_smart_cover.script": {
+    "type": "file",
+    "size": 4535,
+    "hash": "7455D34959466759E58EC39BBECDEEA4CD5987C6"
+  },
+  "scripts/se_squad_group.script": {
+    "type": "file",
+    "size": 1107,
+    "hash": "0D2B10D5CCBD878FE6041EDD25E01AB2E9B07D61"
+  },
+  "scripts/se_stalker.script": {
+    "type": "file",
+    "size": 4780,
+    "hash": "97884D56FA7A39525F923BD4FD4F414D11B2077F"
+  },
+  "scripts/se_zones.script": {
+    "type": "file",
+    "size": 5963,
+    "hash": "58F04EB3CAA5828B8BAB51E4AC737CF57796DC0C"
+  },
+  "scripts/sim_board.script": {
+    "type": "file",
+    "size": 19727,
+    "hash": "9B4BA86A7A8BFB0C41E4C674F68BD05081C5D610"
+  },
+  "scripts/sim_faction_brain_human.script": {
+    "type": "file",
+    "size": 14361,
+    "hash": "EC84629E5398BEC1F36CC2047026AAFDCE50F371"
+  },
+  "scripts/sim_faction_brain_mutant.script": {
+    "type": "file",
+    "size": 4079,
+    "hash": "B51007F5D08B1CECF06A2E403099177732CB68CD"
+  },
+  "scripts/sim_objects.script": {
+    "type": "file",
+    "size": 2950,
+    "hash": "F5B64EE88D2E2E1549C4C9ACA018D730C4A63A62"
+  },
+  "scripts/sim_squad_actions.script": {
+    "type": "file",
+    "size": 2965,
+    "hash": "D41406CAAA1C807DEE647A21423D2A50B24B8259"
+  },
+  "scripts/sim_squad_generic.script": {
+    "type": "file",
+    "size": 1980,
+    "hash": "415EE3FA06DDD26999EF23288C848BE88E4CE01E"
+  },
+  "scripts/sim_squad_scripted.script": {
+    "type": "file",
+    "size": 36167,
+    "hash": "D08B20729B3C2A2A671199CCA528836E22F26CA3"
+  },
+  "scripts/simulation_objects.script": {
+    "type": "file",
+    "size": 3387,
+    "hash": "B7A625FBD0BE1BF4164143D0CE5810E96B0EA75E"
+  },
+  "scripts/smart_covers.script": {
+    "type": "file",
+    "size": 18110,
+    "hash": "36A34767E61A4F1B70B382DABB0F3AA53B5091B7"
+  },
+  "scripts/smart_covers_anim_pri_a22.script": {
+    "type": "file",
+    "size": 1358,
+    "hash": "1218C776265775939D52844752617279528D19BA"
+  },
+  "scripts/smart_covers_animpoint_pri_a15.script": {
+    "type": "file",
+    "size": 1303,
+    "hash": "F181A996ED1DA368F1F3C1F510DE7DAB31A454B2"
+  },
+  "scripts/smart_covers_animpoint_sit_high.script": {
+    "type": "file",
+    "size": 1399,
+    "hash": "FF71E179D3264F6B04790D5F1B0D2665286C9CD9"
+  },
+  "scripts/smart_covers_animpoint_sit_low.script": {
+    "type": "file",
+    "size": 1393,
+    "hash": "BFE6DCEB5657FEEC5ABB1117F034C1514EFF07C3"
+  },
+  "scripts/smart_covers_animpoint_sit_normal.script": {
+    "type": "file",
+    "size": 1411,
+    "hash": "61C0E9BFA29F6B2FF0AAC43BE11C1E1597E37F81"
+  },
+  "scripts/smart_covers_animpoint_stay_table.script": {
+    "type": "file",
+    "size": 1411,
+    "hash": "1911BA2359E430BD387BE27B52FB01CF38CE98D6"
+  },
+  "scripts/smart_covers_animpoint_stay_wall.script": {
+    "type": "file",
+    "size": 1405,
+    "hash": "888BB4625F3B2B813EDC8563947291516B793903"
+  },
+  "scripts/smart_covers_combat.script": {
+    "type": "file",
+    "size": 22840,
+    "hash": "A8A0773D4A67B6C7A4CF88632DA5460D617CDE46"
+  },
+  "scripts/smart_covers_combat_front.script": {
+    "type": "file",
+    "size": 16368,
+    "hash": "78408E508E48B9358F4C33A0DDA3C4610D5F9F7F"
+  },
+  "scripts/smart_covers_combat_prone.script": {
+    "type": "file",
+    "size": 1327,
+    "hash": "137685A4476ED22CD9E528AF0FB5BF9F5A22DD5A"
+  },
+  "scripts/smart_covers_loophole_anim_pri_a22.script": {
+    "type": "file",
+    "size": 2264,
+    "hash": "BD2E4236463CE88D7DC6C49951BE9045B44DD74C"
+  },
+  "scripts/smart_covers_loophole_animpoint_pri_a15.script": {
+    "type": "file",
+    "size": 2009,
+    "hash": "4FFB041F5BEDD24293AD791A8E31A3E6C36D4DCD"
+  },
+  "scripts/smart_covers_loophole_animpoint_sit_high.script": {
+    "type": "file",
+    "size": 2174,
+    "hash": "BFAADFC621B37612D3E085D049B047EFEA7F92DF"
+  },
+  "scripts/smart_covers_loophole_animpoint_sit_low.script": {
+    "type": "file",
+    "size": 2149,
+    "hash": "2DB30EF008DA7B903D383C64EDC6D1E7981CB672"
+  },
+  "scripts/smart_covers_loophole_animpoint_sit_normal.script": {
+    "type": "file",
+    "size": 2200,
+    "hash": "EB6BD319A0AEDD580D7185D36EFAD1E9BC669521"
+  },
+  "scripts/smart_covers_loophole_animpoint_stay_table.script": {
+    "type": "file",
+    "size": 2200,
+    "hash": "1CC6CE3A957B88EE73E9926F7A17C45E3F9F23A4"
+  },
+  "scripts/smart_covers_loophole_animpoint_stay_wall.script": {
+    "type": "file",
+    "size": 2187,
+    "hash": "EDEBF12C12F635A65D352FED9CA1CF1D7D157A2F"
+  },
+  "scripts/smart_covers_loophole_crouch_back.script": {
+    "type": "file",
+    "size": 6726,
+    "hash": "DC4A80D546ACB6ED6B79DCA87E8EA4EDEBA0531B"
+  },
+  "scripts/smart_covers_loophole_crouch_front.script": {
+    "type": "file",
+    "size": 6826,
+    "hash": "5B9536EF2D4D86931B7BCF44255B32CEECFE45C8"
+  },
+  "scripts/smart_covers_loophole_crouch_front_left.script": {
+    "type": "file",
+    "size": 3148,
+    "hash": "FB712B72E63EB59E0EE39F234D3A0CAE47F55D3D"
+  },
+  "scripts/smart_covers_loophole_crouch_front_right.script": {
+    "type": "file",
+    "size": 6922,
+    "hash": "6954A4D183495E49448C2F323971B69ADFCA022C"
+  },
+  "scripts/smart_covers_loophole_crouch_left.script": {
+    "type": "file",
+    "size": 6726,
+    "hash": "DC4A80D546ACB6ED6B79DCA87E8EA4EDEBA0531B"
+  },
+  "scripts/smart_covers_loophole_crouch_right.script": {
+    "type": "file",
+    "size": 6726,
+    "hash": "DC4A80D546ACB6ED6B79DCA87E8EA4EDEBA0531B"
+  },
+  "scripts/smart_covers_loophole_prone.script": {
+    "type": "file",
+    "size": 2333,
+    "hash": "7367DE7FCCEB7FEC91BD09EEEC097C87CEFC320D"
+  },
+  "scripts/smart_covers_loophole_stand_back.script": {
+    "type": "file",
+    "size": 6707,
+    "hash": "D307C4415E6F9719A1833E960FA02E52038E4804"
+  },
+  "scripts/smart_covers_loophole_stand_front_left.script": {
+    "type": "file",
+    "size": 6893,
+    "hash": "72DBE73BD8198A337E0F529FFF3067271225F16B"
+  },
+  "scripts/smart_covers_loophole_stand_front_right.script": {
+    "type": "file",
+    "size": 6907,
+    "hash": "BD82E5BDC44124A54E200883FECEFA13FD61E511"
+  },
+  "scripts/smart_covers_loophole_stand_left.script": {
+    "type": "file",
+    "size": 6707,
+    "hash": "D307C4415E6F9719A1833E960FA02E52038E4804"
+  },
+  "scripts/smart_covers_loophole_stand_right.script": {
+    "type": "file",
+    "size": 6707,
+    "hash": "D307C4415E6F9719A1833E960FA02E52038E4804"
+  },
+  "scripts/smart_names.script": {
+    "type": "file",
+    "size": 947,
+    "hash": "26B9F70F2A69A9E0535B4CE7A23ED2B21F707530"
+  },
+  "scripts/smart_terrain.script": {
+    "type": "file",
+    "size": 48098,
+    "hash": "8D69453F6BFC0237E53F693C0BDAD51468C9FCDB"
+  },
+  "scripts/smart_terrain_control.script": {
+    "type": "file",
+    "size": 3565,
+    "hash": "BDA0397D3B54FFDF8CA954C260771A93AA5E523E"
+  },
+  "scripts/sound_manager.script": {
+    "type": "file",
+    "size": 8039,
+    "hash": "7AABDC00CB180E9E61F7002C9FF9C96EBF2B5C56"
+  },
+  "scripts/sound_theme.script": {
+    "type": "file",
+    "size": 25649,
+    "hash": "3226ED8CB686A2950B4B0FDBDAD7417A9DC42CB2"
+  },
+  "scripts/spawn_b103.script": {
+    "type": "file",
+    "size": 1240,
+    "hash": "E53799E7CB20C2A5962FD0F01AFB76F6DF32CCCE"
+  },
+  "scripts/spawn_items.script": {
+    "type": "file",
+    "size": 4215,
+    "hash": "0316FA7FE49EFA412D5F7472817E64DBB32558E0"
+  },
+  "scripts/spawn_nimble_items.script": {
+    "type": "file",
+    "size": 1073,
+    "hash": "F28AE347C5F7FC08C23100574FD03819FDB209C1"
+  },
+  "scripts/spawn_quest_items.script": {
+    "type": "file",
+    "size": 2205,
+    "hash": "AD656B352E1F9798B89DB4B3E9D56A98A46C7F31"
+  },
+  "scripts/spawn_upgrades.script": {
+    "type": "file",
+    "size": 2361,
+    "hash": "469DCE21E322B358CC85417E66DCBE45741DE7BA"
+  },
+  "scripts/spawner.script": {
+    "type": "file",
+    "size": 904,
+    "hash": "A4CDD25F0CCA64AB4E7A289E03BF0F6C9A13BF35"
+  },
+  "scripts/sr_camp.script": {
+    "type": "file",
+    "size": 12962,
+    "hash": "0363A6E75B21E1358A80511ECD38176AA2C70560"
+  },
+  "scripts/sr_crow_spawner.script": {
+    "type": "file",
+    "size": 3228,
+    "hash": "8D1C2DFB1C357BD68BB04B781B412F89BBE372D2"
+  },
+  "scripts/sr_cutscene.script": {
+    "type": "file",
+    "size": 9255,
+    "hash": "ED43B4F7F11608CB32D98C3EEF7E2277BE0172F3"
+  },
+  "scripts/sr_deimos.script": {
+    "type": "file",
+    "size": 7585,
+    "hash": "17C64FF3B64A079DD8D29A0C6F1429338ACB5926"
+  },
+  "scripts/sr_idle.script": {
+    "type": "file",
+    "size": 1501,
+    "hash": "2FE99A8FCC1CD9DC8A46317D821BE84374E657F7"
+  },
+  "scripts/sr_light.script": {
+    "type": "file",
+    "size": 4098,
+    "hash": "DB195E13AC900A5B9D0A9EBE0DD1B7A31630AC87"
+  },
+  "scripts/sr_monster.script": {
+    "type": "file",
+    "size": 6244,
+    "hash": "C3CE92FD2C03F92E92885D268581A8CC60FE80A9"
+  },
+  "scripts/sr_no_weapon.script": {
+    "type": "file",
+    "size": 3980,
+    "hash": "BA2F12B53844BA9C0BEEEC356BE755E11385C342"
+  },
+  "scripts/sr_particle.script": {
+    "type": "file",
+    "size": 6387,
+    "hash": "530B6AB31AE92A36B6C9533F0C5F8F4ACCB02956"
+  },
+  "scripts/sr_postprocess.script": {
+    "type": "file",
+    "size": 5674,
+    "hash": "813854CD024249028695051F4CC53536B555B6E9"
+  },
+  "scripts/sr_psy_antenna.script": {
+    "type": "file",
+    "size": 14791,
+    "hash": "6B063231747B89226A0972345114704C97D27571"
+  },
+  "scripts/sr_silence.script": {
+    "type": "file",
+    "size": 1568,
+    "hash": "1C98F739F502770AE7985BF9998C800F9B7264A8"
+  },
+  "scripts/sr_teleport.script": {
+    "type": "file",
+    "size": 3182,
+    "hash": "DF4C4AD2FE96F3C7C3C3BF11785A464C4E78A376"
+  },
+  "scripts/sr_timer.script": {
+    "type": "file",
+    "size": 4074,
+    "hash": "C4BA19DA0D65C2442063D42D9B47E6F75714350B"
+  },
+  "scripts/stalker_generic.script": {
+    "type": "file",
+    "size": 10766,
+    "hash": "0283CE61EB4EEFBD75D759BB0BC8E8155B6E9086"
+  },
+  "scripts/state_lib.script": {
+    "type": "file",
+    "size": 18427,
+    "hash": "6F11BA7ADC38CA6731D7F069E5C341EC08EB7100"
+  },
+  "scripts/state_lib_animpoint.script": {
+    "type": "file",
+    "size": 15076,
+    "hash": "5769BACA5C25027AA6FF7B31517FD14EA7470049"
+  },
+  "scripts/state_mgr.script": {
+    "type": "file",
+    "size": 24653,
+    "hash": "9432649B69ADC7B9484A4EB5F1C45E1C6D1193F0"
+  },
+  "scripts/state_mgr_animation.script": {
+    "type": "file",
+    "size": 15333,
+    "hash": "AC94C429243C23D887500DE5462B2D235DCD6D32"
+  },
+  "scripts/state_mgr_animation_list.script": {
+    "type": "file",
+    "size": 24808,
+    "hash": "4B42488527B4F1A4C98B16AE43CEF5D1AD145623"
+  },
+  "scripts/state_mgr_animation_list_animpoint.script": {
+    "type": "file",
+    "size": 23546,
+    "hash": "19A374A9B337E6FCE408924422F88DD180576F87"
+  },
+  "scripts/state_mgr_animstate.script": {
+    "type": "file",
+    "size": 2663,
+    "hash": "8206E6F74B571DD164056B12865D66CA371B4A5F"
+  },
+  "scripts/state_mgr_animstate_list.script": {
+    "type": "file",
+    "size": 1060,
+    "hash": "3B8DD982C27736DD4AEAE86047F5C06C526B4E5B"
+  },
+  "scripts/state_mgr_animstate_list_animpoint.script": {
+    "type": "file",
+    "size": 9676,
+    "hash": "6E085AFD63259CA63389E1692FA2DD84F0E8D266"
+  },
+  "scripts/state_mgr_bodystate.script": {
+    "type": "file",
+    "size": 4024,
+    "hash": "914ADED5C78BF8F51CB1F726E46E1D35B69F7C6C"
+  },
+  "scripts/state_mgr_direction.script": {
+    "type": "file",
+    "size": 7769,
+    "hash": "FBCA895F68D0A9EB630F7BA7C6D89664D8E40BBA"
+  },
+  "scripts/state_mgr_goap.script": {
+    "type": "file",
+    "size": 46909,
+    "hash": "E90EE6263E3BDCF451E543391A9FEB83FE0B9DFB"
+  },
+  "scripts/state_mgr_mental.script": {
+    "type": "file",
+    "size": 4462,
+    "hash": "519E573516AC3DE70D132E665639AD2449D8D6DD"
+  },
+  "scripts/state_mgr_movement.script": {
+    "type": "file",
+    "size": 9340,
+    "hash": "A5FC6FC4351F498490F28FF30E0894EAB2C29DE9"
+  },
+  "scripts/state_mgr_pri_a15.script": {
+    "type": "file",
+    "size": 102087,
+    "hash": "60D14FF11EDAAC4F3086D4B2D82B2D7D28CE320E"
+  },
+  "scripts/state_mgr_scenario.script": {
+    "type": "file",
+    "size": 63282,
+    "hash": "275CE92C21C9AE89DC87A1D678D53251A66F3EDF"
+  },
+  "scripts/state_mgr_smartcover.script": {
+    "type": "file",
+    "size": 4447,
+    "hash": "68F23928443E06611C708CE7C6F3915842FD691E"
+  },
+  "scripts/state_mgr_weapon.script": {
+    "type": "file",
+    "size": 10723,
+    "hash": "9BFA10D9FCFD6FD231B5E942B99D427759696159"
+  },
+  "scripts/story_objects.script": {
+    "type": "file",
+    "size": 3609,
+    "hash": "B90F31F1588755D51BF73144B20EF5909778BB7B"
+  },
+  "scripts/surge_manager.script": {
+    "type": "file",
+    "size": 23223,
+    "hash": "32457DF3952985272394819CD03B688853CA2817"
+  },
+  "scripts/task_functor.script": {
+    "type": "file",
+    "size": 5774,
+    "hash": "53A34F821F4C9019226B2548B8187E5B5FEF03D9"
+  },
+  "scripts/task_manager.script": {
+    "type": "file",
+    "size": 3162,
+    "hash": "C5E9EA4C58FD9BE16B8A4028B316D91D75CBCAD1"
+  },
+  "scripts/task_objects.script": {
+    "type": "file",
+    "size": 12607,
+    "hash": "1BB05316322FE4E979C28FE7899902B1F5209369"
+  },
+  "scripts/test_pp.script": {
+    "type": "file",
+    "size": 101,
+    "hash": "96473F7F40743440138DEE759AEC080B2E45A8DC"
+  },
+  "scripts/test_pp_stop.script": {
+    "type": "file",
+    "size": 109,
+    "hash": "27129454B31CA797824B2D148AE31CB1DFB4D735"
+  },
+  "scripts/trade_manager.script": {
+    "type": "file",
+    "size": 6977,
+    "hash": "02B0A874900B837FAF53A24C4DDF1E69D3FE4556"
+  },
+  "scripts/travel_manager.script": {
+    "type": "file",
+    "size": 15094,
+    "hash": "D74B39F27C83CB900EC5488302EB8D25E70B7CC3"
+  },
+  "scripts/treasure_manager.script": {
+    "type": "file",
+    "size": 9216,
+    "hash": "482824747F6528B7F1254D2A88193DADC02265B4"
+  },
+  "scripts/ui_freeplay_dialog.script": {
+    "type": "file",
+    "size": 1229,
+    "hash": "1249435B3F650F134C49CD8C0D4514AD3CD33E96"
+  },
+  "scripts/ui_load_dialog.script": {
+    "type": "file",
+    "size": 9451,
+    "hash": "894CBDC0C2418C7D21A95D26261FB42A9CB993B5"
+  },
+  "scripts/ui_main_menu.script": {
+    "type": "file",
+    "size": 10761,
+    "hash": "C675584CC5E3DF86718E3AD942DA84D225223402"
+  },
+  "scripts/ui_mm_mp_demo.script": {
+    "type": "file",
+    "size": 12192,
+    "hash": "9E6F0E7F0D2B3A6DC98B626B8770A12B5C6B22EC"
+  },
+  "scripts/ui_mm_mp_gamespy.script": {
+    "type": "file",
+    "size": 25264,
+    "hash": "39999B880AEB8C90884084FD324B967928942298"
+  },
+  "scripts/ui_mm_mp_join.script": {
+    "type": "file",
+    "size": 2420,
+    "hash": "FB8F282BAA16F3FC73900287DDC9E47100731A93"
+  },
+  "scripts/ui_mm_mp_localnet.script": {
+    "type": "file",
+    "size": 4164,
+    "hash": "26DE6D71B4BACBEB862E193066539A45C7C32D2D"
+  },
+  "scripts/ui_mm_mp_options.script": {
+    "type": "file",
+    "size": 9016,
+    "hash": "F160A13EF3B3E8026413C367B0EBAA025EDFF94B"
+  },
+  "scripts/ui_mm_mp_profile.script": {
+    "type": "file",
+    "size": 9199,
+    "hash": "733B05E966E54568E56F0C67A26C3839AD109B02"
+  },
+  "scripts/ui_mm_mp_server.script": {
+    "type": "file",
+    "size": 2052,
+    "hash": "6D641995AB5719D1CCA9165D42F9DF2105A37E3C"
+  },
+  "scripts/ui_mm_opt_con_cmd.script": {
+    "type": "file",
+    "size": 4502,
+    "hash": "733D10D5145AB78E2BF7F12AEC1D8686F00AA2EB"
+  },
+  "scripts/ui_mm_opt_controls.script": {
+    "type": "file",
+    "size": 890,
+    "hash": "44EA523765A68833C61C8BACE7BEC0BC4344FB33"
+  },
+  "scripts/ui_mm_opt_gameplay.script": {
+    "type": "file",
+    "size": 1521,
+    "hash": "BB466FA07D090C1DDC46131B8B4E55F8010045B6"
+  },
+  "scripts/ui_mm_opt_main.script": {
+    "type": "file",
+    "size": 9397,
+    "hash": "9C4D3907D63779CE9612ADCAC27A0C40EBCEC49A"
+  },
+  "scripts/ui_mm_opt_sound.script": {
+    "type": "file",
+    "size": 905,
+    "hash": "4B60E5E759133EBFB93EA135203E753172E6250A"
+  },
+  "scripts/ui_mm_opt_video.script": {
+    "type": "file",
+    "size": 1428,
+    "hash": "CB3971F17A684699DE36A2A3486F81A98D943086"
+  },
+  "scripts/ui_mm_opt_video_adv.script": {
+    "type": "file",
+    "size": 9320,
+    "hash": "9445B759D787513B58CE45245087C4CFBD5D3BC0"
+  },
+  "scripts/ui_mp_main.script": {
+    "type": "file",
+    "size": 21741,
+    "hash": "C0085BFCE083244D74FCADF1B8A405827EF39972"
+  },
+  "scripts/ui_numpad.script": {
+    "type": "file",
+    "size": 5900,
+    "hash": "E9183F6B3848BFD3151EE8FBCBBCFC2570F4369F"
+  },
+  "scripts/ui_registrator.script": {
+    "type": "file",
+    "size": 412,
+    "hash": "A3873EC908BF9C32721AF870B1256472A105442E"
+  },
+  "scripts/ui_save_dialog.script": {
+    "type": "file",
+    "size": 6750,
+    "hash": "F2821E0D645B46886B499453025906F5BA1E9625"
+  },
+  "scripts/ui_scenes.script": {
+    "type": "file",
+    "size": 4873,
+    "hash": "EA79049CFE9E0625FA3349049D8407D231C1D921"
+  },
+  "scripts/ui_si.script": {
+    "type": "file",
+    "size": 11062,
+    "hash": "ABD010A7C316EF7A1626729513830822CAF6AD72"
+  },
+  "scripts/ui_sleep_dialog.script": {
+    "type": "file",
+    "size": 5444,
+    "hash": "7C6A5B476BA149563C7A89C529B813F6E258654B"
+  },
+  "scripts/ui_wpn_params.script": {
+    "type": "file",
+    "size": 2383,
+    "hash": "1FAAECC658103F9A42025414A71292A766841EC7"
+  },
+  "scripts/utils.script": {
+    "type": "file",
+    "size": 22087,
+    "hash": "9C6E28C2CC44621D78C115BEDAAA93E2F4AC1ACE"
+  },
+  "scripts/version.script": {
+    "type": "file",
+    "size": 81,
+    "hash": "8B5458F0E3B3729174FD5B790A6718A051DF5920"
+  },
+  "scripts/xr_abuse.script": {
+    "type": "file",
+    "size": 5745,
+    "hash": "CA3663D41892221385A924182782497A5DE6A319"
+  },
+  "scripts/xr_actions_id.script": {
+    "type": "file",
+    "size": 4916,
+    "hash": "B7CEC615BED4F0583D18291C2E3292497560165F"
+  },
+  "scripts/xr_animpoint.script": {
+    "type": "file",
+    "size": 17817,
+    "hash": "CAC0956A2949284DDD4D17B5BE06959339285572"
+  },
+  "scripts/xr_animpoint_predicates.script": {
+    "type": "file",
+    "size": 11625,
+    "hash": "DF6BACE6C80E65962DDC09D4B20EE5B2AFA3653C"
+  },
+  "scripts/xr_box.script": {
+    "type": "file",
+    "size": 6671,
+    "hash": "7F9D4C5A72499C98BD7E2745020240901F54F06C"
+  },
+  "scripts/xr_camper.script": {
+    "type": "file",
+    "size": 21267,
+    "hash": "F29B6C22EFE3BD1C18F87FCA14D60187E15EB422"
+  },
+  "scripts/xr_combat.script": {
+    "type": "file",
+    "size": 3749,
+    "hash": "E76C5463015EAA6A55F1A6583181740EED17E065"
+  },
+  "scripts/xr_combat_camper.script": {
+    "type": "file",
+    "size": 6482,
+    "hash": "DC90BD06BB14342F96C3BC5DF69ACC571211D8E7"
+  },
+  "scripts/xr_combat_ignore.script": {
+    "type": "file",
+    "size": 6441,
+    "hash": "DEC0BAB17EA2C86E96F7FCF1A0B6C77658FA26A0"
+  },
+  "scripts/xr_combat_monolith.script": {
+    "type": "file",
+    "size": 9813,
+    "hash": "027EBC2D09B9F82DE840994C75EC69610DEE68F3"
+  },
+  "scripts/xr_combat_zombied.script": {
+    "type": "file",
+    "size": 9738,
+    "hash": "B193538B659C9148AAFD18826B12F57A75C6DCF2"
+  },
+  "scripts/xr_comm_ptr.script": {
+    "type": "file",
+    "size": 17626,
+    "hash": "380B68B50A6027D098F65E77872D3A321D2DF2FE"
+  },
+  "scripts/xr_companion.script": {
+    "type": "file",
+    "size": 8595,
+    "hash": "C2CE3F9544837188C829194F23092A473067EA9F"
+  },
+  "scripts/xr_conditions.script": {
+    "type": "file",
+    "size": 48295,
+    "hash": "46D725EDB8F6CDD0B7754289F09EE4F0A0A62F2C"
+  },
+  "scripts/xr_corpse_detection.script": {
+    "type": "file",
+    "size": 13067,
+    "hash": "284C0C680782557A17BE9DCEA3DFEA62309DEC41"
+  },
+  "scripts/xr_cover.script": {
+    "type": "file",
+    "size": 7403,
+    "hash": "D0310242AF397D02E6814914941833236313415B"
+  },
+  "scripts/xr_danger.script": {
+    "type": "file",
+    "size": 7246,
+    "hash": "4069A82BFA1FB2F3E8E3EE9E35AD060FE8ACA25F"
+  },
+  "scripts/xr_death.script": {
+    "type": "file",
+    "size": 2386,
+    "hash": "4216078E8B5775665775B597668CBB4546FB1165"
+  },
+  "scripts/xr_detector.script": {
+    "type": "file",
+    "size": 2494,
+    "hash": "434B41DC0400B5E28CF2F31FE8BC86949BAF8CA4"
+  },
+  "scripts/xr_dialogs.script": {
+    "type": "file",
+    "size": 7127,
+    "hash": "D13C75FB76BFB123726971EB02F6252E6F3CA809"
+  },
+  "scripts/xr_effects.script": {
+    "type": "file",
+    "size": 92841,
+    "hash": "E94B5252AC6B142273A7042057E8ADDFCFCD8292"
+  },
+  "scripts/xr_evaluators_id.script": {
+    "type": "file",
+    "size": 4915,
+    "hash": "360209F91D515EBFD0E2C64390E1FFCCF882FE62"
+  },
+  "scripts/xr_gather_items.script": {
+    "type": "file",
+    "size": 1447,
+    "hash": "AE5D80B8AC158AC6A4BDF24E422202C0AD5F6316"
+  },
+  "scripts/xr_guide.script": {
+    "type": "file",
+    "size": 7717,
+    "hash": "5592A24E319E8C38C030F46296EEFC785170D1E1"
+  },
+  "scripts/xr_gulag.script": {
+    "type": "file",
+    "size": 5728,
+    "hash": "8D1C0B454FA55A91C0110B8C4D7F0010924FA150"
+  },
+  "scripts/xr_hear.script": {
+    "type": "file",
+    "size": 3766,
+    "hash": "4F64082C626970D6A0449ACCE96790CC3CF77866"
+  },
+  "scripts/xr_heli_hunter.script": {
+    "type": "file",
+    "size": 5690,
+    "hash": "A52946FFBD0F714AC4546B21392FF7461A9FCADF"
+  },
+  "scripts/xr_help_wounded.script": {
+    "type": "file",
+    "size": 6698,
+    "hash": "FA85302DBA2C3F12A6909B2891CCE01EDC59E074"
+  },
+  "scripts/xr_hit.script": {
+    "type": "file",
+    "size": 2407,
+    "hash": "49E4F3EF7AB8F459371BBE96E5B444A56D687898"
+  },
+  "scripts/xr_info.script": {
+    "type": "file",
+    "size": 881,
+    "hash": "A3258B6778B1DA92FD8363908DBAE51F7404A358"
+  },
+  "scripts/xr_kamp.script": {
+    "type": "file",
+    "size": 25781,
+    "hash": "B6618E0B382F97AE50E71E9492B9EB0FAC483C63"
+  },
+  "scripts/xr_logic.script": {
+    "type": "file",
+    "size": 53145,
+    "hash": "8E1676D791DEEAD856F0F2AABABB25F2B2C7C336"
+  },
+  "scripts/xr_meet.script": {
+    "type": "file",
+    "size": 24286,
+    "hash": "DB283D2118D069FD0C1EEF7471D81E8EA9C7E774"
+  },
+  "scripts/xr_motivator.script": {
+    "type": "file",
+    "size": 21055,
+    "hash": "02B625B54B76502411DEF6394340ED1014580003"
+  },
+  "scripts/xr_patrol.script": {
+    "type": "file",
+    "size": 22076,
+    "hash": "7059BF5A6D5BDCBAD7EFA837443AB3C3671179E0"
+  },
+  "scripts/xr_reach_task.script": {
+    "type": "file",
+    "size": 18584,
+    "hash": "F73F2D80804A7108553860B06E98E032A2213DED"
+  },
+  "scripts/xr_remark.script": {
+    "type": "file",
+    "size": 9864,
+    "hash": "927DE1B2DD3AAE97EC663749031315FBAAF298E7"
+  },
+  "scripts/xr_s.script": {
+    "type": "file",
+    "size": 5384,
+    "hash": "26216F208E938B956086547A16BE0214B43AF06C"
+  },
+  "scripts/xr_sleeper.script": {
+    "type": "file",
+    "size": 7234,
+    "hash": "15F2D24B4DFDDE7BB5775102B8E078E2BCBD7684"
+  },
+  "scripts/xr_smartcover.script": {
+    "type": "file",
+    "size": 14084,
+    "hash": "228078D7873FDFA48E8EA5AAE1C52899E6263367"
+  },
+  "scripts/xr_sound.script": {
+    "type": "file",
+    "size": 6914,
+    "hash": "E60EC1C9114A51CC3BE1F563B28D82063C072239"
+  },
+  "scripts/xr_sounds.script": {
+    "type": "file",
+    "size": 24118,
+    "hash": "1C10ECE85BCDB521D74F8E59C69704EC0002812E"
+  },
+  "scripts/xr_sounds_id.script": {
+    "type": "file",
+    "size": 2728,
+    "hash": "2A8A9303795D25E1D17F03DB538F67FA9ABB141D"
+  },
+  "scripts/xr_spawner.script": {
+    "type": "file",
+    "size": 5840,
+    "hash": "13C6C828B2F028219A44FCF83CB4F004CF372838"
+  },
+  "scripts/xr_state.script": {
+    "type": "file",
+    "size": 12959,
+    "hash": "049D83467BFF6E8B4EBEAC1318FDA7E725D4E64E"
+  },
+  "scripts/xr_statistic.script": {
+    "type": "file",
+    "size": 18837,
+    "hash": "81652F800063A6E784347DD982558F5D5A7CA6E6"
+  },
+  "scripts/xr_walker.script": {
+    "type": "file",
+    "size": 7553,
+    "hash": "8A6965F6F5D828171C122A726D7F2925450FA861"
+  },
+  "scripts/xr_wounded.script": {
+    "type": "file",
+    "size": 17852,
+    "hash": "9E754732811FB7425A83DA41688E0B8C7CA29F7E"
+  },
+  "scripts/xr_zones.script": {
+    "type": "file",
+    "size": 3557,
+    "hash": "9327662856EFEEA19A06E86B6E0D7FBF69017AD6"
+  },
+  "scripts/xr_zones_sound.script": {
+    "type": "file",
+    "size": 4089,
+    "hash": "CCCD023FE8383D6C916BAD91DA5281A333A26B67"
+  },
+  "scripts/xrs_dyn_music.script": {
+    "type": "file",
+    "size": 8912,
+    "hash": "7C139E21DDEB4CA9FA8F7135B9C79243AFB681DE"
+  },
+  "scripts/xrs_dynamic_music_themes.script": {
+    "type": "file",
+    "size": 16886,
+    "hash": "5103AA9788208E150D7E143F99DC33F28B10B729"
+  },
+  "scripts/xrs_stereo.script": {
+    "type": "file",
+    "size": 1451,
+    "hash": "9D20FA29003A5A8B8D0008B30293E319588B273E"
+  },
+  "scripts/zone_no_weapon.script": {
+    "type": "file",
+    "size": 685,
+    "hash": "F2583F1D7F0E471F0B9447B1F82114BE3B661025"
+  },
+  "spawns/all.spawn": {
+    "type": "file",
+    "size": 30619587,
+    "hash": "5D48D5F95186AC8A3240813C0C6B9ABD2AF01C11"
+  }
+}
