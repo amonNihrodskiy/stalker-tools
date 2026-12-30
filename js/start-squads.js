@@ -99,7 +99,14 @@ function squadMember(id, faction) {
     master: 'Мастер',
   }[cfg.spec_rank]
   item.title = npc?.name || (monster ? item.label.replace(/^Мутант · /, '') : grade) || squadFaction(faction)
-  if (item.sprite?.id === 'ui_npc_u_actor') item.sprite = null
+  if (monster) item.sprite = catalog.sprites.get(cfg.icon?.toLowerCase()) || item.sprite
+  else if (!item.sprite || item.sprite.id === 'ui_npc_u_actor') {
+    const pool = catalog.byClass.get(catalog.profiles.get(cfg.character_profile)?.group) || []
+    const candidate = [...pool, ...catalog.portraits.values()].find(
+      (p) => p.community === faction && p.icon !== 'ui_npc_u_actor' && catalog.sprites.has(p.icon),
+    )
+    item.sprite = catalog.sprites.get(candidate?.icon)
+  }
   item.unique = !!(cfg.story_id && cfg.story_id !== '-1')
   return item
 }
@@ -135,7 +142,10 @@ function squadRows() {
   const defs = squadDefinitions(),
     rows = []
   for (const source of squadSources(level)) {
+    const indices = new Map()
     for (const { id, smart } of startingRows(squadText(source.path), source.key)) {
+      const ordinal = indices.get(id) || 0
+      indices.set(id, ordinal + 1)
       const camp = camps.get(smart)
       if (!camp && gameId === 'cs') continue
       const cfg = settingsFor(defs, id),
@@ -163,6 +173,11 @@ function squadRows() {
         .filter(Boolean)
         .join('\n')
       rows.push({
+        id,
+        source,
+        ordinal,
+        faction,
+        cfg,
         title,
         xyz,
         smart,
@@ -176,6 +191,50 @@ function squadRows() {
     }
   }
   return rows
+}
+function squadSpecies(item) {
+  if (item.index !== 13) return 'Сталкеры'
+  let species
+  const sections = new Set([item.cls])
+  for (const id of sections) {
+    species = mutantTypes.find(([re]) => re.test(id.replace(/^m_/, '')))?.[1]
+    if (species) break
+    for (const parent of catalog.sections.get(id)?.parents || []) sections.add(parent)
+  }
+  species ||= item.family
+  return (
+    {
+      Кабан: 'Кабаны',
+      Плоть: 'Плоти',
+      'Слепая собака': 'Слепые собаки',
+      Псевдособака: 'Псевдособаки',
+      'Пси-собака': 'Пси-собаки',
+      Ворона: 'Вороны',
+      Кровосос: 'Кровососы',
+      Контролёр: 'Контролёры',
+      Псевдогигант: 'Псевдогиганты',
+      Полтергейст: 'Полтергейсты',
+      Снорк: 'Снорки',
+      Тушкан: 'Тушканы',
+      Бюрер: 'Бюреры',
+      Химера: 'Химеры',
+      Зомби: 'Зомби',
+      Кот: 'Коты',
+      Крыса: 'Крысы',
+      Излом: 'Изломы',
+    }[species] || 'Другие мутанты'
+  )
+}
+function filterSquadPins(q) {
+  const lines = new Set()
+  for (const p of squadPins) {
+    p.matches = p.search.includes(q)
+    for (const g of p.groups) lines.add(g)
+  }
+  for (const g of lines) g.line.hidden = !g.rows.some((p) => p.matches)
+}
+function activeSquad(p) {
+  return p.matches && p.xyz && p.groups.some((g) => g.box.checked)
 }
 function squadMenu(container) {
   squadPins = []
@@ -202,17 +261,33 @@ function squadMenu(container) {
   label.append(categoryIcon(0))
   lv(label, 'span', 'Стартовые отряды')
   lv(label, 'small', rows.length)
-  head.title = 'Игра создаёт эти отряды при начале новой игры. Нажмите на имя, чтобы найти место появления.'
-  const controls = []
-  function sync() {
-    const q = $('find').value.trim().toLowerCase()
-    for (const pin of squadPins) {
-      pin.box.checked = !squadHidden && !squadOff.has(pin.key)
-      pin.line.hidden = !pin.search.includes(q)
+  head.title = 'Игра создаёт эти отряды при начале новой игры. Нажмите на категорию, чтобы посмотреть и изменить отряды.'
+  const groups = new Map()
+  for (const row of rows) {
+    row.groups = []
+    for (const member of row.members.length
+      ? row.members
+      : [{ index: row.faction?.startsWith('monster') ? 13 : 0, cls: '' }]) {
+      const name = squadSpecies(member)
+      if (!groups.has(name)) groups.set(name, { name, member, rows: [] })
+      const g = groups.get(name)
+      if (row.groups.includes(g)) continue
+      row.groups.push(g)
+      g.rows.push(row)
+      row.search += ' ' + name.toLowerCase()
     }
-    const n = controls.filter((b) => b.checked).length
-    box.checked = !!n && n === controls.length
+    row.icons = row.groups.map((group) => squadIcon(row.members.find(m => squadSpecies(m) === group.name)))
+    squadPins.push(row)
+  }
+  function sync() {
+    let n = 0
+    for (const g of groups.values()) {
+      g.box.checked = !squadHidden && !squadOff.has(g.name)
+      if (g.box.checked) n++
+    }
+    box.checked = !!n && n === groups.size
     box.indeterminate = n > 0 && !box.checked
+    filterSquadPins($('find').value.trim().toLowerCase())
     squadPin = null
     scheduleDraw()
   }
@@ -222,64 +297,44 @@ function squadMenu(container) {
     sync()
   }
   lvButton(list, '+ Создать отряд', () => squadWizard()).disabled = !squadCamps().length
-  const repeated = new Map()
-  for (const row of rows) {
-    const prev = repeated.get(row.key)
-    if (prev) {
-      prev.total++
-      prev.count.textContent = '×' + prev.total
-      continue
-    }
-    repeated.set(row.key, row)
-    const line = (row.line = lv(list, 'div', '', 'squadLine'))
-    line.title = row.hint
-    const b = (row.box = lv(line, 'input'))
+  for (const g of [...groups.values()].sort(
+    (a, b) =>
+      Number(b.name === 'Сталкеры') - Number(a.name === 'Сталкеры') || a.name.localeCompare(b.name, 'ru'),
+  )) {
+    const line = (g.line = lv(list, 'div', '', 'squadLine'))
+    const b = (g.box = lv(line, 'input'))
     b.type = 'checkbox'
-    controls.push(b)
+    b.setAttribute('aria-label', g.name)
     b.onchange = () => {
       if (squadHidden) {
-        for (const p of squadPins) squadOff.add(p.key)
+        for (const k of groups.keys()) squadOff.add(k)
         squadHidden = false
       }
-      if (b.checked) squadOff.delete(row.key)
-      else squadOff.add(row.key)
+      if (b.checked) squadOff.delete(g.name)
+      else squadOff.add(g.name)
       sync()
     }
-    const focus = lvButton(line, '', () => {
-      squadHidden = false
-      squadOff.delete(row.key)
-      sync()
-      squadPin = row
-      cx = row.xyz[0]
-      cz = row.xyz[2]
-      scale = Math.max(4, scale)
-      draw()
-      $('flight').dispatchEvent(new CustomEvent('squadFocus', { detail: row.xyz }))
-    })
-    focus.disabled = !row.xyz?.every(Number.isFinite) || row.xyz.length !== 3
-    row.icon = squadIcon(row.members[0])
-    focus.append(row.icon)
-    const name = lv(focus, 'span', row.title)
-    if (row.members.length === 1 && row.title !== row.group) lv(name, 'small', row.group)
-    if (row.members.length > 1)
-      lv(
-        name,
-        'small',
-        (row.random ? 'Случайно · ' : '') + [...new Set(row.members.map((m) => m.title))].join(', '),
-      )
-    row.count = lv(focus, 'small')
-    row.total = 1
-    squadPins.push(row)
+    const open = lvButton(line, '', () =>
+      showRoster(
+        g.rows.filter((p) => p.matches),
+        g.name,
+        true,
+      ),
+    )
+    open.title = 'Посмотреть и изменить отряды'
+    open.append(squadIcon(g.member))
+    lv(open, 'span', g.name)
+    lv(open, 'small', g.rows.length)
   }
   sync()
 }
 function drawSquadPin() {
   const spots = new Map()
   for (const pin of squadPins) {
-    if (pin.line.hidden || !pin.box.checked || !pin.xyz) continue
+    if (!activeSquad(pin)) continue
     const k = pin.xyz.join(',')
     const spot = spots.get(k) || { pin, n: 0 }
-    spot.n += pin.total
+    spot.n++
     if (pin === squadPin) spot.pin = pin
     spots.set(k, spot)
   }
@@ -291,7 +346,7 @@ function drawSquadPin() {
     ctx.fillRect(x - 12, y - 27, 24, 24)
     ctx.strokeStyle = pin === squadPin ? '#ffd264' : '#7fcbdb'
     ctx.strokeRect(x - 12, y - 27, 24, 24)
-    ctx.drawImage(pin.icon, x - 10, y - 25, 20, 20)
+    ctx.drawImage(pin.icons[pin.groups.findIndex(g => g.box.checked)], x - 10, y - 25, 20, 20)
     ctx.font = 'bold 12px Arial'
     ctx.textAlign = 'center'
     const title = pin === squadPin ? pin.title : n > 1 ? '×' + n : ''
@@ -304,15 +359,97 @@ function drawSquadPin() {
   }
   ctx.restore()
 }
-function squadWizard(camp) {
+// Keep duplicates distinct even when several camps share one assignment line.
+function replaceSquadStart(text, key, id, ordinal, newId, smart) {
+  let active = false,
+    seen = 0,
+    done = false
+  const result = text.replace(/^[^\r\n]+/gm, (line) => {
+    const header = line.match(/^\s*\[([\w.-]+)\]/)
+    if (header) active = header[1].toLowerCase() === key
+    const match = active && line.match(/^(\s*)([\w.-]+)\s*=\s*([^;]*?)(\s*(?:;.*)?)$/)
+    if (!match || match[2].toLowerCase() !== id) return line
+    const camps = match[3].split(/[,\s]+/).filter(Boolean)
+    const index = ordinal - seen
+    seen += camps.length
+    if (index < 0 || index >= camps.length) return line
+    done = true
+    const nl = text.includes('\r\n') ? '\r\n' : '\n'
+    camps.splice(index, 1)
+    const rest = camps.length ? match[1] + match[2] + ' = ' + camps.join(', ') + match[4] + nl : ''
+    return rest + match[1] + newId + ' = ' + smart + (rest ? '' : match[4])
+  })
+  check(done, 'Не найдена стартовая запись отряда')
+  return result
+}
+function squadSection(text, id) {
+  const headers = [...text.matchAll(/^[ \t]*\[([\w.-]+)\][^\r\n]*/gm)]
+  const i = headers.findIndex((h) => h[1].toLowerCase() === id)
+  if (i < 0) return
+  const start = headers[i].index,
+    end = headers[i + 1]?.index ?? text.length
+  return { start, end, block: text.slice(start, end) }
+}
+function patchSquadBlock(block, props) {
+  const nl = block.includes('\r\n') ? '\r\n' : '\n'
+  for (const [k, v] of Object.entries(props)) {
+    const re = new RegExp('^([ \\t]*' + k + '[ \\t]*=[ \\t]*)[^;\\r\\n]*?([ \\t]*(?:;[^\\r\\n]*)?)$', 'im')
+    if (re.test(block)) block = block.replace(re, (_, prefix, suffix) => prefix + v + suffix)
+    else block = block.replace(/^[^\r\n]+/, (h) => h + nl + k + ' = ' + v)
+  }
+  return block
+}
+function squadEditFiles(row, newId, smart, props) {
+  const changes = new Map(),
+    src = row.source
+  const original = squadText(src.path)
+  if (newId !== row.id || smart !== row.smart)
+    changes.set(src.path, replaceSquadStart(original, src.key, row.id, row.ordinal, newId, smart))
+  for (const path of catalog.squadFiles.keys()) {
+    if (!path.includes('/squad_descr')) continue
+    const text = squadText(path),
+      part = squadSection(text, row.id)
+    if (!part) continue
+    const block = patchSquadBlock(part.block, props)
+    if (row.id === newId) changes.set(path, text.slice(0, part.start) + block + text.slice(part.end))
+    else {
+      const nl = text.includes('\r\n') ? '\r\n' : '\n'
+      const copy = block
+        .replace(/\[[\w.-]+\]/, '[' + newId + ']')
+        .replace(/^[ \t]*#include[^\r\n]*/gim, '')
+        .trim()
+      changes.set(path, text + nl + copy + nl)
+    }
+    return changes
+  }
+  throw Error('Не найдено описание отряда ' + row.id)
+}
+function sharedSquad(row) {
+  const paths = gameId === 'cs' ? squadSources($('location').value).map((s) => s.path) : [simFile]
+  let count = 0
+  for (const path of new Set(paths))
+    for (const rows of startPositions(squadText(path)).values())
+      count += rows.filter((r) => r.id === row.id).length
+  return (
+    count > 1 ||
+    (row.cfg.auto_id === 'true' && !row.id.startsWith('compass_')) ||
+    /^(simulation_|\w+_sim_squad_)/.test(row.id)
+  )
+}
+function squadWizard(camp, edit = null) {
+  const detach = edit && sharedSquad(edit)
   const level = $('location').value,
     camps = squadCamps()
-  const d = logicPopup('Создать стартовый отряд')
+  const d = logicPopup(edit ? 'Изменить отряд · ' + edit.title : 'Создать стартовый отряд')
   d.classList.add('startSquads')
   lv(
     d,
     'p',
-    'Отряд появится в выбранном лагере при начале новой игры. Добавьте участников и соберите проект для записи в папку игры.',
+    edit
+      ? detach
+        ? 'Изменится только выбранный отряд. Для него будет создан отдельный ID.'
+        : 'Изменится состав выбранного отряда. Его ID и параметры логики сохранятся.'
+      : 'Отряд появится в выбранном лагере при начале новой игры. Добавьте участников и соберите проект для записи в папку игры.',
   )
   if (!camps.length || !catalog.squadFiles?.has(squadRoot)) {
     lv(
@@ -358,53 +495,87 @@ function squadWizard(camp) {
   do {
     id.value = 'compass_' + level + '_squad_' + seq++
   } while (defs.sections.has(id.value) || catalog.sections.has(id.value))
+  if (edit) {
+    if (!pools.has(edit.faction)) pools.set(edit.faction, new Set())
+    if (![...faction.options].some((o) => o.value === edit.faction))
+      faction.add(new Option(edit.group, edit.faction))
+    faction.value = edit.faction
+    faction.disabled = true
+    smart.value = edit.smart
+    smart.disabled = !!edit.cfg.spawn_point
+    if (!detach) id.value = edit.id
+    id.readOnly = true
+  }
   const search = lv(lv(grid, 'label', 'Поиск участников'), 'input')
   search.placeholder = 'Имя или секция NPC'
   const chosen = lv(d, 'div', '', 'squadChosen')
   const list = lv(d, 'div', '', 'squadList')
   const note = lv(d, 'p')
-  const members = []
-  const add = lvButton(d, 'Добавить отряд', () => {
+  const members = edit ? [...edit.members] : []
+  let limits
+  if (edit?.random) {
+    limits = lv(lv(grid, 'label', 'Число участников от, до'), 'input')
+    limits.value = edit.cfg.npc_in_squad || '1, 2'
+  }
+  const add = lvButton(d, edit ? 'Сохранить изменения' : 'Добавить отряд', () => {
     try {
       const key = id.value.trim().toLowerCase()
-      check(
-        /^[a-z][a-z0-9_]{0,79}$/.test(key),
-        'ID должен начинаться с латинской буквы. Допустимы латиница, цифры и подчёркивания.',
-      )
-      check(!defs.sections.has(key) && !catalog.sections.has(key), 'Такой ID уже занят')
+      if (!edit || detach) {
+        check(
+          /^[a-z][a-z0-9_]{0,79}$/.test(key),
+          'ID должен начинаться с латинской буквы. Допустимы латиница, цифры и подчёркивания.',
+        )
+        check(!defs.sections.has(key) && !catalog.sections.has(key), 'Такой ID уже занят')
+      }
       const source = sources.find((s) => !s.faction || s.faction === faction.value)
       check(
         /^[\w.-]+$/.test(smart.value) && /^[\w.-]+$/.test(faction.value),
         'Проверьте имя лагеря и группировку',
       )
-      const root = squadText(squadRoot)
-      const nl = root.includes('\r\n') ? '\r\n' : '\n'
-      const desc = [
-        root,
-        '',
-        '[' + key + ']' + (gameId === 'cop' ? ':online_offline_group' : ''),
-        'faction = ' + faction.value,
-        'npc = ' + members.map((m) => m.cls).join(', '),
-        '',
-      ].join(nl)
-      const start = squadInsert(squadText(source.path), source.key, key, smart.value)
+      let changes
+      if (edit) {
+        const props = { [edit.random ? 'npc_random' : 'npc']: members.map((m) => m.cls).join(', ') }
+        if (limits) {
+          const m = limits.value.match(/^\s*(\d+)\s*[,–-]\s*(\d+)\s*$/)
+          check(m && +m[1] > 0 && +m[2] >= +m[1], 'Укажите диапазон, например 2, 3')
+          props.npc_in_squad = m[1] + ', ' + m[2]
+        }
+        changes = squadEditFiles(edit, key, smart.value, props)
+      } else {
+        const root = squadText(squadRoot)
+        const nl = root.includes('\r\n') ? '\r\n' : '\n'
+        const desc = [
+          root,
+          '',
+          '[' + key + ']' + (gameId === 'cop' ? ':online_offline_group' : ''),
+          'faction = ' + faction.value,
+          'npc = ' + members.map((m) => m.cls).join(', '),
+          '',
+        ].join(nl)
+        const start = squadInsert(squadText(source.path), source.key, key, smart.value)
+        changes = new Map([
+          [squadRoot, desc],
+          [source.path, start],
+        ])
+      }
       const previous = []
-      for (const [path, text] of [
-        [squadRoot, desc],
-        [source.path, start],
-      ]) {
+      for (const [path, text] of changes) {
         const old = project.logicFiles.get(path)
         previous.push([path, old])
         project.logicFiles.set(path, {
           base: catalog.squadFiles.get(path),
           text,
-          squads: [...(old?.squads || []), { smart: smart.value, level, id: key }],
+          squads: [
+            ...(old?.squads || []).filter((g) => g.id !== key),
+            { smart: smart.value, level, id: key },
+          ],
         })
       }
-      pushChange({ squadFiles: previous, label: 'Создание отряда' })
+      pushChange({ squadFiles: previous, label: edit ? 'Изменение отряда' : 'Создание отряда' })
       d.close()
       squadOpen = true
       squadHidden = false
+      for (const m of members) squadOff.delete(squadSpecies(m))
       $('find').value = ''
       categories()
       count()
@@ -416,7 +587,9 @@ function squadWizard(camp) {
   function selection() {
     chosen.replaceChildren()
     note.textContent = members.length
-      ? 'Участников · ' + members.length + '   —   Нажмите на имя, чтобы убрать.'
+      ? (edit?.random ? 'Вариантов для случайного выбора · ' : 'Участников · ') +
+        members.length +
+        '   —   Нажмите на имя, чтобы убрать.'
       : 'Выберите участников. Повторное нажатие добавит ещё одного NPC этой секции.'
     add.disabled = !members.length
     members.forEach((item, i) => {
@@ -425,6 +598,7 @@ function squadWizard(camp) {
         selection()
       })
       b.title = item.cls
+      b.prepend(squadIcon(item))
     })
   }
   function show() {
@@ -494,28 +668,57 @@ function checkSquadCamps() {
 function showSquadsAt(x, y) {
   const hit = squadPins.find(
     (p) =>
-      p.box.checked &&
-      !p.line.hidden &&
-      p.xyz &&
-      Math.abs(px(p.xyz[0]) - x) <= 12 &&
-      Math.abs(py(p.xyz[2]) - y - 15) <= 12,
+      activeSquad(p) && p.xyz && Math.abs(px(p.xyz[0]) - x) <= 12 && Math.abs(py(p.xyz[2]) - y - 15) <= 12,
   )
   if (!hit) return false
-  const matches = squadPins.filter(
-    (p) => p.xyz?.join(',') === hit.xyz.join(',') && p.box.checked && !p.line.hidden,
-  )
-  const d = logicPopup('Отряды в точке появления')
+  const matches = squadPins.filter((p) => p.xyz?.join(',') === hit.xyz.join(',') && activeSquad(p))
+  showRoster(matches, 'Отряды в точке появления')
+  return true
+}
+function showRoster(matches, title, locate = false) {
+  const d = logicPopup(title)
   d.classList.add('startSquads')
   lv(d, 'p', 'Состав на начало игры. Позже отряды могут перемещаться.')
   const list = lv(d, 'div', '', 'squadRoster')
   for (const row of matches) {
     const card = lv(list, 'section')
-    lv(card, 'strong', row.title + (row.total > 1 ? ' ×' + row.total : ''))
+    const head = lv(card, 'div', '', 'squadCardHead')
+    const names = [...new Set(row.members.map(squadSpecies))]
+    const caption =
+      row.members.length > 1 && row.faction?.startsWith('monster')
+        ? names.join(' и ') + ' · ' + row.title.split(' · ').at(-1)
+        : row.title
+    lv(head, 'strong', caption)
+    if (locate && row.xyz)
+      lvButton(head, 'На карте', () => {
+        d.close()
+        for (const group of row.groups)
+          if (!group.box.checked) {
+            group.box.checked = true
+            group.box.onchange()
+          }
+        squadPin = row
+        cx = row.xyz[0]
+        cz = row.xyz[2]
+        scale = Math.max(4, scale)
+        draw()
+        $('flight').dispatchEvent(new CustomEvent('squadFocus', { detail: row.xyz }))
+      })
+    lvButton(head, 'Изменить', () => {
+      d.close()
+      squadWizard(null, row)
+    }).disabled = !row.members.length
+    lv(card, 'small', row.smart + ' · ' + row.id + ' · №' + (row.ordinal + 1))
     if (row.random) lv(card, 'small', 'Игра случайно выберет участников из списка')
+    const counts = new Map()
+    for (const m of row.members) counts.set(m.cls, (counts.get(m.cls) || 0) + 1)
     for (const member of row.members) {
+      const n = counts.get(member.cls)
+      if (!n) continue
+      counts.delete(member.cls)
       const line = lv(card, 'div')
       line.append(squadIcon(member))
-      lv(line, 'span', member.title)
+      lv(line, 'span', member.title + (n > 1 ? ' ×' + n : ''))
       lv(line, 'small', member.cls)
     }
   }

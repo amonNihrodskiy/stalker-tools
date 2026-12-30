@@ -370,7 +370,7 @@ function categories() {
 function filterItems() {
   bulkSelection = null
   const q = $('find').value.trim().toLowerCase()
-  for (const pin of squadPins) pin.line.hidden = !pin.search.includes(q)
+  filterSquadPins(q)
   visible = items.filter(
     (it) =>
       typeVisible(it) &&

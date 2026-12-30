@@ -1786,5 +1786,13 @@ dialog.startSquads[open] {display:flex;flex-direction:column;width:min(810px,95v
 .squadRoster strong {color:var(--accent)}
 .squadRoster section div {display:flex;align-items:center;gap:10px}
 .squadRoster small {color:var(--dim);margin-left:auto}
-.squadRoster canvas {width:36px;height:36px}
 .squadLine canvas {width:22px;height:22px}
+.squadRoster .squadCardHead {display:flex;align-items:center;gap:8px}
+.squadRoster .squadCardHead strong {margin-right:auto}
+.squadRoster section>small {margin:0;overflow-wrap:anywhere}
+.squadRoster .squadCardHead button {font-size:13px;padding:6px 10px}
+.squadRoster canvas {width:48px;height:40px}
+.squadChosen button {display:inline-flex;gap:5px;align-items:center}
+.squadChosen canvas {width:26px;height:22px}
+.squadRoster section {align-content:start}
+.squadRoster .squadCardHead {flex-wrap:wrap}
