@@ -420,6 +420,15 @@ function monsterSprite(sprites, icon) {
   if (/^ui_npc_monster_controller(?:_\d+)?$/.test(id))
     return sprites.get(id.replace('controller', 'kontroler')) || sprites.get('ui_npc_monster_kontroler')
 }
+function mutantPortrait(cat, family) {
+  const key = {
+    Бюрер: 'burer', Контролёр: 'controller', Снорк: 'snork', Полтергейст: 'poltergeist',
+    Тушкан: 'tushkano', Кровосос: 'krovosos', Химера: 'himera', Псевдогигант: 'psevdogigant',
+    Псевдособака: 'pseudodog', 'Пси-собака': 'pseudodog', 'Слепая собака': 'dog',
+    Кабан: 'mutant_boar', Плоть: 'flesh',
+  }[family]
+  if (key) return monsterSprite(cat.sprites, 'ui_npc_monster_' + key) || cat.sprites.get('ui_ingame2_' + key)
+}
 function metadata(r, fields, cat = catalog) {
   if (r.cls === 'smart_terrain') {
     const title = campLabel(fields?.custom_data ?? r.fields.get('custom_data')?.value)
@@ -453,6 +462,7 @@ function metadata(r, fields, cat = catalog) {
   const sprite =
     npc?.sprite ||
     (config.icon?.toLowerCase().startsWith('ui_npc_monster_') && monsterSprite(cat.sprites, config.icon)) ||
+    (config.visual && /^monsters[\\/]/i.test(config.visual) && mutantPortrait(cat, mutantFamily(cat, k))) ||
     (x >= 0 && y >= 0 && w > 0 && h > 0
       ? { name: config.icons_texture || 'ui/ui_icon_equipment', rect: [x, y, w, h] }
       : null)

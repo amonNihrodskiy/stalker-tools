@@ -155,3 +155,12 @@ test('Random stalkers use rank portraits before the inherited hero mesh', () => 
   }
   assert.equal(metadata({ cls: 'actor', fields: new Map() }, { visual_name: 'actors/hero' }, cat).sprite.id, hero)
 })
+
+test('location-specific mutants inherit their species and use the PDA when no icon is defined', () => {
+  readLtx(catalog, '[m_burer_e]\nvisual = monsters\\burer\\burer\n[lx8_burer_2]:m_burer_e\n[lx8_snork_2_jump]:snork_indoor_strong\n[custom]:lx8_snork_2_jump')
+  assert.equal(group(13, 'lx8_burer_2'), 'Бюрер')
+  assert.equal(group(13, 'custom'), 'Снорк')
+  const portrait = { name: 'ui_actor_monsters_pda_1' }
+  const cat = { ...catalog, sprites: new Map([['ui_ingame2_burer', portrait]]) }
+  assert.equal(metadata({ cls: 'lx8_burer_2', fields: new Map() }, {}, cat).sprite, portrait)
+})

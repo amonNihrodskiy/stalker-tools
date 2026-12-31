@@ -116,6 +116,15 @@ const mutantTypes = [
   [/^rat/, 'Крыса'],
   [/^fracture|^izlom/, 'Излом'],
 ]
+function mutantFamily(cat, cls) {
+  const sections = new Set([cls])
+  for (const id of sections) {
+    const species = mutantTypes.find(([re]) => re.test(id.replace(/^m_/, '')))?.[1]
+    if (species) return species
+    for (const parent of cat.sections.get(id)?.parents || []) sections.add(parent)
+  }
+  return 'Другие мутанты'
+}
 const weapons = [
   [/^grenade_/, 'Гранаты'],
   [/^wpn_addon/, 'Обвесы'],
@@ -168,7 +177,7 @@ function subgroup(it, cat, edits) {
       }[meta.sign] || match(physicalTypes, cls + ' ' + model)
     )
   }
-  if (kind === 13) return match(mutantTypes, cls.replace(/^m_/, ''), 'Другие мутанты')
+  if (kind === 13) return mutantFamily(cat, cls)
   if (kind === 10 || kind === 14) {
     const cfg = settingsFor(cat, cls)
     const ids = [cls, ...(cat.sections.get(cls)?.parents || [])]

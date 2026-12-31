@@ -64,8 +64,8 @@ function squadFaction(id) {
       monster_predatory_day: 'Дневные хищники',
       monster_predatory_night: 'Ночные хищники',
       monster_vegetarian: 'Травоядные',
-      monster_zombied_day: 'Дневные зомби',
-      monster_zombied_night: 'Ночные зомби',
+      monster_zombied_day: 'Мутанты · дневная группа',
+      monster_zombied_night: 'Мутанты · ночная группа',
       monster_special: 'Особые мутанты',
       csky: 'Чистое небо',
       renegade: 'Ренегаты',
@@ -99,7 +99,7 @@ function squadMember(id, faction) {
     master: 'Мастер',
   }[cfg.spec_rank]
   item.title = npc?.name || (monster ? item.label.replace(/^Мутант · /, '') : grade) || squadFaction(faction)
-  if (monster) item.sprite = monsterSprite(catalog.sprites, cfg.icon) || item.sprite
+  if (monster) item.sprite = monsterSprite(catalog.sprites, cfg.icon) || item.sprite || mutantPortrait(catalog, item.family)
   else if (!item.sprite || ['ui_ingame2_hero', 'ui_npc_u_actor'].includes(item.sprite.id?.toLowerCase())) {
     const pool = catalog.byClass.get(catalog.profiles.get(cfg.character_profile)?.group) || []
     const candidate = [...pool, ...catalog.portraits.values()].find(
@@ -164,7 +164,9 @@ function squadRows() {
       const route = paths.get(spawnPath?.toLowerCase())
       const point = route && values(route)['p0:position']
       const xyz = point ? nums(point) : camp?.xyz
-      const group = squadFaction(faction),
+      const group = faction?.startsWith('monster') && members.length
+        ? [...new Set(members.map(squadSpecies))].join(' и ')
+        : squadFaction(faction),
         random = !!cfg.npc_random
       const amount = random ? (cfg.npc_in_squad || '1,2').replace(/,\s*/, '–') : members.length
       const names = [...new Set(members.map((m) => m.title))].join(', ')
@@ -202,14 +204,7 @@ function squadRows() {
 }
 function squadSpecies(item) {
   if (item.index !== 13) return 'Сталкеры'
-  let species
-  const sections = new Set([item.cls])
-  for (const id of sections) {
-    species = mutantTypes.find(([re]) => re.test(id.replace(/^m_/, '')))?.[1]
-    if (species) break
-    for (const parent of catalog.sections.get(id)?.parents || []) sections.add(parent)
-  }
-  species ||= item.family
+  const species = item.family || mutantFamily(catalog, item.cls)
   return (
     {
       Кабан: 'Кабаны',
@@ -698,12 +693,7 @@ function inspectSquad() {
   for (const row of matches) {
     const card = lv(list, 'section')
     const head = lv(card, 'div', '', 'squadCardHead')
-    const names = [...new Set(row.members.map(squadSpecies))]
-    const caption =
-      row.members.length > 1 && row.faction?.startsWith('monster')
-        ? names.join(' и ') + ' · ' + row.title.split(' · ').at(-1)
-        : row.title
-    lv(head, 'strong', caption)
+    lv(head, 'strong', row.title)
     lvButton(head, 'Изменить', () => {
       d.close()
       squadWizard(null, row)

@@ -4,15 +4,10 @@ const fs = require('node:fs')
 const code = fs.readFileSync(__dirname + '/../js/start-squads.js', 'utf8')
 const { replaceSquadStart, startingRows, patchSquadBlock, squadSection, squadSpecies } = Function(
   'check',
-  'mutantTypes',
   'catalog',
-  code + ';return {replaceSquadStart,startingRows,patchSquadBlock,squadSection,squadSpecies}',
+  fs.readFileSync(__dirname + '/../js/groups.js', 'utf8') + ';' + code + ';return {replaceSquadStart,startingRows,patchSquadBlock,squadSection,squadSpecies}',
 )(
   assert.ok,
-  [
-    [/^boar/, 'Кабан'],
-    [/^flesh/, 'Плоть'],
-  ],
   { sections: new Map([['special', { parents: ['boar_normal'] }]]) },
 )
 
