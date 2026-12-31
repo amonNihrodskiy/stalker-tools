@@ -1,0 +1,186 @@
+#db {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+#dbIntro {
+  overflow: hidden;
+  margin-top: 0;
+}
+#dbIntro img.editorScene {
+  height: 100%;
+}
+.light #dbIntro .editorScene {
+  content: url(../assets/images/archive-light.webp);
+}
+#db:has(#dbIntro:not([hidden])) .editorClose {
+  display: none;
+}
+#dbWork,
+.dbPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+}
+.dbToolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#dbRoot {
+  margin-left: auto;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+#dbContent {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(235px, 29%) minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+}
+.dbPanel {
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--gold);
+  padding: 12px;
+  background: var(--card);
+}
+.dbPanel h3 {
+  margin: 6px 0;
+  color: var(--accent);
+}
+#dbGroups,
+#dbList {
+  overflow: auto;
+  scrollbar-gutter: stable;
+  flex: 1;
+}
+#dbGroups button {
+  width: 100%;
+  margin-bottom: 6px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 11px;
+}
+#dbGroups small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+}
+#db button[aria-pressed='true'] {
+  background: var(--active);
+  border-color: var(--gold);
+  color: var(--accent);
+  box-shadow: inset 3px 0 var(--gold);
+}
+#dbFind {
+  min-width: 140px;
+  flex: 1;
+}
+#dbList label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 8px;
+}
+#dbList label:hover,
+#dbList label:has(:checked) {
+  background: var(--active);
+}
+#dbList label span {
+  overflow-wrap: anywhere;
+  flex: 1;
+  font: 13px/1.45 monospace;
+}
+#dbList small {
+  white-space: nowrap;
+  color: var(--muted);
+}
+#dbCount {
+  margin-right: auto;
+  color: var(--accent);
+}
+#dbMessage {
+  white-space: pre-line;
+  max-height: 100px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+#dbProgress {
+  width: 100%;
+  accent-color: var(--gold);
+}
+#dbRun {
+  min-width: 165px;
+  min-height: 42px;
+}
+@media (max-width: 800px) {
+  #dbContent {
+    grid-template-columns: 1fr;
+    grid-template-rows: 32% 1fr;
+  }
+}
+#db .editorClose {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 34px;
+  padding: 0;
+}
+#db .editorClose svg {
+  width: 19px;
+  height: 19px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+}
+#dbGroups button {
+  display: block;
+  line-height: 1.45;
+}
+#dbGroups button small {
+  white-space: normal;
+  font: 12px monospace;
+}
+#dbList p {
+  padding: 12px;
+  color: var(--muted);
+}
+#dbMessage {
+  line-height: 1.4;
+  color: var(--muted);
+}
+#dbMessage:empty {
+  display: none;
+}
+#db .dbPanel h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#db .dbPanel h3:after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+#dbGroups .dbArchive {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 6px;
+}
+#dbGroups .dbArchive button {
+  margin: 0;
+}

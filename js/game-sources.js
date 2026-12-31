@@ -41,7 +41,7 @@ async function gameSourceCard(id, profile) {
   folderState(id)
   if (!supported) return
   const saved = await remember(null, gameKey('directory', id)).catch(() => null)
-  if (saved?.dir && saved.revision === preference('folderRevision', undefined, id))
+  if ((saved?.dir || saved?.root) && saved.revision === preference('folderRevision', undefined, id))
     folderState(id, saved.name || saved.dir.name)
   else if (id === 'soc' && !preference('folderType', undefined, id)) {
     const legacy = await remember().catch(() => null)
@@ -58,7 +58,14 @@ function folderState(id, name) {
 
 async function gameDirectory(root, profile) {
   check(root.name.toLowerCase() !== 'gamedata', 'Выберите папку игры на уровень выше gamedata.')
-  const dir = await child(root, 'gamedata', true)
+  let dir
+  try {
+    dir = await child(root, 'gamedata', true)
+  } catch (error) {
+    if (error.name !== 'NotFoundError') throw error
+    if ((await gameArchives(root, profile)).length) return null
+    throw error
+  }
   let valid = false
   try {
     await child(await child(dir, 'config', true, profile), 'gameplay', true)
@@ -73,7 +80,7 @@ async function gameDirectory(root, profile) {
     if (e.name !== 'NotFoundError') throw e
   }
   check(
-    valid || spawn,
+    valid || spawn || (await gameArchives(root, profile)).length,
     'Нужна распакованная gamedata с ' + profile.config + '/gameplay или spawns/all.spawn.',
   )
   if (spawn) {
@@ -111,15 +118,15 @@ async function chooseFolder(id = gameId) {
       if (!(await applySource(true, sourceUrl, { directory: dir }))) return operation('')
       revision = gamedata.revision
     } else revision = crypto.getRandomValues(new Uint32Array(4)).join('-')
-    await remember({ dir, name: root.name, revision }, gameKey('directory', id))
-    if (id !== gameId) {
+    await remember({ root, dir, name: root.name, revision }, gameKey('directory', id))
+    if (id !== gameId || !dir) {
       preference('folderType', 'handle', id)
       preference('folderRevision', revision, id)
       preference('revision', revision, id)
     }
     folderState(id, root.name)
     operation('Папка подключена · ' + profile.title)
-    if (id === gameId && !$('workspace').hidden) await openSpawn()
+    if (dir && id === gameId && !$('workspace').hidden) await openSpawn()
   } catch (error) {
     operation(
       error.name === 'AbortError'
@@ -159,4 +166,29 @@ for (const button of document.querySelectorAll('nav [data-game]')) {
 }
 if (gameId !== 'soc') {
   for (const name of ['importLevel', 'dropLevel']) $(name).hidden = true
+}
+
+async function gameArchives(root, profile) {
+  const archives = []
+  async function scan(dir, base = '') {
+    for await (const [name, handle] of dir.entries()) {
+      if (
+        handle.kind === 'file' &&
+        (base ? /\.db(?:[0-9]+|[a-z])?$/i : /^gamedata\.db(?:[0-9]+|[a-z])?$/i).test(name)
+      )
+        archives.push({ handle, path: base + name })
+      if (
+        !base &&
+        handle.kind === 'directory' &&
+        profile.version !== 8 &&
+        /^(resources|levels|localization|mp|patches)$/i.test(name)
+      )
+        await scan(handle, name + '/')
+    }
+  }
+  await scan(root)
+  const rank = (p) => (/^(resources|levels|mp)\//i.test(p) ? 0 : /^localization\//i.test(p) ? 1 : 2)
+  return archives.sort(
+    (a, b) => rank(a.path) - rank(b.path) || a.path.localeCompare(b.path, 'en', { numeric: true }),
+  )
 }

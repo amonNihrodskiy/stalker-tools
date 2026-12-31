@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="css/bug-report.css" />
   <link rel="stylesheet" href="css/quests.css?v=cancel124" />
   <link rel="stylesheet" href="css/dialogs.css?v=roles123">
+  <link rel="stylesheet" href="css/archive.css?v=128">
   <header>
     <button id="menuToggle" aria-controls="toolMenu" aria-expanded="true" title="Скрыть меню" aria-label="Скрыть меню">
       <svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
@@ -46,7 +47,7 @@
       <button id="questTool"><b>☷</b> Редактор квестов</button>
       <button id="talkTool"><b>◫</b> Редактор диалогов</button>
       <small>Файлы и данные</small>
-      <button disabled title="В разработке"><b>▤</b> Редактор gamedata</button>
+      <button id="dbTool"><b>▤</b> Редактор gamedata</button>
       <button data-planned="Редактирование конфигов и скриптов с возможностью автоматизировать повторяющиеся операции."><b>▥</b> Работа с файлами</button>
       <button data-planned="Можно будет подключать папки gamedata из разных модов без ограничения по количеству и переносить в свой мод оружие, анимации, партиклы и локации вместе с зависимостями."><b>⊕</b> Другие gamedata</button>
       <small>Интерфейс и эффекты</small>
@@ -55,6 +56,31 @@
       <button disabled title="В разработке"><b>✧</b> Редактор партиклов</button>
     </aside>
     <main>
+      <section id="db" hidden>
+        <div class="row projectBar"><h1>Редактор gamedata</h1></div>
+        <div id="dbIntro" class="editorIntro">
+          <img class="editorScene" src="assets/images/archive-dark.webp" alt="">
+          <img src="assets/images/compass.svg?v=2" width="90" height="90" alt="">
+          <h2>Редактор gamedata</h2>
+          <p>Распаковывайте игровые архивы и собирайте их заново из папки gamedata.</p>
+          <button class="primary" id="dbOpen">Открыть редактор</button>
+        </div>
+        <div id="dbWork" hidden>
+          <div class="dbToolbar">
+            <button id="dbUnpack">↓　Распаковка</button><button id="dbPack">↑　Запаковка</button>
+            <small id="dbRoot"></small><button id="dbRefresh">↻ Обновить</button>
+          </div>
+          <div id="dbContent">
+            <div class="dbPanel"><h3 id="dbGroupTitle"></h3><div id="dbGroups"></div></div>
+            <div class="dbPanel"><div class="dbToolbar"><input type="search" placeholder="Поиск по пути или имени файла" id="dbFind"><button id="dbSelect">Выбрать видимые</button><button id="dbAll">Все архивы</button><button id="dbClear">Снять всё</button></div>
+              <div id="dbList"></div>
+            </div>
+          </div>
+          <div id="dbMessage" aria-live="polite"></div>
+          <progress id="dbProgress" hidden></progress>
+          <div class="dbToolbar"><strong id="dbCount"></strong><button id="dbStop" hidden>Остановить</button><button class="primary" id="dbRun"></button></div>
+        </div>
+      </section>
       <section id="talk" hidden>
         <div class="row projectBar"><h1>Редактор диалогов</h1>
           <button id="talkNew">＋ Новый диалог</button><button id="talkReset">↶ Сбросить</button>
@@ -232,7 +258,7 @@
         <div class="prefGrid">
           <article>
             <h2>Папки игр</h2>
-            <p>Для каждой игры выберите корневую папку с распакованной gamedata.</p>
+            <p>Для каждой игры выберите корневую папку с архивами DB или распакованной gamedata.</p>
             <div id="gameFolders"></div>
             <input type="file" hidden id="folder" webkitdirectory />
             <p id="folderMode">Сохранение перезаписывает файлы выбранной игры. Предыдущие версии остаются рядом с расширением <code>.bak</code>.</p>
@@ -744,8 +770,9 @@
     </form>
   </dialog>
   <div id="bugNotice" role="status" hidden></div>
-  <script src="js/game-sources.js?v=squads110"></script>
+  <script src="js/game-sources.js?v=db128"></script>
   <script src="js/dialog-data.js?v=dialogs120"></script>
   <script src="js/dialogs.js?v=roles123"></script>
   <script src="js/bug-report.js"></script>
+  <script type="module" src="js/archive.mjs?v=128"></script>
 </html>
