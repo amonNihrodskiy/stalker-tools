@@ -290,6 +290,24 @@
     }
     localized(head, keys[0], 'Название')
     priority(main, fields)
+    if (!cs) {
+      const line = row(main)
+      lv(line, 'span', 'Сюжетное задание')
+      const modes = lv(line, 'div', '', 'qModes')
+      modes.setAttribute('role', 'group')
+      modes.setAttribute('aria-label', 'Сюжетное задание')
+      // task_objects.script defaults storyline to true when the key is absent.
+      const story = /^(true|yes|on|1)$/i.test(fields.get('storyline') ?? 'true')
+      for (const value of [true, false]) {
+        const option = btn(modes, value ? 'Да' : 'Нет', () => {
+          if (option.getAttribute('aria-pressed') === 'true') return
+          fields.set('storyline', String(value))
+          for (const item of modes.children) item.setAttribute('aria-pressed', String(item === option))
+          change()
+        })
+        option.setAttribute('aria-pressed', String(story === value))
+      }
+    }
     const whole = block(body, 'Весь квест')
     localized(whole, keys[1], 'Текст в журнале')
     const target = cs ? 'target_story_ids' : 'target'
@@ -379,6 +397,7 @@
       reward_item: 'Предметы в награду',
     }
     for (const [k, v] of fields) {
+      if (!cs && k === 'storyline') continue
       if ([...keys, 'prior', 'icon', iconKey, target].includes(k) || /^condlist_\d+$/.test(k)) continue
       field(props, captions[k] || k, v, (value) => fields.set(k, value))
     }
