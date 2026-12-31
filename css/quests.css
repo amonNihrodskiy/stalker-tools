@@ -1004,3 +1004,21 @@ dialog.qArtPicker .qGallery {
 }
 #qBody .qTechnical textarea { min-height:120px; margin-top:6px }
 #qBody .qBlock > details.qTechnical { margin-top: 10px }
+
+.qBlock.reversed h3 {
+  color: var(--accent);
+}
+.qBlock.reversed[aria-disabled='true'] h3,
+.qBlock.reversed[aria-disabled='true'] .qRow {
+  color: var(--muted);
+}
+@container (min-width: 910px) {
+  #quest .qGrid.qOutcomes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (min-width: 620px) and (max-width: 909px) {
+  #quest .qOutcomes .reversed {
+    grid-column: 1 / -1;
+  }
+}

@@ -307,10 +307,15 @@
         }),
       )
     const pair = grid(body)
+    pair.classList.add('qOutcomes')
     const panels = {}
     function condition(k, v) {
-      const simple = v.match(/^\{\+([\w.-]+)\}\s+(complete|fail)$/)
-      const result = v.match(/\b(complete|fail|reversed)\s*$/)?.[1]
+      const simple = v.match(/^\{\+([\w.-]+)\}\s+(complete|fail|reversed)$/)
+      // Keep compound conditions intact, including actions after the result.
+      const results = new Set(
+        [...v.replace(/%[^%]*%|\{[^}]*\}/g, ' ').matchAll(/\b(complete|fail|reversed)\b/g)].map((m) => m[1]),
+      )
+      const result = results.size === 1 ? [...results][0] : null
       const host = panels[result] || (panels.other ||= block(body, 'Другие условия'))
       const line = row(host)
       if (simple) {
@@ -337,6 +342,7 @@
     for (const [outcome, title] of [
       ['complete', '✓ Завершение'],
       ['fail', '× Провал'],
+      ['reversed', '⊘ Отмена'],
     ]) {
       const box = (panels[outcome] = block(pair, title))
       box.classList.add(outcome)
@@ -2251,8 +2257,16 @@
     }
     if (i) markerPanel()
     const pair = grid(body)
+    pair.classList.add('qOutcomes')
     outcomes(pair, 'complete', '✓ Завершение')
     outcomes(pair, 'fail', '× Провал')
+    const cancel = block(pair, '⊘ Отмена')
+    cancel.classList.add('reversed')
+    cancel.setAttribute('aria-disabled', 'true')
+    const actions = row(cancel)
+    lv(actions, 'span', 'Инфопорции')
+    lv(actions, 'button', '＋ Выбрать').disabled = true
+    lv(cancel, 'small', 'В «Тени Чернобыля» нет отдельного статуса отмены задания.')
     body.scrollTop = top
   }
   function taskEdit(words, tipWords) {
