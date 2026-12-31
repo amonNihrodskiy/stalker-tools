@@ -1,0 +1,172 @@
+#mods {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+#mods:has(#modsIntro:not([hidden])) {
+  display: block;
+}
+#modsIntro {
+  overflow: hidden;
+}
+#modsIntro img.editorScene {
+  height: 100%;
+}
+.light #modsIntro .editorScene {
+  content: url(../assets/images/mods-light.webp);
+}
+#mods:has(#modsIntro:not([hidden])) .editorClose {
+  display: none;
+}
+#modFolders .gameFolder {
+  gap: 12px;
+  margin-top: 10px;
+  padding: 14px;
+}
+#modFolders .gameFolder > div {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+#modFolders small {
+  display: block;
+  margin-top: 5px;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+#modFolders button {
+  min-width: 144px;
+  justify-content: center;
+}
+#modsWork,
+.modsGrid > * {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+}
+.modsGrid {
+  display: grid;
+  grid-template-columns: minmax(175px, 0.7fr) 1.1fr 1.3fr;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+.modsGrid > * {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--accent);
+  background: var(--card);
+  overflow: hidden;
+}
+.modsGrid > * > div {
+  overflow: auto;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.modsGrid button:not(.primary) {
+  display: flex;
+  text-align: left;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 10px;
+  overflow-wrap: anywhere;
+}
+.modsGrid button.on {
+  background: var(--active);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.modsGrid small {
+  display: block;
+  color: var(--dim);
+  margin-top: 4px;
+}
+#modsDetails p {
+  margin: 8px 0;
+  line-height: 1.45;
+}
+#modsDetails strong,
+#modsMessage {
+  color: var(--accent);
+}
+#modsSearch {
+  flex: 1;
+}
+#modsPick {
+  max-width: 42%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#modsList canvas {
+  max-width: 70px;
+  max-height: 48px;
+}
+#modFolders {
+  margin-bottom: 12px;
+}
+#prefs article:has(#modFolders) h2:nth-of-type(2) {
+  margin-top: 24px;
+}
+@media (max-width: 950px) {
+  .modsGrid {
+    grid-template-columns: 165px 1fr;
+  }
+  .modsGrid > article:last-child {
+    grid-column: 1/-1;
+  }
+  .modsGrid {
+    grid-template-rows: 1fr 1fr;
+  }
+}
+.modWarnings {
+  padding: 10px;
+  border-left: 3px solid var(--gold);
+  background: var(--active);
+  color: var(--accent);
+}
+#mods .editorClose {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 34px;
+  padding: 0;
+}
+#mods .editorClose svg {
+  width: 19px;
+  height: 19px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+}
+#mods .modsGrid article {
+  margin: 0;
+}
+#mods .modsGrid h2 {
+  margin: 4px 0 10px;
+  font-size: 17px;
+  text-transform: none;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#mods .modsGrid h2:after {
+  content: '';
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+#modsMessage {
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+#mods .modsGrid button {
+  white-space: normal;
+}
