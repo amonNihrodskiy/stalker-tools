@@ -14,7 +14,7 @@ const NpcXml = (() => {
       }),
     )
   }
-  function open(data) {
+  function decodeFile(data) {
     const bytes = new Uint8Array(data)
     const enc = win
       .decode(bytes.subarray(0, 200))
@@ -39,7 +39,11 @@ const NpcXml = (() => {
       copy.length === bytes.length && copy.every((v, i) => bytes[i] === v),
       'Кодировка не прошла проверку',
     )
-    return { text, bytes, encoding, ...parse(text) }
+    return { text, bytes, encoding }
+  }
+  function open(data) {
+    const file = decodeFile(data)
+    return { ...file, ...parse(file.text) }
   }
   const escape = (s) =>
     s
@@ -368,6 +372,6 @@ const NpcXml = (() => {
     for (const [a,b,v] of changes.sort((a,b)=>b[0]-a[0])) text=text.slice(0,a)+v+text.slice(b)
     return {keys,result:text===doc.text?doc:open(encode(text,doc.encoding))}
   }
-  return { open, build, encode, blank, create, remove, translations, stringValues }
+  return { open, decodeFile, build, encode, blank, create, remove, translations, stringValues }
 })()
 if (typeof module !== 'undefined') module.exports = NpcXml

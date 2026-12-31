@@ -1,0 +1,268 @@
+#iface {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+#iface:has(#ifaceIntro:not([hidden])) {
+  display: block;
+}
+#ifaceIntro {
+  overflow: hidden;
+}
+#ifaceIntro img.editorScene {
+  height: 100%;
+}
+.light #ifaceIntro .editorScene {
+  content: url(../assets/images/iface-light.webp);
+}
+#iface:has(#ifaceIntro:not([hidden])) .editorClose {
+  display: none;
+}
+#iface .editorClose {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 34px;
+  padding: 0;
+}
+#iface .editorClose svg {
+  width: 19px;
+  height: 19px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+}
+#ifaceWork,
+.ifacePanel,
+#ifacePreview {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  gap: 10px;
+  flex: 1;
+}
+.ifaceBar {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+#ifaceKind,
+#ifaceFile {
+  max-width: 35%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#ifaceFile {
+  margin-right: auto;
+}
+#ifaceWork button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.ifaceGrid {
+  display: grid;
+  grid-template-columns: clamp(175px, 19%, 310px) 1fr clamp(190px, 21%, 300px);
+  gap: 10px;
+  min-height: 0;
+  flex: 1;
+}
+.ifacePanel,
+#ifacePreview {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--gold);
+  background: var(--card);
+}
+.ifacePanel h3,
+#ifacePreview strong {
+  color: var(--accent);
+  margin: 2px 0;
+}
+#ifaceRows,
+#ifaceProps {
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#ifaceRows button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 9px;
+  margin-bottom: 4px;
+  white-space: normal;
+  font-size: 14px;
+}
+#ifaceRows .on {
+  background: var(--active);
+  box-shadow: inset 3px 0 var(--gold);
+  color: var(--accent);
+  border-color: var(--gold);
+}
+#ifaceWork small {
+  display: block;
+  color: var(--dim);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#ifaceRows small {
+  font: 11px monospace;
+  margin-top: 5px;
+}
+#ifaceProps label {
+  display: block;
+  margin: 12px 0 5px;
+}
+#ifaceProps input,
+#ifaceProps textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 6px 0;
+  resize: vertical;
+}
+#ifaceProps strong {
+  color: var(--accent);
+}
+.ifNumbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.ifNumbers label {
+  min-width: 0;
+}
+#ifacePreview .row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+#ifaceArea {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  background: var(--well);
+  min-height: 0;
+  overflow: hidden;
+}
+#ifaceStage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: #151d1d;
+  background-image:
+    linear-gradient(#c1d4be14 1px, transparent 1px), linear-gradient(90deg, #c1d4be14 1px, transparent 1px);
+  background-size: 3.125% 4.16667%;
+  border: 1px solid #93886a;
+  color: #f6e5bc;
+  user-select: none;
+  container-type: inline-size;
+}
+.ifBox {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  cursor: move;
+  touch-action: none;
+  min-width: 4px;
+  min-height: 4px;
+}
+.guides .ifBox {
+  outline: 1px solid #b1d2d072;
+  background: #91bdba0d;
+}
+.ifBox canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ifBox span {
+  position: relative;
+  pointer-events: none;
+  font:
+    1.55cqw Russo,
+    sans-serif;
+  text-shadow: 0 1px 3px black;
+  white-space: nowrap;
+}
+#ifaceStage .ifBox.on,
+.ifBox:hover {
+  outline: 2px solid #ffc65d;
+  background: #ffb12930;
+  z-index: 5;
+}
+#ifaceStage .ifBox.group {
+  outline: 2px dashed #ffc65d;
+  z-index: 7;
+}
+.ifBox.radar {
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle, #9ec38b52 0 1px, transparent 2px 22%),
+    conic-gradient(#63967466, transparent 25%), #1d372f;
+}
+.ifBox i {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  background: #ffc65d;
+  cursor: nwse-resize;
+}
+.ifBox:not(.on) i {
+  display: none;
+}
+#ifaceStage .ifMenu {
+  cursor: pointer;
+  font-size: 1.65cqw;
+}
+@media (max-width: 1050px) {
+  .ifaceGrid {
+    grid-template-columns: 175px 1fr;
+    grid-template-rows: 1fr 175px;
+  }
+  .ifacePanel:last-child {
+    grid-column: 1/-1;
+  }
+  .ifNumbers {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+#ifaceStage .ifBox {
+  color: #f6e5bc;
+}
+#ifaceProps input[type='color'] {
+  height: 36px;
+  padding: 3px;
+}
+#ifaceProps button {
+  margin-top: 10px;
+  white-space: normal;
+}
+.ifAlign {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ifAlign button {
+  padding: 7px;
+  font-size: 12px;
+}
+.ifAlign .on {
+  border-color: var(--gold);
+  color: var(--accent);
+  background: var(--active);
+}
+#ifaceStage .ifCells {
+  background-image:
+    linear-gradient(#e2cb8c80 1px, transparent 1px), linear-gradient(90deg, #e2cb8c80 1px, transparent 1px);
+}
+#ifaceProps input[type='checkbox'] {
+  width: auto;
+  display: inline-block;
+  margin-left: 8px;
+}
