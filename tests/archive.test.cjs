@@ -70,3 +70,15 @@ test('archive discovery respects game folders, excludes backups and orders patch
     ['resources/configs.db', 'gamedata.db0', 'patches/xpatch_2.db', 'patches/xpatch_10.db'],
   )
 })
+
+test('LZO verifies long runs without mistaking them for truncated input', async () => {
+  const { extract } = await db
+  const input = Buffer.alloc(1024 * 1024, 0x7f)
+  const path = 'textures/test.dds'
+  const archive = await build('soc', { [path]: input })
+  const entry = archive.entries.get(path)
+  assert.ok(entry.blob.size < 8192)
+  assert.deepEqual(Buffer.from(await (await extract(entry)).arrayBuffer()), input)
+  await assert.rejects(extract({ ...entry, blob: entry.blob.slice(0, -2) }), /LZO · textures\/test.dds/)
+  await assert.rejects(extract({ ...entry, size: 100000 }), /LZO/)
+})

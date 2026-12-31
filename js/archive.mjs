@@ -1,4 +1,4 @@
-import { parse, pack, extract, safe, crc } from './db-format.mjs'
+import { parse, pack, extract, safe, crc } from './db-format.mjs?v=130'
 let root,
   saved,
   busy = false,
@@ -497,18 +497,32 @@ $('dbRun').onclick = () =>
     const shell = document.querySelector('.shell')
     const sidebar = shell.querySelector('aside')
     sidebar.inert = true
+    let completed = 0
     try {
       check(
         saved.revision === preference('folderRevision'),
         'Папка игры изменилась. Откройте редактор заново.',
       )
-      if (packing) for (const [path, items] of plan) await assemble(dir, path, items)
-      else await unpack(dir)
+      if (packing) {
+        for (const [path, items] of plan) {
+          try {
+            await assemble(dir, path, items)
+          } catch (error) {
+            active = path
+            $('dbFind').value = ''
+            throw Error('Сборка остановлена · ' + path + '. ' + error.message)
+          }
+          for (const item of items) chosen.delete(item)
+          completed++
+        }
+      } else await unpack(dir)
     } catch (e) {
-      chosen.clear()
-      groups.clear()
-      render()
-      throw Error(e.message + ' Обновите список. Папка копий · compass-backups/' + dir.name)
+      if (completed) {
+        // Re-read the volumes already replaced before allowing another write.
+        stop = false
+        await scan()
+      } else render()
+      throw Error(e.message + ' Папка копий · compass-backups/' + dir.name)
     } finally {
       sidebar.inert = false
     }

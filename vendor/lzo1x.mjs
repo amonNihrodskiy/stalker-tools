@@ -185,7 +185,9 @@ function lzo1xDecompress(input, expectedOutputLength) {
     while (ip < inEnd && input[ip] === 0) {
       extra += 255;
       ip++;
-      if (extra > 262144) throw new RangeError(ERR_OVERRUN);
+      // COMPASS: X-Ray blocks may contain runs larger than 256 KiB.
+      // Bound them by the remaining declared output, retaining the legacy cap for unsized calls.
+      if (extra > (presized ? expectedOutputLength - op : 262144)) throw new RangeError(ERR_LENGTH);
     }
     if (ip >= inEnd) throw new RangeError(ERR_OVERRUN);
     extra += input[ip++];

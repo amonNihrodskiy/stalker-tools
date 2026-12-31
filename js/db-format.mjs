@@ -1,5 +1,5 @@
 // X-Ray archive chunks. Data offsets are absolute. Directory records use CP1251.
-import { lzo1xCompress, lzo1xDecompress } from '../vendor/lzo1x.mjs'
+import { lzo1xCompress, lzo1xDecompress } from '../vendor/lzo1x.mjs?v=130'
 const decoder = new TextDecoder('windows-1251')
 const chars = new Map(Array.from({ length: 256 }, (_, i) => [decoder.decode(Uint8Array.of(i)), i]))
 const encode = (s) =>
@@ -210,7 +210,13 @@ export async function extract(e) {
       e.size <= 512 * 1024 * 1024 && blob.size <= 512 * 1024 * 1024,
       'Слишком большой сжатый файл · ' + e.path,
     )
-    blob = new Blob([lzo1xDecompress(await bytes(blob), e.size)])
+    const input = await bytes(blob)
+    try {
+      blob = new Blob([lzo1xDecompress(input, e.size)])
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error
+      throw Error('Не удалось распаковать данные LZO · ' + e.path, { cause: error })
+    }
   }
   ensure((await crc(blob)) === e.sum, 'Ошибка проверки CRC · ' + e.path)
   return blob
@@ -254,8 +260,19 @@ export async function pack(stream, archive, changes, game, progress = () => {}) 
     if (e.changed) {
       e.sum = await crc(blob)
       if (blob.size >= 64 && blob.size <= 8 * 1024 * 1024) {
-        const compressed = lzo1xCompress(await bytes(blob))
-        if (compressed.length < blob.size) blob = new Blob([compressed])
+        const input = await bytes(blob)
+        const compressed = lzo1xCompress(input)
+        // Store the original bytes if the codec cannot reproduce a file exactly.
+        if (compressed.length < input.length) {
+          try {
+            const decoded = lzo1xDecompress(compressed, input.length)
+            let i = 0
+            while (i < input.length && decoded[i] === input[i]) i++
+            if (i === input.length) blob = new Blob([compressed])
+          } catch (error) {
+            if (!(error instanceof RangeError)) throw error
+          }
+        }
       }
     }
     ensure(offset + blob.size < 0x80000000, 'Архив превышает 2 ГБ. Выберите меньше файлов.')
