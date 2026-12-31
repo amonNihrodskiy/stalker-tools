@@ -208,6 +208,7 @@ const schemas = {
   anomaly: ['Аномалия', 'zone_mine_field'],
 }
 function inferKind(cls, config = {}) {
+  if (/^(?:mp_)?wpn_fake_/i.test(cls)) return
   if (cls === 'smart_terrain') return 'camp'
   // Names of behaviour and damage tables also start with the creature's name.
   if (!config.class && !config.$spawn &&

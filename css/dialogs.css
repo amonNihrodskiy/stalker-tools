@@ -96,8 +96,7 @@
   color: var(--accent);
 }
 .talkBar,
-#talkTools,
-.talkLine {
+#talkTools {
   display: flex;
   gap: 6px;
   align-items: center;
@@ -231,17 +230,6 @@
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
-.talkLine {
-  flex-wrap: nowrap;
-}
-.talkLine > :first-child {
-  min-width: 0;
-  flex: 1;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: left;
-  font-size: 13px;
-}
 .talkSide textarea {
   resize: vertical;
   font: inherit;
@@ -296,6 +284,7 @@ dialog.talkModal[open] {
   stroke-width: 1.8;
 }
 #talk .talkSide textarea {
+  flex: none;
   min-height: 94px;
   height: 116px;
 }
@@ -314,12 +303,6 @@ dialog.talkModal[open] {
 }
 #talk .talkSide button {
   white-space: normal;
-}
-#talk .talkLine button:first-child {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 #talk .talkBar button.on {
   box-shadow: inset 0 -2px var(--gold);
@@ -361,4 +344,71 @@ dialog.talkModal[open] {
 #talk .npTalkHead .npcPortrait {
   overflow: hidden;
   border-radius: 6px;
+}
+.talkBoard path.talkHit {
+  stroke: transparent;
+  stroke-width: 16;
+  pointer-events: stroke;
+  cursor: context-menu;
+}
+.talkBoard path.talkHit:hover + path {
+  stroke: var(--accent);
+  stroke-width: 5;
+}
+#talk .talkNode {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+#talk .talkNode.moving {
+  cursor: grabbing;
+  z-index: 2;
+  box-shadow: 0 6px 18px var(--shade);
+}
+.talkMenu:popover-open {
+  display: grid;
+  gap: 4px;
+}
+.talkMenu button {
+  text-align: left;
+}
+.talkSide .qBlock {
+  background: var(--grain), var(--card);
+  padding: 10px;
+  margin: 0;
+}
+.talkSide .qBlock h3 {
+  font-size: 15px;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.talkSide h3 button {
+  order: 1;
+  padding: 3px 7px;
+}
+.talkSide .qRow {
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+#talk .talkSide .qRow .qChoice {
+  min-width: 0;
+  background: var(--well);
+  display: block;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+#talk .qRow .qChoice small {
+  color: var(--accent);
+}
+.talkSide .qRow .qChoice span {
+  font-size: 13px;
+  font-weight: 400;
+}
+.talkSide .qRow button:last-child {
+  padding: 6px;
+  display: flex;
+  align-items: center;
+}
+.talkAddRule {
+  width: 100%;
 }

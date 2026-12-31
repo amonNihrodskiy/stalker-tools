@@ -726,7 +726,7 @@ dialog.qTargetBrowser {
   color: var(--dim);
 }
 
-#quest .qRow .qChoice {
+:is(#quest,#talk) .qRow .qChoice {
   flex: 1;
   white-space: normal;
   overflow-wrap: anywhere;

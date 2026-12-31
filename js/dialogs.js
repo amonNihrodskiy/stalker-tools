@@ -46,7 +46,10 @@
         .replace(/^(dialogs|info)_?/, '')
         .replace('.xml', '')
     ] || (/\/dialogs.xml$/.test(p) ? 'Общие' : 'Другие')
-  const examples = new Map()
+  const ruleset = createQuestRules()
+  const examples = new Map(),
+    infoSources = new Map(),
+    quantities = new Map()
   const infoPath = 'config/gameplay/info_portions.xml'
   const docs = new Map(),
     starts = new Set(),
@@ -81,13 +84,15 @@
     kind.value = ''
     infos.clear()
     examples.clear()
+    infoSources.clear()
+    quantities.clear()
     inventory.clear()
     flags.clear()
     bag.clear()
     cash = 0
     test = false
     for (const set of Object.values(funcs)) set.clear()
-    file.replaceChildren()
+    file.value = ''
     list.replaceChildren()
     view.replaceChildren()
     tools.replaceChildren()
@@ -166,6 +171,7 @@
     try {
       src = new NpcSource(gamedata.root)
       await src.index({ quests: true })
+      await ruleset.load(src)
       const paths = [...src.paths.keys()]
         .filter((p) => /^config\/(?:(?:gameplay|text\/rus)\/.*\.xml|(?:misc|weapons)\/.*\.ltx)$/.test(p))
         .sort()
@@ -184,7 +190,10 @@
         const plain = text.replace(/<!--[\s\S]*?-->/g, '')
         for (const m of plain.matchAll(/<actor_dialog>\s*([^<]+)<\/actor_dialog>/g)) actors.add(m[1].trim())
         for (const m of plain.matchAll(/<start_dialog>\s*([^<]+)<\/start_dialog>/g)) starts.add(m[1].trim())
-        for (const m of plain.matchAll(/<info_portion\s+[^>]*?\bid\s*=\s*["']([^"']+)/g)) infos.add(m[1])
+        for (const m of plain.matchAll(/<info_portion\s+[^>]*?\bid\s*=\s*["']([^"']+)/g)) {
+          infos.add(m[1])
+          infoSources.set(m[1], p)
+        }
         if (p === infoPath) {
           try {
             const doc = NpcXml.open(bytes)
@@ -213,7 +222,7 @@
         } catch {}
       }
       for (const item of QuestLua.items(src)) inventory.set(item.cls, item.title)
-      file.add(new Option('Все разделы', ''))
+
       for (const p of paths) {
         const doc = docs.get(p)
         if (!doc || p === table) continue
@@ -221,7 +230,7 @@
           n.name === 'dialog' ? [n] : n.children.filter((c) => c.name === 'dialog'),
         )
         if (!nodes.length) continue
-        file.add(new Option(area(p) + ' · ' + nodes.length, p))
+
         for (const node of nodes) {
           const obj = DialogData.parse(doc, node, src.cat.strings)
           for (const b of [obj, ...obj.phrases]) {
@@ -239,6 +248,7 @@
             id: obj.id,
             label: title(obj),
             count: obj.phrases.length,
+            scripted: !obj.phrases.length || node.children.some((c) => c.name === 'init_func'),
             query: [obj.id, ...obj.phrases.map((p) => p.value)].join(' ').toLowerCase(),
           })
         }
@@ -262,16 +272,80 @@
       controls()
     }
   }
+  const kinds = {
+    '': 'Все типы диалогов',
+    start_dialog: 'Старт · начинает НПС',
+    actor_dialog: 'Актор · начинает игрок',
+    script: 'Скриптовые',
+  }
+  function matchesType(row, value) {
+    if (!value) return true
+    if (value === 'script') return row.scripted
+    return !row.scripted && (value === 'start_dialog' ? starts : actors).has(row.id)
+  }
+  function openFilter(button, title, options) {
+    questPicker.sections(title, options, button.value, (v) => {
+      button.value = v
+      search.value = ''
+      index()
+      list.scrollTop = 0
+      if (!dirty) {
+        const match = rows.find(
+          (row) => (!file.value || row.p === file.value) && matchesType(row, kind.value),
+        )
+        if (match) select(match)
+        else {
+          view.replaceChildren()
+          tools.replaceChildren()
+          lv(view, 'p', 'В этом разделе нет диалогов выбранного типа.')
+        }
+      }
+    })
+  }
+  file.onclick = () => {
+    const files = new Map()
+    for (const row of rows) files.set(row.p, (files.get(row.p) || 0) + 1)
+    openFilter(file, 'Разделы диалогов', [
+      ['', '▤  Все разделы · ' + rows.length],
+      ...[...files].map(([p, n]) => [p, '▤  ' + area(p) + ' · ' + n]),
+    ])
+  }
+  kind.onclick = () =>
+    openFilter(
+      kind,
+      'Тип диалога',
+      Object.entries(kinds).map(([v, label]) => [
+        v,
+        label + ' · ' + rows.filter((r) => (!file.value || file.value === r.p) && matchesType(r, v)).length,
+      ]),
+    )
+  function speakerPicker(parent) {
+    const options = [
+      ['start_dialog', kinds.start_dialog],
+      ['actor_dialog', kinds.actor_dialog],
+    ]
+    const active = first ? 'start_dialog' : 'actor_dialog'
+    const button = lvButton(parent, kinds[active], () =>
+      questPicker.sections('Кто начинает при чтении', options, active, (v) => {
+        first = v === 'start_dialog'
+        render()
+      }),
+    )
+    button.setAttribute('aria-haspopup', 'dialog')
+    return button
+  }
   function index() {
+    file.textContent =
+      '▤  ' +
+      (file.value ? area(file.value) : 'Все разделы') +
+      ' · ' +
+      rows.filter((r) => !file.value || r.p === file.value).length
+    kind.textContent = kinds[kind.value]
     const q = search.value.trim().toLowerCase(),
       y = list.scrollTop
     list.replaceChildren()
     for (const row of rows) {
-      if (
-        (kind.value === 'start_dialog' && !starts.has(row.id)) ||
-        (kind.value === 'actor_dialog' && !actors.has(row.id))
-      )
-        continue
+      if (!matchesType(row, kind.value)) continue
       if ((file.value && row.p !== file.value) || !row.query.includes(q)) continue
       const btn = lvButton(list, '', async () => {
         if (row !== current && (await discard())) select(row)
@@ -284,19 +358,7 @@
     if (!list.childElementCount) lv(list, 'p', 'Ничего не найдено')
     list.scrollTop = y
   }
-  kind.onchange = () => {
-    index()
-    if (
-      current &&
-      !dirty &&
-      kind.value &&
-      (kind.value === 'start_dialog' ? starts : actors).has(current.id)
-    ) {
-      first = kind.value === 'start_dialog'
-      render()
-    }
-  }
-  file.onchange = search.oninput = index
+  search.oninput = index
   const discard = () =>
     !dirty || compassPrompt('Отменить несохранённые изменения диалога?', 'Отменить изменения')
   function select(row) {
@@ -385,6 +447,32 @@
     )
   }
   function spec(fn) {
+    const rule = ruleset.rules.get(fn)
+    if (rule) {
+      const name = questPicker.describeRule(rule)
+      if (rule.kind === 'absent') return { key: rule.value, name, ok: () => !bag.has(rule.value) }
+      if (rule.kind === 'money')
+        return {
+          name,
+          ok: () =>
+            ({
+              '>=': cash >= rule.amount,
+              '<=': cash <= rule.amount,
+              '==': cash === rule.amount,
+              '>': cash > rule.amount,
+              '<': cash < rule.amount,
+            })[rule.op],
+        }
+      return { name, ok: () => true }
+    }
+    const item = QuestLua.parse(fn)
+    if (item && !item.action)
+      return {
+        name: QuestLua.title(src, fn),
+        key: item.item,
+        ok: () => bag.has(item.item) && (quantities.get(item.item) || 1) >= item.count,
+      }
+
     const m = /^compass_quests\.talk_(has|lacks|money)_(\w+)$/.exec(fn)
     if (!m) return
     const key = m[2].replace(/_([uhd])/g, (_, k) => ({ u: '_', h: '-', d: '.' })[k])
@@ -410,15 +498,7 @@
       'small',
       test ? 'Проверка условий без запуска скриптов' : 'Просмотр без проверки условий и запуска скриптов',
     )
-    const mode = lvSelect(
-      tools,
-      { start_dialog: 'Старт · начинает НПС', actor_dialog: 'Актор · начинает игрок' },
-      first ? 'start_dialog' : 'actor_dialog',
-      (v) => {
-        first = v === 'start_dialog'
-        render()
-      },
-    )
+    const mode = speakerPicker(tools)
     mode.setAttribute('aria-label', 'Кто начинает при чтении')
     lvButton(header, 'Условия' + (test ? ' ✓' : ''), sandbox)
     lvButton(header, 'Сначала', render)
@@ -466,8 +546,23 @@
     const all = [d, ...d.phrases]
     for (const k of new Set(all.flatMap((b) => [...b.has_info, ...b.dont_has_info])))
       toggle(modal, 'Получено · ' + k, flags, k)
-    for (const k of new Set(all.flatMap((b) => b.precondition.map((f) => spec(f)?.key)).filter(Boolean)))
+    for (const k of new Set(all.flatMap((b) => b.precondition.map((f) => spec(f)?.key)).filter(Boolean))) {
       toggle(modal, 'В рюкзаке · ' + (inventory.get(k) || k), bag, k)
+      if (
+        all.some((b) =>
+          b.precondition.some((fn) => {
+            const it = QuestLua.parse(fn)
+            return it?.item === k && it.count > 1
+          }),
+        )
+      ) {
+        const count = lv(modal, 'input')
+        count.type = 'number'
+        count.min = 1
+        count.value = quantities.get(k) || 1
+        count.oninput = () => quantities.set(k, Math.max(1, +count.value))
+      }
+    }
     lv(modal, 'label', 'Деньги, ₽')
     const v = lv(modal, 'input')
     v.type = 'number'
@@ -489,6 +584,8 @@
     c.onchange = () => (c.checked ? set.add(k) : set.delete(k))
     label.append(name)
   }
+  // Screen layout belongs to the editor, never to the game's XML.
+  const layouts = new WeakMap()
   function graph(levels) {
     const map = new Map(d.phrases.map((p) => [p.id, p]))
     const frame = lv(view, 'div', '', 'talkFrame'),
@@ -516,11 +613,10 @@
       (pan.clientHeight - 18) / zoom,
       Math.max(...levels.map((l) => l.length)) * 146 + 60,
     )
-    board.style.width = levels.length * 284 + 'px'
-    board.style.height = height + 'px'
+
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
     board.append(svg)
-    const menu = lv(board, 'div', '', 'talkMenu')
+    const menu = lv(frame, 'div', '', 'talkMenu')
     menu.popover = 'auto'
     const wire = document.createElementNS(svg.namespaceURI, 'path')
     wire.classList.add('talkWire')
@@ -568,43 +664,150 @@
         drawWire()
       }
     }
-    pan.oncontextmenu = (e) => {
-      if (!source) return
-      e.preventDefault()
-      cancel()
-    }
-    board.title = 'ПКМ по реплике — связать с другой. Esc — отменить.'
-
+    const lines = []
+    const saved = layouts.get(current)
     for (const [i, col] of levels.entries())
       col.forEach((p, j) => {
-        p.x = 26 + i * 284
-        p.y = 30 + ((height - 60) / col.length) * (j + 0.5) - 53
+        const pos = saved?.get(p.node)
+        p.x ??= pos?.x ?? 26 + i * 284
+        p.y ??= pos?.y ?? 30 + ((height - 60) / col.length) * (j + 0.5) - 53
       })
-    function jump(p) {
-      focus = p
-      scroll = [
-        Math.max(0, (p.x + 110) * zoom - pan.clientWidth / 2),
-        Math.max(0, (p.y + 53) * zoom - pan.clientHeight / 2),
-      ]
+    function remember() {
+      if (!current) return
+      const coords = layouts.get(current) || new Map()
+      for (const p of d.phrases) if (p.node) coords.set(p.node, { x: p.x, y: p.y })
+      layouts.set(current, coords)
+    }
+    function resize() {
+      board.style.width = Math.max(...d.phrases.map((p) => p.x + 355), pan.clientWidth / zoom - 1) + 'px'
+      board.style.height = Math.max(...d.phrases.map((p) => p.y + 210), pan.clientHeight / zoom - 1) + 'px'
+    }
+    resize()
+    function position(e) {
+      return new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse())
+    }
+    function popup(e, commands) {
+      e.preventDefault()
+      e.stopPropagation()
+      if (source) return cancel()
+      menu.replaceChildren()
+      for (const [title, fn, disabled] of commands) {
+        const b = lvButton(menu, title, (event) => {
+          menu.hidePopover()
+          fn(event)
+        })
+        b.disabled = !table || !!disabled
+      }
+      menu.showPopover()
+      menu.style.left = Math.max(0, Math.min(e.clientX, innerWidth - menu.offsetWidth - 6)) + 'px'
+      menu.style.top = Math.max(0, Math.min(e.clientY, innerHeight - menu.offsetHeight - 6)) + 'px'
+    }
+    pan.oncontextmenu = (e) => {
+      const { x, y } = position(e)
+      popup(e, [
+        [
+          'Создать новый блок',
+          () => {
+            let i = 1
+            while (map.has(String(i))) i++
+            const p = DialogData.block(null, null, String(i))
+            p.x = Math.max(12, x - 110)
+            p.y = Math.max(20, y - 53)
+            d.phrases.push(p)
+            focus = p
+            changed()
+            render()
+            view.querySelector('textarea')?.focus({ preventScroll: true })
+          },
+        ],
+      ])
+    }
+    board.title = 'ПКМ — создать блок. Перетащите блок левой кнопкой мыши.'
+    function redraw({ p, q, path, hit }) {
+      const x = p.x + 220,
+        y = p.y + 53,
+        u = q.x,
+        v = q.y + 53
+      const bend = Math.max(36, (u - x) * 0.45)
+      const top = Math.min(p.y, q.y) - 14
+      const curve =
+        u > x
+          ? `M${x} ${y} C${x + bend} ${y} ${u - bend} ${v} ${u} ${v}`
+          : `M${x} ${y} C${x + 42} ${y} ${x + 42} ${top} ${x} ${top} H${u} C${u - 42} ${top} ${u - 42} ${v} ${u} ${v}`
+      for (const el of [path, hit]) el.setAttribute('d', curve)
+    }
+    function draggable(p, card) {
+      card.onpointerdown = (e) => {
+        if (e.button !== 0 || source) return
+        const start = position(e),
+          x = p.x,
+          y = p.y
+        const related = lines.filter((l) => l.p === p || l.q === p)
+        card.setPointerCapture(e.pointerId)
+        card.onpointermove = (m) => {
+          if (!card.hasPointerCapture(m.pointerId)) return
+          const pt = position(m)
+          if (!card.classList.contains('moving') && Math.hypot(pt.x - start.x, pt.y - start.y) < 4) return
+          card.classList.add('moving')
+          p.x = Math.max(12, x + pt.x - start.x)
+          p.y = Math.max(20, y + pt.y - start.y)
+          card.style.left = p.x + 'px'
+          card.style.top = p.y + 'px'
+          related.forEach(redraw)
+          resize()
+        }
+        card.onlostpointercapture = () => {
+          card.onpointermove = null
+          card.classList.remove('moving')
+          remember()
+          scroll = [pan.scrollLeft, pan.scrollTop]
+        }
+      }
+    }
+    async function removeBlock(p) {
+      const replacement =
+        p.id === '0'
+          ? p.next.map((k) => map.get(k)).find((q) => q && q !== p) || d.phrases.find((q) => q !== p)
+          : null
+      const message =
+        'Удалить блок № ' +
+        p.id +
+        ' и все его связи?' +
+        (replacement ? ' Началом станет блок № ' + replacement.id + '.' : '')
+      if (!(await compassPrompt(message, 'Удалить'))) return
+      if (p.node) d.removed.push(p.node)
+      d.phrases = d.phrases.filter((q) => q !== p)
+      for (const q of d.phrases)
+        q.next = q.next.filter((k) => k !== p.id).map((k) => (k === replacement?.id ? '0' : k))
+      if (replacement) replacement.id = '0'
+      focus = replacement || map.get('0') || d
+      changed()
       render()
     }
     for (const p of d.phrases) {
-      for (const k of p.next) {
+      for (const [i, k] of p.next.entries()) {
         const q = map.get(k)
         if (!q) continue
-        const path = document.createElementNS(svg.namespaceURI, 'path')
-        const x = p.x + 220,
-          y = p.y + 53,
-          u = q.x,
-          v = q.y + 53
-        path.setAttribute(
-          'd',
-          u > x
-            ? 'M' + x + ' ' + y + ' C' + (x + 35) + ' ' + y + ' ' + (u - 35) + ' ' + v + ' ' + u + ' ' + v
-            : 'M' + x + ' ' + y + ' h18 V' + (p.y - 16) + ' H' + (u - 18) + ' V' + v + ' h18',
-        )
+        const path = document.createElementNS(svg.namespaceURI, 'path'),
+          hit = path.cloneNode()
         if (p === focus || q === focus) path.classList.add('active')
-        svg.append(path)
+        hit.classList.add('talkHit')
+        hit.oncontextmenu = (e) =>
+          popup(e, [
+            [
+              'Убрать связь',
+              () => {
+                p.next.splice(i, 1)
+                focus = p
+                changed()
+                render()
+              },
+            ],
+          ])
+        const edge = { p, q, path, hit }
+        lines.push(edge)
+        redraw(edge)
+        svg.append(hit, path)
       }
       const card = lvButton(board, '', () => {
         if (source) {
@@ -619,17 +822,12 @@
         render()
       })
       cards.set(p, card)
-      card.oncontextmenu = (e) => {
-        e.preventDefault()
-        e.stopPropagation()
-        if (source) return cancel()
-        menu.replaceChildren()
-        const command = lvButton(menu, 'Связать с…', (ev) => begin(p, ev))
-        command.disabled = !table || !!p.node?.single || !d.phrases.some((q) => canLink(p, q))
-        menu.showPopover()
-        menu.style.left = Math.max(0, Math.min(e.clientX, innerWidth - menu.offsetWidth - 6)) + 'px'
-        menu.style.top = Math.max(0, Math.min(e.clientY, innerHeight - menu.offsetHeight - 6)) + 'px'
-      }
+      draggable(p, card)
+      card.oncontextmenu = (e) =>
+        popup(e, [
+          ['Связать с…', (ev) => begin(p, ev), p.node?.single || !d.phrases.some((q) => canLink(p, q))],
+          ['Удалить блок', () => removeBlock(p), d.phrases.length === 1],
+        ])
       card.className = 'talkNode' + (p === focus ? ' on' : '') + (speaker(p) === hero ? ' player' : '')
       card.style.left = p.x + 'px'
       card.style.top = p.y + 'px'
@@ -672,10 +870,7 @@
     lv(technical, 'small', d.id)
     if (b === d) {
       lv(side, 'label', 'Кто начинает при чтении')
-      lvSelect(side, { 0: hero, 1: friend }, String(+first), (k) => {
-        first = !!+k
-        render()
-      })
+      speakerPicker(side)
       const start = d.phrases.find((p) => p.id === '0')
       const flag = 'compass_seen_' + d.id
       if (start) {
@@ -712,62 +907,44 @@
         changed()
       }
       if (b.dynamic) lv(side, 'small', 'Сценарий может заменить этот текст в игре.')
-      lv(side, 'strong', 'Продолжение')
-      for (const [i, k] of b.next.entries()) {
-        const row = lv(side, 'div', '', 'talkLine'),
-          q = map.get(k)
-        lvButton(row, '№ ' + k + ' · ' + (q ? textOf(q) : 'Нет блока'), () => q && jump(q))
-        lvButton(row, '×', () => {
-          b.next.splice(i, 1)
-          changed()
-          render()
-        }).title = 'Убрать связь'
-      }
-      lvButton(side, '＋ Новая реплика', () => {
-        let i = 1
-        while (map.has(String(i))) i++
-        const p = DialogData.block(null, null, String(i))
-        d.phrases.push(p)
-        b.next.push(p.id)
-        changed()
-        focus = p
-        scroll = null
-        render()
-        view.querySelector('textarea')?.focus()
-      })
-      if (d.phrases.some((p) => canLink(b, p))) lvButton(side, 'Связать с…', (e) => begin(b, e))
-      const end = lvButton(side, (b.is_final[0] === '1' ? '✓ ' : '') + 'Завершить разговор', () => {
-        b.is_final = b.is_final[0] === '1' ? [] : ['1']
-        changed()
-        render()
-      })
-      end.disabled = gameId !== 'cop'
-      end.title = end.disabled ? 'Доступно в «Зове Припяти»' : 'Признак финальной реплики'
     }
-    lv(side, 'strong', 'Условия и действия')
-    for (const [f, label] of Object.entries(labels))
-      for (const [i, k] of b[f].entries()) {
-        const line = lv(side, 'div', '', 'talkLine'),
-          text = caption(k)
-        const t = lv(line, 'span', label + ' · ' + text)
-        t.title = k
-        lvButton(line, '×', () => {
-          b[f].splice(i, 1)
-          changed()
-          render()
-        }).title = 'Убрать'
+    const sections = [
+      ['Условия', ['has_info', 'dont_has_info', 'precondition']],
+      ['Действия', ['give_info', 'disable_info', 'action', 'is_final']],
+    ]
+    for (const [name, fields] of sections) {
+      const action = name === 'Действия'
+      if (action && b === d) continue
+      const box = lv(side, 'section', '', 'qBlock')
+      const h = lv(box, 'h3', name)
+      const plus = lvButton(h, '＋', () => rules(b, action))
+      plus.title = action ? 'Добавить действие' : 'Добавить условие'
+      plus.setAttribute('aria-label', plus.title)
+      let count = 0
+      for (const f of fields)
+        for (const [i, k] of b[f].entries()) {
+          count++
+          const line = questPicker.row(box)
+          const chip = lvButton(line, '', () => rules(b, action, f, i))
+          chip.className = 'qChoice'
+          const title = f === 'is_final' ? 'Завершить разговор' : labels[f]
+          lv(chip, 'small', (f.includes('info') ? '◆  ' : '⚙  ') + title)
+          if (f !== 'is_final') lv(chip, 'span', caption(k))
+          chip.title = 'Заменить · ' + k
+          const del = lvButton(line, '', () => {
+            b[f].splice(i, 1)
+            changed()
+            render()
+          })
+          del.title = 'Убрать из списка'
+          questPicker.pictogram(del, 'M3 6h18M9 6V3h6v3M5 6l2 15h10l2-15M10 10v7m4-7v7')
+        }
+      if (!count) {
+        box.append(plus)
+        plus.textContent = '＋ ' + plus.title
+        plus.className = 'talkAddRule'
       }
-    lvButton(side, '＋ Условие или действие', () => rules(b))
-    if (b !== d && b.id !== '0')
-      lvButton(side, 'Удалить реплику', async () => {
-        if (!(await compassPrompt('Удалить реплику и все её связи?', 'Удалить'))) return
-        if (b.node) d.removed.push(b.node)
-        d.phrases = d.phrases.filter((p) => p !== b)
-        for (const p of d.phrases) p.next = p.next.filter((k) => k !== b.id)
-        focus = map.get('0') || d
-        changed()
-        render()
-      })
+    }
   }
   function choose(title, items, done) {
     const modal = logicPopup(title)
@@ -796,57 +973,91 @@
     input.oninput()
     input.focus()
   }
-  function rules(b) {
-    const modal = logicPopup('Условия и действия')
-    modal.classList.add('talkModal')
-    function add(f, k) {
-      if (!b[f].includes(k)) {
-        b[f].push(k)
-        changed()
+  function rules(b, action, field, index) {
+    const active = field ? b[field][index] : ''
+    const groups = []
+    const allowed = action
+      ? { give: 'Выдать предмет', give_info: 'Выдать', disable_info: 'Убрать' }
+      : {
+          has: true,
+          absent: true,
+          equipped: true,
+          info: true,
+          missing: true,
+          money: true,
+          health: true,
+          power: true,
+          radiation: true,
+          hour: true,
+          rank: true,
+          reputation: true,
+          rain: true,
+        }
+    for (const [icon, name, types] of questPicker.conditions) {
+      let filtered = Object.fromEntries(Object.entries(types).filter(([key]) => allowed[key]))
+      if (action && types.has) filtered = { give: allowed.give }
+      if (action && types.info)
+        filtered = { give_info: allowed.give_info, disable_info: allowed.disable_info }
+      if (Object.keys(filtered).length) groups.push([icon, name, filtered])
+    }
+    const script = action ? 'action' : 'precondition'
+    groups.push([
+      'M8 5l-6 7 6 7M16 5l6 7-6 7M14 3l-4 18',
+      'Сценарии',
+      { [script]: action ? 'Действие игры' : 'Проверка игры' },
+    ])
+    if (action) groups.push(['M3 4h18v13H9l-5 4v-4H3Z', 'Разговор', { is_final: 'Завершить разговор' }])
+    function accept(f, k) {
+      if (field === f) b[f][index] = k
+      else {
+        if (field) b[field].splice(index, 1)
+        if (!b[f].includes(k)) b[f].push(k)
       }
-      modal.close()
+      changed()
       render()
     }
-    for (const [f, label] of Object.entries(labels)) {
-      if (b === d && ['give_info', 'disable_info', 'action'].includes(f)) continue
-      const pool = funcs[f] || infos
-      const btn = lvButton(modal, label, () =>
-        choose(
-          label,
-          [...pool].sort().map((k) => [k, caption(k)]),
-          (k) => add(f, k),
-        ),
-      )
-      btn.disabled = !pool.size
-      if (!pool.size) btn.title = 'В файлах игры не найдено'
+    const item = QuestLua.parse(active)
+    const previous = ruleset.rules.get(active) || {
+      kind: item ? (action ? 'give' : 'has') : { has_info: 'info', dont_has_info: 'missing' }[field] || field,
     }
-    for (const [k, name] of [
-      ['has', 'Есть предмет'],
-      ['lacks', 'Нет предмета'],
-    ]) {
-      const items = [...inventory].filter(([id]) => /^[\w.-]+$/.test(id))
-      lvButton(modal, name, () =>
-        choose(name, items, (id) =>
-          add(
-            'precondition',
-            'compass_quests.talk_' +
-              k +
-              '_' +
-              id.replaceAll('_', '_u').replaceAll('-', '_h').replaceAll('.', '_d'),
-          ),
-        ),
-      ).disabled = !items.length
+    const context = {
+      active,
+      previous,
+      groups,
+      source: src,
+      rules: ruleset,
+      accept,
+      title: action ? 'Действие реплики' : 'Условие разговора',
+      configure(key, host, done) {
+        if (key === 'give') {
+          lvButton(host, '▣  Выбрать предмет', () =>
+            questPicker.give(context, (v) => done('action', v)),
+          ).className = 'primary'
+        } else if (key === 'is_final') {
+          lvButton(host, 'Завершить разговор', () => done('is_final', '1')).disabled = gameId !== 'cop'
+          if (gameId !== 'cop') lv(host, 'small', 'Доступно в «Зове Припяти»')
+        } else if (key === script) {
+          const pool = [...funcs[script]].sort().map((k) => [k, caption(k)])
+          lvButton(host, action ? 'Выбрать действие игры' : 'Выбрать проверку игры', () =>
+            choose(labels[key], pool, (k) => done(key, k)),
+          ).disabled = !pool.length
+        } else if (['info', 'missing', 'give_info', 'disable_info'].includes(key)) {
+          const f = { info: 'has_info', missing: 'dont_has_info' }[key] || key
+          const byFile = new Map([['Все разделы', infos]])
+          for (const [id, path] of infoSources) {
+            if (!byFile.has(path)) byFile.set(path, new Set())
+            byFile.get(path).add(id)
+          }
+          lvButton(host, '◆  Выбрать инфопорцию', () =>
+            pickInfo(active, (v) => done(f, v), false, {
+              index: () => ({ ids: infoSources, byFile, missing: [] }),
+            }),
+          ).className = 'primary'
+        } else return false
+        return true
+      },
     }
-    const money = lv(modal, 'div', '', 'talkLine'),
-      v = lv(money, 'input')
-    v.type = 'number'
-    v.min = 1
-    v.max = 99999999
-    v.value = 1000
-    lvButton(money, 'Деньги от, ₽', () => {
-      if (v.reportValidity() && +v.value > 0)
-        add('precondition', 'compass_quests.talk_money_' + Number(v.value))
-    })
+    questPicker.open(context)
   }
   async function plan(p, next) {
     let dir = src.root
@@ -873,7 +1084,16 @@
       check(parsed, 'Не удалось проверить диалог')
       const blocks = new Map()
       for (const b of [d, ...d.phrases])
-        for (const key of b.precondition) {
+        for (const key of [...b.precondition, ...b.action]) {
+          if (QuestLua.parse(key)) {
+            blocks.set(key, QuestLua.generate(key).trimEnd())
+            continue
+          }
+          if (ruleset.rules.has(key)) {
+            ruleset.emit(key)
+            blocks.set(key, ruleset.blocks.get(key))
+            continue
+          }
           const rule = spec(key)
           if (!rule) continue
           const name = key.split('.')[1]
@@ -905,7 +1125,10 @@
       const lua = await QuestLua.plan(src.root, document.createElement('div'), blocks)
       if (lua) plans.push(lua)
       await commitQuests(plans)
-      if (createFlag) infos.add(flag)
+      if (createFlag) {
+        infos.add(flag)
+        infoSources.set(flag, infoPath)
+      }
       document.dispatchEvent(
         new CustomEvent('compassDialogSaved', { detail: { root: src.root, p, text: next.text, edits } }),
       )
@@ -917,11 +1140,8 @@
       for (const row of rows.filter((r) => r.p === p))
         row.node = nodes.find((n) => n.tag.match(/\bid\s*=\s*["']([^"']+)/)?.[1] === row.id)
       const created = !current
-      if (created)
-        for (const option of file.options)
-          if (option.value === p) option.text = area(p) + ' · ' + nodes.length
       if (created) {
-        current = { id: d.id, p }
+        current = { id: d.id, p, scripted: false }
         rows.unshift(current)
         kind.value = file.value = ''
         search.value = ''
@@ -932,6 +1152,9 @@
         count: d.phrases.length,
         query: [d.id, ...d.phrases.map((p) => p.value)].join(' ').toLowerCase(),
       })
+      const positions = new Map(d.phrases.map((p) => [p.id, { x: p.x, y: p.y }]))
+      const parsedLayout = DialogData.parse(next, parsed, src.cat.strings)
+      layouts.set(current, new Map(parsedLayout.phrases.map((p) => [p.node, positions.get(p.id)])))
       select(current)
       status(created ? 'Сохранено. Подключите диалог в редакторе НПС · ' + d.id : 'Диалог сохранён')
     } catch (e) {

@@ -91,6 +91,14 @@ const DialogData = (() => {
         p.next.every((i) => ids.has(i)),
         'Нет связанной реплики в блоке № ' + p.id,
       )
+      if (p.node && p.id !== id(p.node)) {
+        check(p.id === '0', 'Некорректный номер начального блока')
+        changes.push([
+          p.node.start,
+          p.node.body,
+          p.node.tag.replace(/(\bid\s*=\s*["'])[^"']+/, (_, prefix) => prefix + '0'),
+        ])
+      }
       const body = update(p, '                ', p.node?.close)
       if (!p.node)
         fresh += nl + '            <phrase id="' + esc(p.id) + '">' + body + nl + '            </phrase>'

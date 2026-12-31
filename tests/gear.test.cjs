@@ -184,3 +184,34 @@ test('CS and CoP artefact absorption uses direct percentages and neutral default
     assert.equal(coefficient(30,false,game),'0.3')
   }
 })
+test('fake projectiles are hidden and CS flash drives take precedence over quest and outfit names',()=>{
+  for(const game of ['soc','cs','cop']){
+    assert.equal(type('wpn_fake_missile2',{class:'G_FAKE'},game),null)
+    assert.equal(type('ammo_m209',{},game),'Боеприпасы')
+  }
+  for(const id of ['dev_flash_2','flesh_up_a_novice_outfit','esc_mechanic_flash_card_3'])
+    assert.equal(type(id,{quest_item:'true'},'cs'),'Флешки')
+  assert.equal(type('af_electra_flash',{},'cs'),'Артефакты')
+})
+test('CoP armor switches engine class and slot together and supplies required outfit fields',()=>{
+  const {armorFields,armorType}=require('../js/gear')
+  const helmet={class:'E_HLMET',slot:'11',additional_inventory_weight:'8'}
+  assert.equal(armorType(helmet),'helmet')
+  const suit=armorFields(helmet,'suit')
+  assert.equal(suit.class,'E_STLK')
+  assert.equal(suit.slot,'6')
+  assert.equal(suit.additional_inventory_weight,undefined)
+  assert.equal(suit.additional_inventory_weight2,'0')
+  assert.equal(suit.ef_equipment_type,'3')
+  assert.deepEqual(armorFields(suit,'helmet'),{class:'E_HLMET',slot:'11'})
+  assert.deepEqual(armorFields(helmet,'helmet'),{})
+})
+test('knife repair preserves custom values, existing comments and HUD',()=>{
+  const {knifeDefaults}=require('../js/gear')
+  const raw='[wpn_knife]:base\r\nsplash1_hits_count = 7 ; custom\r\n[wpn_knife_hud]\r\nhands_position = 0,0,0\r\n'
+  const fixed=patch(raw,'wpn_knife',knifeDefaults({splash1_hits_count:'7'}))
+  assert.ok(fixed.endsWith(raw.slice(raw.indexOf('splash1_hits_count'))))
+  assert.equal((fixed.match(/splash1_hits_count/g)||[]).length,1)
+  assert.ok(fixed.includes('splash1_pervictim_hcount = 1\r\n'))
+  assert.deepEqual(knifeDefaults(knifeDefaults({})),{})
+})

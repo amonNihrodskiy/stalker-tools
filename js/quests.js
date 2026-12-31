@@ -130,7 +130,7 @@
   const editor = { name: 'Редактор квестов', reset, dirty, busy: () => busy }
   gamedata.register(editor)
   panel.onkeydown = (e) => e.stopPropagation()
-  for (const key of ['talkTool','settings', 'work', 'npcTool', 'mutTool', 'facTool', 'gearTool'])
+  for (const key of ['talkTool', 'settings', 'work', 'npcTool', 'mutTool', 'facTool', 'gearTool'])
     $(key).addEventListener(
       'click',
       () => {
@@ -641,7 +641,7 @@
       controls()
     }
   }
-  function picker(title, options, done, extra) {
+  function picker(title, options, done, extra, selection = path, showId = true) {
     const d = logicPopup(title)
     d.classList.add('qPicker')
     const input = lv(d, 'input')
@@ -661,8 +661,8 @@
             done(k)
           })
           lv(b, 'strong', s || k)
-          if (!k.includes('/') && s && s !== k) lv(b, 'small', k)
-          if (k === path) b.setAttribute('aria-pressed', 'true')
+          if (showId && !k.includes('/') && s && s !== k) lv(b, 'small', k)
+          if (k === selection) b.setAttribute('aria-pressed', 'true')
         }
         i += 60
         if (i < found.length) {
@@ -1000,11 +1000,13 @@
       .filter(Boolean)
       .join(' · ')
   }
-  function pickCallback(action, active, done, infoDone) {
+  function pickCallback(action, active, done, infoDone, context) {
+    const rules = context?.rules || QuestRules
+    const groups = context?.groups || conditions
     if (action) return pickItem(true, active, done, 'give')
-    const d = logicPopup('Условие задания')
+    const d = logicPopup(context?.title || 'Условие задания')
     d.classList.add('qPicker', 'qCallback')
-    const previous = QuestRules.rules.get(active)
+    const previous = context?.previous || rules.rules.get(active)
     d.classList.add('qConditions')
     const menu = lv(d, 'div', '', 'qRuleMenu')
     const pane = lv(d, 'div', '', 'qRulePane')
@@ -1021,8 +1023,15 @@
         const r = previous?.kind === kind ? { ...previous } : { kind }
         for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.value === kind))
         host.replaceChildren()
+        if (
+          context?.configure(kind, host, (field, value) => {
+            d.close()
+            context.accept(field, value)
+          })
+        )
+          return
         if (['has', 'absent', 'equipped'].includes(kind)) {
-          btn(host, '▣  Выбрать предмет', () => pickItem(false, active, choose, kind), 'primary')
+          btn(host, '▣  Выбрать предмет', () => pickItem(false, active, choose, kind, context), 'primary')
           return
         }
         if (kind === 'info' || kind === 'missing') {
@@ -1055,7 +1064,7 @@
           distance: [0, 1, 2, 8, 9, 12],
         }
         const options = {
-          location: [...targetAreas],
+          location: context ? [] : [...targetAreas],
           rain: [
             ['wet', 'Идёт дождь'],
             ['dry', 'Без дождя'],
@@ -1064,7 +1073,7 @@
             v,
             weatherNames[v] || v,
           ]),
-          goodwill: [...factions],
+          goodwill: context ? [] : [...factions],
         }
         if (['completed', 'fail', 'in_progress'].includes(kind))
           options[kind] = [...tasks.values()]
@@ -1142,7 +1151,7 @@
         }
         const footer = lv(host, 'div', '', 'qLuaFooter')
         const description = lv(footer, 'strong')
-        const accept = btn(footer, 'Выбрать', () => choose(QuestRules.add(r)), 'primary')
+        const accept = btn(footer, 'Выбрать', () => choose(rules.add(r)), 'primary')
         function refresh() {
           accept.disabled = !!(options[kind] || objectKinds[kind]) && !r.value
           description.textContent = describeRule(r)
@@ -1156,15 +1165,17 @@
         }).value = kind
       configure(previous && Object.hasOwn(group[2], previous.kind) ? previous.kind : Object.keys(group[2])[0])
     }
-    for (const group of conditions) {
+    for (const group of groups) {
       const b = btn(menu, '', () => open(group))
       pictogram(lv(b, 'b'), group[0])
       lv(b, 'strong', group[1])
       b.value = group[1]
     }
-    open(conditions.find((c) => Object.hasOwn(c[2], previous?.kind)) || conditions[0])
+    open(groups.find((c) => Object.hasOwn(c[2], previous?.kind)) || groups[0])
   }
-  function pickItem(action, active, done, kind) {
+  function pickItem(action, active, done, kind, context) {
+    const source = context?.source || src
+    const rules = context?.rules || QuestRules
     const d = logicPopup(
       action
         ? 'Выдать предметы'
@@ -1176,17 +1187,17 @@
     )
     d.classList.add('qPicker', 'qCallback')
     const content = lv(d, 'div')
-    const spec = QuestLua.parse(active) || { item: QuestRules.rules.get(active)?.value }
+    const spec = QuestLua.parse(active) || { item: rules.rules.get(active)?.value }
     const quantityEnabled = action || kind === 'has'
     function choose(key) {
       d.close()
       done(key)
     }
     function show() {
-      const options = QuestLua.items(src).filter(
+      const options = QuestLua.items(source).filter(
         (o) =>
           kind !== 'equipped' ||
-          settingsFor(src.cat, o.cls).slot != null ||
+          settingsFor(source.cat, o.cls).slot != null ||
           /^(wpn_|grenade_)|outfit/.test(o.cls),
       )
       if (!options.length) {
@@ -1196,7 +1207,7 @@
       let selected = options.find((o) => o.cls === spec?.item)
       let category =
         selected?.category ||
-        options.find((o) => o.category === sectionLabel(path))?.category ||
+        options.find((o) => o.category === (context ? null : sectionLabel(path)))?.category ||
         options[0].category
       let count = spec?.count || 1
       const categories = lv(content, 'div', '', 'qFilters')
@@ -1229,7 +1240,7 @@
           choose(
             quantityEnabled
               ? QuestLua.itemKey(action, count, selected.cls)
-              : QuestRules.add({ kind, value: selected.cls, label: selected.title }),
+              : rules.add({ kind, value: selected.cls, label: selected.title }),
           ),
         'primary',
       )
@@ -1249,7 +1260,7 @@
             highlight()
           })
           card.value = item.cls
-          src.drawSprite(lv(card, 'span', '▣', 'qTargetIcon'), item.sprite)
+          source.drawSprite(lv(card, 'span', '▣', 'qTargetIcon'), item.sprite)
           const caption = lv(card, 'div')
           lv(caption, 'strong', item.title)
           card.title = item.cls
@@ -1270,6 +1281,22 @@
       draw()
     }
     show()
+  }
+  // Dialogue and quest editors keep independent sources, drafts and callback registries.
+  window.questPicker = {
+    sections(title, options, active, done) {
+      picker(title, options, done, null, active, false)
+    },
+    describeRule,
+    conditions,
+    pictogram,
+    row,
+    open(context) {
+      pickCallback(false, context.active, (key) => context.accept('precondition', key), null, context)
+    },
+    give(context, done) {
+      pickItem(true, context.active, done, 'give', context)
+    },
   }
   function outcomes(parent, suffix, title) {
     const box = block(parent, title)

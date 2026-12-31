@@ -114,3 +114,13 @@ test('a player opener stays in the answer list until clicked', () => {
   start('test', true)
   assert.equal(log.children[0].children[1].textContent, 'Есть дело.')
 })
+test('promoting a reply to the initial block keeps its own text reference',()=>{
+  const [doc,d]=parse()
+  d.removed.push(d.phrases.pop().node)
+  d.phrases[0].id='0'
+  const [,next]=parse(data.build(doc,d,strings).text)
+  assert.equal(next.phrases.length,5)
+  assert.equal(next.phrases[0].id,'0')
+  assert.equal(next.phrases[0].text[0],'b')
+  assert.deepEqual(next.phrases[0].next,['2','10'])
+})

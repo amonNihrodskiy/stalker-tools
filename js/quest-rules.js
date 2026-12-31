@@ -1,5 +1,5 @@
 // Persist the parameters with the generated callback so the picker can reopen it.
-const QuestRules = (() => {
+function createQuestRules() {
   const rules = new Map()
   const modes = new WeakMap()
   const blocks = new Map()
@@ -270,4 +270,5 @@ end`
     clone.append(fn)
   }
   return { rules, add, blocks, load, mode, setMode, compile, unwrap, emit, expression, comparator }
-})()
+}
+const QuestRules = createQuestRules()

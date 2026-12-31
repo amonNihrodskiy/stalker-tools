@@ -154,7 +154,9 @@ const GearLtx=(()=>{
     }
     return lines.join('\n')
   }
-  function type(id,cfg) {
+  function type(id,cfg,game='soc') {
+    if (/^(?:mp_)?wpn_fake_/i.test(id)) return null
+    if (game==='cs' && /^(?:flesh_up_|flash_up_|dev_flash_|\w+_flash_card_)/i.test(id)) return 'Флешки'
     if (id.startsWith('mp_')) return 'Мультиплеер'
     if (id.endsWith('_arena')) return 'Арена'
     return itemType(id,cfg)
@@ -164,6 +166,7 @@ const GearLtx=(()=>{
     if (/^mutant_|^monster_part_/i.test(id)) return 'Части мутантов'
     if (/^(true|1|on|yes)$/i.test(cfg.quest_item)) return 'Квестовые предметы'
     if (/^af_/i.test(id)||/^art(?:_|efact)/i.test(cls)||cfg.af_rank!=null) return 'Артефакты'
+    if (/^E_(STLK|HLMET)$/i.test(cls)) return 'Броня'
     if (/outfit/i.test(id)||/^eq_.*(?:stlk|outfit|exo)/i.test(cls)||cfg.bones_koeff_protection||cfg.burn_protection!=null) return 'Броня'
     if (/^ammo_/.test(id)||/^am_/i.test(cls)||cfg.box_size!=null) return 'Боеприпасы'
     if (/^grenade_/.test(id)||/^g_/i.test(cls)) return 'Гранаты'
@@ -235,7 +238,24 @@ const GearLtx=(()=>{
     // Positive in the UI always means beneficial to the player.
     return ['radiation_restore_speed','eat_radiation','eat_alcohol'].includes(key)?-1:1
   }
-  return {itemType,effectDirection,damageNames,addDamageSection,displayedPercent,coefficient,figureCells,addons,addonKind,itemMesh,patch,damageSection,type,create,definitions,remove,ranks,companions,spawnZone}
+  // OpenXRay CWeaponKnife defaults. Never replace tuned values or expand this to other weapons.
+  function knifeDefaults(cfg) {
+    const defaults={splash1_hits_count:'3',splash1_pervictim_hcount:'1',splash2_hits_count:'2',splash_hit_divide_factor:'0.75'}
+    return Object.fromEntries(Object.entries(defaults).filter(([key])=>cfg[key]==null))
+  }
+  function armorType(cfg) {
+    return /^e_hlmet$/i.test(cfg.class)||(!cfg.class && cfg.slot==='11')?'helmet':'suit'
+  }
+  function armorFields(cfg,type) {
+    if (type===armorType(cfg)) return {}
+    if (type==='helmet') return {class:'E_HLMET',slot:'11'}
+    const fields={class:'E_STLK',slot:'6'}
+    const defaults={ef_equipment_type:'3',additional_inventory_weight:'0',additional_inventory_weight2:'0',
+      full_icon_name:'npc_icon_without_outfit',power_loss:'1.0',artefact_count:'0'}
+    for (const [key,value] of Object.entries(defaults)) if (cfg[key]==null) fields[key]=value
+    return fields
+  }
+  return {knifeDefaults,armorType,armorFields,itemType,effectDirection,damageNames,addDamageSection,displayedPercent,coefficient,figureCells,addons,addonKind,itemMesh,patch,damageSection,type,create,definitions,remove,ranks,companions,spawnZone}
 })()
 if (typeof module!=='undefined') module.exports=GearLtx
 if (typeof document!=='undefined') (()=>{
@@ -353,7 +373,8 @@ if (typeof document!=='undefined') (()=>{
       const cfg=settingsFor(src.cat,id)
       if (!cfg.inv_name && !(cfg.inv_grid_x!=null && cfg.inv_weight!=null)) continue
       const name=title(cfg.inv_name)||fallbackNames[id]||cfg.inv_name||id
-      let category=GearLtx.type(id,cfg)
+      let category=GearLtx.type(id,cfg,gameId)
+      if (!category) continue
       if (category!=='Арена' && !id.startsWith('mp_') && /\/monster_(parts|items)\.ltx$/i.test(path)) category='Части мутантов'
       if (category==='Другие предметы') {
         for (const base of src.cat.sections.get(id).parents) {
@@ -778,6 +799,20 @@ if (typeof document!=='undefined') (()=>{
       const line=add(form,'small',files.has(rankPath)?'Регистрация оружия · config/mp/mp_ranks.ltx':'Для сохранения оружия подключите config/mp/mp_ranks.ltx.')
       line.className='gearHint'
     }
+    if (gameId==='cop' && current.id==='wpn_knife' && !draft.create) {
+      const missing=GearLtx.knifeDefaults(current.cfg)
+      if (Object.keys(missing).length) {
+        const card=add(form,'div',null,'gearCard')
+        add(card,'h3','Совместимость ножа')
+        add(card,'p','Некоторые версии движка требуют дополнительные параметры удара. Значения по умолчанию взяты из OpenXRay.')
+        for (const [key,value] of Object.entries(missing)) add(card,'div',key+' = '+value)
+        const pending=Object.keys(missing).some(k=>cfg[k]==null)
+        button(card,pending?'Добавить недостающие параметры':'Параметры добавлены · нажмите «Сохранить»',()=>{
+          for (const [k,v] of Object.entries(missing)) change(k,v)
+          refreshOptions()
+        },'primary').disabled=!pending
+      }
+    }
     if (cfg.ammo_class) ammoPicker(form,cfg.ammo_class)
     const damage=GearLtx.damageSection(current.id,cfg)
     if (damage==='immunities_sect') outfitOptions(form,cfg)
@@ -918,9 +953,24 @@ if (typeof document!=='undefined') (()=>{
   }
   function outfitOptions(form,cfg) {
     const card=add(form,'div',null,'gearCard gearStats')
-    add(card,'h3','Оснащение костюма')
+    add(card,'h3','Оснащение')
     const grid=add(card,'div',null,'gearFields')
     grid.classList.add('gearSuit')
+    const armor=GearLtx.armorType(cfg)
+    const strip=choice(grid,'Тип брони','armor_type',armor,[['suit','Броня'],['helmet','Шлем']],value=>{
+      if (gameId!=='cop'||value===armor) return
+      const applied=GearLtx.armorFields(current.cfg,armor)
+      for (const key of Object.keys(applied)) if (draft.changes[key]===applied[key]) delete draft.changes[key]
+      for (const [key,v] of Object.entries(GearLtx.armorFields(current.cfg,value))) change(key,v)
+      controls()
+      refreshOptions()
+    })
+    if (gameId!=='cop') {
+      strip.title='Отдельные шлемы доступны в «Зове Припяти»'
+      for (const b of strip.children) b.disabled=true
+    } else if (armor!==GearLtx.armorType(current.cfg)) {
+      add(strip.parentNode,'small','Изменятся класс и слот предмета. Модель, защита по костям и улучшения остаются прежними.')
+    }
     const effects=new Set([...defs.keys()].filter(k=>/^effector_nightvision/.test(k)))
     for (const r of rows) if (r.cfg.nightvision_sect) effects.add(r.cfg.nightvision_sect)
     const labels={effector_nightvision:'Базовый',effector_nightvision_bad:'Обычный',effector_nightvision_good:'Улучшенный'}
@@ -933,8 +983,8 @@ if (typeof document!=='undefined') (()=>{
       nv.children[0].disabled=true
       add(nv.parentNode,'small','ПНВ наследуется. Удаление строки вернёт настройку родительской секции.')
     } else if (!effects.size) add(nv.parentNode,'small','В gamedata не найдены эффекты ПНВ.')
-    for (const [key,label] of [['sprint_allowed','Спринт'],['helmet_available','Отдельный шлем']]) {
-      if (key==='sprint_allowed'||cfg[key]!=null) choice(grid,label,key,/^(1|on|true|yes)$/i.test(cfg[key]??'true')?'true':'false',
+    for (const [key,label] of [['sprint_allowed','Спринт'],[cfg.helmet_avaliable!=null?'helmet_avaliable':'helmet_available','Отдельный шлем']]) {
+      if (key==='sprint_allowed'||(armor==='suit'&&gameId==='cop'&&cfg[key]!=null)) choice(grid,label,key,/^(1|on|true|yes)$/i.test(cfg[key]??'true')?'true':'false',
         [['true','Разрешён'],['false','Запрещён']],v=>change(key,v))
     }
   }
@@ -1336,6 +1386,7 @@ if (typeof document!=='undefined') (()=>{
       if (!name) throw Error('Введите название предмета.')
       if (draft.create && (!/^[a-z][a-z0-9_.-]*$/.test(id)||src.cat.sections.has(id)))
         throw Error('Нужен свободный код из строчных латинских букв, цифр и подчёркиваний. Начните с буквы.')
+      if (draft.create && /^(?:mp_)?wpn_fake_/.test(id)) throw Error('Префикс wpn_fake_ используется для служебных секций.')
       const changes={...draft.changes}, words=Object.create(null)
       if (draft.create && /_(hud|immunities|bones|protection|animations|sounds|params|particles)$/.test(id))
         throw Error('Это окончание кода используется для служебных секций.')

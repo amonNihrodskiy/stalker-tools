@@ -1111,7 +1111,7 @@ async function npcModelParts(source, path, images = source) {
       search.placeholder = 'Название или секция предмета'
       const tabs = el(d,'div',undefined,'npTabs')
       const list = el(d,'div',undefined,'npGrid npGoods')
-      const options = [...cat.sections.keys()].filter(id => /^[\w.-]+$/.test(id))
+      const options = [...cat.sections.keys()].filter(id => /^[\w.-]+$/.test(id) && !/^(?:mp_)?wpn_fake_/i.test(id))
         .map(item).filter(({cfg,id}) => (cfg.inv_grid_x !== undefined || cfg.inv_name) &&
           !/_(base|hud|immunities|bones|protection|animations?|sounds|params|particles)(_|$)/.test(id))
         .sort((a,b)=>a.title.localeCompare(b.title,'ru'))
