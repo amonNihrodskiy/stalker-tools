@@ -1005,9 +1005,18 @@ if (typeof document!=='undefined') (()=>{
       add(nv.parentNode,'small','ПНВ наследуется. Удаление строки вернёт настройку родительской секции.')
     } else if (!effects.size) add(nv.parentNode,'small','В gamedata не найдены эффекты ПНВ.')
     if (gameId==='cop'&&armor==='helmet') return
-    for (const [key,label] of [['sprint_allowed','Спринт'],[cfg.helmet_avaliable!=null?'helmet_avaliable':'helmet_available','Отдельный шлем']]) {
-      if (key==='sprint_allowed'||(armor==='suit'&&gameId==='cop'&&cfg[key]!=null)) choice(grid,label,key,/^(1|on|true|yes)$/i.test(cfg[key]??'true')?'true':'false',
-        [['true','Разрешён'],['false','Запрещён']],v=>change(key,v))
+    const toggles=[['sprint_allowed','Спринт']]
+    if (gameId==='cop'&&armor==='suit') {
+      // Vanilla CoP spells the key "avaliable". Preserve the alternative spelling in mods.
+      const key=cfg.helmet_avaliable==null && cfg.helmet_available!=null?'helmet_available':'helmet_avaliable'
+      toggles.push([key,'Отдельный шлем'])
+    }
+    for (const [key,label] of toggles) {
+      const enabled=/^(1|on|true|yes)$/i.test(cfg[key]??'true')
+      choice(grid,label,key,String(enabled),[['true','Разрешён'],['false','Запрещён']],value=>{
+        const implicit=key!=='sprint_allowed' && current.cfg[key]==null && value==='true'
+        change(key,implicit?null:value)
+      })
     }
   }
   function attachments(form,cfg) {
