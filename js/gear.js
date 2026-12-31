@@ -330,7 +330,7 @@ if (typeof document!=='undefined') (()=>{
       await src.pool(uiFiles,async path=>{
         try {
           const xml=decodeConfig(await src.read(path))
-          if (/ui_inv_icon_|ui_icon_(radioactivity|endurance|blood)\b/i.test(xml) && /<file_name>/i.test(xml))
+          if (/npc_icon_|ui_icons_npc/i.test(xml) || (/ui_inv_icon_|ui_icon_(radioactivity|endurance|blood)\b/i.test(xml) && /<file_name>/i.test(xml)))
             readXml(src.cat,path,xml)
         } catch { /* Optional UI atlases may be missing in unpacked mods. */ }
       })
@@ -795,9 +795,10 @@ if (typeof document!=='undefined') (()=>{
       }).catch(()=>{thumb.textContent='OGF'})
     }
     if (GearLtx.damageSection(current.id,cfg)==='immunities_sect') {
-      const xy=(cfg.full_scale_icon||'').replace(/\s/g,'')
+      const xy=figurePosition(cfg)
       const pick=button(bar,null,()=>fullGallery(xy),'gearFigure')
-      if (/^\d+,\d+$/.test(xy)) src.drawSprite(add(pick,'span'),fullSprite(xy))
+      const sprite=figureSprite(cfg)
+      if (sprite||/^\d+,\d+$/.test(xy)) src.drawSprite(add(pick,'span'),sprite||fullSprite(xy))
       add(pick,'strong','Иконка в полный рост')
     }
     const desc=add(form,'div',null,'gearCard')
@@ -891,6 +892,13 @@ if (typeof document!=='undefined') (()=>{
     if (!writable()) for (const node of form.querySelectorAll('input,textarea,button:not(.gearHelp)')) node.disabled=true
   }
   const fullSheet='ui/ui_icons_npc'
+  function figureSprite(cfg) {
+    return gameId!=='soc' && src.cat.sprites.get(cfg.full_icon_name?.toLowerCase())
+  }
+  function figurePosition(cfg) {
+    const sprite=figureSprite(cfg)
+    return sprite ? sprite.rect.slice(0,2).map(v=>v/64).join(',') : (cfg.full_scale_icon||'').replace(/\s/g,'')
+  }
   function fullSprite(xy) {
     const [x,y]=xy.split(',').map(Number)
     return {name:fullSheet,rect:[x*64,y*64,128,320]}
@@ -910,16 +918,24 @@ if (typeof document!=='undefined') (()=>{
       return
     }
     const names=new Map()
-    for (const r of rows) if (r.cfg.full_scale_icon) names.set(r.cfg.full_scale_icon.replace(/\s/g,''),r.name)
+    const ids=new Map()
+    if(gameId!=='soc') for(const sprite of src.cat.sprites.values()){
+      const [x,y,w,h]=sprite.rect
+      if(modelKey(sprite.name)===fullSheet&&w===128&&h===320)ids.set([x/64,y/64].join(','),sprite.id)
+    }
+    for (const r of rows) if (figurePosition(r.cfg)) names.set(figurePosition(r.cfg),r.name)
+    for (const xy of ids.keys()) if(!names.has(xy)) names.set(xy,'')
     const grid=add(d,'div',null,'gearFiguresGrid')
     let selected=currentIcon
     const save=button(d,'Применить',()=>{
+      if(ids.has(selected))change('full_icon_name',ids.get(selected))
       change('full_scale_icon',selected)
       d.close()
       refreshOptions()
     },'primary')
     save.disabled=true
     for (const xy of GearLtx.figureCells(sheet.width,sheet.height,names.keys())) {
+      if(ids.size&&!ids.has(xy)) continue
       const b=button(grid,null,()=>{
         grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed',false)
         b.setAttribute('aria-pressed',true)

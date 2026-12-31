@@ -1,3 +1,4 @@
+import { scriptPlan, readScripts, battery, standalone } from './mod-scripts.mjs'
 import { modelResources } from './mod-model.mjs'
 const { existing, bytes, encodeLike, mapStrings } = LevelImport
 const norm = (s) => s.trim().replaceAll('\\', '/').toLowerCase()
@@ -222,6 +223,191 @@ async function mergeIcons(src, dst, blocks, plan, warn) {
   for (const [path, sheet] of sheets)
     if (sheet && plan.before.has(path)) plan.writes.set(path, encodeAtlas(sheet.canvas))
 }
+// Full-size suits share a sheet with NPC portraits. X-Ray uses 64 px units in
+// full_scale_icon and pixels in the named UI texture descriptors.
+const figurePath = 'textures/ui/ui_icons_npc.dds'
+const figureSheet = 'ui/ui_icons_npc'
+const sheetName = (name) => norm(name).replace(/\.dds$/, '')
+function legacyRect(cfg) {
+  const m = /^\s*(\d+)\s*,\s*(\d+)\s*$/.exec(cfg.full_scale_icon || '')
+  if (m) return [+m[1] * 64, +m[2] * 64, 128, 320]
+}
+async function descriptors(cat) {
+  if (cat.figures) return cat.figures
+  const sprites = new Map()
+  let table
+  const config = await folder(cat.root, gameProfiles[gameId].config)
+  const ui = config && (await folder(config, 'ui'))
+  const sub = ui && (await folder(ui, 'textures_descr'))
+  for (const [dir, base] of [
+    [sub, 'config/ui/textures_descr/'],
+    [ui, 'config/ui/'],
+  ]) {
+    if (!dir) continue
+    for await (const entry of dir.values()) {
+      if (
+        entry.kind !== 'file' ||
+        !entry.name.toLowerCase().endsWith('.xml') ||
+        (dir === ui && !/icon|texture|outfit|npc/i.test(entry.name))
+      )
+        continue
+      const path = base + entry.name,
+        data = await bytes(await entry.getFile()),
+        text = decodeConfig(data)
+      if (!/<texture\s/i.test(text)) continue
+      readXml({ sprites }, path, text)
+      if (!table || entry.name.toLowerCase() === 'ui_icons_npc.xml') {
+        const masked = text.replace(/<!--[\s\S]*?-->/g, (s) => ' '.repeat(s.length))
+        const group =
+          /<file\s+[^>]*name\s*=\s*["']ui[\\/]ui_icons_npc(?:\.dds)?["'][^>]*>[\s\S]*?<\/file>/i.exec(masked)
+        if (group) table = { path, data, text, at: group.index + group[0].length - 7 }
+      }
+    }
+  }
+  return (cat.figures = { sprites, table })
+}
+function enlarge(sheet, minHeight) {
+  const height = 2 ** Math.ceil(Math.log2(minHeight))
+  check(height <= 8192 && sheet.width * height <= 16777216, 'Достигнут предел размера листа · ' + figurePath)
+  const next = document.createElement('canvas')
+  next.width = sheet.width
+  next.height = height
+  next.getContext('2d').drawImage(sheet, 0, 0)
+  return next
+}
+async function mergeFigures(src, dst, blocks, plan, warn) {
+  const figures = []
+  for (const id of blocks.keys()) {
+    const cfg = settingsFor(src, id)
+    if (cfg.full_icon_name || cfg.full_scale_icon) figures.push({ id, cfg })
+  }
+  if (!figures.length) return
+  const named = gameId !== 'soc'
+  const from = named ? await descriptors(src) : null
+  const target = named ? await descriptors(dst) : null
+  const to = target && { table: target.table, sprites: new Map(target.sprites) }
+  const occupied = dst.rows.map((row) => legacyRect(row.cfg || {})).filter(Boolean)
+  for (const s of to?.sprites.values() || []) if (sheetName(s.name) === figureSheet) occupied.push(s.rect)
+  const old = await existing(dst.root, figurePath)
+  const raw = old && (await bytes(old))
+  let sheet = raw && dds(raw.buffer),
+    changed = false
+  const entries = []
+  for (const { id, cfg } of figures) {
+    const key = cfg.full_icon_name?.toLowerCase(),
+      sprite = from?.sprites.get(key)
+    const rect = sprite?.rect || legacyRect(cfg)
+    if (!rect) {
+      warn('Нет координат фигуры · ' + (key || id))
+      continue
+    }
+    const source = safe('textures/' + (sprite ? sheetName(sprite.name) : figureSheet) + '.dds')
+    const image = await atlas(src, source)
+    if (!image) {
+      warn('Нет листа фигур в моде · ' + source)
+      continue
+    }
+    const [sx, sy, w, h] = rect
+    check(
+      rect.every(Number.isInteger) &&
+        sx >= 0 &&
+        sy >= 0 &&
+        w > 0 &&
+        h > 0 &&
+        sx + w <= image.width &&
+        sy + h <= image.height,
+      'Фигура за границей листа · ' + id,
+    )
+    const picture = image.getContext('2d').getImageData(sx, sy, w, h)
+    if (!picture.data.some((v, i) => i % 4 === 3 && v)) {
+      warn('Пустая фигура в моде · ' + id)
+      continue
+    }
+    check(sheet, 'Нет листа в основной игре · ' + figurePath)
+    check(w <= sheet.width, 'Фигура шире листа · ' + id)
+    const fits = (x, y) => x + w <= sheet.width && y + h <= sheet.height
+    const pixels = (x, y) => sheet.getContext('2d').getImageData(x, y, w, h).data
+    const matches = (x, y) => fits(x, y) && same(picture.data, pixels(x, y))
+    let pos
+    const current = to?.sprites.get(key)
+    if (
+      current &&
+      sheetName(current.name) === figureSheet &&
+      current.rect[2] === w &&
+      current.rect[3] === h &&
+      matches(...current.rect)
+    )
+      pos = current.rect
+    if (!pos && matches(sx, sy)) pos = rect
+    if (!pos) pos = occupied.find(([x, y, a, b]) => a === w && b === h && matches(x, y))
+    if (!pos) {
+      const free = (x, y) =>
+        !occupied.some(([a, b, c, d]) => x < a + c && x + w > a && y < b + d && y + h > b) &&
+        !pixels(x, y).some((v, i) => i % 4 === 3 && v)
+      search: for (let y = 384; fits(0, y); y += 320)
+        for (let x = 0; fits(x, y); x += 128)
+          if (free(x, y)) {
+            pos = [x, y]
+            break search
+          }
+      if (!pos) {
+        const y = Math.ceil(Math.max(sheet.height, ...occupied.map((r) => r[1] + r[3])) / 64) * 64
+        sheet = enlarge(sheet, y + h)
+        pos = [0, y]
+        warn('Лист фигур расширен до ' + sheet.width + ' × ' + sheet.height + ' пикселей.')
+      }
+      sheet.getContext('2d').putImageData(picture, pos[0], pos[1])
+      changed = true
+    }
+    const [x, y] = pos
+    occupied.push([x, y, w, h])
+    const patch = {}
+    if (!named || cfg.full_scale_icon || !key) {
+      check(x % 64 === 0 && y % 64 === 0, 'Нестандартная сетка фигуры · ' + id)
+      patch.full_scale_icon = x / 64 + ', ' + y / 64
+    }
+    if (named && key) {
+      const present = [...to.sprites.values()].find(
+        (s) => sheetName(s.name) === figureSheet && same([x, y, w, h], s.rect),
+      )
+      if (present) patch.full_icon_name = present.id
+      else {
+        check(to.table, 'Не найдено описание ui_icons_npc в XML основной игры.')
+        let name = 'npc_icon_compass_' + id
+        while (to.sprites.has(name)) name += '_new'
+        entries.push(
+          '    <texture id="' +
+            name +
+            '" x="' +
+            x +
+            '" y="' +
+            y +
+            '" width="' +
+            w +
+            '" height="' +
+            h +
+            '" />',
+        )
+        to.sprites.set(name, { id: name, name: figureSheet, rect: [x, y, w, h] })
+        patch.full_icon_name = name
+      }
+    }
+    blocks.set(id, GearLtx.patch(blocks.get(id), id, patch))
+  }
+  if (changed) {
+    plan.before.set(figurePath, raw)
+    plan.writes.set(figurePath, encodeAtlas(sheet))
+  }
+  if (entries.length) {
+    const { path, data, text, at } = to.table
+    plan.before.set(path, data)
+    plan.writes.set(
+      path,
+      encodeLike(data, text.slice(0, at) + '\r\n' + entries.join('\r\n') + '\r\n' + text.slice(at)),
+    )
+  }
+}
+
 async function locationPlan(src, row, progress) {
   check(gameId === 'soc', 'Объединение графа и спавна доступно только для ТЧ.')
   const files = await LevelResources.openFolder(src.root)
@@ -253,6 +439,14 @@ export async function prepare(src, row, dst, progress) {
     !dst.sections.has(row.id),
     'Секция [' + row.id + '] уже есть в основной gamedata. Она оставлена без изменений.',
   )
+  const plain = row.category !== 'Мутанты' && standalone(row.id, row.cfg || {})
+  if (row.category !== 'Мутанты' && !src.scripts)
+    src.scripts = await readScripts(
+      src.root.kind === 'directory' ? await folder(src.root, 'scripts') : null,
+      progress,
+    )
+  const omitted = new Set()
+  if (plain) warn('Обычный экзоскелет. Внешнее управление питанием из мода не подключается.')
   function visit(id, parent = false) {
     if (blocks.has(id)) return
     if (dst.sections.has(id)) {
@@ -272,6 +466,27 @@ export async function prepare(src, row, dst, progress) {
     blocks.set(id, src.blocks.get(id).text)
     visiting.delete(id)
     for (const [key, val] of Object.entries(s.props)) {
+      const callback =
+        /^(?:script_binding|on_use(?:_functor)?|use_functor|use_callback|use_function|on_item_use|item_use|functor|on_eat|use_script|script_callback|use[0-9]+_functor)$/.test(
+          key,
+        )
+      if (
+        plain &&
+        (battery.test(key) ||
+          (callback && battery.test(val + ' ' + (src.scripts.get(val.split('.')[0]) || ''))) ||
+          (/^(?:required_item|power_source|fuel|power_unit)$/.test(key) && battery.test(val)))
+      ) {
+        omitted.add(id + '=' + key)
+        blocks.set(id, GearLtx.patch(blocks.get(id), id, { [key]: null }))
+        warn('Исключена настройка питания · ' + key)
+        continue
+      }
+      if (callback && val) {
+        const ref = val.match(/^([a-zA-Z_]\w*)\.([a-zA-Z_]\w*)$/)
+        if (ref) scripts.add(ref[0])
+        else warn('Проверьте обработчик · ' + val)
+        continue
+      }
       if (/^(inv_name|inv_name_short|description|name|title|text)$/.test(key)) {
         const label = src.strings.get(val)
         if (label && !dst.strings.has(val)) strings.set(val, label)
@@ -279,11 +494,7 @@ export async function prepare(src, row, dst, progress) {
         else if (!label && !dst.strings.has(val) && /^[\w.-]+$/.test(val)) warn('Нет перевода · ' + val)
         continue
       }
-      if (key === 'script_binding' && /^[\w]+\./.test(val)) {
-        const script = 'scripts/' + val.split('.')[0].toLowerCase() + '.script'
-        scripts.add(script)
-      }
-      if (/^(script_binding|.*particles.*|.*particle_name)$/.test(key) && val)
+      if (/^(.*particles.*|.*particle_name)$/.test(key) && val)
         warn('Проверьте вручную · ' + key + ' = ' + val)
       for (const item of val.toLowerCase().split(/\s*,\s*/)) {
         if (!item || /^(true|false|none|on|off|[\d.+-]+)$/.test(item)) continue
@@ -298,8 +509,6 @@ export async function prepare(src, row, dst, progress) {
     }
   }
   visit(row.id)
-  for (const path of scripts)
-    if (!(await existing(dst.root, path))) warn('Нет скрипта в основной игре. Подключите вручную · ' + path)
   const seen = new Set()
   async function resource(path, optional = false) {
     safe(path)
@@ -334,8 +543,39 @@ export async function prepare(src, row, dst, progress) {
     await resource(p + '.dds')
     for (const suffix of ['.thm', '_bump.dds', '_bump#.dds']) await resource(p + suffix, true)
   }
+  const read = async (path) => {
+    const file = await existing(dst.root, safe(path))
+    return file && bytes(file)
+  }
+  async function link(value, kind) {
+    const v = norm(value)
+    if (src.sections.has(v) && /^[\w.-]+$/.test(v) && settingsFor(src, v).inv_name) visit(v)
+    if (src.strings.has(value) && !dst.strings.has(value) && /^[\w.-]+$/.test(value))
+      strings.set(value, src.strings.get(value))
+    if (!/^[\w ./#-]+$/.test(v)) return
+    if (kind === 'sound') await resource('sounds/' + v.replace(/\.ogg$/, '') + '.ogg')
+    else if (v.endsWith('.dds')) await texture(v)
+    else if (/\.(ogf|omf)$/.test(v)) await resource('meshes/' + v)
+    else if (v.endsWith('.ogg')) await resource('sounds/' + v)
+    else if (/\.(ppe|anm)$/.test(v)) await resource('anims/' + v)
+    else if (v.includes('/')) await resource('sounds/' + v + '.ogg', true)
+  }
+  if (row.category !== 'Мутанты')
+    await scriptPlan({
+      files: src.scripts,
+      ids: new Set([row.id]),
+      bindings: scripts,
+      plain,
+      plan,
+      warn,
+      read,
+      link,
+      progress,
+    })
+  else for (const ref of scripts) warn('Проверьте привязку мутанта · ' + ref)
   for (const id of blocks.keys())
     for (const [key, value] of Object.entries(src.sections.get(id).props)) {
+      if (omitted.has(id + '=' + key)) continue
       const v = norm(value.split(',')[0].replaceAll('"', ''))
       if (!v || /^(none|false|nil|\d+)$/.test(v)) continue
       if (
@@ -358,6 +598,7 @@ export async function prepare(src, row, dst, progress) {
       }
     }
   await mergeIcons(src, dst, blocks, plan, warn)
+  await mergeFigures(src, dst, blocks, plan, warn)
   if (strings.size) {
     const table = dst.tables.find((t) => /item|artefact|enc_zone|equipment/.test(t.p)) || dst.tables[0]
     const path = table?.p || 'config/text/rus/string_table_compass.xml'

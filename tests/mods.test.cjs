@@ -66,3 +66,44 @@ test('Mod transfer stages only referenced LTX sections and assets, preserving ta
   dst.sections.set('af_example', {})
   await assert.rejects(plan, /уже есть/)
 })
+
+test('A standalone exoskeleton omits the battery section and its Lua binder but keeps sprint and protection', async () => {
+  global.GearLtx = require('../js/gear')
+  const { prepare } = await import('../js/mod-transfer.mjs')
+  const props = {
+    battery_section: 'energy_cell',
+    script_binding: 'exo_power.bind',
+    power_loss: '0.7',
+    sprint_allowed: 'true',
+    immunities_sect: 'suit_protection',
+  }
+  const src = {
+    root: new Map(),
+    sections: new Map(),
+    blocks: new Map(),
+    duplicates: new Set(),
+    strings: new Map(),
+    scripts: new Map([['exo_power', 'function bind() require_battery() end']]),
+  }
+  for (const id of ['exo_outfit_custom', 'suit_protection', 'energy_cell']) {
+    const cfg = id === 'exo_outfit_custom' ? props : {}
+    src.sections.set(id, { parents: [], props: cfg })
+    src.blocks.set(id, {
+      text:
+        '[' +
+        id +
+        ']\n' +
+        Object.entries(cfg)
+          .map(([k, v]) => k + ' = ' + v)
+          .join('\n'),
+    })
+  }
+  const dst = { root: new Map(), system: { text: '', data: Buffer.from('') }, sections: new Map() }
+  const result = await prepare(src, { id: 'exo_outfit_custom', cfg: props }, dst, () => {})
+  const ltx = result.writes.get('config/misc/compass_exo_outfit_custom.ltx')
+  assert.match(ltx, /sprint_allowed = true/)
+  assert.match(ltx, /power_loss = 0.7/)
+  assert.match(ltx, /\[suit_protection\]/)
+  assert.doesNotMatch(ltx, /energy_cell|battery|script_binding/)
+  assert.ok(!result.writes.has('scripts/exo_power.script'))
+})

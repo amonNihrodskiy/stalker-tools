@@ -1,4 +1,4 @@
-import { folder, catalog, icon, prepare } from './mod-transfer.mjs'
+import { folder, catalog, icon, prepare } from './mod-transfer.mjs?v=138'
 let src,
   dst,
   category,
@@ -188,6 +188,10 @@ function draw() {
         plan = await prepare(src, row, dst, progress)
         check(plan?.writes?.size, 'Нет файлов для переноса.')
         reason.textContent = ''
+        if (plan.functions?.length) {
+          lv(details, 'p', 'Скрипты · ' + plan.functions.length, 'modWarnings')
+          for (const name of plan.functions) lv(details, 'small', name)
+        }
         if (plan.warnings?.length)
           lv(
             details,
@@ -243,6 +247,9 @@ $('modsApply').onclick = () =>
           plan.writes.size +
           '. Обновлений · ' +
           plan.before.size +
+          (plan.functions?.length
+            ? '. В игру будет добавлен код Lua. Переносите скрипты только из доверенного мода'
+            : '') +
           (plan.warnings?.length
             ? '. Предупреждений · ' + plan.warnings.length + '. Проверьте их перед записью.'
             : '.'),
