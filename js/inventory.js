@@ -251,6 +251,18 @@ const inventoryCategories = [
   ['Еда и напитки', /^(bread|kolbasa|conserva|vodka|energy_drink|drink_)/],
   ['Прочее', /.*/],
 ]
+function inventoryCategory(cls, cfg) {
+  // Keep the spawn picker's groups, including legacy sections without a class.
+  const ids = new Set([cls])
+  for (const id of ids) {
+    const legacy = inventoryCategories.find(([, re]) => re.test(id))[0]
+    if (legacy !== 'Прочее') return legacy
+    const type = GearLtx.itemType(id, cfg)
+    if (inventoryCategories.some(([name]) => name === type)) return type
+    for (const parent of catalog.sections.get(id)?.parents || []) ids.add(parent)
+  }
+  return 'Прочее'
+}
 function inventoryOptions(itemsOnly = false) {
   const known = projectOptions().sections
   const keys = new Set([...catalog.sections.keys(), ...known.keys()])
@@ -270,15 +282,16 @@ function inventoryOptions(itemsOnly = false) {
     )
       continue
     const { title, sprite, description } = metadata({ cls, fields: new Map() })
-    if (!sprite && !settingsFor(catalog, cls).inv_name && !known.has(cls)) continue
-    if (!sprite && !title && !/^(af_|ammo_|grenade_|wpn_|outfit_)|_outfit$/.test(cls)) continue
+    const cfg = settingsFor(catalog, cls)
+    if (!sprite && !cfg.inv_name && !known.has(cls)) continue
+    if (!sprite && !title && !cfg.inv_name && !/^(af_|ammo_|grenade_|wpn_|outfit_)|_outfit$/.test(cls)) continue
     options.push({
       cls,
       title,
       sprite,
       description,
       kind,
-      category: inventoryCategories.find(([, re]) => re.test(cls))[0],
+      category: inventoryCategory(cls, cfg),
     })
   }
   options.sort((a, b) => (a.title || a.cls).localeCompare(b.title || b.cls, 'ru'))

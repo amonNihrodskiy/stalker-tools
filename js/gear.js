@@ -173,7 +173,7 @@ const GearLtx=(()=>{
     if (/^wpn_addon/.test(id)||/^w_(scope|silenc|glaunc)/i.test(cls)) return 'Обвесы'
     if (/^wpn_/.test(id)||/^wp_/i.test(cls)||cfg.ammo_mag_size) return 'Оружие'
     if (/medkit|bandage|antirad/i.test(id)||/medkit|bandage|antirad/i.test(cls)) return 'Медицина'
-    if (cfg.eat_satiety!=null||/food|bottle/i.test(cls)) return 'Еда и напитки'
+    if (cfg.eat_satiety!=null||cfg.eat_alcohol!=null||/food|bottl/i.test(cls)) return 'Еда и напитки'
     return 'Другие предметы'
   }
   function damageSection(id,cfg) {

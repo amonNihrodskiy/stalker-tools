@@ -67,3 +67,23 @@ test('pack two wide items in consecutive rows alongside a jacket', () => {
     ['1 / 3', '1 / 5', '1 / 1', '2 / 3', '2 / 5'],
   )
 })
+
+test('Spawn picker lists imported drinks without an existing spawn record', () => {
+  const sections = new Map([
+    ['mod_liqueur', { parents: ['mod_base'] }],
+    ['mod_base', { parents: ['vodka'] }],
+    ['custom_bottle', { parents: [] }],
+  ])
+  const options = Function(
+    'catalog', 'GearLtx', 'settingsFor', 'metadata', 'projectOptions',
+    require('node:fs').readFileSync(__dirname + '/../js/inventory.js', 'utf8') + ';return inventoryOptions()',
+  )(
+    { sections },
+    require('../js/gear'),
+    (_, id) => ({ inv_name: id, class: id === 'custom_bottle' ? 'II_BOTTL' : '' }),
+    ({ cls }) => ({ title: cls === 'mod_liqueur' ? 'Ликёр' : '' }),
+    () => ({ sections: new Map() }),
+  )
+  assert.equal(options.length, 2)
+  assert.ok(options.every(item => item.category === 'Еда и напитки'))
+})
