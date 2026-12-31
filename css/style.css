@@ -1247,7 +1247,7 @@ main:has(#panel:not([hidden])) {
   border: 1px solid var(--dim);
   border-radius: 3px;
   padding: 2px;
-  background: var(--check-color) content-box;
+  background: var(--check-color, var(--accent)) content-box;
 }
 .light .filterHead input:indeterminate {
   background-color: var(--accent);
