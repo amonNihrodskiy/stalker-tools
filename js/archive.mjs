@@ -58,7 +58,8 @@ function tick(n, total, path) {
   if (stop) throw Error('Остановлено. Уже записанные файлы остались на диске.')
   const bar = $('dbProgress')
   bar.max = total || 1
-  bar.value = n
+  if (total) bar.value = n
+  else bar.removeAttribute('value')
   status(path)
 }
 async function run(fn) {
@@ -67,6 +68,7 @@ async function run(fn) {
   stop = false
   const lock = (b) => {
     close.disabled = b
+    $('dbCount').hidden = b
     for (const id of ['dbRefresh', 'dbPack', 'dbUnpack', 'dbRun', 'dbOpen']) $(id).disabled = b
     $('dbContent').inert = b
     $('dbProgress').hidden = $('dbStop').hidden = !b
@@ -163,12 +165,12 @@ async function scan() {
   $('dbGroupTitle').textContent = packing ? 'Куда записать' : 'Игровые архивы'
   $('dbRun').textContent = packing ? 'Запаковать' : 'Распаковать'
   render()
-  tick(0, 1, 'Чтение папки игры…')
+  tick(0, 0, 'Чтение папки игры…')
   await allow(root, 'readwrite')
   const found = await gameArchives(root, gameProfiles[gameId]),
     owners = new Map()
   for (const source of found) {
-    tick(archives.size, found.length, source.path)
+    tick(archives.size + issues.length, found.length, 'Чтение архива · ' + source.path)
     try {
       const db = await parse(await source.handle.getFile())
       Object.assign(db, source)
@@ -184,7 +186,9 @@ async function scan() {
   }
   if (packing) {
     const data = await optional(() => child(root, 'gamedata', true))
-    const volumes = new Map()
+    const volumes = new Map(),
+      pending = []
+    tick(0, 0, 'Поиск файлов в gamedata…')
     async function walk(dir, base = '') {
       for await (const [name, h] of dir.entries()) {
         if (stop) tick(0, 1, '')
@@ -195,27 +199,50 @@ async function scan() {
           await walk(h, path + '/')
           continue
         }
-        const file = await h.getFile(),
-          owner = owners.get(key)
-        if (owner?.entries.get(key).size === file.size && (await crc(file)) === owner.entries.get(key).sum)
-          continue
-        let dest = owner?.path || destination(key)
-        if (!owner && /\.db0$/.test(dest)) {
-          let vol = volumes.get(dest) || { number: 0, used: archives.get(dest)?.file.size || 0 }
-          while (vol.used + file.size > 1500 * 1048576 && vol.used) {
-            vol.number++
-            vol.used = archives.get(dest.slice(0, -1) + vol.number.toString(36))?.file.size || 0
-          }
-          vol.used += file.size
-          volumes.set(dest, vol)
-          dest = dest.slice(0, -1) + vol.number.toString(36)
-        }
-        const db = archives.get(dest.toLowerCase())
-        add(db?.path || dest, { key, path, size: file.size, file, owner })
-        if (groups.get(db?.path || dest).length % 100 === 0) tick(0, 1, 'Сравнение · ' + path)
+        pending.push({ path, key, h })
+        if (pending.length % 100 === 0) tick(0, 0, 'Поиск в gamedata · найдено файлов: ' + pending.length)
       }
     }
     if (data) await walk(data)
+    const total = pending.length
+    let done = 0
+    for (const { path, key, h } of pending) {
+      tick(
+        done,
+        total,
+        'Сравнение с архивами · ' +
+          Math.floor((done * 100) / total) +
+          '% · ' +
+          done +
+          ' из ' +
+          total +
+          ' · ' +
+          path,
+      )
+      const file = await h.getFile(),
+        owner = owners.get(key)
+      const same =
+        owner?.entries.get(key).size === file.size && (await crc(file)) === owner.entries.get(key).sum
+      done++
+      if (same) continue
+      let dest = owner?.path || destination(key)
+      if (!owner && /\.db0$/.test(dest)) {
+        let vol = volumes.get(dest) || { number: 0, used: archives.get(dest)?.file.size || 0 }
+        while (vol.used + file.size > 1500 * 1048576 && vol.used) {
+          vol.number++
+          vol.used = archives.get(dest.slice(0, -1) + vol.number.toString(36))?.file.size || 0
+        }
+        vol.used += file.size
+        volumes.set(dest, vol)
+        dest = dest.slice(0, -1) + vol.number.toString(36)
+      }
+      const db = archives.get(dest.toLowerCase())
+      add(db?.path || dest, { key, path, size: file.size, file, owner })
+    }
+    if (total) {
+      tick(total, total, 'Сравнение завершено · 100% · ' + total + ' из ' + total)
+      await new Promise((resolve) => setTimeout(resolve, 200))
+    }
   } else {
     for (const db of archives.values())
       for (const [key, e] of db.entries)
@@ -374,10 +401,10 @@ async function assemble(dir, path, items) {
         original.size === db.file.size && original.lastModified === db.file.lastModified,
         'Архив изменился. Обновите список.',
       )
-      tick(0, 1, 'Резервная копия · ' + path)
+      tick(0, 0, 'Резервная копия · ' + path)
       await backup(dir, path, original)
     } else check(!(await optional(() => target(root, path, false))), 'Архив уже существует. Обновите список.')
-    tick(0, 1, 'Запись · ' + path)
+    tick(0, 0, 'Запись · ' + path)
     await copy(db?.handle || (await target(root, path, true)), result)
   } finally {
     await dir.removeEntry('build.tmp').catch(() => {})
