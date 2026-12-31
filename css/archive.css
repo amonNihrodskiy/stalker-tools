@@ -5,9 +5,11 @@
   gap: 10px;
   min-width: 0;
 }
+#db:has(#dbIntro:not([hidden])) {
+  display: block;
+}
 #dbIntro {
   overflow: hidden;
-  margin-top: 0;
 }
 #dbIntro img.editorScene {
   height: 100%;
