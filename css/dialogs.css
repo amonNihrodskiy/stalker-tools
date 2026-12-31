@@ -412,3 +412,26 @@ dialog.talkModal[open] {
 .talkAddRule {
   width: 100%;
 }
+#talkList .talkRole {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 5px;
+}
+#talkList .talkRole b {
+  font: bold 12px/1.4 sans-serif;
+  border-left: 3px solid currentColor;
+  padding-left: 6px;
+  color: var(--muted);
+}
+#talkList .talkRole .npc {
+  color: #96cfc4;
+}
+.light #talkList .talkRole .npc {
+  color: #22685d;
+}
+#talkList .talkRole .actor {
+  color: var(--accent);
+}

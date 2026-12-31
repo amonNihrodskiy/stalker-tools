@@ -45,7 +45,7 @@
         .pop()
         .replace(/^(dialogs|info)_?/, '')
         .replace('.xml', '')
-    ] || (/\/dialogs.xml$/.test(p) ? 'Общие' : 'Другие')
+    ] || (/\/dialogs.xml$/.test(p) ? 'Общие' : 'Прочее')
   const ruleset = createQuestRules()
   const examples = new Map(),
     infoSources = new Map(),
@@ -281,51 +281,56 @@
     }
   }
   const kinds = {
-    '': 'Все типы диалогов',
     start_dialog: 'Старт · начинает НПС',
     actor_dialog: 'Актор · начинает игрок',
     script: 'Скриптовые',
+    other: 'Прочее',
   }
   function matchesType(row, value) {
-    if (!value) return true
-    if (value === 'script') return row.scripted
-    return !row.scripted && (value === 'start_dialog' ? starts : actors).has(row.id)
+    if (row.scripted) return value === 'script'
+    if (value === 'start_dialog') return starts.has(row.id)
+    if (value === 'actor_dialog') return actors.has(row.id)
+    return value === 'other' && !starts.has(row.id) && !actors.has(row.id)
+  }
+  function inSection(row) {
+    return area(row.p) === file.value
+  }
+  function role(row) {
+    if (starts.has(row.id) && actors.has(row.id)) return 'НПС или игрок'
+    if (starts.has(row.id)) return 'Начинает НПС'
+    if (actors.has(row.id)) return 'Начинает игрок'
+    return row.scripted ? 'По сценарию' : 'Нет привязки'
   }
   function openFilter(button, title, options) {
-    questPicker.sections(title, options, button.value, (v) => {
+    questPicker.sections(title, options, button.value, async (v) => {
+      if (button.value === v || !(await discard())) return
       button.value = v
       search.value = ''
-      index()
       list.scrollTop = 0
-      if (!dirty) {
-        const match = rows.find(
-          (row) => (!file.value || row.p === file.value) && matchesType(row, kind.value),
-        )
-        if (match) select(match)
-        else {
-          view.replaceChildren()
-          tools.replaceChildren()
-          lv(view, 'p', 'В этом разделе нет диалогов выбранного типа.')
-        }
-      }
+      const group = rows.filter(inSection)
+      select(group.find((row) => matchesType(row, kind.value)) || group[0])
     })
   }
   file.onclick = () => {
-    const files = new Map()
-    for (const row of rows) files.set(row.p, (files.get(row.p) || 0) + 1)
-    openFilter(file, 'Разделы диалогов', [
-      ['', '▤  Все разделы · ' + rows.length],
-      ...[...files].map(([p, n]) => [p, '▤  ' + area(p) + ' · ' + n]),
-    ])
+    const sections = new Map()
+    for (const row of rows) {
+      const name = area(row.p)
+      sections.set(name, (sections.get(name) || 0) + 1)
+    }
+    openFilter(
+      file,
+      'Разделы диалогов',
+      [...sections].map(([name, n]) => [name, '▤  ' + name + ' · ' + n]),
+    )
   }
   kind.onclick = () =>
     openFilter(
       kind,
       'Тип диалога',
-      Object.entries(kinds).map(([v, label]) => [
-        v,
-        label + ' · ' + rows.filter((r) => (!file.value || file.value === r.p) && matchesType(r, v)).length,
-      ]),
+      Object.entries(kinds).flatMap(([v, label]) => {
+        const n = rows.filter((r) => inSection(r) && matchesType(r, v)).length
+        return n ? [[v, label + ' · ' + n]] : []
+      }),
     )
   function speakerPicker(parent) {
     const options = [
@@ -333,7 +338,7 @@
       ['actor_dialog', kinds.actor_dialog],
     ]
     const active = first ? 'start_dialog' : 'actor_dialog'
-    const button = lvButton(parent, kinds[active], () =>
+    const button = lvButton(parent, 'Просмотр · ' + (first ? 'начинает НПС' : 'начинает игрок'), () =>
       questPicker.sections('Кто начинает при чтении', options, active, (v) => {
         first = v === 'start_dialog'
         render()
@@ -343,24 +348,24 @@
     return button
   }
   function index() {
-    file.textContent =
-      '▤  ' +
-      (file.value ? area(file.value) : 'Все разделы') +
-      ' · ' +
-      rows.filter((r) => !file.value || r.p === file.value).length
-    kind.textContent = kinds[kind.value]
+    file.textContent = '▤  ' + file.value + ' · ' + rows.filter(inSection).length
+    kind.textContent =
+      kinds[kind.value] + ' · ' + rows.filter((r) => inSection(r) && matchesType(r, kind.value)).length
     const q = search.value.trim().toLowerCase(),
       y = list.scrollTop
     list.replaceChildren()
     for (const row of rows) {
       if (!matchesType(row, kind.value)) continue
-      if ((file.value && row.p !== file.value) || !row.query.includes(q)) continue
+      if (!inSection(row) || !row.query.includes(q)) continue
       const btn = lvButton(list, '', async () => {
         if (row !== current && (await discard())) select(row)
       })
       btn.classList.toggle('on', row === current)
-      btn.title = row.id
-      lv(btn, 'small', area(row.p) + '  ·  ' + (row.count ? 'Реплик ' + row.count : 'Сценарий'))
+      btn.title = row.id + ' · ' + row.p.split('/').pop()
+      const head = lv(btn, 'small', '', 'talkRole')
+      const badge = lv(head, 'b', role(row))
+      if (starts.has(row.id) !== actors.has(row.id)) badge.className = starts.has(row.id) ? 'npc' : 'actor'
+      lv(head, 'small', row.count ? 'Реплик · ' + row.count : 'Сценарий')
       lv(btn, 'span', row.label)
     }
     if (!list.childElementCount) lv(list, 'p', 'Ничего не найдено')
@@ -375,7 +380,9 @@
     if (table) status('')
     d = DialogData.parse(docs.get(row.p), row.node, src.cat.strings)
     loadLayout()
-    first = kind.value ? kind.value === 'start_dialog' : starts.has(d.id)
+    file.value = area(row.p)
+    if (!matchesType(row, kind.value)) kind.value = Object.keys(kinds).find((k) => matchesType(row, k))
+    first = starts.has(d.id) && kind.value !== 'actor_dialog'
     focus = d.phrases.find((p) => p.id === '0') || d.phrases[0]
     zoom = null
     scroll = null
@@ -390,13 +397,28 @@
   }
   $('talkNew').onclick = async () => {
     if (!(await discard())) return
-    const p = file.value || rows.find((r) => r.p.endsWith('/dialogs.xml'))?.p || rows[0].p
+    const paths = [...new Set(rows.filter(inSection).map((r) => r.p))]
+    let p = current?.p || d.path || paths[0]
     const modal = logicPopup('Новый диалог')
     modal.classList.add('talkModal')
     lv(modal, 'label', 'Техническое имя для привязки к НПС')
     const input = lv(modal, 'input')
     input.placeholder = 'my_dialog'
-    lv(modal, 'small', 'Раздел · ' + area(p) + ' · ' + p.split('/').pop())
+    lv(modal, 'small', 'Раздел · ' + area(p))
+    if (paths.length === 1) lv(modal, 'small', p.split('/').pop())
+    else {
+      const pick = lvButton(modal, p.split('/').pop(), () =>
+        questPicker.sections(
+          'Файл диалога',
+          paths.map((path) => [path, path.split('/').pop()]),
+          p,
+          (path) => {
+            p = path
+            pick.textContent = p.split('/').pop()
+          },
+        ),
+      )
+    }
     const error = lv(modal, 'output')
     lvButton(modal, 'Создать', () => {
       const id = input.value.trim()
@@ -764,6 +786,7 @@
       }
     }
     const lines = []
+    const boundFirst = (first ? starts : actors).has(d.id)
     for (const [i, col] of levels.entries())
       col.forEach((p, j) => {
         p.x ??= 26 + i * 284
@@ -930,7 +953,9 @@
       lv(
         card,
         'strong',
-        (p.id === '0' ? 'Начало · ' : '№ ' + p.id + ' · ') + (p.detached ? 'Нет связи' : speaker(p)),
+        p.id === '0'
+          ? (boundFirst ? 'Начало · ' : 'Просмотр · ') + (first ? 'НПС' : 'Игрок')
+          : '№ ' + p.id + ' · ' + (p.detached ? 'Нет связи' : speaker(p)),
       )
       lv(card, 'span', textOf(p))
       card.title = textOf(p)
@@ -961,6 +986,7 @@
     }
     const b = focus || d
     lv(side, 'strong', b === d ? 'Весь диалог' : 'Реплика № ' + b.id + ' · ' + speaker(b))
+    lv(side, 'small', current ? role(current) : 'Нет привязки')
     const technical = lv(side, 'details')
     lv(technical, 'summary', 'Имя диалога')
     lv(technical, 'small', d.id)
@@ -1248,7 +1274,7 @@
       if (created) {
         current = { id: d.id, p, scripted: false }
         rows.unshift(current)
-        kind.value = file.value = ''
+        kind.value = 'other'
         search.value = ''
       }
       Object.assign(current, {
