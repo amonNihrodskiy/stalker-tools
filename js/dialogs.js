@@ -75,6 +75,7 @@
     first = false
   const status = (s) => ($('talkStatus').textContent = s)
   function reset() {
+    clearHistory()
     src = current = d = focus = null
     dirty = false
     rows = []
@@ -120,7 +121,14 @@
       },
       true,
     )
-  panel.onkeydown = (e) => e.stopPropagation()
+  panel.onkeydown = (e) => {
+    e.stopPropagation()
+    if (!build || busy || !(e.ctrlKey || e.metaKey) || e.target.closest('input,textarea,[contenteditable]'))
+      return
+    if (e.code !== 'KeyZ' && e.code !== 'KeyY') return
+    e.preventDefault()
+    travel(e.code === 'KeyY' || e.shiftKey)
+  }
   window.addEventListener('beforeunload', (e) => {
     if (dirty) {
       e.preventDefault()
@@ -362,9 +370,11 @@
   const discard = () =>
     !dirty || compassPrompt('Отменить несохранённые изменения диалога?', 'Отменить изменения')
   function select(row) {
+    clearHistory()
     current = row
     if (table) status('')
     d = DialogData.parse(docs.get(row.p), row.node, src.cat.strings)
+    loadLayout()
     first = kind.value ? kind.value === 'start_dialog' : starts.has(d.id)
     focus = d.phrases.find((p) => p.id === '0') || d.phrases[0]
     zoom = null
@@ -395,6 +405,7 @@
         return
       }
       modal.close()
+      clearHistory()
       current = null
       d = DialogData.block(null, null, id)
       d.removed = []
@@ -585,7 +596,74 @@
     label.append(name)
   }
   // Screen layout belongs to the editor, never to the game's XML.
-  const layouts = new WeakMap()
+  const past = [],
+    future = []
+  function clearHistory() {
+    past.length = future.length = 0
+  }
+  // Copy editable lists while keeping the source XML nodes used for patching.
+  function snapshot() {
+    const copy = (b) =>
+      Object.fromEntries(Object.entries(b).map(([k, v]) => [k, Array.isArray(v) ? v.slice() : v]))
+    const data = copy(d)
+    data.phrases = d.phrases.map(copy)
+    return { data, selected: d.phrases.indexOf(focus), dirty }
+  }
+  function checkpoint() {
+    past.push(snapshot())
+    if (past.length > 50) past.shift()
+    future.length = 0
+    historyButtons()
+  }
+  function historyButtons() {
+    const undo = tools.querySelector('.talkUndo'),
+      redo = tools.querySelector('.talkRedo')
+    if (undo) undo.disabled = !past.length
+    if (redo) redo.disabled = !future.length
+  }
+  function travel(forward) {
+    const state = (forward ? future : past).pop()
+    if (!state) return
+    const target = forward ? past : future
+    target.push(snapshot())
+    d = state.data
+    focus = d.phrases[state.selected] || d
+    dirty = state.dirty
+    controls()
+    status('')
+    render()
+    saveLayout()
+  }
+  function layoutKey() {
+    return JSON.stringify(['compass.dialog.layout', gameId, src.root?.name, current.p, current.id])
+  }
+  function loadLayout() {
+    try {
+      const positions = new Map(JSON.parse(localStorage.getItem(layoutKey())))
+      for (const p of d.phrases) {
+        const pair = positions.get(p.id)
+        if (
+          Array.isArray(pair) &&
+          pair.length === 2 &&
+          pair.every((v) => Number.isFinite(v) && v >= 0 && v < 1000000)
+        )
+          [p.x, p.y] = pair
+      }
+    } catch {
+      /* Storage may be unavailable or contain outdated data. */
+    }
+  }
+  function saveLayout(saved = false) {
+    if (!current || (dirty && !saved)) return
+    try {
+      const positions = d.phrases
+        .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
+        .map((p) => [p.id, [p.x, p.y]])
+      if (positions.length) localStorage.setItem(layoutKey(), JSON.stringify(positions))
+    } catch {
+      status('Браузер не сохранил расположение блоков')
+    }
+  }
   function graph(levels) {
     const map = new Map(d.phrases.map((p) => [p.id, p]))
     const frame = lv(view, 'div', '', 'talkFrame'),
@@ -597,6 +675,26 @@
       focus = d
       render()
     })
+    for (const [forward, label, title] of [
+      [false, '↶', 'Отменить (Ctrl+Z)'],
+      [true, '↷', 'Повторить (Ctrl+Y)'],
+    ]) {
+      const button = lvButton(tools, label, () => travel(forward))
+      button.className = forward ? 'talkRedo' : 'talkUndo'
+      button.title = title
+      button.setAttribute('aria-label', title)
+    }
+    historyButtons()
+    lvButton(tools, 'Выровнять', () => {
+      checkpoint()
+      for (const p of d.phrases) {
+        delete p.x
+        delete p.y
+      }
+      scroll = null
+      render()
+      saveLayout()
+    }).title = 'Расставить блоки по порядку реплик'
     for (const factor of [-1, 1])
       lvButton(tools, factor === 1 ? '＋' : '−', () => {
         const before = zoom
@@ -655,6 +753,7 @@
       pan.focus({ preventScroll: true })
     }
     pan.tabIndex = 0
+    if (document.activeElement === document.body) pan.focus({ preventScroll: true })
     frame.onkeydown = (e) => {
       if (e.key === 'Escape') cancel()
     }
@@ -665,19 +764,11 @@
       }
     }
     const lines = []
-    const saved = layouts.get(current)
     for (const [i, col] of levels.entries())
       col.forEach((p, j) => {
-        const pos = saved?.get(p.node)
-        p.x ??= pos?.x ?? 26 + i * 284
-        p.y ??= pos?.y ?? 30 + ((height - 60) / col.length) * (j + 0.5) - 53
+        p.x ??= 26 + i * 284
+        p.y ??= 30 + ((height - 60) / col.length) * (j + 0.5) - 53
       })
-    function remember() {
-      if (!current) return
-      const coords = layouts.get(current) || new Map()
-      for (const p of d.phrases) if (p.node) coords.set(p.node, { x: p.x, y: p.y })
-      layouts.set(current, coords)
-    }
     function resize() {
       board.style.width = Math.max(...d.phrases.map((p) => p.x + 355), pan.clientWidth / zoom - 1) + 'px'
       board.style.height = Math.max(...d.phrases.map((p) => p.y + 210), pan.clientHeight / zoom - 1) + 'px'
@@ -713,6 +804,7 @@
             const p = DialogData.block(null, null, String(i))
             p.x = Math.max(12, x - 110)
             p.y = Math.max(20, y - 53)
+            checkpoint()
             d.phrases.push(p)
             focus = p
             changed()
@@ -748,6 +840,7 @@
           if (!card.hasPointerCapture(m.pointerId)) return
           const pt = position(m)
           if (!card.classList.contains('moving') && Math.hypot(pt.x - start.x, pt.y - start.y) < 4) return
+          if (!card.classList.contains('moving')) checkpoint()
           card.classList.add('moving')
           p.x = Math.max(12, x + pt.x - start.x)
           p.y = Math.max(20, y + pt.y - start.y)
@@ -759,7 +852,7 @@
         card.onlostpointercapture = () => {
           card.onpointermove = null
           card.classList.remove('moving')
-          remember()
+          if (x !== p.x || y !== p.y) saveLayout()
           scroll = [pan.scrollLeft, pan.scrollTop]
         }
       }
@@ -775,6 +868,7 @@
         ' и все его связи?' +
         (replacement ? ' Началом станет блок № ' + replacement.id + '.' : '')
       if (!(await compassPrompt(message, 'Удалить'))) return
+      checkpoint()
       if (p.node) d.removed.push(p.node)
       d.phrases = d.phrases.filter((q) => q !== p)
       for (const q of d.phrases)
@@ -797,6 +891,7 @@
             [
               'Убрать связь',
               () => {
+                checkpoint()
                 p.next.splice(i, 1)
                 focus = p
                 changed()
@@ -812,6 +907,7 @@
       const card = lvButton(board, '', () => {
         if (source) {
           if (!canLink(source, p)) return cancel()
+          checkpoint()
           source.next.push(p.id)
           focus = source
           changed()
@@ -876,6 +972,7 @@
       if (start) {
         const once = d.dont_has_info.includes(flag) && start.give_info.includes(flag)
         const btn = lvButton(side, (once ? '✓ ' : '') + 'Показать один раз', () => {
+          checkpoint()
           for (const [obj, f] of [
             [d, 'dont_has_info'],
             [start, 'give_info'],
@@ -901,7 +998,13 @@
       input.rows = 4
       input.value = b.value
       input.placeholder = 'Введите реплику…'
+      let typing = false
+      input.onblur = () => {
+        typing = false
+      }
       input.oninput = () => {
+        if (!typing) checkpoint()
+        typing = true
         b.value = input.value
         board.querySelector('.on span').textContent = textOf(b)
         changed()
@@ -932,6 +1035,7 @@
           if (f !== 'is_final') lv(chip, 'span', caption(k))
           chip.title = 'Заменить · ' + k
           const del = lvButton(line, '', () => {
+            checkpoint()
             b[f].splice(i, 1)
             changed()
             render()
@@ -1008,6 +1112,7 @@
     ])
     if (action) groups.push(['M3 4h18v13H9l-5 4v-4H3Z', 'Разговор', { is_final: 'Завершить разговор' }])
     function accept(f, k) {
+      checkpoint()
       if (field === f) b[f][index] = k
       else {
         if (field) b[field].splice(index, 1)
@@ -1152,9 +1257,7 @@
         count: d.phrases.length,
         query: [d.id, ...d.phrases.map((p) => p.value)].join(' ').toLowerCase(),
       })
-      const positions = new Map(d.phrases.map((p) => [p.id, { x: p.x, y: p.y }]))
-      const parsedLayout = DialogData.parse(next, parsed, src.cat.strings)
-      layouts.set(current, new Map(parsedLayout.phrases.map((p) => [p.node, positions.get(p.id)])))
+      saveLayout(true)
       select(current)
       status(created ? 'Сохранено. Подключите диалог в редакторе НПС · ' + d.id : 'Диалог сохранён')
     } catch (e) {

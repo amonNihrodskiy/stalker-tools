@@ -215,3 +215,15 @@ test('knife repair preserves custom values, existing comments and HUD',()=>{
   assert.ok(fixed.includes('splash1_pervictim_hcount = 1\r\n'))
   assert.deepEqual(knifeDefaults(knifeDefaults({})),{})
 })
+
+test('night vision follows outfit upgrades and game version',()=>{
+  const {supportsNV}=require('../js/gear')
+  const entries={group:{elements:'a, b'},a:{effects:'group'},b:{section:'upgrade'},upgrade:{nightvision_sect:'effector_nightvision_2'}}
+  const check=(cfg,game='cop')=>supportsNV(game,'custom',cfg,key=>entries[key])
+  assert.equal(check({}),false)
+  assert.equal(check({class:'E_HLMET'}),true)
+  assert.equal(check({nightvision_sect:'custom_fx'}),true)
+  assert.equal(check({upgrades:'group'}),true)
+  assert.equal(check({},'cs'),true)
+  assert.equal(check({},'soc'),true)
+})

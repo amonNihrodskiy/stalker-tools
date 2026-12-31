@@ -243,6 +243,20 @@ const GearLtx=(()=>{
     const defaults={splash1_hits_count:'3',splash1_pervictim_hcount:'1',splash2_hits_count:'2',splash_hit_divide_factor:'0.75'}
     return Object.fromEntries(Object.entries(defaults).filter(([key])=>cfg[key]==null))
   }
+  function supportsNV(game,id,cfg,lookup) {
+    if (game!=='cop'||armorType(cfg)==='helmet'||id==='exo_outfit'||cfg.nightvision_sect) return true
+    const seen=new Set()
+    function provides(names) {
+      return (names||'').split(',').some(raw=>{
+        const name=raw.trim()
+        if (!name||seen.has(name)) return false
+        seen.add(name)
+        const entry=lookup(name)||{}
+        return !!entry.nightvision_sect||provides(entry.elements)||provides(entry.section)||provides(entry.effects)
+      })
+    }
+    return provides(cfg.upgrades)
+  }
   function armorType(cfg) {
     return /^e_hlmet$/i.test(cfg.class)||(!cfg.class && cfg.slot==='11')?'helmet':'suit'
   }
@@ -255,7 +269,7 @@ const GearLtx=(()=>{
     for (const [key,value] of Object.entries(defaults)) if (cfg[key]==null) fields[key]=value
     return fields
   }
-  return {knifeDefaults,armorType,armorFields,itemType,effectDirection,damageNames,addDamageSection,displayedPercent,coefficient,figureCells,addons,addonKind,itemMesh,patch,damageSection,type,create,definitions,remove,ranks,companions,spawnZone}
+  return {supportsNV,knifeDefaults,armorType,armorFields,itemType,effectDirection,damageNames,addDamageSection,displayedPercent,coefficient,figureCells,addons,addonKind,itemMesh,patch,damageSection,type,create,definitions,remove,ranks,companions,spawnZone}
 })()
 if (typeof module!=='undefined') module.exports=GearLtx
 if (typeof document!=='undefined') (()=>{
@@ -937,10 +951,13 @@ if (typeof document!=='undefined') (()=>{
       b.value=id
       b.setAttribute('aria-pressed',id===value)
       if (key==='nightvision_sect') {
-        const good=id.endsWith('_good')
-        const lens=good?'<circle cx="13" cy="15" r="7"/><circle cx="31" cy="15" r="7"/><path d="M20 15h4M10 15h6m-3-3v6m15-3h6m-3-3v6"/>':'<circle cx="22" cy="15" r="9"/><circle cx="22" cy="15" r="4"/>'
+        const good=id.endsWith('_good')||/_([23])$/.test(id)
+        const lens=id==='effector_nightvision_3'?'<circle cx="12" cy="15" r="5"/><circle cx="22" cy="15" r="5"/><circle cx="32" cy="15" r="5"/>':good?'<circle cx="13" cy="15" r="7"/><circle cx="31" cy="15" r="7"/><path d="M20 15h4M10 15h6m-3-3v6m15-3h6m-3-3v6"/>':'<circle cx="22" cy="15" r="9"/><circle cx="22" cy="15" r="4"/>'
         b.innerHTML='<svg viewBox="0 0 44 30" aria-hidden="true"><path d="M6 12V7l5-4h22l5 4v5M6 17v5l6 4h20l6-4v-5"/>'+lens+(id?'':'<path d="M7 27 37 2" stroke-width="3"/>')+'</svg>'
         b.title=id||name
+      } else if (key==='armor_type') {
+        const shape=id==='helmet'?'M3 14V11a9 9 0 0 1 18 0v3H3Zm2 0 2 7h3l1-7m3 0 1 4h4l1-4M3 11h18':'M4 3l5-1q3 7 6 0l5 1-1 6 2 3-2 10H5L3 12l2-3ZM8 10h8v6H8Zm0 9h8'
+        b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+shape+'"/></svg>'
       }
       add(b,'span',name)
     }
@@ -973,16 +990,21 @@ if (typeof document!=='undefined') (()=>{
     }
     const effects=new Set([...defs.keys()].filter(k=>/^effector_nightvision/.test(k)))
     for (const r of rows) if (r.cfg.nightvision_sect) effects.add(r.cfg.nightvision_sect)
-    const labels={effector_nightvision:'Базовый',effector_nightvision_bad:'Обычный',effector_nightvision_good:'Улучшенный'}
+    const labels={effector_nightvision_1:'I поколение',effector_nightvision_2:'II поколение',effector_nightvision_3:'III поколение',effector_nightvision:'Базовый',effector_nightvision_bad:'Обычный',effector_nightvision_good:'Улучшенный'}
     const inherited=!draft.create && defs.get(current.id).parents.some(p=>settingsFor(src.cat,p).nightvision_sect)
     const nv=choice(grid,'Прибор ночного видения','nightvision_sect',cfg.nightvision_sect||'',
-      [['','Нет ПНВ'],...[...effects].map(k=>[k,labels[k]||k])],value=>{
+      [['','Без ПНВ'],...[...effects].sort().map((k,i)=>[k,labels[k]||('Эффект '+(i+1))])],value=>{
         change('nightvision_sect',value||null)
       })
-    if (inherited) {
+    nv.parentNode.classList.add('gearVision')
+    if (!GearLtx.supportsNV(gameId,current.id,cfg,k=>settingsFor(src.cat,k))) {
+      for (const b of nv.children) b.disabled=true
+      add(nv.parentNode,'small','Для этого костюма ПНВ не предусмотрен. Выберите шлем с ПНВ.')
+    } else if (inherited) {
       nv.children[0].disabled=true
       add(nv.parentNode,'small','ПНВ наследуется. Удаление строки вернёт настройку родительской секции.')
     } else if (!effects.size) add(nv.parentNode,'small','В gamedata не найдены эффекты ПНВ.')
+    if (gameId==='cop'&&armor==='helmet') return
     for (const [key,label] of [['sprint_allowed','Спринт'],[cfg.helmet_avaliable!=null?'helmet_avaliable':'helmet_available','Отдельный шлем']]) {
       if (key==='sprint_allowed'||(armor==='suit'&&gameId==='cop'&&cfg[key]!=null)) choice(grid,label,key,/^(1|on|true|yes)$/i.test(cfg[key]??'true')?'true':'false',
         [['true','Разрешён'],['false','Запрещён']],v=>change(key,v))

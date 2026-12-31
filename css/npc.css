@@ -1275,7 +1275,6 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #gear .gearSegments button {flex:1 1 auto;white-space:normal;overflow-wrap:anywhere;padding:8px;font-size:13px}
 #gear .gearSegments button[hidden] {display:none}
 #gear .gearSegments [aria-pressed=true],#gear .gearFiguresGrid [aria-pressed=true] {color:var(--accent);border-color:var(--gold);background:var(--active);box-shadow:inset 0 -2px var(--gold)}
-#gear .gearSuit .gearOption:first-child {grid-column:1/-1}
 #gear [data-key=nightvision_sect] button {display:grid;justify-items:center;gap:5px;flex:1 1 110px}
 #gear [data-key=nightvision_sect] svg {width:46px;height:32px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
 #gear [data-key=nightvision_sect] button:not([value=""]) svg {color:#9fc997}
@@ -1334,3 +1333,20 @@ body > header #bugReport {opacity:1;color:#b7b6a8}
 #gear .statIcon canvas {width:20px;height:20px;object-fit:contain;image-rendering:pixelated}
 #gear .statIcon.effectIcon {color:#ff963e}
 #gear .statIcon.impactIcon {color:#74ca64}
+
+#gear .gearStats .gearFields.gearSuit {grid-template-columns:minmax(245px,1fr) minmax(0,2fr);gap:12px 22px}
+#gear .gearSuit .gearOption {grid-column:1}
+#gear .gearSuit .gearVision {grid-column:2;grid-row:1/4;align-self:start}
+#gear .gearSuit .gearSegments {display:grid;grid-template-columns:repeat(2,1fr)}
+#gear .gearSuit [data-key=armor_type] button {display:flex;align-items:center;justify-content:center;gap:8px}
+#gear .gearSuit [data-key=armor_type] svg {width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+#gear .gearSuit .gearVision .gearSegments {grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:7px}
+#gear .gearVision .gearSegments button {align-content:center;min-height:91px;gap:10px}
+#gear .gearVision button:disabled svg {filter:grayscale(1)}
+#gear .gearSuit small {color:var(--muted);line-height:1.45}
+@container (max-width:720px) {
+  #gear .gearStats .gearFields.gearSuit {grid-template-columns:1fr}
+  #gear .gearSuit .gearVision {grid-column:1;grid-row:auto}
+}
+.light #gear .gearVision button:not([value=""]) svg {color:#45704b}
+#gear .gearSuit .gearVision button[aria-pressed=true] svg {color:currentColor}
