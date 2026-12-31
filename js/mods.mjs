@@ -6,7 +6,8 @@ let src,
   busy = false,
   active = '',
   selected
-const status = (s) => ($('modsMessage').textContent = s)
+const status = (text) => operation(text, undefined, 'mods')
+const progress = (text, done, total) => operation(text, total ? (100 * done) / total : null, 'mods')
 const details = $('modsDetails')
 const reason = $('modsReason')
 function clear() {
@@ -93,8 +94,8 @@ async function run(job) {
     plan = dst = null
     if (selected) {
       reason.textContent = e.message
-      status('')
-    } else status(e.message)
+    }
+    status(e.message)
   } finally {
     busy = false
     $('modsWork').inert = false
@@ -133,7 +134,7 @@ function pick(refresh = false) {
       $('modsSearch').value = ''
       $('modsCategories').replaceChildren()
       $('modsList').replaceChildren()
-      src = await catalog(mods.get(name), status)
+      src = await catalog(mods.get(name), progress)
       check(src.rows.length, 'В этом моде нет доступных объектов.')
       const groups = new Map()
       for (const { category: k } of src.rows) groups.set(k, (groups.get(k) || 0) + 1)
@@ -183,8 +184,8 @@ function draw() {
         lv(details, 'small', row.p + ' · ' + row.id)
         const desc = src.strings.get(row.cfg?.description)
         if (desc) lv(details, 'p', desc.replaceAll('\\n', ' '))
-        if (!row.level) dst ??= await catalog(directory, status)
-        plan = await prepare(src, row, dst, status)
+        if (!row.level) dst ??= await catalog(directory, progress)
+        plan = await prepare(src, row, dst, progress)
         check(plan?.writes?.size, 'Нет файлов для переноса.')
         reason.textContent = ''
         if (plan.warnings?.length)
@@ -261,7 +262,7 @@ $('modsApply').onclick = () =>
     const shell = document.querySelector('.shell')
     shell.inert = true
     try {
-      await LevelImport.commit(target, plan, status)
+      await LevelImport.commit(target, plan, progress)
     } finally {
       shell.inert = false
     }

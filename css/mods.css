@@ -92,8 +92,7 @@
   margin: 8px 0;
   line-height: 1.45;
 }
-#modsDetails strong,
-#modsMessage {
+#modsDetails strong {
   color: var(--accent);
 }
 #modsSearch {
@@ -162,10 +161,6 @@
   height: 1px;
   background: var(--line);
   flex: 1;
-}
-#modsMessage {
-  overflow-wrap: anywhere;
-  line-height: 1.4;
 }
 #mods .modsGrid button {
   white-space: normal;
