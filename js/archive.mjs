@@ -1,4 +1,4 @@
-import { parse, pack, extract, safe, crc } from './db-format.mjs?v=130'
+import { parse, pack, extract, safe, crc } from './db-format.mjs?v=132'
 let root,
   saved,
   busy = false,
@@ -8,7 +8,7 @@ let root,
   groups = new Map(),
   archives = new Map(),
   issues = [],
-  chosen = new Set(),
+  batch = [],
   visible = [],
   limit = 0
 const fileCount = (n) => 'Файлов · ' + n.toLocaleString('ru')
@@ -19,7 +19,7 @@ function reset() {
   root = saved = null
   groups.clear()
   archives.clear()
-  chosen.clear()
+  batch = []
   $('dbIntro').hidden = false
   $('dbWork').hidden = true
   $('dbList').replaceChildren()
@@ -117,12 +117,14 @@ $('dbOpen').onclick = () =>
 $('dbRefresh').onclick = () => (root ? run(scan) : $('settings').click())
 $('dbPack').onclick = () => {
   if (root) {
+    if (busy || packing) return
     packing = true
     run(scan)
   }
 }
 $('dbUnpack').onclick = () => {
   if (root) {
+    if (busy || !packing) return
     packing = false
     run(scan)
   }
@@ -154,7 +156,7 @@ function destination(key) {
   return 'resources/resources.db0'
 }
 async function scan() {
-  chosen.clear()
+  batch = []
   archives.clear()
   groups.clear()
   issues = []
@@ -186,6 +188,7 @@ async function scan() {
   }
   if (packing) {
     const data = await optional(() => child(root, 'gamedata', true))
+    const layout = saved.archiveLayout || new Map()
     const volumes = new Map(),
       pending = []
     tick(0, 0, 'Поиск файлов в gamedata…')
@@ -204,13 +207,14 @@ async function scan() {
       }
     }
     if (data) await walk(data)
+    pending.sort((a, b) => a.key.localeCompare(b.key, 'en'))
     const total = pending.length
     let done = 0
     for (const { path, key, h } of pending) {
       tick(
         done,
         total,
-        'Сравнение с архивами · ' +
+        'Подготовка файлов · ' +
           Math.floor((done * 100) / total) +
           '% · ' +
           done +
@@ -221,14 +225,12 @@ async function scan() {
       )
       const file = await h.getFile(),
         owner = owners.get(key)
-      const same =
-        owner?.entries.get(key).size === file.size && (await crc(file)) === owner.entries.get(key).sum
       done++
-      if (same) continue
-      let dest = owner?.path || destination(key)
-      if (!owner && /\.db0$/.test(dest)) {
+      const original = owner?.path || layout.get(key)
+      let dest = original || destination(key)
+      if (!original && /\.db0$/.test(dest)) {
         let vol = volumes.get(dest) || { number: 0, used: archives.get(dest)?.file.size || 0 }
-        while (vol.used + file.size > 1500 * 1048576 && vol.used) {
+        while (vol.used + file.size > 640 * 1048576 && vol.used) {
           vol.number++
           vol.used = archives.get(dest.slice(0, -1) + vol.number.toString(36))?.file.size || 0
         }
@@ -239,10 +241,6 @@ async function scan() {
       const db = archives.get(dest.toLowerCase())
       add(db?.path || dest, { key, path, size: file.size, file, owner })
     }
-    if (total) {
-      tick(total, total, 'Сравнение завершено · 100% · ' + total + ' из ' + total)
-      await new Promise((resolve) => setTimeout(resolve, 200))
-    }
   } else {
     for (const db of archives.values())
       for (const [key, e] of db.entries)
@@ -250,57 +248,32 @@ async function scan() {
   }
   for (const group of groups.values())
     group.sort((a, b) => a.path.localeCompare(b.path, 'ru', { numeric: true }))
+  batch = [...groups.values()].flat().filter((e) => !e.shadow)
   render()
   status(
     issues.length
-      ? (packing ? 'Запаковка отключена до проверки нераспознанных архивов.\n' : 'Пропущены архивы · ') +
-          issues.join('\n')
-      : !groups.size
+      ? 'Операция недоступна. Не удалось прочитать все архивы.\n' + issues.join('\n')
+      : !batch.length
         ? packing
-          ? 'В gamedata нет новых или изменённых файлов.'
-          : 'Архивов DB не найдено. Для сборки из gamedata откройте «Запаковка».'
+          ? 'В gamedata нет файлов для запаковки.'
+          : 'Архивы DB не найдены.'
         : packing
-          ? 'Показаны новые и изменённые файлы. Оригиналы архивов сохранятся в compass-backups.'
-          : 'Назначение · gamedata. Если путь повторяется, используется последняя версия с учётом патчей.',
+          ? 'Будет запакована вся gamedata. Поиск меняет только список на экране.'
+          : 'Все архивы будут распакованы в gamedata с учётом приоритета патчей.',
   )
 }
 function count() {
-  let total = 0
-  for (const e of chosen) total += e.size
-  for (const input of $('dbGroups').querySelectorAll('input')) {
-    const items = groups.get(input.value)
-    let selected = 0,
-      available = 0
-    for (const e of items) {
-      if (!e.shadow) available++
-      if (chosen.has(e)) selected++
-    }
-    input.disabled = !available
-    input.checked = !!available && selected === available
-    input.indeterminate = selected > 0 && !input.checked
-  }
-  $('dbCount').textContent = 'Выбрано · ' + chosen.size + '   /   ' + size(total)
-  $('dbRun').disabled = busy || !chosen.size || (packing && issues.length > 0)
+  const total = batch.reduce((n, e) => n + e.size, 0)
+  $('dbCount').textContent =
+    'Архивов · ' + groups.size + '  /  ' + fileCount(batch.length) + '  /  ' + size(total)
+  $('dbRun').disabled = busy || !batch.length || !!issues.length
 }
 function render() {
   const left = $('dbGroups')
   left.replaceChildren()
   if (!groups.has(active)) active = groups.keys().next().value || ''
   for (const [name, items] of groups) {
-    const group = lv(left, 'div', '', 'dbArchive filterHead')
-    const box = lv(group, 'input')
-    box.type = 'checkbox'
-    box.value = name
-    box.setAttribute('aria-label', 'Выбрать архив ' + name)
-    box.onchange = () => {
-      for (const e of items)
-        if (!e.shadow) {
-          if (box.checked) chosen.add(e)
-          else chosen.delete(e)
-        }
-      filter()
-    }
-    const button = lvButton(group, '▤  ' + name, () => {
+    const button = lvButton(left, '▤  ' + name, () => {
       active = name
       $('dbFind').value = ''
       render()
@@ -325,16 +298,7 @@ function page() {
   const list = $('dbList')
   list.querySelector('button')?.remove()
   for (const e of visible.slice(limit, limit + 150)) {
-    const label = lv(list, 'label'),
-      box = lv(label, 'input')
-    box.type = 'checkbox'
-    box.checked = chosen.has(e)
-    box.disabled = !!e.shadow
-    box.onchange = () => {
-      if (box.checked) chosen.add(e)
-      else chosen.delete(e)
-      count()
-    }
+    const label = lv(list, 'div', '', 'dbFile')
     lv(label, 'span', e.path)
     lv(
       label,
@@ -346,18 +310,6 @@ function page() {
   if (limit < visible.length) lvButton(list, 'Показать ещё', page)
 }
 $('dbFind').oninput = filter
-$('dbSelect').onclick = () => {
-  for (const e of visible) if (!e.shadow) chosen.add(e)
-  filter()
-}
-$('dbClear').onclick = () => {
-  chosen.clear()
-  filter()
-}
-$('dbAll').onclick = () => {
-  for (const items of groups.values()) for (const e of items) if (!e.shadow) chosen.add(e)
-  filter()
-}
 async function write(handle, fn) {
   const stream = await handle.createWritable()
   try {
@@ -405,7 +357,8 @@ async function assemble(dir, path, items) {
       await backup(dir, path, original)
     } else check(!(await optional(() => target(root, path, false))), 'Архив уже существует. Обновите список.')
     tick(0, 0, 'Запись · ' + path)
-    await copy(db?.handle || (await target(root, path, true)), result)
+    const handle = db?.handle || (await target(root, path, true))
+    await copy(handle, result)
   } finally {
     await dir.removeEntry('build.tmp').catch(() => {})
   }
@@ -449,8 +402,8 @@ async function unpack(dir) {
   // Invalidate existing editor views before any loose file can change.
   for (const editor of gamedata.editors) if (editor.reset !== reset) editor.reset()
   let n = 0
-  for (const e of chosen) {
-    tick(++n, chosen.size, 'Распаковка · ' + e.path)
+  for (const e of batch) {
+    tick(++n, batch.length, 'Распаковка · ' + e.path)
     const blob = await extract(e)
     const existing = await unpackTarget(data, e.path, false)
     if (existing) {
@@ -460,6 +413,8 @@ async function unpack(dir) {
     }
     await copy(existing || (await unpackTarget(data, e.path, true)), blob)
   }
+  // Retain the original volume for each effective path even after DB files are moved away.
+  saved.archiveLayout = new Map(batch.map((e) => [e.key, e.owner.path]))
   saved.dir = data
   await remember(saved, gamedata.folderKey)
   directory = data
@@ -468,16 +423,15 @@ async function unpack(dir) {
 }
 $('dbRun').onclick = () =>
   run(async () => {
+    if (!batch.length || issues.length) return
     const plan = [...groups]
-      .map(([name, items]) => [name, items.filter((e) => chosen.has(e))])
-      .filter(([, items]) => items.length)
     check(![...gamedata.editors].some((e) => e.dirty?.()), 'Сначала сохраните изменения в других редакторах.')
     const action = packing ? 'Запаковать' : 'Распаковать'
     if (
       !(await compassPrompt(
         action +
-          ' выбранные файлы (' +
-          chosen.size +
+          ' всю gamedata (' +
+          batch.length +
           ')?' +
           '\n' +
           plan.map(([p]) => p).join('\n') +
@@ -493,7 +447,7 @@ $('dbRun').onclick = () =>
       'Дождитесь завершения записи в других редакторах.',
     )
     const dir = await folder(await folder(root, 'compass-backups'), 'db-' + Date.now())
-    const total = chosen.size
+    const total = batch.length
     const shell = document.querySelector('.shell')
     const sidebar = shell.querySelector('aside')
     sidebar.inert = true
@@ -507,26 +461,32 @@ $('dbRun').onclick = () =>
         for (const [path, items] of plan) {
           try {
             await assemble(dir, path, items)
+            completed++
           } catch (error) {
             active = path
-            $('dbFind').value = ''
             throw Error('Сборка остановлена · ' + path + '. ' + error.message)
           }
-          for (const item of items) chosen.delete(item)
-          completed++
         }
       } else await unpack(dir)
     } catch (e) {
-      if (completed) {
-        // Re-read the volumes already replaced before allowing another write.
-        stop = false
-        await scan()
-      } else render()
-      throw Error(e.message + ' Папка копий · compass-backups/' + dir.name)
+      if (completed) issues.push('Обновите список.')
+      render()
+      throw Error(
+        e.message +
+          (completed ? ' Готово архивов · ' + completed + '. Обновите список.' : '') +
+          ' Папка копий · compass-backups/' +
+          dir.name,
+      )
     } finally {
       sidebar.inert = false
     }
-    await scan()
+    // File snapshots expire on replacement. Only rescan on explicit refresh or mode switch.
+    batch = []
+    groups.clear()
+    archives.clear()
+    $('dbFind').value = ''
+    render()
+    $('dbList').textContent = 'Операция завершена. Для повторного чтения нажмите «Обновить».'
     status(
       'Готово. ' +
         fileCount(total) +

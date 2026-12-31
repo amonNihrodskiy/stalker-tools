@@ -227,6 +227,13 @@ function header(id, len) {
   view(h).setUint32(4, len, true)
   return h
 }
+// CStreamReader maps the file directly into the archive. Its two sizes must match.
+function streamResource(path) {
+  return (
+    /\.(ogm|ogv|ogg|wav|avi|mp4|webm|geom|geomx|cform|details|som|hom|thm|dds)$/i.test(path) ||
+    /^(sounds|levels|video)\//i.test(path)
+  )
+}
 export async function pack(stream, archive, changes, game, progress = () => {}) {
   ensure(!archive || archive.editable, 'Архив содержит неизвестные блоки')
   const prefix = archive?.prefix || '',
@@ -259,7 +266,7 @@ export async function pack(stream, archive, changes, game, progress = () => {}) 
     let blob = e.blob
     if (e.changed) {
       e.sum = await crc(blob)
-      if (blob.size >= 64 && blob.size <= 8 * 1024 * 1024) {
+      if (!streamResource(e.path) && blob.size >= 64 && blob.size <= 8 * 1024 * 1024) {
         const input = await bytes(blob)
         const compressed = lzo1xCompress(input)
         // Store the original bytes if the codec cannot reproduce a file exactly.

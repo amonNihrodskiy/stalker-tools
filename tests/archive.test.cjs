@@ -74,11 +74,34 @@ test('archive discovery respects game folders, excludes backups and orders patch
 test('LZO verifies long runs without mistaking them for truncated input', async () => {
   const { extract } = await db
   const input = Buffer.alloc(1024 * 1024, 0x7f)
-  const path = 'textures/test.dds'
+  const path = 'misc/test.bin'
   const archive = await build('soc', { [path]: input })
   const entry = archive.entries.get(path)
   assert.ok(entry.blob.size < 8192)
   assert.deepEqual(Buffer.from(await (await extract(entry)).arrayBuffer()), input)
-  await assert.rejects(extract({ ...entry, blob: entry.blob.slice(0, -2) }), /LZO · textures\/test.dds/)
+  await assert.rejects(extract({ ...entry, blob: entry.blob.slice(0, -2) }), /LZO · misc\/test.bin/)
   await assert.rejects(extract({ ...entry, size: 100000 }), /LZO/)
+})
+
+test('OGSR stream reader receives raw OGM data even when rebuilding a compressed volume', async () => {
+  const { extract } = await db
+  const path = 'textures/ui/ui_mm_main_back_crop.ogm'
+  const input = Buffer.alloc(65000, 0x77)
+  const old = await build('soc', { 'misc/old.bin': input })
+  const entry = old.entries.get('misc/old.bin')
+  assert.ok(entry.blob.size < input.length)
+  old.entries.delete('misc/old.bin')
+  old.entries.set(path, { ...entry, path })
+  for (const game of ['soc', 'cs', 'cop']) {
+    const result = await build(
+      game,
+      { [path]: input, 'sounds/sound.OGG': input, 'levels/l01_escape/level.geom': input },
+      game === 'soc' ? old : null,
+    )
+    for (const file of result.entries.values()) {
+      if (file.dir) continue
+      assert.equal(file.blob.size, file.size)
+      assert.deepEqual(Buffer.from(await (await extract(file)).arrayBuffer()), input)
+    }
+  }
 })

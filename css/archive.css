@@ -84,19 +84,18 @@
   min-width: 140px;
   flex: 1;
 }
-#dbList label {
+.dbFile {
   display: flex;
   align-items: center;
   gap: 12px;
-  cursor: pointer;
+
   border-bottom: 1px solid var(--line);
   padding: 10px 8px;
 }
-#dbList label:hover,
-#dbList label:has(:checked) {
+.dbFile:hover {
   background: var(--active);
 }
-#dbList label span {
+.dbFile span {
   overflow-wrap: anywhere;
   flex: 1;
   font: 13px/1.45 monospace;
@@ -174,13 +173,8 @@
   height: 1px;
   background: var(--line);
 }
-#dbGroups .dbArchive {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 9px;
-  margin-bottom: 6px;
-}
-#dbGroups .dbArchive button {
-  margin: 0;
+#dbRun:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  filter: grayscale(0.8);
 }
