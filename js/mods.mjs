@@ -8,8 +8,10 @@ let src,
   selected
 const status = (s) => ($('modsMessage').textContent = s)
 const details = $('modsDetails')
+const reason = $('modsReason')
 function clear() {
   plan = selected = null
+  reason.textContent = ''
   details.replaceChildren()
   $('modsApply').disabled = true
 }
@@ -89,11 +91,14 @@ async function run(job) {
     await job()
   } catch (e) {
     plan = dst = null
-    status(e.message)
+    if (selected) {
+      reason.textContent = e.message
+      status('')
+    } else status(e.message)
   } finally {
     busy = false
     $('modsWork').inert = false
-    $('modsApply').disabled = !plan
+    $('modsApply').disabled = !plan?.writes?.size
   }
 }
 function pick(refresh = false) {
@@ -171,6 +176,7 @@ function draw() {
       run(async () => {
         clear()
         selected = row
+        reason.textContent = 'Проверка возможности переноса…'
         list.querySelector('.on')?.classList.remove('on')
         b.classList.add('on')
         lv(details, 'strong', row.name)
@@ -179,6 +185,8 @@ function draw() {
         if (desc) lv(details, 'p', desc.replaceAll('\\n', ' '))
         if (!row.level) dst ??= await catalog(directory, status)
         plan = await prepare(src, row, dst, status)
+        check(plan?.writes?.size, 'Нет файлов для переноса.')
+        reason.textContent = ''
         if (plan.warnings?.length)
           lv(
             details,
@@ -220,7 +228,7 @@ $('modsPick').onclick = () => pick()
 $('modsRefresh').onclick = () => pick(true)
 $('modsApply').onclick = () =>
   run(async () => {
-    if (!plan) return
+    if (!plan?.writes?.size) return
     const target = directory
     if (
       !(await compassPrompt(
@@ -259,5 +267,6 @@ $('modsApply').onclick = () =>
     }
     for (const e of gamedata.editors) if (e !== editor) e.reset()
     plan = null
+    reason.textContent = 'Объект уже перенесён.'
     status('Перенесено · ' + selected.name + ' · файлов записано ' + count + '. Исходный мод сохранён.')
   })

@@ -170,3 +170,23 @@
 #mods .modsGrid button {
   white-space: normal;
 }
+#modsReason {
+  flex: none;
+  max-height: 25%;
+  color: var(--accent);
+  line-height: 1.45;
+  border-left: 3px solid var(--gold);
+  padding: 8px 12px;
+  background: var(--well);
+}
+#modsReason:empty {
+  display: none;
+}
+#modsApply:disabled {
+  background: var(--well);
+  border-color: var(--line);
+  color: var(--dim);
+  box-shadow: none;
+  opacity: 0.65;
+  cursor: not-allowed;
+}
