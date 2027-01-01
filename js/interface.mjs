@@ -1,10 +1,16 @@
+import { composeHud, hudPages } from './interface-hud.mjs'
 import { layout, move, patch, translations } from './interface-xml.mjs'
 const ui = (k) => $('iface' + k)
 const stage = ui('Stage'),
   list = ui('Rows'),
   props = ui('Props')
+const hud = 'Игровой экран'
+let formats = new Map()
 const groups = [
-  ['Игровой экран', /zone_map|minimap|mini_map|maingame|main_game|hud|crosshair|indicators/],
+  [
+    'Игровой экран',
+    /zone_map|minimap|mini_map|maingame|main_game|hud|crosshair|indicators|motion_icon|ingame_msglog_sp|ui_custom_msgs|car_panel|quick_slots|quickslots/,
+  ],
   ['Инвентарь', /inventory|actor_menu|actor_item|item_|equipment|outfit|upgrade|loot|car_body/],
   ['Главное меню', /ui_mm|main_menu|options|load_game|save_game|start_game|credits|menu_main/],
   ['Диалоги', /talk|dialog|message_box|conversation/],
@@ -13,6 +19,32 @@ const groups = [
   ['Прочее', /.*/],
 ]
 const names = {
+  state_normal: 'Обычная стойка',
+  state_crouch: 'Приседание',
+  state_creep: 'Скрытное движение',
+  state_climb: 'Подъём',
+  state_run: 'Бег',
+  state_sprint: 'Спринт',
+  power_progress: 'Выносливость',
+  noise_progress: 'Шум',
+  luminosity_progress: 'Заметность',
+  static_pda_online: 'Контакты',
+  static_wpn_icon: 'Значок оружия',
+  icons_scroll_view: 'Область предупреждений',
+  weapon_jammed_static: 'Заклинивание',
+  radiation_static: 'Радиация',
+  wound_static: 'Кровотечение',
+  starvation_static: 'Голод',
+  psy_health_static: 'Пси-здоровье',
+  invincible_static: 'Неуязвимость',
+  can_sleep_static: 'Сон',
+  artefact_static: 'Артефакт',
+  quick_info: 'Подсказка',
+  flashing_icon: 'Уведомление',
+  artefact_panel: 'Пояс артефактов',
+  pick_up_item: 'Подбор предмета',
+  car_panel: 'Транспорт',
+  speech_menu: 'Речевое меню',
   main: 'Основная панель',
   back: 'Подложка',
   properties_box: 'Свойства предмета',
@@ -82,7 +114,7 @@ let source,
   rows = [],
   current,
   drag,
-  wide = false
+  ratio = 4 / 3
 const docs = new Map(),
   strings = new Map(),
   sections = new Map(),
@@ -94,9 +126,12 @@ const get = (f) => (f ? (edits.get(f.key)?.value ?? f.value) : '')
 function reset() {
   source = page = current = drag = null
   rows = []
+  formats.clear()
   for (const m of [docs, strings, sections, edits]) m.clear()
   undo.length = redo.length = 0
   for (const el of [stage, list, props]) el.replaceChildren()
+  ui('Work').classList.remove('expanded')
+  ui('Expand').textContent = 'На весь экран'
   ui('Work').hidden = true
   ui('Intro').hidden = false
   ui('Note').textContent = ''
@@ -187,44 +222,61 @@ function start() {
       if (!path.endsWith('.xml')) continue
       if (path.startsWith('config/text/rus/')) extra.push(path)
       if (!path.startsWith('config/ui/')) continue
-      if (path.includes('/textures_descr/') || /^(ui_icon|ui_npc_unique|ui_textures)/.test(base(path)))
-        extra.push(path)
-      else screens.push(path)
+      extra.push(path)
     }
-    check(screens.length, 'В папке ui не найдены экраны XML.')
     let failed = 0
+    // In SoC atlas declarations live alongside windows, including ui_hud.xml.
     await source.pool(extra, async (path) => {
       try {
-        if (path.startsWith('config/text/')) translations(await documentFor(path), strings)
-        else readXml(source.cat, path, decodeConfig(await source.read(path)))
+        if (path.startsWith('config/text/')) {
+          translations(await documentFor(path), strings)
+          return
+        }
+        const data = await source.read(path),
+          text = decodeConfig(data)
+        if (
+          path.includes('/textures_descr/') ||
+          (/<texture\s+[^>]*\bid\s*=/i.test(text) && /<file_name>|<file\s+name\s*=/i.test(text))
+        ) {
+          readXml(source.cat, path, text)
+          return
+        }
+        screens.push(path)
+        if (groups[0][1].test(base(path))) docs.set(path, readDoc(path, data))
       } catch {
         failed++
       }
     })
+    check(screens.length, 'В папке ui не найдены экраны XML.')
     const priority = (p) =>
       ['zone_map', 'maingame', 'inventory_new', 'actor_menu', 'ui_mm_main', 'talk'].includes(base(p)) ? 0 : 1
     screens.sort((a, b) => priority(a) - priority(b) || a.localeCompare(b))
     for (const [name, re] of groups) {
       const paths = screens.filter((p) => groups.find(([, r]) => r.test(base(p)))[1] === re)
-      if (paths.length) sections.set(name, paths)
+      if (name === hud && paths.length) {
+        formats = hudPages(
+          paths.filter((p) => !(/maingame_new/.test(p) && paths.some((v) => base(v) === 'maingame'))),
+        )
+        sections.set(hud, [...formats.keys()])
+      } else if (paths.length) sections.set(name, paths)
     }
     const paths = sections.values().next().value
-    await show(paths.find((p) => base(p) === 'zone_map') || paths[0])
+    await show(paths[0])
     note(failed ? 'Не удалось прочитать вспомогательные файлы · ' + failed : '')
   })
 }
 ui('Kind').onclick = () =>
   questPicker.sections(
     'Разделы интерфейса',
-    [...sections].map(([k, v]) => [k, k + ' · ' + v.length]),
+    [...sections].map(([k, v]) => [k, k === hud ? 'Игровой экран · HUD' : k + ' · ' + v.length]),
     page?.kind,
     (k) => run(() => show(sections.get(k)[0])),
   )
 ui('File').onclick = () => {
   if (!page) return
   questPicker.sections(
-    'Экраны · ' + page.kind,
-    sections.get(page.kind).map((p) => [p, title(p) + ' · ' + base(p) + '.xml']),
+    page.kind === hud ? 'Формат экрана' : 'Экраны · ' + page.kind,
+    sections.get(page.kind).map((p) => [p, page.kind === hud ? p : title(p) + ' · ' + base(p) + '.xml']),
     page.path,
     (p) => run(() => show(p)),
   )
@@ -232,15 +284,66 @@ ui('File').onclick = () => {
 async function show(path) {
   const kind = [...sections].find(([, v]) => v.includes(path))[0]
   page = { path, kind }
-  wide = /_(16|21|16x9|16x10)\.xml$/.test(path)
-  ui('Kind').textContent = kind + ' ▾'
-  ui('File').textContent = (title(path) === kind ? base(path) + '.xml' : title(path)) + ' ▾'
-  ui('File').title = path
+  const combined = kind === hud
+  const [w, h] = (combined ? path : /_(16|21|16x9|16x10)\.xml$/.test(path) ? '16:9' : '4:3')
+    .split(':')
+    .map(Number)
+  ratio = w / h
+  stage.classList.toggle('hudScene', combined)
+  ui('Kind').textContent = (combined ? 'Игровой экран · HUD' : kind) + ' ▾'
+  ui('File').hidden = combined && formats.size < 2
+  ui('File').textContent = (combined ? path : title(path) === kind ? base(path) + '.xml' : title(path)) + ' ▾'
+  ui('File').title = combined ? 'Формат экрана' : path
+  ui('Scene').hidden = !combined
+  ui('Demo').hidden = !combined
+  ui('Demo').textContent = 'Игровой вид'
+  stage.classList.remove('demo')
+  ui('Guides').checked = !combined
   ui('Find').value = ''
   current = null
   rows = []
   for (const el of [stage, list, props]) el.replaceChildren()
   ui('Note').textContent = ''
+  if (combined) {
+    const files = [],
+      errors = []
+    const pending = new Set(formats.get(path))
+    for (const p of pending) {
+      try {
+        const doc = await documentFor(p)
+        files.push(doc)
+        for (const m of doc.text
+          .replace(/<!--[\s\S]*?-->/g, '')
+          .matchAll(/^\s*#include\s*["<]([^">]+\.xml)[">]/gim)) {
+          const name = m[1].replaceAll('\\', '/').toLowerCase()
+          const paths = [p.slice(0, p.lastIndexOf('/') + 1) + name, 'config/ui/' + name, 'config/' + name]
+          const found = paths.find((f) => source.paths.has(f))
+          if (!found) {
+            errors.push(name)
+            continue
+          }
+          const variant = found.replace(
+            /\.xml$/,
+            '_' + { '16:9': '16', '16:10': '16x10', '21:9': '21' }[path] + '.xml',
+          )
+          pending.add(path !== '4:3' && source.paths.has(variant) ? variant : found)
+        }
+      } catch {
+        errors.push(base(p))
+      }
+    }
+    rows = composeHud(files, strings)
+    current = rows.find((r) => r.group) || rows.find((r) => r.texture) || rows[0]
+    ui('Note').textContent =
+      'HUD · ' +
+      path +
+      ' · ' +
+      files.length +
+      ' XML · Фон и игровые значения для примера.' +
+      (errors.length ? ' Не прочитаны · ' + errors.join(', ') : '')
+    build()
+    return
+  }
   const doc = await documentFor(path)
   rows = layout(doc, strings)
   ui('Note').textContent =
@@ -254,6 +357,7 @@ async function show(path) {
   build()
 }
 function caption(r) {
+  if (r.title) return r.title
   const text = get(r.label)
   return text && /[а-яё]/i.test(text) ? text : names[r.name] || names[r.node.name] || text || r.name
 }
@@ -289,11 +393,12 @@ function dimensions(r) {
       h: Math.max(...parts.map((p) => p.y + p.h)) - top,
     }
   }
+  if (r.center && parent) return { x: parent.x + (parent.w - w) / 2, y: parent.y + (parent.h - h) / 2, w, h }
+  if (r.stack != null && parent) return { x, y: y + parent.h - (r.stack + 1) * (h + 4), w, h }
   return { x, y, w, h }
 }
 function fit() {
   const area = ui('Area'),
-    ratio = wide ? 16 / 9 : 4 / 3,
     w = Math.min(area.clientWidth, area.clientHeight * ratio)
   stage.style.width = w + 'px'
   stage.style.height = w / ratio + 'px'
@@ -303,14 +408,77 @@ ui('Guides').onchange = () => stage.classList.toggle('guides', ui('Guides').chec
 async function paint(r, box) {
   const sprite = source.cat.sprites.get(get(r.texture).toLowerCase())
   const image = await source.image(sprite?.name || get(r.texture))
-  if (!image || !box.isConnected) return
-  const [x, y, w, h] = sprite?.rect || [0, 0, image.width, image.height]
+  if (!box.isConnected) return
+  if (!image) {
+    box.classList.add('unresolved')
+    r.button?.classList.add('unresolved')
+    return
+  }
+  const tex = r.node.children.find((n) => n.name === 'texture')
+  const crop = ['x', 'y', 'width', 'height'].map((k) =>
+    Number(tex?.tag.match(new RegExp('\\s' + k + '\\s*=\\s*["\x27]([0-9.]+)'))?.[1] || 0),
+  )
+  const [x, y, w, h] = sprite?.rect || (crop[2] && crop[3] ? crop : [0, 0, image.width, image.height])
   if (!(w > 0 && h > 0 && w * h <= 16777216)) return
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
   canvas.getContext('2d').drawImage(image, x, y, w, h, 0, 0, w, h)
   box.prepend(canvas)
+}
+ui('Demo').onclick = () => {
+  const demo = stage.classList.toggle('demo')
+  ui('Demo').textContent = demo ? 'Редактировать' : 'Игровой вид'
+}
+ui('Scene').onclick = () => {
+  stage.classList.toggle('blueprint')
+  ui('Scene').textContent = stage.classList.contains('blueprint') ? 'Показать фон' : 'Скрыть фон'
+}
+ui('Expand').onclick = () => {
+  const large = ui('Work').classList.toggle('expanded')
+  ui('Expand').textContent = large ? 'Вернуть панели' : 'На весь экран'
+}
+async function paintMap(src, box) {
+  try {
+    const dir = await child(await child(src.root, 'textures', true), 'map', true)
+    const keys = []
+    for await (const key of dir.keys()) if (/^map_.*\.dds$/i.test(key)) keys.push(key)
+    const name = keys.find((k) => /l01_escape|zaton|marsh/i.test(k)) || keys[0]
+    if (!name) return
+    const map = await src.image('map/' + name)
+    if (!map || !box.isConnected) return
+    const c = lv(box, 'canvas')
+    c.width = c.height = 384
+    const size = Math.min(map.width, map.height) / 3
+    c.getContext('2d').drawImage(
+      map,
+      (map.width - size) / 2,
+      (map.height - size) / 2,
+      size,
+      size,
+      0,
+      0,
+      384,
+      384,
+    )
+  } catch {
+    /* Some game installations keep maps in DB archives. */
+  }
+}
+async function paintWeapon(src, box) {
+  try {
+    const cat = { sections: new Map() }
+    readLtx(cat, decodeConfig(await src.read('config/weapons/w_ak74.ltx')))
+    const cfg = settingsFor(cat, 'wpn_ak74')
+    const img = await src.image(cfg.icons_texture || 'ui/ui_icon_equipment')
+    if (!img || !box.isConnected || !cfg.inv_grid_width) return
+    const c = lv(box, 'canvas')
+    c.width = 50 * cfg.inv_grid_width
+    c.height = 50 * (cfg.inv_grid_height || 1)
+    c.getContext('2d').drawImage(img, -50 * cfg.inv_grid_x, -50 * cfg.inv_grid_y)
+  } catch {
+    /* No reference weapon in this mod. */
+  }
 }
 function build() {
   stage.replaceChildren()
@@ -323,7 +491,19 @@ function build() {
     if (menu) b.classList.add('ifMenu')
     if (r.group) b.classList.add('group')
     if (r.node.name === 'level_frame') b.classList.add('radar')
-    if (r.texture) paint(r, b)
+    if (r.texture) paint(r, b).catch(() => b.classList.add('unresolved'))
+    if (r.bar) b.classList.add('hudBar')
+    if (r.path && r.name === 'static_ammo') b.classList.add('hudAmmo')
+    if (r.path && r.name === 'level_frame') paintMap(source, b)
+    if (r.path && r.name === 'static_wpn_icon') paintWeapon(source, b)
+    if (
+      r.path &&
+      !r.texture &&
+      !r.label &&
+      !r.group &&
+      !['level_frame', 'static_wpn_icon', 'static_ammo', 'dist_text'].includes(r.name)
+    )
+      b.classList.add('hudEmpty')
     r.span = lv(b, 'span')
     if (!r.group && r.geom.width && r.geom.height) lv(b, 'i')
     b.onpointerdown = (e) => begin(e, r)
@@ -353,7 +533,13 @@ function render() {
       w = rect.w
       h = buttonHeight
     }
-    r.box.hidden = !!r.group && current !== r
+    r.box.hidden =
+      (!!r.group && current !== r) ||
+      (r.pose &&
+        r !==
+          (current?.pose
+            ? current
+            : rows.find((q) => q.pose && q.name === 'state_normal') || rows.find((q) => q.pose)))
     r.box.classList.toggle('on', r === current)
     Object.assign(r.box.style, {
       left: x / 10.24 + '%',
@@ -362,8 +548,9 @@ function render() {
       height: h / 7.68 + '%',
     })
     r.span.textContent =
+      (r.path && { static_ammo: '30 / 90', static_pda_online: '3', dist_text: '125 м' }[r.name]) ||
       get(r.label) ||
-      (!r.texture && w >= 85 && h >= 16 && !r.group && r.name !== 'level_frame' && r === current
+      (!r.path && !r.texture && w >= 85 && h >= 16 && !r.group && r.name !== 'level_frame' && r === current
         ? caption(r)
         : '')
     r.box.title = caption(r)
@@ -386,6 +573,8 @@ function render() {
 function select(r) {
   current?.button?.classList.remove('on')
   current = r
+  stage.classList.remove('demo')
+  ui('Demo').textContent = 'Игровой вид'
   r.button?.classList.add('on')
   if (r.button?.isConnected) r.button.scrollIntoView({ block: 'nearest' })
   properties()
@@ -428,7 +617,7 @@ function properties() {
   const r = current
   if (!r) return
   lv(props, 'strong', caption(r))
-  lv(props, 'small', r.name)
+  lv(props, 'small', r.name + (r.path ? ' · ' + base(r.path) + '.xml' : ''))
   const fields = lv(props, 'div', '', 'ifNumbers')
   for (const [key, f] of Object.entries(r.geom)) {
     if (r.group && key !== 'x' && key !== 'y') continue
@@ -547,8 +736,16 @@ function begin(e, r) {
   if (e.button !== 0 || drag) return
   e.preventDefault()
   document.activeElement?.blur()
+  if (
+    r.path &&
+    current !== r &&
+    ['level_frame', 'background', 'compass', 'center'].includes(r.name) &&
+    /zone_map|mini_?map/.test(r.path)
+  ) {
+    r = rows.find((item) => item.group && item.path === r.path) || r
+  }
   select(r)
-  const resize = e.target.tagName === 'I'
+  const resize = !r.group && e.target.tagName === 'I'
   const keys = (resize ? ['width', 'height'] : ['x', 'y']).filter((k) => r.geom[k])
   if (!keys.length) return
   const rect = stage.getBoundingClientRect()

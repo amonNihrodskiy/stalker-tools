@@ -49,3 +49,41 @@ test('Repeated elements, includes and nested text keep independent spans', async
     '#include "ui.xml"\n<panel x="1"><text align="c">Да</text></panel><panel x="23" cell_width="40"/>',
   )
 })
+test('HUD combines map, motion and main panels once per aspect ratio', async () => {
+  const { hudPages, composeHud } = await import('../js/interface-hud.mjs')
+  const pages = hudPages([
+    'maingame.xml',
+    'maingame_16.xml',
+    'zone_map.xml',
+    'zone_map_16.xml',
+    'motion_icon.xml',
+  ])
+  assert.deepEqual(pages.get('4:3'), ['maingame.xml', 'zone_map.xml', 'motion_icon.xml'])
+  assert.deepEqual(pages.get('16:9'), ['maingame_16.xml', 'zone_map_16.xml', 'motion_icon.xml'])
+  const main = doc(
+    '<window><static_health x="800" y="660"/><progress_bar_health x="25" y="5" width="100" height="12"><progress><texture>bar</texture></progress></progress_bar_health><static_pda_online x="30" y="50"/></window>',
+    'maingame.xml',
+  )
+  const map = doc('<minimap><level_frame x="5" y="5"/><background x="0" y="0"/></minimap>', 'zone_map.xml')
+  const motion = doc(
+    '<window><background x="20" y="650"/><state_normal x="3" y="4"/></window>',
+    'motion_icon.xml',
+  )
+  const rows = composeHud([main, map, motion], new Map())
+  const bar = rows.find((r) => r.bar)
+  assert.equal(bar.texture.value, 'bar')
+  assert.equal(bar.parent.name, 'static_health')
+  assert.equal(rows.find((r) => r.pose).parent.path, 'motion_icon.xml')
+  const { move, patch } = await tools
+  const delta = edits(
+    move(
+      rows.find((r) => r.group),
+      'x',
+      25,
+      (f) => f.value,
+    ),
+  )
+  assert.match(patch(main, delta), /static_pda_online x="50"/)
+  assert.match(patch(map, delta), /background x="20"/)
+  assert.equal(patch(motion, delta), motion.text)
+})

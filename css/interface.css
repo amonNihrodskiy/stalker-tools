@@ -266,3 +266,83 @@
   display: inline-block;
   margin-left: 8px;
 }
+#ifaceStage.hudScene:not(.blueprint) {
+  background: #32322b url(../assets/images/hud-scene.webp) center/cover no-repeat;
+}
+#ifaceStage.hudScene:not(.guides) .hudEmpty:not(.on) {
+  pointer-events: none;
+}
+#ifaceStage.hudScene .radar canvas {
+  border-radius: 50%;
+  filter: saturate(0.7) brightness(0.85);
+}
+#ifaceStage.hudScene .radar::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 0;
+  height: 0;
+  border: 0.55cqw solid transparent;
+  border-bottom: 1.6cqw solid #f7d686;
+  filter: drop-shadow(0 1px 2px black);
+}
+#ifaceStage.hudScene .ifBox.on:not(:hover) {
+  background-color: transparent;
+  background-image: none;
+  z-index: auto;
+  outline-color: #ffcd6a;
+}
+#ifaceStage.hudScene .ifBox.group.on {
+  z-index: 7;
+  background: transparent;
+  outline: 1px dashed #ffcd6a;
+}
+#ifaceStage.hudScene .ifBox canvas {
+  object-fit: fill;
+}
+#ifaceStage.hudScene .hudBar canvas {
+  clip-path: inset(0 18% 0 0);
+}
+#ifaceStage.hudScene .unresolved {
+  outline: 1px dashed #ffd18799;
+}
+#ifaceRows button.unresolved::after {
+  content: 'Нет текстуры';
+  color: var(--accent);
+  font-size: 11px;
+}
+#ifaceWork.expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--well);
+  padding: 10px;
+}
+#ifaceWork.expanded .ifaceGrid {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+#ifaceWork.expanded .ifacePanel {
+  display: none;
+}
+#ifacePreview .row button {
+  font-size: 12px;
+  padding: 6px 9px;
+}
+#ifaceStage.hudScene .hudAmmo span {
+  font-size: 1.45cqw !important;
+}
+#ifaceStage.hudScene.demo .ifBox {
+  outline: none;
+  background-color: transparent;
+  pointer-events: none;
+}
+#ifaceStage.hudScene.demo .ifBox:not(.radar) {
+  background-image: none;
+}
+#ifaceStage.hudScene.demo .ifBox i,
+#ifaceStage.hudScene.demo .ifBox.group {
+  display: none;
+}
