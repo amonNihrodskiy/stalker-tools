@@ -209,6 +209,15 @@ function undoChange() {
     refreshRoutes()
     return
   }
+  if (action.lootRows) {
+    const affected = new Set()
+    for (const { r, before } of action.lootRows) {
+      if (before == null) drafts.delete(r)
+      else drafts.set(r, before)
+      affected.add(r)
+    }
+    for (const item of items) if (affected.has(item.r)) refreshItem(item)
+  }
   for (const { key, pending, old } of action.documents || []) {
     const map = pending ? project.camps : project.logicFiles
     if (old) map.set(key, old)

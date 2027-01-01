@@ -1297,7 +1297,7 @@ function properties(it, restored = {}) {
     input.setAttribute('aria-label', label)
     if (key === lootSection || (key === 'drop_box' && !container)) {
       input.value = restored[key] ?? value
-      mountBoxLoot(input, container)
+      mountBoxLoot(input, container, r)
     } else if (key === 'spawn' || key === 'drop_box') inventoryPanel(input, key, label, restored[key] ?? value)
     else editor.firstChild.remove()
     return input
@@ -1429,6 +1429,13 @@ function properties(it, restored = {}) {
         pushChange({ file: r.file, id: r.id, before, label: loot.length ? 'Добыча из ящиков' : 'Логика' })
       else recordEdit(r, before, 'Свойства')
       if (visual?.updates.length) {
+        const linked = form.boxLoot?.linked() || []
+        if (linked.length) {
+          historyStack.at(-1).lootRows = linked.map(({ r, before }) => ({ r, before }))
+          for (const change of linked) drafts.set(change.r, change.text)
+          const affected = new Set(linked.map(change => change.r))
+          for (const item of items) if (affected.has(item.r)) refreshItem(item)
+        }
         historyStack.at(-1).documents = visual.updates.map(({ key, pending, old }) => ({ key, pending, old }))
         for (const { key, pending, next } of visual.updates) {
           const map = pending ? project.camps : project.logicFiles

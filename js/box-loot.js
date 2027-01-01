@@ -35,6 +35,7 @@ function boxLootModel(docs, community, level) {
   for (const id of Object.keys(items)) if (Number(items[id]) > 0) card(id)
   function add(id) {
     const row = card(id)
+    delete row.removed
     row.added = true
     if (/^ammo_/.test(id)) row.ammo = true
     if (!(row.chance >= 1)) row.chance = 10
@@ -61,10 +62,16 @@ function boxLootModel(docs, community, level) {
     for (const row of changed()) {
       const { id, chance, multiplier, ranges, added } = row
       const old = JSON.parse(row.before)
-      if (added && chance === 0) continue
+      if (added && chance === 0 && !old.chance) continue
       check(/^[\w.-]+$/.test(id), 'Некорректная секция предмета')
       check(Number.isFinite(chance) && chance >= 0 && chance <= 100, 'Шанс должен быть от 0 до 100% · ' + id)
-      if (chance !== old.chance) set(community, id, Number((chance / 100).toFixed(8)))
+      if (
+        row.removed &&
+        !cat.sections.get(community).parents.some((parent) => Number(settingsFor(cat, parent)[id]) > 0)
+      ) {
+        const [, section] = edit(community)
+        for (const field of section.fields) if (field.key.toLowerCase() === id) field.remove = true
+      } else if (chance !== old.chance) set(community, id, Number((chance / 100).toFixed(8)))
       if (!chance) continue
       check(Number.isFinite(multiplier) && multiplier >= 0, 'Проверьте множитель · ' + id)
       if (multiplier !== old.multiplier) set(location, id, multiplier)
@@ -176,9 +183,9 @@ function boxPicker(body, exclude, addItem) {
 }
 function openLootItems(exclude, addItem, withCount = false) {
   const rows = inventoryOptions(true)
-    .filter(({cls}) => !/^(?:mp_|wpn_fake_)/i.test(cls) && !exclude(cls.toLowerCase()))
-    .map(item => xrItemRecord(item.cls, item))
-  xrChoose('item', '', (id, count) => addItem(id.toLowerCase(), count), {rows, withCount})
+    .filter(({ cls }) => !/^(?:mp_|wpn_fake_)/i.test(cls) && !exclude(cls.toLowerCase()))
+    .map((item) => xrItemRecord(item.cls, item))
+  xrChoose('item', '', (id, count) => addItem(id.toLowerCase(), count), { rows, withCount })
 }
 function attemptLabel(n) {
   return n % 10 === 1 && n % 100 !== 11
@@ -187,7 +194,7 @@ function attemptLabel(n) {
       ? 'попытки'
       : 'попыток'
 }
-function registerBoxGroups(text, keys) {
+function registerBoxGroups(text, keys, removed = []) {
   const matches = [...text.matchAll(/^[ \t]*local\s+community_list\s*=\s*\{([^{}]*)\}/gm)]
   check(
     matches.length === 1 && /^\s*(?:["'][\w.-]+["']\s*,\s*)*["'][\w.-]+["']\s*,?\s*$/.test(matches[0][1]),
@@ -195,6 +202,13 @@ function registerBoxGroups(text, keys) {
   )
   const m = matches[0]
   let body = m[1].trimEnd()
+  for (const key of removed) {
+    check(/^compass_box_[a-f0-9]{16}$/.test(key), 'Некорректное название набора')
+    const entries = body.split(',')
+    const kept = entries.filter((s) => s.trim().slice(1, -1) !== key)
+    check(kept.length === entries.length - 1, 'Не удалось найти набор в скрипте')
+    body = kept.join(',')
+  }
   for (const key of keys) {
     check(/^compass_box_[a-f0-9]{16}$/.test(key) && !body.includes(key), 'Некорректный или повторный набор')
     body += (body.endsWith(',') ? ' ' : ', ') + '"' + key + '"'
@@ -224,7 +238,8 @@ function newBoxGroup(docs, title, script) {
   const old = project.logicFiles.get(path)
   const keys = [...(old?.boxGroups || []), key]
   check(!old || old.base === script, 'Скрипт изменён вне редактора')
-  registerBoxGroups(script, keys)
+  const removed = old?.removed || []
+  registerBoxGroups(script, keys, removed)
   const source = [...docs.values()].find((doc) =>
     doc.sections.some((s) => s.name.toLowerCase() === 'def_box'),
   )
@@ -240,7 +255,7 @@ function newBoxGroup(docs, title, script) {
     key,
     original: docs,
     docs: copy,
-    update: { key: path, old, next: { base: script, boxGroups: keys } },
+    update: { key: path, old, next: { base: script, boxGroups: keys, removed } },
   }
 }
 function boxNumber(parent, label, value, min, max, onChange, step = 1) {
@@ -283,7 +298,102 @@ const boxPresets = {
   small_box_army: 'Армейский',
   small_box_science: 'Научный',
 }
-function mountBoxLoot(input, stash) {
+// Remove a preset without changing the effective chances in inheriting presets.
+function withoutBoxPreset(docs, key) {
+  const cat = { sections: new Map() },
+    result = new Map()
+  for (const doc of docs.values()) readLtx(cat, doc.text)
+  const removed = cat.sections.get(key)
+  check(removed && key !== 'def_box', 'Нельзя удалить базовую таблицу добычи')
+  for (const source of docs.values()) {
+    const doc = logicDocument(source.text, source.path)
+    const lines = source.text.split(/(\r\n|\n|\r)/)
+    const nl = lines[1] || '\n'
+    for (const s of doc.sections.slice().reverse()) {
+      const name = s.name.toLowerCase()
+      if (name === key) {
+        check(
+          !lines.slice(s.start, s.end).some((l) => /^\s*#include/i.test(l)),
+          'В наборе есть подключения других файлов',
+        )
+        lines.splice(s.start, s.end - s.start)
+        continue
+      }
+      const parents = cat.sections.get(name)?.parents
+      if (!parents?.includes(key)) continue
+      const header = lines[s.start]
+      const rest = parents.flatMap((p) => (p === key ? removed.parents : [p]))
+      const inherited = removed.props
+      check(parents.length === 1, 'У зависимого набора несколько родителей. Проверьте наследование в LTX.')
+      const own = cat.sections.get(name).props
+      const overrides = Object.entries(inherited)
+        .filter(([id]) => !Object.hasOwn(own, id))
+        .map(([id, v]) => id + ' = ' + v)
+      lines[s.start] =
+        header.split(']')[0] +
+        ']' +
+        (rest.length ? ':' + rest.join(', ') : '') +
+        (header.match(/\s*;.*/)?.[0] || '') +
+        (overrides.length ? nl + overrides.join(nl) : '')
+    }
+    const text = lines.join('')
+    if (text !== source.text) result.set(source.path, logicDocument(text, source.path))
+    else result.set(source.path, source)
+  }
+  return result
+}
+function linkedBoxEdits(key, currentBox) {
+  const edits = []
+  for (const file of project.groups.keys()) {
+    if (!file.startsWith('alife_')) continue
+    for (const r of activeRows(file)) {
+      if (r === currentBox || !r.fields.has('custom_data')) continue
+      const before = drafts.get(r)
+      const raw = before ?? r.initial
+      const data = raw == null ? r.fields.get('custom_data').value : values(r).custom_data
+      if (!data?.includes('[')) continue
+      const part = blocks(data).drop_box
+      if (!part || boxCommunity(part.value) !== key) continue
+      const start = data.lastIndexOf('\n', part.start - 1) + 1
+      const next = data.slice(0, start) + data.slice(part.end)
+      const text = content(r).replace(
+        /(\ncustom_data = <<END\n)[\s\S]*?(\nEND(?=\n|$))/,
+        (_, head, end) => head + next + end,
+      )
+      sectionChanges(r, text)
+      edits.push({ r, before, text })
+    }
+  }
+  return edits
+}
+async function removeBoxPreset(docs, key) {
+  const nextDocs = withoutBoxPreset(docs, key)
+  const updates = []
+  for (const [path, doc] of nextDocs) {
+    const source = docs.get(path).text
+    if (source === doc.text) continue
+    const old = project.logicFiles.get(path)
+    check(!old || old.text === source, 'Заново откройте свойства ящика')
+    updates.push({ key: path, old, next: { base: old?.base ?? source, text: doc.text } })
+  }
+  // Stock xr_box checks section_exist. Only editor-created entries need deregistration.
+  if (/^compass_box_[a-f0-9]{16}$/.test(key)) {
+    const path = 'scripts/xr_box.script',
+      old = project.logicFiles.get(path)
+    const base =
+      old?.base ?? decodeConfig(new Uint8Array(await (await localFile(directory, path)).arrayBuffer()))
+    const boxGroups = (old?.boxGroups || []).filter((k) => k !== key)
+    const removed = [...(old?.removed || [])]
+    if (!old?.boxGroups?.includes(key)) removed.push(key)
+    const text = registerBoxGroups(base, boxGroups, removed)
+    updates.push({ key: path, old, next: { base, boxGroups, removed, text } })
+  }
+  return updates
+}
+
+function mountBoxLoot(input, stash, currentBox) {
+  let deletion
+
   const editor = input.parentElement
   const panel = document.createElement('section')
   panel.className = 'inventory boxLoot'
@@ -444,7 +554,7 @@ function mountBoxLoot(input, stash) {
         })
         if (!group) return
         model ??= boxLootModel(docs, group, level)
-        drawGroup()
+        drawGroup(docs)
       })
       .catch((e) => {
         if (seq === epoch) lv(host, 'small', e.message)
@@ -512,7 +622,7 @@ function mountBoxLoot(input, stash) {
     n?.focus()
     n?.select()
   }
-  function drawGroup() {
+  function drawGroup(docs) {
     const body = lv(host, 'div', '', 'boxBody')
     lv(
       body,
@@ -535,6 +645,62 @@ function mountBoxLoot(input, stash) {
       visible.add(row.id)
       const card = lv(cards, 'div', '', 'boxCard')
       boxPicture(card, row.id)
+      const del = lvButton(card, '×', () => {
+        const remaining = [...model.cards.values()].filter((item) => item !== row && item.chance > 0)
+        if (remaining.length) {
+          row.removed = true
+          row.chance = 0
+          body.remove()
+          drawGroup(docs)
+          notify()
+          return
+        }
+        const d = boxDialog('Удалить последний предмет?')
+        const title = customBoxTitles(docs).get(group) || 'Другой набор'
+        lv(d, 'p', 'Вместе с последним предметом будет удалён набор «' + title + '».')
+        const status = lv(d, 'small')
+        const actions = lv(d, 'div', '', 'boxModes')
+        lvButton(actions, 'Отмена', () => d.close()).focus()
+        try {
+          const linked = created ? [] : linkedBoxEdits(group, currentBox)
+          status.textContent = linked.length
+            ? 'Другие ящики с этим набором тоже останутся пустыми · ' + linked.length
+            : 'Ящик останется пустым.'
+          const confirm = lvButton(actions, 'Удалить набор', async () => {
+            confirm.disabled = true
+            try {
+              const updates = created ? [] : await removeBoxPreset(docs, group)
+              if (!d.open) return
+              d.close()
+              deletion = { updates, linked }
+              input.value = ''
+              mode = 'empty'
+              group = null
+              model = null
+              created = null
+              render()
+              if (updates.length) {
+                fixed.disabled = random.disabled = true
+                lv(host, 'small', 'Набор будет удалён после применения изменений.')
+              } else {
+                deletion = null
+                loading = null
+                previousText = ''
+              }
+              notify()
+            } catch (error) {
+              status.textContent = error.message
+              confirm.disabled = false
+            }
+          })
+          confirm.className = 'danger'
+        } catch (error) {
+          status.textContent = error.message
+        }
+      })
+      del.className = 'boxDelete'
+      del.title = 'Удалить предмет из набора'
+      del.setAttribute('aria-label', 'Удалить ' + card.querySelector('strong').textContent)
       boxStepper(card, 'Шанс', row.chance, 0, 100, (n) => {
         row.chance = n
         update()
@@ -596,7 +762,14 @@ function mountBoxLoot(input, stash) {
       }
       update()
     }
-    if (!visible.size) lv(body, 'small', 'Для этой сложности и локации набор пуст.')
+    if (!visible.size)
+      lv(
+        body,
+        'small',
+        [...model.cards.values()].some((row) => row.chance > 0)
+          ? 'Остались предметы для других локаций или уровней сложности.'
+          : 'Добавьте первый предмет в набор.',
+      )
     boxPicker(
       body,
       (id) => visible.has(id),
@@ -607,15 +780,17 @@ function mountBoxLoot(input, stash) {
         if (!row.ranges[difficulty][1]) row.ranges[difficulty] = [1, 1]
         if (Math.floor(row.ranges[difficulty][1] * row.multiplier) < 1) row.multiplier = 1
         body.remove()
-        drawGroup()
+        drawGroup(docs)
         notify()
         focusLast()
       },
     )
   }
   $('fields').boxLoot = {
-    dirty: () => mode === 'random' && !!model?.changed().length,
+    dirty: () => !!deletion || (mode === 'random' && !!model?.changed().length),
+    linked: () => deletion?.linked || [],
     prepare() {
+      if (deletion) return deletion.updates
       check(stash || mode !== 'random' || group, 'Выберите набор случайной добычи')
       if (mode !== 'random') return []
       if (created && group === created.key) {

@@ -272,8 +272,8 @@ async function stageLogicFiles(dir, proj, before, writes) {
       const raw = await LevelImport.bytes(await localFile(dir,path))
       const source=decodeConfig(raw)
       check(source===change.base && !writes.has(path),'Скрипт ящиков изменён после открытия проекта')
-      check(Array.isArray(change.boxGroups)&&change.boxGroups.length,'Нет новых наборов')
-      const text=registerBoxGroups(source,change.boxGroups)
+      check(Array.isArray(change.boxGroups)&&(change.boxGroups.length||change.removed?.length),'Нет новых наборов')
+      const text=registerBoxGroups(source,change.boxGroups,change.removed)
       before.set(path,raw)
       writes.set(path,LevelImport.encodeLike(raw,text))
       continue

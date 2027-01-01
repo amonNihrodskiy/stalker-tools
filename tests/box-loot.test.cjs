@@ -3,6 +3,7 @@ const assert = require('node:assert/strict')
 const read = (file) => require('node:fs').readFileSync(__dirname + '/../js/' + file + '.js', 'utf8')
 const cat = read('catalog')
 const {
+  withoutBoxPreset,
   registerBoxGroups,
   attemptLabel,
   newBoxGroup,
@@ -19,7 +20,7 @@ const {
   cat.slice(cat.indexOf('const unquote'), cat.indexOf('function profilePaths')) +
     read('logic-docs').split('function logicField')[0] +
     read('box-loot') +
-    ';return {registerBoxGroups,attemptLabel,newBoxGroup,customBoxTitles,boxCommunity,boxLootModel,logicDocument,stashRows,stashLine,boxList}',
+    ';return {withoutBoxPreset,registerBoxGroups,attemptLabel,newBoxGroup,customBoxTitles,boxCommunity,boxLootModel,logicDocument,stashRows,stashLine,boxList}',
 )({ logicFiles: new Map() }, assert.ok)
 function example() {
   const docs = new Map(
@@ -105,4 +106,29 @@ test('Attempt counts use full Russian declensions', () => {
     'попытка',
     'попытки',
   ])
+})
+test('Removing direct loot deletes the entry while inherited loot needs a zero override', () => {
+  const m = example()
+  for (const row of m.cards.values()) Object.assign(row, { chance: 0, removed: true })
+  const text = m.prepare()[0].next.text
+  assert.doesNotMatch(text, /medkit/)
+  assert.match(text, /bread = 0.4 ; inherited/)
+  assert.match(text, /\[small_box_ussr\]:base\s+bread = 0\s*$/)
+})
+test('Removing a parent preset retains child overrides and inherited chances', () => {
+  const text =
+    '[def_box]\nbread = 0\n[big_box_generic]:def_box\nbread = 0.5\nvodka = 1\n[child]:big_box_generic ; keep\nvodka = 0.3\n'
+  const next = withoutBoxPreset(new Map([['boxes', logicDocument(text, 'boxes')]]), 'big_box_generic')
+  assert.equal(
+    next.get('boxes').text,
+    '[def_box]\nbread = 0\n[child]:def_box ; keep\nbread = 0.5\nvodka = 0.3\n',
+  )
+})
+test('Removing a custom preset unregisters only that ID and preserves other pending additions', () => {
+  const key = 'compass_box_1234567890abcdef',
+    other = 'compass_box_1234567890abcdee'
+  const base = 'local community_list = { "def_box", "big_box_generic"}'
+  const source = registerBoxGroups(base, [key])
+  assert.equal(registerBoxGroups(source, [other], [key]), registerBoxGroups(base, [other]))
+  assert.throws(() => registerBoxGroups(source, [], ['def_box']))
 })
