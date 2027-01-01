@@ -2,13 +2,24 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const read = (file) => require('node:fs').readFileSync(__dirname + '/../js/' + file + '.js', 'utf8')
 const cat = read('catalog')
-const { boxCommunity, boxLootModel, logicDocument, stashRows, stashLine, boxList } = Function(
+const {
+  registerBoxGroups,
+  attemptLabel,
+  newBoxGroup,
+  customBoxTitles,
+  boxCommunity,
+  boxLootModel,
+  logicDocument,
+  stashRows,
+  stashLine,
+  boxList,
+} = Function(
   'project',
   'check',
   cat.slice(cat.indexOf('const unquote'), cat.indexOf('function profilePaths')) +
     read('logic-docs').split('function logicField')[0] +
     read('box-loot') +
-    ';return {boxCommunity,boxLootModel,logicDocument,stashRows,stashLine,boxList}',
+    ';return {registerBoxGroups,attemptLabel,newBoxGroup,customBoxTitles,boxCommunity,boxLootModel,logicDocument,stashRows,stashLine,boxList}',
 )({ logicFiles: new Map() }, assert.ok)
 function example() {
   const docs = new Map(
@@ -70,4 +81,28 @@ test('Stash supplies preserve condition, attachments and comments when switching
   assert.equal(stashLine(rows[0]), 'vodka = 5, prob=0.25')
   assert.equal(stashLine({ ...rows[0], chance: 100 }), 'vodka = 5')
   assert.equal(stashLine({ ...rows[1], chance: 100 }), 'wpn_ak74 = 1, scope, cond=0.8 ; custom')
+})
+test('Named box presets round trip and register only generated IDs in xr_box', () => {
+  const source = 'local community_list = { "def_box", "big_box_generic"}\r\nprint("unchanged")'
+  const docs = new Map([['groups', logicDocument('[def_box]\nbread = 0\n', 'groups')]])
+  const g = newBoxGroup(docs, 'Новый набор №1', source)
+  assert.equal(customBoxTitles(g.docs).get(g.key), 'Новый набор №1')
+  assert.equal(
+    registerBoxGroups(source, g.update.next.boxGroups),
+    source.replace('"}', '", "' + g.key + '"}'),
+  )
+  assert.throws(() => newBoxGroup(g.docs, 'новый набор №1', source))
+  assert.throws(() => registerBoxGroups('local community_list = load_groups()', [g.key]))
+  assert.throws(() => registerBoxGroups(source, ['bad-key']))
+})
+test('Attempt counts use full Russian declensions', () => {
+  assert.deepEqual([1, 2, 5, 11, 14, 21, 22].map(attemptLabel), [
+    'попытка',
+    'попытки',
+    'попыток',
+    'попыток',
+    'попыток',
+    'попытка',
+    'попытки',
+  ])
 })

@@ -1275,7 +1275,7 @@ function properties(it, restored = {}) {
   const lootSection = r.fields.has('custom_data') && (container ? 'spawn' : it.kind === 2 || groups.drop_box ? 'drop_box' : '')
   const sections = {
     spawn: container ? 'Содержимое тайника' : 'Содержимое рюкзака · [spawn]',
-    drop_box: '[drop_box] · Содержимое ящика',
+    drop_box: 'Содержимое ящика',
   }
   const picker = document.createElement('details')
   picker.className = 'sectionPicker'

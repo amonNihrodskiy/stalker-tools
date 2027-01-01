@@ -92,13 +92,15 @@ function boxLootModel(docs, community, level) {
         s.fields.push({ key: id, bare: true })
       }
     }
+    for (const [path, doc] of docs) if (doc.originalText != null && !edits.has(path)) edits.set(path, doc)
     const updates = []
     for (const [key, doc] of edits) {
       const text = doc.serialize()
-      if (text === doc.text) continue
+      const original = docs.get(key).originalText ?? doc.text
+      if (text === original) continue
       const old = project.logicFiles.get(key)
-      check((old?.text ?? docs.get(key).text) === doc.text, 'Заново откройте свойства · ' + key)
-      updates.push({ key, old, next: { base: old?.base ?? doc.text, text } })
+      check((old?.text ?? original) === original, 'Заново откройте свойства · ' + key)
+      updates.push({ key, old, next: { base: old?.base ?? original, text } })
     }
     return updates
   }
@@ -159,40 +161,138 @@ function boxPicture(node, id) {
   lv(node, 'strong', title || id)
   node.title = id
 }
+function boxDialog(title, cls = '') {
+  const dialog = lv(document.body, 'dialog', '', 'boxDialog ' + cls)
+  const header = lv(dialog, 'header')
+  lv(header, 'strong', title)
+  lvButton(header, 'Закрыть ×', () => dialog.close())
+  dialog.onclose = () => dialog.remove()
+  dialog.showModal()
+  return dialog
+}
 function boxPicker(body, exclude, addItem) {
-  const add = lvButton(body, '+ Добавить предмет', () => {
-    add.hidden = true
-    const pick = lv(body, 'div', '', 'boxBody')
-    const search = lv(pick, 'input')
-    search.type = 'search'
-    search.placeholder = 'Название или секция'
-    lvButton(pick, 'Закрыть', () => {
-      pick.remove()
-      add.hidden = false
-    })
-    const choices = lv(pick, 'div', '', 'boxCards')
-    const options = inventoryOptions().filter((o) => !exclude(o.cls.toLowerCase()))
-    function filter() {
-      choices.replaceChildren()
-      const q = search.value.trim().toLowerCase()
-      for (const { cls, title } of options) {
-        if (!(cls + ' ' + title).toLowerCase().includes(q)) continue
-        const b = lvButton(choices, '', () => addItem(cls.toLowerCase()))
-        boxPicture(b, cls)
-        lv(b, 'small', cls)
-      }
-      if (!choices.children.length) lv(choices, 'small', 'Нет подходящих предметов')
+  const add = lvButton(body, '+ Добавить предмет', () => openLootItems(exclude, addItem))
+  body.querySelector('.boxCards').before(add)
+}
+function openLootItems(exclude, addItem, withCount = false) {
+  const d = boxDialog('Добавить предмет', 'boxLibrary')
+  let amount
+  if (withCount) {
+    const label = lv(d.querySelector('header'), 'label', 'Количество ')
+    amount = lv(label, 'input')
+    amount.type = 'number'
+    amount.min = 1
+    amount.max = 999
+    amount.value = 1
+    amount.required = true
+    amount.style.width = '80px'
+  }
+  const search = lv(d, 'input')
+  search.type = 'search'
+  search.placeholder = 'Поиск по названию или секции'
+  const layout = lv(d, 'section')
+  const side = lv(layout, 'nav')
+  const list = lv(layout, 'div', '', 'boxCards')
+  const items = inventoryOptions().filter((o) => !exclude(o.cls.toLowerCase()))
+  let selected
+  function filter() {
+    const q = search.value.trim().toLowerCase()
+    const groups = new Map()
+    for (const item of items) {
+      if (!(item.cls + ' ' + item.title).toLowerCase().includes(q)) continue
+      if (!groups.has(item.category)) groups.set(item.category, [])
+      groups.get(item.category).push(item)
     }
-    search.oninput = filter
-    search.onkeydown = (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault()
-        choices.querySelector('button')?.click()
-      }
+    if (!groups.has(selected)) selected = groups.keys().next().value
+    side.replaceChildren()
+    list.replaceChildren()
+    for (const [name, rows] of groups) {
+      const b = lvButton(side, name + ' · ' + rows.length, () => {
+        selected = name
+        filter()
+      })
+      b.setAttribute('aria-pressed', name === selected)
     }
-    filter()
-    search.focus()
-  })
+    for (const { cls } of groups.get(selected) || []) {
+      const b = lvButton(list, '', () => {
+        if (amount && !amount.reportValidity()) return
+        d.close()
+        addItem(cls.toLowerCase(), amount ? +amount.value : 1)
+      })
+      boxPicture(b, cls)
+    }
+    list.scrollTop = 0
+    if (!list.children.length) lv(list, 'small', 'Нет подходящих предметов')
+  }
+  search.oninput = filter
+  search.onkeydown = (e) => {
+    if (e.key === 'Enter') list.querySelector('button')?.click()
+  }
+  filter()
+  search.focus()
+}
+function attemptLabel(n) {
+  return n % 10 === 1 && n % 100 !== 11
+    ? 'попытка'
+    : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100)
+      ? 'попытки'
+      : 'попыток'
+}
+function registerBoxGroups(text, keys) {
+  const matches = [...text.matchAll(/^[ \t]*local\s+community_list\s*=\s*\{([^{}]*)\}/gm)]
+  check(
+    matches.length === 1 && /^\s*(?:["'][\w.-]+["']\s*,\s*)*["'][\w.-]+["']\s*,?\s*$/.test(matches[0][1]),
+    'В игровом скрипте не найден стандартный список наборов.',
+  )
+  const m = matches[0]
+  let body = m[1].trimEnd()
+  for (const key of keys) {
+    check(/^compass_box_[a-f0-9]{16}$/.test(key) && !body.includes(key), 'Некорректный или повторный набор')
+    body += (body.endsWith(',') ? ' ' : ', ') + '"' + key + '"'
+  }
+  const pos = m.index + m[0].length - 1
+  return text.slice(0, pos - m[1].length) + body + text.slice(pos)
+}
+function customBoxTitles(docs) {
+  const titles = new Map(Object.entries(boxPresets))
+  for (const doc of docs.values())
+    for (const match of doc.text.matchAll(/^\[(compass_box_[a-f0-9]{16})\]\s*;\s*name=([^\s]+)/gm)) {
+      try {
+        titles.set(match[1], decodeURIComponent(match[2]))
+      } catch {}
+    }
+  return titles
+}
+function newBoxGroup(docs, title, script) {
+  title = title.trim()
+  check(title.length && title.length <= 50, 'Введите название до 50 символов')
+  check(
+    ![...customBoxTitles(docs).values()].some((s) => s.toLowerCase() === title.toLowerCase()),
+    'Такое название уже есть',
+  )
+  const key = 'compass_box_' + crypto.randomUUID().replaceAll('-', '').slice(0, 16)
+  const path = 'scripts/xr_box.script'
+  const old = project.logicFiles.get(path)
+  const keys = [...(old?.boxGroups || []), key]
+  check(!old || old.base === script, 'Скрипт изменён вне редактора')
+  registerBoxGroups(script, keys)
+  const source = [...docs.values()].find((doc) =>
+    doc.sections.some((s) => s.name.toLowerCase() === 'def_box'),
+  )
+  check(source, 'Не найдена таблица наборов')
+  const nl = source.text.includes('\r\n') ? '\r\n' : '\n'
+  const doc = logicDocument(
+    source.text + nl + nl + '[' + key + '] ; name=' + encodeURIComponent(title) + nl,
+    source.path,
+  )
+  doc.originalText = source.text
+  const copy = new Map(docs).set(source.path, doc)
+  return {
+    key,
+    original: docs,
+    docs: copy,
+    update: { key: path, old, next: { base: script, boxGroups: keys } },
+  }
 }
 function boxNumber(parent, label, value, min, max, onChange, step = 1) {
   const n = lv(parent, 'input')
@@ -241,10 +341,6 @@ function mountBoxLoot(input, stash) {
   editor.replaceWith(panel)
   const modes = lv(panel, 'div', '', 'boxModes')
   const host = lv(panel, 'div')
-  const raw = lvButton(panel, 'Изменить LTX', () => {
-    editor.hidden = !editor.hidden
-    raw.textContent = editor.hidden ? 'Изменить LTX' : 'Скрыть LTX'
-  })
   editor.hidden = true
   panel.append(editor)
   const level = $('location').value.toLowerCase()
@@ -255,6 +351,8 @@ function mountBoxLoot(input, stash) {
     difficulty = 1,
     loading,
     epoch = 0
+  let created, previousText
+  const empty = lvButton(modes, 'Пустой', () => switchMode('empty'))
   const savedChances = new Map()
   const fixed = lvButton(modes, 'Фиксированный', () => switchMode('fixed'))
   const random = lvButton(modes, 'Случайный', () => switchMode('random'))
@@ -272,11 +370,21 @@ function mountBoxLoot(input, stash) {
       : group
         ? 'random'
         : 'fixed'
+    if (!input.value.trim()) mode = 'empty'
     model = null
     render()
   }
   function switchMode(next) {
     if (next === mode) return
+    if (next === 'empty') {
+      previousText = input.value
+      input.value = ''
+      mode = next
+      render()
+      notify()
+      return
+    }
+    if (mode === 'empty') input.value = previousText || ''
     mode = next
     if (stash) {
       const lines = input.value.split('\n')
@@ -296,13 +404,18 @@ function mountBoxLoot(input, stash) {
     host.replaceChildren()
     fixed.setAttribute('aria-pressed', mode === 'fixed')
     random.setAttribute('aria-pressed', mode === 'random')
+    empty.setAttribute('aria-pressed', mode === 'empty')
+    if (mode === 'empty') {
+      lv(host, 'small', 'Добыча не задана.')
+      return
+    }
     if (stash || mode === 'fixed') {
       direct()
       return
     }
     const groups = lv(host, 'details')
     groups.open = !group
-    lv(groups, 'summary', group ? 'Набор · ' + (boxPresets[group] || group) : 'Выберите набор добычи')
+    const summary = lv(groups, 'summary', 'Выберите набор добычи')
     const choices = lv(groups, 'div', 'Чтение таблиц…', 'boxPresets')
     loading ??= (async () => {
       const docs = new Map(),
@@ -316,23 +429,70 @@ function mountBoxLoot(input, stash) {
         if (seq !== epoch || !panel.isConnected) return
         choices.replaceChildren()
         const names = new Set([...docs.values()].flatMap((d) => d.sections.map((s) => s.name.toLowerCase())))
-        for (const [key, title] of Object.entries(boxPresets)) {
+        const titles = customBoxTitles(docs)
+        if (group) summary.textContent = 'Набор · ' + (titles.get(group) || 'Другой набор')
+        for (const [key, title] of titles) {
           if (!names.has(key)) continue
           const btn = lvButton(choices, title, () => {
             if (model?.changed().length && group !== key) {
               $('propError').textContent = 'Примените изменения набора перед сменой группы.'
               return
             }
-            if (group !== key) model = null
+            if (group !== key) {
+              model = null
+              if (created) {
+                loading = Promise.resolve(created.original)
+                created = null
+              }
+            }
             group = key
             input.value = boxList(input.value, group, stacks)
             render()
             notify()
           })
           btn.setAttribute('aria-pressed', key === group)
-          lv(btn, 'small', key)
         }
-        if (!choices.children.length) choices.textContent = 'Нет стандартных наборов в конфигурации'
+        lvButton(choices, '＋ Новый набор', () => {
+          if (created || model?.changed().length) {
+            $('propError').textContent = 'Примените изменения текущего набора.'
+            return
+          }
+          const d = boxDialog('Новый набор')
+          const field = lv(d, 'input')
+          field.placeholder = 'Название набора'
+          field.maxLength = 50
+          lv(
+            d,
+            'small',
+            'При сборке редактор добавит набор в таблицу добычи и зарегистрирует его в xr_box.script.',
+          )
+          const error = lv(d, 'small')
+          const submit = lvButton(d, 'Создать', async () => {
+            submit.disabled = true
+            try {
+              check(local && directory, 'Подключите папку игры')
+              const script = decodeConfig(
+                new Uint8Array(await (await localFile(directory, 'scripts/xr_box.script')).arrayBuffer()),
+              )
+              if (!d.open || seq !== epoch) return
+              created = newBoxGroup(docs, field.value, script)
+              loading = Promise.resolve(created.docs)
+              group = created.key
+              model = null
+              input.value = boxList(input.value, group, stacks)
+              d.close()
+              render()
+              notify()
+            } catch (e) {
+              error.textContent = e.message
+              submit.disabled = false
+            }
+          })
+          field.onkeydown = (e) => {
+            if (e.key === 'Enter') submit.click()
+          }
+          field.focus()
+        })
         if (!group) return
         model ??= boxLootModel(docs, group, level)
         drawGroup()
@@ -432,22 +592,32 @@ function mountBoxLoot(input, stash) {
       })
       const limits = lv(card, 'div', '', 'boxRange')
       lv(limits, 'small', 'От')
-      boxNumber(limits, 'Минимум', range[0], 0, 65535, (n) => {
+      const low = boxNumber(limits, 'Минимум', range[0], 0, 65535, (n) => {
         range[0] = n
         update()
       })
       lv(limits, 'small', 'до')
-      boxNumber(limits, 'Максимум', range[1], 0, 65535, (n) => {
+      const high = boxNumber(limits, 'Максимум', range[1], 0, 65535, (n) => {
         range[1] = n
         update()
       })
-      const result = lv(card, 'small', '', 'boxResult')
+      const steps = lv(card, 'div', '', 'boxSteps')
+      function shift(delta) {
+        if (range[0] + delta < 0 || range[1] + delta > 65535) return
+        low.value = range[0] += delta
+        high.value = range[1] += delta
+        update()
+        notify()
+      }
+      lvButton(steps, '−', () => shift(-1)).title = 'Уменьшить диапазон'
+      const result = lv(steps, 'small', '', 'boxResult')
+      lvButton(steps, '+', () => shift(1)).title = 'Увеличить диапазон'
       const settings = lv(card, 'details')
-      lv(settings, 'summary', 'Множитель локации')
+      lv(settings, 'summary', 'Множитель')
       const mult = lv(settings, 'label', '×')
       boxNumber(
         mult,
-        'Множитель локации',
+        'Множитель',
         row.multiplier,
         0,
         65535,
@@ -460,8 +630,7 @@ function mountBoxLoot(input, stash) {
       lv(
         settings,
         'small',
-        model.location +
-          ' · ×1 сохраняет количество, ×2 удваивает его для всех наборов.' +
+        '×1 сохраняет количество, ×2 удваивает его для всех наборов.' +
           (model.location !== level ? ' Общая настройка для нескольких локаций.' : ''),
       )
       function update() {
@@ -473,7 +642,7 @@ function mountBoxLoot(input, stash) {
             : !b || row.chance < 1
               ? 'Отключено'
               : (a === b ? a : a + '–' + b) +
-                (row.ammo ? ' патр. за раз' : ' попыт.') +
+                (row.ammo ? ' патр. за раз' : ' ' + attemptLabel(b)) +
                 (row.chance % 1 ? ' · ' + Math.floor(row.chance) + '%' : '')
       }
       update()
@@ -499,7 +668,15 @@ function mountBoxLoot(input, stash) {
     dirty: () => mode === 'random' && !!model?.changed().length,
     prepare() {
       check(stash || mode !== 'random' || group, 'Выберите набор случайной добычи')
-      if (mode !== 'random' || !model?.changed().length) return []
+      if (mode !== 'random') return []
+      if (created && group === created.key) {
+        check(
+          model && [...model.cards.values()].some((row) => row.chance >= 1),
+          'Добавьте предмет в новый набор',
+        )
+        return [...model.prepare(), created.update]
+      }
+      if (!model?.changed().length) return []
       check(local && directory, 'Для изменения таблиц добычи подключите папку игры')
       return model.prepare()
     },

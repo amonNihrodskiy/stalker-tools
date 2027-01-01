@@ -268,6 +268,16 @@ async function resolveLogic(it) {
 }
 async function stageLogicFiles(dir, proj, before, writes) {
   for (const [path, change] of proj.logicFiles) {
+    if (path === 'scripts/xr_box.script') {
+      const raw = await LevelImport.bytes(await localFile(dir,path))
+      const source=decodeConfig(raw)
+      check(source===change.base && !writes.has(path),'Скрипт ящиков изменён после открытия проекта')
+      check(Array.isArray(change.boxGroups)&&change.boxGroups.length,'Нет новых наборов')
+      const text=registerBoxGroups(source,change.boxGroups)
+      before.set(path,raw)
+      writes.set(path,LevelImport.encodeLike(raw,text))
+      continue
+    }
     if (change.portions) {
       check(
         /^config\/gameplay\/(?:[\w.-]+\/)*[\w.-]+\.xml$/i.test(path) && !path.split('/').includes('..'),

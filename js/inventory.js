@@ -30,21 +30,12 @@ function inventoryPanel(input, key, label, initial) {
   const panel = document.createElement('section')
   panel.className = 'inventory'
   editor.replaceWith(panel)
-  editor.firstChild.textContent = 'Секция LTX'
-  const heading = document.createElement('div')
-  heading.className = 'row spread'
-  const title = document.createElement('strong')
-  title.textContent = label
-  const toggle = document.createElement('button')
-  toggle.type = 'button'
-  toggle.textContent = 'Изменить LTX'
-  heading.append(title, toggle)
+  editor.hidden = true
   const grid = document.createElement('div')
   grid.className = 'inventoryGrid'
   const info = document.createElement('div')
   info.className = 'inventoryInfo'
-  const picker = inventoryPicker(change)
-  panel.append(heading, grid, info, picker, editor)
+  panel.append(grid, info, editor)
   input.value = initial
   function change(cls, amount) {
     clearTimeout(timer)
@@ -62,16 +53,6 @@ function inventoryPanel(input, key, label, initial) {
   }
   dialog.addEventListener('close', disconnect)
   dialog.addEventListener('refreshProperties', disconnect)
-  function edit(open) {
-    editor.hidden = !open
-    toggle.setAttribute('aria-expanded', String(open))
-    toggle.textContent = open ? 'Скрыть LTX' : 'Изменить LTX'
-  }
-  edit(!initial)
-  toggle.onclick = () => {
-    edit(editor.hidden)
-    if (!editor.hidden) input.focus()
-  }
   function render() {
     const stacks = inventoryItems(key, input.value)
     grid.replaceChildren()
@@ -139,7 +120,7 @@ function inventoryPanel(input, key, label, initial) {
     add.title = 'Добавить предмет'
     add.setAttribute('aria-label', add.title)
     add.textContent = '+'
-    add.onclick = picker.openList
+    add.onclick = () => openLootItems(() => false, change, true)
     grid.append(add)
     compactGrid(grid)
   }
@@ -296,68 +277,4 @@ function inventoryOptions(itemsOnly = false) {
   }
   options.sort((a, b) => (a.title || a.cls).localeCompare(b.title || b.cls, 'ru'))
   return options
-}
-function inventoryPicker(insert) {
-  const picker = document.createElement('div')
-  picker.className = 'itemPicker'
-  picker.hidden = true
-  picker.innerHTML =
-    '<div class="row"><input type="search" placeholder="Название или секция" aria-label="Поиск предмета"><select aria-label="Категория предмета"></select><label>Количество<input type="number" min="1" max="999" value="1"></label><button type="button">Закрыть</button></div><div class="itemChoices"></div>'
-  const [search, count] = picker.querySelectorAll('input'),
-    select = picker.querySelector('select'),
-    list = picker.lastChild
-  select.add(new Option('Все категории', ''))
-  for (const [name] of inventoryCategories) select.add(new Option(name, name))
-  picker.querySelector('button').onclick = () => {
-    picker.hidden = true
-  }
-  let options = []
-  function draw() {
-    list.replaceChildren()
-    const query = search.value.trim().toLowerCase()
-    for (const { cls, title, sprite, category } of options) {
-      if (select.value && select.value !== category) continue
-      if (!(cls + ' ' + title).toLowerCase().includes(query)) continue
-      const button = document.createElement('button')
-      button.type = 'button'
-      button.dataset.cls = cls
-      button.textContent = title || cls
-      if (title) {
-        const small = document.createElement('small')
-        small.textContent = cls
-        button.append(small)
-      }
-      button.onclick = () => {
-        if (!count.value || !count.reportValidity()) return
-        insert(cls, +count.value)
-        picker.hidden = true
-      }
-      list.append(button)
-      if (sprite) placeIcon(sprite, button)
-    }
-    if (!list.childElementCount) list.textContent = 'Нет подходящих предметов'
-  }
-  count.setAttribute('form', 'inventory-picker-only')
-  count.required = true
-  search.oninput = select.onchange = draw
-  picker.onkeydown = (e) => {
-    if (e.key === 'Escape') {
-      e.preventDefault()
-      picker.hidden = true
-    }
-    if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
-      e.preventDefault()
-      list.querySelector('button')?.click()
-    }
-  }
-  picker.openList = () => {
-    options = inventoryOptions()
-    search.value = select.value = ''
-    count.value = '1'
-    picker.hidden = false
-    draw()
-    search.focus()
-    picker.scrollIntoView({ block: 'nearest' })
-  }
-  return picker
 }
