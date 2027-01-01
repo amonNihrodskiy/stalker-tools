@@ -127,3 +127,38 @@ test('Preview resolves normal button, horizontal and vertical strips and nine-sl
   assert.equal(calls.length, 12)
   assert.deepEqual(calls.at(-1).slice(-4), [9, 8, 4, 4])
 })
+test('HUD keeps status indicators and PDA notification on the main layer', async () => {
+  const { composeHud } = await import('../js/interface-hud.mjs')
+  const { arrange, visible } = await import('../js/interface-preview.mjs')
+  const rows = composeHud(
+    [
+      doc(
+        '<window><icons_scroll_view x="940" height="100"/><wound_static y="0"/><radiation_static y="0"/><flashing_icons><flashing_icon x="3"/></flashing_icons><monster_claws x="0"/></window>',
+        'config/ui/maingame.xml',
+      ),
+    ],
+    new Map(),
+  )
+  arrange(rows)
+  assert.deepEqual(
+    rows.filter((r) => visible(r, null)).map((r) => r.name),
+    ['icons_scroll_view', 'wound_static', 'radiation_static', 'flashing_icon'],
+  )
+  assert.equal(rows[0].iconCount, 2)
+})
+test('Statistics panel places rows relative to lists without editing XML offsets', async () => {
+  const { layout } = await tools
+  const { arrange } = await import('../js/interface-preview.mjs')
+  const rows = layout(
+    doc(
+      '<window><main_wnd x="100"/><chicon_frame_window x="10"/><master_list x="1"/><detail_list x="2"/><master_part height="55"/><master_part y="0"/><detail_part_def y="0"/></window>',
+    ),
+    new Map(),
+  )
+  arrange(rows)
+  assert.equal(rows[5].parent, rows[2])
+  assert.equal(rows[2].parent, rows[1])
+  assert.equal(rows[5].offsetY, 55)
+  assert.equal(rows[5].geom.y.value, '0')
+  assert.ok(rows[6].extra)
+})

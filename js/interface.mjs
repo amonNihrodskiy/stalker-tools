@@ -1,7 +1,10 @@
-import { arrange, visible, textureParts, drawParts } from './interface-preview.mjs'
+import { tree } from './interface-tree.mjs?v=142'
+import { atlas } from './interface-atlas.mjs?v=142'
+const expanded = new Map()
+import { arrange, visible, textureParts, drawParts } from './interface-preview.mjs?v=142'
 let extraMode = false
-import { composeHud, hudPages } from './interface-hud.mjs?v=141'
-import { layout, move, patch, translations } from './interface-xml.mjs?v=141'
+import { composeHud, hudPages } from './interface-hud.mjs?v=142'
+import { layout, move, patch, translations } from './interface-xml.mjs?v=142'
 const ui = (k) => $('iface' + k)
 const stage = ui('Stage'),
   list = ui('Rows'),
@@ -17,10 +20,23 @@ const groups = [
   ['Главное меню', /ui_mm|main_menu|options|load_game|save_game|start_game|credits|menu_main/],
   ['Диалоги', /talk|dialog|message_box|conversation/],
   ['Торговля', /trade|buy_menu|shop/],
-  ['КПК и карта', /pda|map|task|diary|encyclopedia|journal|ranking|contacts/],
+  ['КПК и карта', /pda|map|task|diary|encyclopedia|journal|contacts/],
+  ['Статистика и рейтинги', /statistic|ranking|rating|achieve|leaderboard/],
+  ['Сетевая игра', /(?:^|_)mp_|multiplayer|team_|server|deathmatch|frag/],
+  ['Обучение и подсказки', /tutorial|hint|help|tooltip/],
+  ['Загрузка и заставки', /loading|loadscreen|splash|intro/],
+  ['Управление и настройки', /keyboard|controls|key_bind|settings|video|sound/],
   ['Прочее', /.*/],
 ]
 const names = {
+  actor_statistic: 'Статистика игрока',
+  master_list: 'Показатели игрока',
+  detail_list: 'Подробности',
+  chicon_frame_window: 'Карточка игрока',
+  info_frame_window: 'Панель сведений',
+  outfit_info: 'Защита костюма',
+  bag_static: 'Рюкзак',
+  descr_static: 'Описание предмета',
   controller_fx: 'Воздействие контролёра',
   controller_fx2: 'Второй эффект контролёра',
   monster_claws: 'Удар когтями',
@@ -296,6 +312,7 @@ ui('File').onclick = () => {
   )
 }
 async function show(path) {
+  expanded.clear()
   const kind = [...sections].find(([, v]) => v.includes(path))[0]
   page = { path, kind }
   const combined = kind === hud
@@ -401,18 +418,16 @@ function buttons() {
     b.setAttribute('aria-pressed', extraMode === extra)
   }
   const search = ui('Find').value.trim().toLowerCase()
-  list.replaceChildren()
-  for (const r of rows) {
-    if (!!r.extra !== extraMode) continue
-    if (![caption(r), r.name, r.ref, get(r.texture)].join(' ').toLowerCase().includes(search)) continue
-    const b = lvButton(list, caption(r), () => select(r))
-    r.button = b
-    b.classList.toggle('unresolved', !!r.missing)
-    b.classList.toggle('on', r === current)
-    b.style.paddingLeft = 8 + Math.min(4, r.depth) * 9 + 'px'
-    lv(b, 'small', r.name + (r.ref && r.localized ? ' · ' + r.ref : ''))
-  }
-  if (!list.children.length) lv(list, 'small', 'Ничего не найдено')
+  tree(
+    list,
+    rows.filter((r) => !!r.extra === extraMode),
+    current,
+    search,
+    caption,
+    get,
+    select,
+    expanded,
+  )
 }
 ui('Find').oninput = buttons
 function dimensions(r) {
@@ -420,7 +435,7 @@ function dimensions(r) {
   const parent = r.parent && dimensions(r.parent)
   const x = (parent?.x || 0) + Number(get(g.x)),
     y = (parent?.y || 0) + Number(get(g.y)) + (r.offsetY || 0)
-  const w = +get(g.width) || 100,
+  const w = +get(g.width) || (r.label && parent ? Math.max(1, parent.w - Number(get(g.x))) : 100),
     h = +get(g.height) || 24
   if (r.group) {
     const parts = r.group.map(dimensions)
@@ -434,7 +449,17 @@ function dimensions(r) {
     }
   }
   if (r.center && parent) return { x: parent.x + (parent.w - w) / 2, y: parent.y + (parent.h - h) / 2, w, h }
-  if (r.stack != null && parent) return { x, y: y + parent.h - (r.stack + 1) * (h + 4), w, h }
+  if (r.stack != null && parent) {
+    const count = r.parent.iconCount || 1
+    const size = Math.min(h, parent.h / count - 2)
+    const scale = Math.max(0.1, size / h)
+    return {
+      x: x + (parent.w - w * scale) / 2,
+      y: y + parent.h - (r.stack + 1) * (size + 2),
+      w: w * scale,
+      h: h * scale,
+    }
+  }
   return { x, y, w, h }
 }
 function fit() {
@@ -478,6 +503,18 @@ async function paint(r, box) {
   if (!(w > 0 && h > 0 && w * h <= 16777216)) return
   canvas.width = w
   canvas.height = h
+  if (sprite && !r.path && !r.bar) {
+    r.retile = () => {
+      const d = dimensions(r)
+      const natural =
+        get(r.style?.stretch) === '0' || (!get(r.style?.stretch) && w * 2 < d.w && h <= d.h * 1.6)
+      canvas.style.width = natural ? (Math.min(w, d.w) * 100) / d.w + '%' : '100%'
+      canvas.style.height = natural ? (Math.min(h, d.h) * 100) / d.h + '%' : '100%'
+      canvas.style.justifySelf = natural ? 'start' : 'center'
+      canvas.style.objectFit = natural ? 'contain' : 'fill'
+    }
+    r.retile()
+  }
   canvas.getContext('2d').drawImage(image, x, y, w, h, 0, 0, w, h)
   box.prepend(canvas)
 }
@@ -623,10 +660,7 @@ function render() {
     })
     r.span.textContent =
       (r.path && { static_ammo: '30 / 90', static_pda_online: '3', dist_text: '125 м' }[r.name]) ||
-      get(r.label) ||
-      (!r.path && !r.texture && w >= 85 && h >= 16 && !r.group && r.name !== 'level_frame' && r === current
-        ? caption(r)
-        : '')
+      get(r.label)
     r.box.title = caption(r)
     const style = r.style
     if (style?.cell_width && style.cell_height) {
@@ -637,10 +671,13 @@ function render() {
     if (style?.r && style.g && style.b)
       r.span.style.color = 'rgb(' + ['r', 'g', 'b'].map((k) => get(style[k])).join(',') + ')'
     if (style?.a) r.span.style.opacity = String(+get(style.a) / 255)
+    r.span.style.justifySelf = r.label && !r.menu && !/btn|button/.test(r.node.name) ? 'start' : 'center'
+    if (r.label && !r.path && !r.menu)
+      r.span.style.alignSelf = /btn|button/.test(r.node.name) ? 'center' : 'start'
     if (style?.align)
       r.span.style.justifySelf = { l: 'start', r: 'end', c: 'center' }[get(style.align)] || 'center'
     const fontSize = get(style?.font).match(/(\d{2})$/)
-    if (fontSize) r.span.style.fontSize = Number(fontSize[1]) / 10.24 + 'cqw'
+    if (fontSize) r.span.style.fontSize = (Number(fontSize[1]) * (r.path ? 1 : 0.84)) / 10.24 + 'cqw'
   }
 }
 
@@ -654,6 +691,11 @@ function select(r) {
   }
   stage.classList.remove('demo')
   ui('Demo').textContent = 'Игровой вид'
+  if (!r.button?.isConnected) {
+    ui('Find').value = ''
+    buttons()
+  }
+  if (r.button?.parentElement) r.button.parentElement.open = true
   r.button?.classList.add('on')
   if (r.button?.isConnected) r.button.scrollIntoView({ block: 'nearest' })
   properties()
@@ -800,15 +842,10 @@ function properties() {
     lv(props, 'small', 'Текстура · ' + get(r.texture))
     if (source.cat.sprites.size)
       lvButton(props, 'Сменить текстуру', () =>
-        questPicker.sections(
-          'Текстуры интерфейса',
-          [...source.cat.sprites].map(([key, s]) => [key, s.id]),
-          get(r.texture).toLowerCase(),
-          (k) => {
-            change([[r.texture, source.cat.sprites.get(k).id]])
-            build()
-          },
-        ),
+        atlas(source, get(r.texture), (id) => {
+          change([[r.texture, id]])
+          build()
+        }),
       )
   }
 }

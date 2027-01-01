@@ -1,4 +1,4 @@
-import { layout, field } from './interface-xml.mjs?v=141'
+import { layout, field } from './interface-xml.mjs?v=142'
 
 const variant = /_(16x10|16x9|16|21)\.xml$/i
 const layouts = { '': '4:3', 16: '16:9', '16x9': '16:9', '16x10': '16:10', 21: '21:9' }
@@ -59,6 +59,7 @@ export function composeHud(files, strings) {
         if (warnings.test(r.name) && byName('icons_scroll_view')) {
           r.parent = byName('icons_scroll_view')
           r.stack = index++
+          r.parent.iconCount = index
         }
         if (r.name === 'center' && byName('level_frame')) {
           r.parent = byName('level_frame')

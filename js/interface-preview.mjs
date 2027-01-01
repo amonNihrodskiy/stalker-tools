@@ -21,12 +21,30 @@ export function arrange(rows) {
   const find = (name) => rows.find((r) => r.node.name === name)
   const frames = rows.filter((r) => r.node.name === 'frame_line_window')
   const menus = rows.filter((r) => r.style?.btn_height)
+  const stats = find('master_list') && find('detail_list')
+  let masterY = 0
   let bag,
     immunity = 0
   for (const r of rows) {
     const tag = r.node.name
     if (!r.path) {
       let parent
+      if (stats) {
+        if (/^(info_frame_window|chicon_frame_window)$/.test(tag)) parent = find('main_wnd')
+        if (/^(info_frame_line|detail_list|article_header_static|left_auto_static|list)$/.test(tag))
+          parent = find('info_frame_window')
+        if (/^(chicon_frame_line|character_info|master_list|right_auto_static|a_static)$/.test(tag))
+          parent = find('chicon_frame_window')
+        if (tag === 'master_part') {
+          parent = find('master_list')
+          r.offsetY = masterY
+          masterY += Number(r.geom.height?.value) || 25
+        }
+        if (tag.startsWith('detail_part')) {
+          parent = find('detail_list')
+          r.extra = r
+        }
+      }
       if (Object.hasOwn(links, tag)) parent = find(links[tag])
       if (tag === 'answers_list') parent = frames[0]
       if (tag === 'questions_list') parent = frames[1]
@@ -48,14 +66,21 @@ export function arrange(rows) {
         r.depth = parent.depth + 1
       }
     }
-    if (r.group) continue
     if (
+      r.group ||
       r.stack != null ||
+      (r.path &&
+        /^(icons_scroll_view|flashing_icons?|notification|quick_info|(?:static|icon|indicator)_(?:bleeding|wound|radiation|hunger|thirst|starvation|psy_health|weapon_jammed)|(?:radiation|psy_health|artefact|wound|starvation|weapon_jammed)_static)$/.test(
+          tag,
+        )) ||
+      /^static_.*_immunity$/.test(tag)
+    )
+      continue
+    if (
       temporary.test(tag) ||
       temporary.test(r.name) ||
       overlayFiles.test(r.path || '') ||
       (r.pose && tag !== 'state_normal') ||
-      (r.path && /^(radiation|psy_health|artefact)_static$/.test(tag)) ||
       (menus.includes(r) && r !== menus[0]) ||
       (r.path && +r.geom.width?.value >= 900 && +r.geom.height?.value >= 600 && r.texture)
     )

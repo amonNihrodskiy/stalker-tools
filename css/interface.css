@@ -187,8 +187,9 @@
     sans-serif;
   text-shadow: 0 1px 3px black;
   max-width: 100%;
-  overflow-wrap: anywhere;
-  white-space: normal;
+  overflow-wrap: normal;
+  white-space: nowrap;
+  line-height: 1.05;
 }
 #ifaceStage .ifBox.on,
 .ifBox:hover {
@@ -381,4 +382,101 @@
 }
 #ifaceStage.demo .ifCells {
   background: none;
+}
+#ifaceRows details {
+  border-bottom: 1px solid var(--line);
+  padding: 3px 0;
+}
+#ifaceRows summary,
+.ifAtlas summary {
+  cursor: pointer;
+  padding: 10px 6px;
+  font-weight: bold;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+#ifaceRows summary small {
+  float: right;
+  display: inline;
+  margin: 0;
+}
+#ifaceRows details[open] {
+  padding-left: 7px;
+  border-left: 2px solid var(--gold);
+}
+
+dialog.ifAtlas {
+  width: min(94vw, 1300px);
+  height: 88vh;
+  padding: 14px;
+  background: var(--card);
+  color: inherit;
+  border: 1px solid var(--gold);
+  overflow: hidden;
+}
+.ifAtlas[open] {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 10px;
+}
+.ifAtlas::backdrop {
+  background: #000a;
+}
+.ifAtlas header,
+.ifAtlas footer,
+.ifAtlas header div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ifAtlas section {
+  display: grid;
+  grid-template-columns: clamp(190px, 25%, 320px) minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+}
+.ifAtlas aside,
+.ifAtlas section > div {
+  overflow: auto;
+}
+.ifAtlas aside button {
+  width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: left;
+  font-size: 12px;
+  margin: 2px 0;
+}
+.ifAtlas aside .on {
+  color: var(--accent);
+  border-color: var(--gold);
+}
+.ifAtlas section > div {
+  background: repeating-conic-gradient(#242626 0 25%, #181918 0 50%) 0/24px 24px;
+  color: white;
+}
+.ifAtlas section > div > div {
+  position: relative;
+}
+.ifAtlas canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.ifAtlas canvas ~ button {
+  position: absolute;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 1px solid #ffe2a849;
+  border-radius: 0;
+}
+.ifAtlas canvas ~ button:is(:hover, :focus, .on) {
+  outline: 2px solid #ffc24e;
+  outline-offset: -2px;
+  background: #f9b84933;
 }
