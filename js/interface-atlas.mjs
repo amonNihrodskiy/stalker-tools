@@ -1,24 +1,21 @@
-import { textureParts } from './interface-preview.mjs?v=142'
-export function atlas(source, id, apply) {
-  const sheets = new Map(),
-    sprites = source.cat.sprites
+import { textureParts } from './interface-preview.mjs?v=143'
+export function linkedSheet(sprites, id, hud = false) {
   const norm = (name) =>
     name
       .replace(/^textures[\\/]/i, '')
       .replace(/\\/g, '/')
       .replace(/\.dds$/i, '')
       .toLowerCase()
-  for (const sprite of sprites.values()) {
-    const key = norm(sprite.name)
-    if (!sheets.has(key)) sheets.set(key, [])
-    sheets.get(key).push(sprite)
-  }
   const active = textureParts(sprites, id)?.cells[0]
-  let file = norm(active?.name || id),
-    selected = active,
+  const all = [...sprites.values()]
+  const file = hud && all.some((s) => norm(s.name) === 'ui/ui_hud') ? 'ui/ui_hud' : norm(active?.name || id)
+  return { file, active, items: all.filter((s) => norm(s.name) === file) }
+}
+export function atlas(source, id, apply, hud) {
+  const { file, active, items } = linkedSheet(source.cat.sprites, id, hud)
+  let selected = items.includes(active) ? active : null,
     zoom = 1,
     token = 0
-  if (!sheets.has(file)) sheets.set(file, [])
   const modal = lv(document.body, 'dialog', '', 'ifAtlas')
   modal.onclose = () => modal.remove()
   const top = lv(modal, 'header')
@@ -26,7 +23,7 @@ export function atlas(source, id, apply) {
   const scale = lv(top, 'div')
   lvButton(top, 'Закрыть ×', () => modal.close())
   const search = lv(modal, 'input')
-  search.placeholder = 'Поиск по DDS или названию текстуры'
+  search.placeholder = 'Поиск по названию текстуры'
   const body = lv(modal, 'section'),
     side = lv(body, 'aside'),
     view = lv(body, 'div'),
@@ -53,26 +50,14 @@ export function atlas(source, id, apply) {
   function catalog() {
     side.replaceChildren()
     const q = search.value.trim().toLowerCase()
-    for (const [key, items] of sheets) {
-      const found = items.filter((s) => !q || key.includes(q) || s.id.toLowerCase().includes(q))
-      if (!found.length && (!key.includes(q) || items.length)) continue
-      const d = lv(side, 'details')
-      const head = lv(d, 'summary', key + '.dds · ' + found.length)
-      d.open = key === file || !!q
-      head.onclick = (e) => {
-        if (key !== file) {
-          e.preventDefault()
-          open(key)
-        }
-      }
-      if (!d.open) continue
-      for (const s of found)
-        lvButton(d, s.id, () => (key === file ? mark(s, true) : open(key, s))).dataset.sprite = s.id
-    }
+    const found = items.filter((s) => s.id.toLowerCase().includes(q))
+    if (!found.length)
+      lv(side, 'small', items.length ? 'Ничего не найдено' : 'Для этого DDS нет размеченных областей')
+    for (const s of found) lvButton(side, s.id, () => mark(s, true)).dataset.sprite = s.id
   }
-  async function open(key, sprite) {
+  async function open(sprite) {
     const seq = ++token
-    file = key
+    const key = file
     title.textContent = key + '.dds'
     sheet.replaceChildren()
     sheet.removeAttribute('style')
@@ -91,7 +76,7 @@ export function atlas(source, id, apply) {
     c.getContext('2d').drawImage(image, 0, 0)
     sheet.style.width = c.width * zoom + 'px'
     sheet.style.height = c.height * zoom + 'px'
-    for (const s of [...sheets.get(key)].sort((a, b) => b.rect[2] * b.rect[3] - a.rect[2] * a.rect[3])) {
+    for (const s of [...items].sort((a, b) => b.rect[2] * b.rect[3] - a.rect[2] * a.rect[3])) {
       const [x, y, w, h] = s.rect
       const b = lvButton(sheet, '', () => mark(s, false))
       b.title = b.dataset.sprite = s.id
@@ -108,12 +93,12 @@ export function atlas(source, id, apply) {
   for (const z of [0.5, 0.75, 1, 1.5, 2])
     lvButton(scale, z * 100 + '%', () => {
       zoom = z
-      open(file, selected)
+      open(selected)
     })
   search.oninput = () => {
     catalog()
     mark(selected, false)
   }
   modal.showModal()
-  open(file, selected)
+  open(selected)
 }

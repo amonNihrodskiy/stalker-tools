@@ -162,3 +162,28 @@ test('Statistics panel places rows relative to lists without editing XML offsets
   assert.equal(rows[5].geom.y.value, '0')
   assert.ok(rows[6].extra)
 })
+test('Screen defaults prefer full layouts over alphabetically earlier fragments', async () => {
+  const { screenRank } = await import('../js/interface-preview.mjs')
+  for (const [whole, part] of [
+    ['trade', 'buy_menu_item'],
+    ['trade', 'trade_16'],
+    ['pda_map', 'global_map'],
+    ['pda_map', 'map_spots'],
+    ['inventory_new', 'actor_item'],
+    ['ui_mm_main', 'credits'],
+    ['talk', 'dialog_character'],
+  ]) {
+    assert.ok(screenRank(whole) < screenRank(part, 90), whole)
+  }
+})
+test('Icon picker restricts HUD and other screens to one normalized DDS each', async () => {
+  const { linkedSheet } = await import('../js/interface-atlas.mjs')
+  const sprites = new Map([
+    ['health', { name: 'UI\\ui_HUD' }],
+    ['armor', { name: 'textures/ui/ui_hud.dds' }],
+    ['button', { name: 'ui/ui_common' }],
+  ])
+  assert.deepEqual(linkedSheet(sprites, 'button', true).items, [sprites.get('health'), sprites.get('armor')])
+  assert.deepEqual(linkedSheet(sprites, 'button').items, [sprites.get('button')])
+  assert.deepEqual(linkedSheet(sprites, 'ui/unknown').items, [])
+})

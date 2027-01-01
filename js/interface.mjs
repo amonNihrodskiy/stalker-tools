@@ -1,10 +1,10 @@
-import { tree } from './interface-tree.mjs?v=142'
-import { atlas } from './interface-atlas.mjs?v=142'
+import { tree } from './interface-tree.mjs?v=143'
+import { atlas } from './interface-atlas.mjs?v=143'
 const expanded = new Map()
-import { arrange, visible, textureParts, drawParts } from './interface-preview.mjs?v=142'
+import { screenRank, arrange, visible, textureParts, drawParts } from './interface-preview.mjs?v=143'
 let extraMode = false
-import { composeHud, hudPages } from './interface-hud.mjs?v=142'
-import { layout, move, patch, translations } from './interface-xml.mjs?v=142'
+import { composeHud, hudPages } from './interface-hud.mjs?v=143'
+import { layout, move, patch, translations } from './interface-xml.mjs?v=143'
 const ui = (k) => $('iface' + k)
 const stage = ui('Stage'),
   list = ui('Rows'),
@@ -16,10 +16,11 @@ const groups = [
     'Игровой экран',
     /zone_map|minimap|mini_map|maingame|main_game|hud|crosshair|indicators|motion_icon|ingame_msglog_sp|ui_custom_msgs|car_panel|quick_slots|quickslots/,
   ],
+  ['Торговля', /^(?:actor_menu_trade|trade|shop)(?:_|$)/],
   ['Инвентарь', /inventory|actor_menu|actor_item|item_|equipment|outfit|upgrade|loot|car_body/],
   ['Главное меню', /ui_mm|main_menu|options|load_game|save_game|start_game|credits|menu_main/],
   ['Диалоги', /talk|dialog|message_box|conversation/],
-  ['Торговля', /trade|buy_menu|shop/],
+  ['Сетевая торговля', /buy_menu|buy_mp/],
   ['КПК и карта', /pda|map|task|diary|encyclopedia|journal|contacts/],
   ['Статистика и рейтинги', /statistic|ranking|rating|achieve|leaderboard/],
   ['Сетевая игра', /(?:^|_)mp_|multiplayer|team_|server|deathmatch|frag/],
@@ -109,6 +110,10 @@ const names = {
   talk: 'Разговор',
   dialog: 'Диалог',
   trade: 'Торговля',
+  pda_map: 'Карта КПК',
+  pda: 'Корпус КПК',
+  global_map: 'Глобальная карта',
+  buy_menu_item: 'Карточка покупки',
   level_frame: 'Область карты',
   background: 'Фон',
   compass: 'Компас',
@@ -246,6 +251,7 @@ function start() {
     } catch (e) {
       if (e.name !== 'NotFoundError') throw e
     }
+    const ranks = new Map()
     const extra = [],
       screens = []
     for (const path of source.paths.keys()) {
@@ -271,6 +277,17 @@ function start() {
           readXml(source.cat, path, text)
           return
         }
+        ranks.set(
+          path,
+          screenRank(
+            base(path),
+            (
+              text
+                .replace(/<!--[\s\S]*?-->/g, '')
+                .match(/<(?:texture|button|dragdrop_list|frame_window)\b/gi) || []
+            ).length,
+          ),
+        )
         screens.push(path)
         if (groups[0][1].test(base(path))) docs.set(path, readDoc(path, data))
       } catch {
@@ -278,9 +295,7 @@ function start() {
       }
     })
     check(screens.length, 'В папке ui не найдены экраны XML.')
-    const priority = (p) =>
-      ['zone_map', 'maingame', 'inventory_new', 'actor_menu', 'ui_mm_main', 'talk'].includes(base(p)) ? 0 : 1
-    screens.sort((a, b) => priority(a) - priority(b) || a.localeCompare(b))
+    screens.sort((a, b) => ranks.get(a) - ranks.get(b) || a.localeCompare(b))
     for (const [name, re] of groups) {
       const paths = screens.filter((p) => groups.find(([, r]) => r.test(base(p)))[1] === re)
       if (name === hud && paths.length) {
@@ -379,8 +394,34 @@ async function show(path) {
   }
   const doc = await documentFor(path)
   rows = layout(doc, strings)
+  const screen = base(path).replace(/_(16|21|16x9|16x10)$/, '')
+  let shell = ''
+  if (screen === 'pda_map') {
+    const folder = path.slice(0, path.lastIndexOf('/') + 1)
+    const related = [path.replace(/pda_map(?=(_|\.))/i, 'pda'), folder + 'pda.xml'].find(
+      (p) => p !== path && source.paths.has(p),
+    )
+    if (related && !rows.some((r) => r.name === 'background_static')) {
+      const frame = layout(await documentFor(related), strings)
+      for (const r of frame) r.shell = base(related)
+      rows.unshift(...frame)
+      shell = base(related) + '.xml + '
+    }
+  }
+  if (['pda_map', 'map', 'global_map', 'pda', 'pda_new'].includes(screen)) {
+    const area =
+      rows.find((r) => r.name === 'level_frame') ||
+      rows.find((r) => r.name === 'map_view') ||
+      (screen === 'map' && rows.find((r) => r.name === 'frame_window'))
+    if (area) area.worldMap = true
+    if (screen === 'global_map') {
+      const bg = rows.find((r) => r.name === 'background' && r.texture && !r.geom.width)
+      if (bg?.parent && !bg.parent.texture) bg.parent.texture = bg.texture
+    }
+  }
   arrange(rows)
   ui('Note').textContent =
+    shell +
     base(path) +
     '.xml · ' +
     (rows.length
@@ -530,6 +571,27 @@ ui('Expand').onclick = () => {
   const large = ui('Work').classList.toggle('expanded')
   ui('Expand').textContent = large ? 'Вернуть панели' : 'На весь экран'
 }
+async function paintWorld(src, box) {
+  let texture
+  try {
+    const cat = { sections: new Map() }
+    readLtx(cat, decodeConfig(await src.read('config/game_maps_single.ltx')))
+    texture = settingsFor(cat, 'global_map').texture
+  } catch {}
+  for (const name of new Set([texture, 'ui/ui_global_map', 'ui/ui_global_map_small'].filter(Boolean))) {
+    const image = await src.image(name.replace(/^textures[\\/]/i, ''))
+    if (!box.isConnected) return
+    if (!image) continue
+    const canvas = document.createElement('canvas')
+    canvas.width = image.width
+    canvas.height = image.height
+    canvas.getContext('2d').drawImage(image, 0, 0)
+    canvas.style.objectFit = 'cover'
+    box.prepend(canvas)
+    return
+  }
+  if (box.isConnected) lv(box, 'small', 'Карта недоступна · ' + (texture || 'ui/ui_global_map') + '.dds')
+}
 async function paintMap(src, box) {
   try {
     const dir = await child(await child(src.root, 'textures', true), 'map', true)
@@ -589,7 +651,15 @@ function build() {
     const b = (r.box = lv(stage, 'div', '', 'ifBox'))
     if (menu) b.classList.add('ifMenu')
     if (r.group) b.classList.add('group')
-    if (r.node.name === 'level_frame') b.classList.add('radar')
+    if (r.path && r.node.name === 'level_frame') b.classList.add('radar')
+    if (r.worldMap) paintWorld(source, b)
+    if (r.name === 'main_map_frame') b.style.zIndex = '0'
+    if (
+      r.name === 'map_header_frame_line' ||
+      r.parent?.name === 'map_header_frame_line' ||
+      r.parent?.name === 'tool_bar'
+    )
+      b.style.zIndex = '2'
     r.missing = false
     r.retile = null
     if (r.texture)
@@ -739,7 +809,11 @@ function properties() {
   if (!r) return
   lv(props, 'strong', caption(r))
   if (r.extra) lv(props, 'small', 'Показан только выбранный дополнительный элемент и его составные части.')
-  lv(props, 'small', r.name + (r.path ? ' · ' + base(r.path) + '.xml' : ''))
+  lv(
+    props,
+    'small',
+    r.name + (r.shell ? ' · ' + r.shell + '.xml' : r.path ? ' · ' + base(r.path) + '.xml' : ''),
+  )
   const fields = lv(props, 'div', '', 'ifNumbers')
   for (const [key, f] of Object.entries(r.geom)) {
     if (r.group && key !== 'x' && key !== 'y') continue
@@ -842,10 +916,15 @@ function properties() {
     lv(props, 'small', 'Текстура · ' + get(r.texture))
     if (source.cat.sprites.size)
       lvButton(props, 'Сменить текстуру', () =>
-        atlas(source, get(r.texture), (id) => {
-          change([[r.texture, id]])
-          build()
-        }),
+        atlas(
+          source,
+          get(r.texture),
+          (id) => {
+            change([[r.texture, id]])
+            build()
+          },
+          page.kind === hud,
+        ),
       )
   }
 }

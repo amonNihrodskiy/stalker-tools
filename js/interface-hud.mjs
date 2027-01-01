@@ -1,4 +1,4 @@
-import { layout, field } from './interface-xml.mjs?v=142'
+import { layout, field } from './interface-xml.mjs?v=143'
 
 const variant = /_(16x10|16x9|16|21)\.xml$/i
 const layouts = { '': '4:3', 16: '16:9', '16x9': '16:9', '16x10': '16:10', 21: '21:9' }

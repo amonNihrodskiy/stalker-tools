@@ -150,3 +150,41 @@ export function drawParts(canvas, parts, images, width, height) {
     y += ch
   }
 }
+
+// Prefer the actual screen over alphabetically earlier item templates.
+const primary = [
+  'zone_map',
+  'maingame',
+  'inventory_new',
+  'actor_menu',
+  'inventory',
+  'ui_mm_main',
+  'main_menu',
+  'talk',
+  'dialog',
+  'trade',
+  'trade_new',
+  'actor_menu_trade',
+  'shop',
+  'pda_map',
+  'pda',
+  'pda_new',
+  'map',
+  'global_map',
+  'actor_statistic',
+  'game_tutorials',
+  'loading',
+  'settings',
+]
+export function screenRank(id, weight = 0) {
+  const name = id.replace(/_(16|21|16x9|16x10)$/, '')
+  const index = primary.indexOf(name)
+  if (index >= 0) return 2 * index + Number(id !== name)
+  return (
+    100 +
+    (/(?:^|_)(?:item|icon|spot|spots|hint|desc|button|buttons|character|template)(?:_|$)/.test(name)
+      ? 100
+      : 0) -
+    Math.min(80, weight)
+  )
+}
