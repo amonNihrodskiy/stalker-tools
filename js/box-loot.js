@@ -175,61 +175,10 @@ function boxPicker(body, exclude, addItem) {
   body.querySelector('.boxCards').before(add)
 }
 function openLootItems(exclude, addItem, withCount = false) {
-  const d = boxDialog('Добавить предмет', 'boxLibrary')
-  let amount
-  if (withCount) {
-    const label = lv(d.querySelector('header'), 'label', 'Количество ')
-    amount = lv(label, 'input')
-    amount.type = 'number'
-    amount.min = 1
-    amount.max = 999
-    amount.value = 1
-    amount.required = true
-    amount.style.width = '80px'
-  }
-  const search = lv(d, 'input')
-  search.type = 'search'
-  search.placeholder = 'Поиск по названию или секции'
-  const layout = lv(d, 'section')
-  const side = lv(layout, 'nav')
-  const list = lv(layout, 'div', '', 'boxCards')
-  const items = inventoryOptions().filter((o) => !exclude(o.cls.toLowerCase()))
-  let selected
-  function filter() {
-    const q = search.value.trim().toLowerCase()
-    const groups = new Map()
-    for (const item of items) {
-      if (!(item.cls + ' ' + item.title).toLowerCase().includes(q)) continue
-      if (!groups.has(item.category)) groups.set(item.category, [])
-      groups.get(item.category).push(item)
-    }
-    if (!groups.has(selected)) selected = groups.keys().next().value
-    side.replaceChildren()
-    list.replaceChildren()
-    for (const [name, rows] of groups) {
-      const b = lvButton(side, name + ' · ' + rows.length, () => {
-        selected = name
-        filter()
-      })
-      b.setAttribute('aria-pressed', name === selected)
-    }
-    for (const { cls } of groups.get(selected) || []) {
-      const b = lvButton(list, '', () => {
-        if (amount && !amount.reportValidity()) return
-        d.close()
-        addItem(cls.toLowerCase(), amount ? +amount.value : 1)
-      })
-      boxPicture(b, cls)
-    }
-    list.scrollTop = 0
-    if (!list.children.length) lv(list, 'small', 'Нет подходящих предметов')
-  }
-  search.oninput = filter
-  search.onkeydown = (e) => {
-    if (e.key === 'Enter') list.querySelector('button')?.click()
-  }
-  filter()
-  search.focus()
+  const rows = inventoryOptions(true)
+    .filter(({cls}) => !/^(?:mp_|wpn_fake_)/i.test(cls) && !exclude(cls.toLowerCase()))
+    .map(item => xrItemRecord(item.cls, item))
+  xrChoose('item', '', (id, count) => addItem(id.toLowerCase(), count), {rows, withCount})
 }
 function attemptLabel(n) {
   return n % 10 === 1 && n % 100 !== 11

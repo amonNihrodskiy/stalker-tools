@@ -754,39 +754,3 @@ dialog.boxDialog {
   justify-content: space-between;
   color: var(--accent);
 }
-dialog.boxLibrary {
-  width: min(920px, 94vw);
-  height: min(690px, 85dvh);
-  grid-template-rows: auto auto minmax(0, 1fr);
-}
-.boxLibrary section {
-  display: grid;
-  grid-template-columns: minmax(120px, 24%) minmax(0, 1fr);
-  gap: 10px;
-  min-height: 0;
-}
-.boxLibrary nav {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  overflow: auto;
-}
-.boxLibrary nav button {
-  text-align: left;
-  padding: 8px;
-  white-space: normal;
-}
-.boxLibrary nav [aria-pressed='true'] {
-  background: var(--active);
-  color: var(--accent);
-  border-color: var(--gold);
-}
-.boxLibrary .boxCards {
-  max-height: none;
-  align-content: start;
-  min-height: 0;
-  grid-template-columns: repeat(auto-fill, minmax(min(138px, 100%), 1fr));
-}
-.boxLibrary .boxCards > button {
-  font-size: 13px;
-}

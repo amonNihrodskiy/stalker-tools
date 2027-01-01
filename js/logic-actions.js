@@ -483,18 +483,30 @@ function xrTargets(kind) {
   }
   return rows
 }
-function xrChoose(kind, current, done) {
+function xrChoose(kind, current, done, picker = null) {
   const item = kind === 'item'
   const d = logicPopup(
     {
-      item: 'Выберите предмет',
+      item: picker ? 'Добавить предмет' : 'Выберите предмет',
       zone: 'Выберите зону',
       camp: 'Выберите лагерь',
       story: 'Выберите сюжетный объект',
     }[kind],
   )
   d.classList.add('xrCatalog')
-  const rows = item ? inventoryOptions(true).map((o) => xrItemRecord(o.cls, o)) : xrTargets(kind)
+  const rows = picker?.rows ?? (item ? inventoryOptions(true).map((o) => xrItemRecord(o.cls, o)) : xrTargets(kind))
+  let amount
+  if (picker?.withCount) {
+    const label = lv(d.querySelector('.lvBar'), 'label', 'Количество ')
+    amount = lv(label, 'input')
+    amount.type = 'number'
+    amount.min = 1
+    amount.max = 999
+    amount.value = 1
+    amount.required = true
+    amount.style.width = '80px'
+    d.querySelector('.lvBar button').before(label)
+  }
   const search = lv(d, 'input')
   search.type = 'search'
   search.placeholder = item
@@ -503,9 +515,11 @@ function xrChoose(kind, current, done) {
   const tabs = lv(d, 'div', '', 'xrCategories')
   const count = lv(d, 'small')
   const list = lv(d, 'div', '', 'xrCards')
-  let category = ''
+  const categories = [...new Set(rows.map((r) => r.category))]
+  let category = picker ? categories[0] : ''
   if (item) {
-    for (const name of ['', ...new Set(rows.map((r) => r.category))]) {
+    if (!picker) categories.unshift('')
+    for (const name of categories) {
       const b = lvButton(tabs, name || 'Все', () => {
         category = name
         draw()
@@ -514,19 +528,33 @@ function xrChoose(kind, current, done) {
     }
   }
   function draw() {
-    for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.value === category))
-    list.replaceChildren()
     const q = search.value.trim().toLowerCase().replaceAll('ё', 'е')
-    const matches = rows.filter(
-      (r) =>
-        (!category || r.category === category) &&
-        [r.title, r.id, r.subtitle, r.category].join(' ').toLowerCase().replaceAll('ё', 'е').includes(q),
+    const found = rows.filter(r =>
+      [r.title, r.id, r.subtitle, r.category].join(' ').toLowerCase().replaceAll('ё', 'е').includes(q),
     )
+    const sizes = new Map()
+    for (const r of found) sizes.set(r.category, (sizes.get(r.category) || 0) + 1)
+    if (picker && !sizes.has(category)) category = found[0]?.category || categories[0]
+    for (const b of tabs.children) {
+      b.setAttribute('aria-pressed', String(b.value === category))
+      if (picker) {
+        b.disabled = !sizes.has(b.value)
+        b.textContent = b.value + ' · ' + (sizes.get(b.value) || 0)
+      }
+    }
+    list.replaceChildren()
+    const matches = found.filter(r => !category || r.category === category)
     count.textContent = 'Найдено ' + matches.length + ' из ' + rows.length
     for (const record of matches) {
       const b = lvButton(list, '', () => {
-        done(record.id)
-        d.close()
+        if (amount && !amount.reportValidity()) return
+        if (picker) {
+          d.close()
+          done(record.id, amount ? +amount.value : 1)
+        } else {
+          done(record.id)
+          d.close()
+        }
       })
       b.dataset.id = record.id
       b.setAttribute('aria-pressed', String(record.id === current))
@@ -546,6 +574,9 @@ function xrChoose(kind, current, done) {
     list.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
   }
   search.oninput = draw
+  if (picker) search.onkeydown = e => {
+    if (e.key === 'Enter') list.querySelector('button')?.click()
+  }
   draw()
   search.focus()
 }
