@@ -1114,6 +1114,7 @@ function properties(it, restored = {}) {
     form = $('fields')
   $('properties').dispatchEvent(new Event('refreshProperties'))
   form.logicEditor = null
+  form.boxLoot = null
   form.replaceChildren()
   const label = r.cls === 'smart_terrain' && campLabel(v.custom_data)
   $('objTitle').textContent = ['#' + r.id, label, it.name].filter(Boolean).join(' · ')
@@ -1323,6 +1324,7 @@ function properties(it, restored = {}) {
     $('propError').textContent = ''
     apply.disabled =
       !form.logicEditor?.dirty() &&
+      !form.boxLoot?.dirty() &&
       ![...controls.values()].some(({ input, val }) => input.value !== val) &&
       !$('spotPanel')?.readSpot?.() &&
       !$('propSummary')?.readStory?.()
@@ -1340,7 +1342,12 @@ function properties(it, restored = {}) {
   }
   function commit(toText) {
     try {
-      const visual = form.logicEditor?.prepare()
+      const visual = form.logicEditor?.prepare() ?? { updates: [] }
+      const loot = form.boxLoot?.prepare() || []
+      for (const update of loot) {
+        check(!visual.updates.some((v) => v.key === update.key), 'Конфликт правок · ' + update.key)
+        visual.updates.push(update)
+      }
       const changes = {},
         patches = [],
         additions = []
@@ -1409,7 +1416,8 @@ function properties(it, restored = {}) {
         })
         project.spotEdits.set(r.id, edit)
         count()
-      } else if (visual?.updates.length) pushChange({ file: r.file, id: r.id, before, label: 'Логика' })
+      } else if (visual?.updates.length)
+        pushChange({ file: r.file, id: r.id, before, label: loot.length ? 'Добыча из ящиков' : 'Логика' })
       else recordEdit(r, before, 'Свойства')
       if (visual?.updates.length) {
         historyStack.at(-1).documents = visual.updates.map(({ key, pending, old }) => ({ key, pending, old }))

@@ -45,6 +45,8 @@ function inventoryPanel(input, key, label, initial) {
   info.className = 'inventoryInfo'
   const picker = inventoryPicker(change)
   panel.append(heading, grid, info, picker, editor)
+  input.value = initial
+  if (key === 'drop_box') mountBoxLoot(panel, input, grid, info, picker)
   function change(cls, amount) {
     clearTimeout(timer)
     input.value = changeStack(key, input.value, cls, amount)
@@ -66,7 +68,6 @@ function inventoryPanel(input, key, label, initial) {
     toggle.setAttribute('aria-expanded', String(open))
     toggle.textContent = open ? 'Скрыть LTX' : 'Изменить LTX'
   }
-  input.value = initial
   edit(!initial)
   toggle.onclick = () => {
     edit(editor.hidden)

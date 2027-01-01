@@ -55,7 +55,7 @@ function logicDocument(text, path = '') {
           continue
         }
         if (f.i == null) {
-          if (!f.remove) add.push(f.key + ' = ' + f.value)
+          if (!f.remove) add.push(f.bare ? f.key : f.key + ' = ' + f.value)
           continue
         }
         if (f.remove) {
