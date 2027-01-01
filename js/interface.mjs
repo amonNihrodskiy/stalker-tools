@@ -1,5 +1,7 @@
-import { composeHud, hudPages } from './interface-hud.mjs'
-import { layout, move, patch, translations } from './interface-xml.mjs'
+import { arrange, visible, textureParts, drawParts } from './interface-preview.mjs'
+let extraMode = false
+import { composeHud, hudPages } from './interface-hud.mjs?v=141'
+import { layout, move, patch, translations } from './interface-xml.mjs?v=141'
 const ui = (k) => $('iface' + k)
 const stage = ui('Stage'),
   list = ui('Rows'),
@@ -19,6 +21,18 @@ const groups = [
   ['Прочее', /.*/],
 ]
 const names = {
+  controller_fx: 'Воздействие контролёра',
+  controller_fx2: 'Второй эффект контролёра',
+  monster_claws: 'Удар когтями',
+  hud_timer: 'Таймер',
+  hud_timer_text: 'Подпись таймера',
+  iconed_answer_item: 'Ответ со значком',
+  iconed_trade_info: 'Сообщение о сделке',
+  actor_answer_item: 'Ответ героя',
+  other_answer_item: 'Ответ собеседника',
+  question_item: 'Вариант ответа',
+  name_caption: 'Имя говорящего',
+  content_text: 'Текст реплики',
   state_normal: 'Обычная стойка',
   state_crouch: 'Приседание',
   state_creep: 'Скрытное движение',
@@ -295,10 +309,11 @@ async function show(path) {
   ui('File').textContent = (combined ? path : title(path) === kind ? base(path) + '.xml' : title(path)) + ' ▾'
   ui('File').title = combined ? 'Формат экрана' : path
   ui('Scene').hidden = !combined
-  ui('Demo').hidden = !combined
+  ui('Demo').hidden = false
   ui('Demo').textContent = 'Игровой вид'
   stage.classList.remove('demo')
-  ui('Guides').checked = !combined
+  ui('Guides').checked = false
+  extraMode = false
   ui('Find').value = ''
   current = null
   rows = []
@@ -333,6 +348,7 @@ async function show(path) {
       }
     }
     rows = composeHud(files, strings)
+    arrange(rows)
     current = rows.find((r) => r.group) || rows.find((r) => r.texture) || rows[0]
     ui('Note').textContent =
       'HUD · ' +
@@ -346,6 +362,7 @@ async function show(path) {
   }
   const doc = await documentFor(path)
   rows = layout(doc, strings)
+  arrange(rows)
   ui('Note').textContent =
     base(path) +
     '.xml · ' +
@@ -361,13 +378,36 @@ function caption(r) {
   const text = get(r.label)
   return text && /[а-яё]/i.test(text) ? text : names[r.name] || names[r.node.name] || text || r.name
 }
+function layer(extra) {
+  extraMode = extra
+  ui('Find').value = ''
+  const options = rows.filter((r) => !!r.extra === extra)
+  const row = options.find((r) => r.group) || options.find((r) => r.label || r.texture) || options[0]
+  if (!row) return
+  buttons()
+  select(row)
+}
+ui('Base').onclick = () => layer(false)
+ui('Extra').onclick = () => layer(true)
 function buttons() {
+  for (const [id, extra, label] of [
+    ['Base', false, 'Основное'],
+    ['Extra', true, 'Дополнительное'],
+  ]) {
+    const b = ui(id),
+      count = rows.filter((r) => !!r.extra === extra).length
+    b.textContent = label + ' · ' + count
+    b.disabled = !count
+    b.setAttribute('aria-pressed', extraMode === extra)
+  }
   const search = ui('Find').value.trim().toLowerCase()
   list.replaceChildren()
   for (const r of rows) {
+    if (!!r.extra !== extraMode) continue
     if (![caption(r), r.name, r.ref, get(r.texture)].join(' ').toLowerCase().includes(search)) continue
     const b = lvButton(list, caption(r), () => select(r))
     r.button = b
+    b.classList.toggle('unresolved', !!r.missing)
     b.classList.toggle('on', r === current)
     b.style.paddingLeft = 8 + Math.min(4, r.depth) * 9 + 'px'
     lv(b, 'small', r.name + (r.ref && r.localized ? ' · ' + r.ref : ''))
@@ -379,7 +419,7 @@ function dimensions(r) {
   const g = r.geom
   const parent = r.parent && dimensions(r.parent)
   const x = (parent?.x || 0) + Number(get(g.x)),
-    y = (parent?.y || 0) + Number(get(g.y))
+    y = (parent?.y || 0) + Number(get(g.y)) + (r.offsetY || 0)
   const w = +get(g.width) || 100,
     h = +get(g.height) || 24
   if (r.group) {
@@ -406,21 +446,36 @@ function fit() {
 new ResizeObserver(fit).observe(ui('Area'))
 ui('Guides').onchange = () => stage.classList.toggle('guides', ui('Guides').checked)
 async function paint(r, box) {
-  const sprite = source.cat.sprites.get(get(r.texture).toLowerCase())
-  const image = await source.image(sprite?.name || get(r.texture))
-  if (!box.isConnected) return
-  if (!image) {
-    box.classList.add('unresolved')
-    r.button?.classList.add('unresolved')
+  const src = source,
+    id = get(r.texture).trim()
+  const parts = textureParts(src.cat.sprites, id, /\svertical\s*=\s*["'](?:1|true)/i.test(r.node.tag))
+  const sprite = parts?.cells[0]
+  const canvas = document.createElement('canvas')
+  const mirror = r.node.children.find((n) => n.name === 'texture')?.tag.match(/mirror\s*=\s*["']([hv])/i)?.[1]
+  if (mirror) canvas.style.transform = mirror === 'h' ? 'scaleX(-1)' : 'scaleY(-1)'
+  if (parts?.cells.length > 1) {
+    const images = await Promise.all(parts.cells.map((s) => src.image(s.name)))
+    if (!box.isConnected) return
+    if (images.some((i) => !i)) throw Error(id)
+    r.retile = () => {
+      const { w, h } = dimensions(r)
+      if (canvas.width !== Math.round(w) || canvas.height !== Math.round(h))
+        drawParts(canvas, parts, images, w, h)
+    }
+    canvas.width = 0
+    r.retile()
+    box.prepend(canvas)
     return
   }
+  const image = await src.image((sprite?.name || id).replace(/^textures[\\/]/i, ''))
+  if (!box.isConnected) return
+  if (!image) throw Error(id)
   const tex = r.node.children.find((n) => n.name === 'texture')
   const crop = ['x', 'y', 'width', 'height'].map((k) =>
     Number(tex?.tag.match(new RegExp('\\s' + k + '\\s*=\\s*["\x27]([0-9.]+)'))?.[1] || 0),
   )
   const [x, y, w, h] = sprite?.rect || (crop[2] && crop[3] ? crop : [0, 0, image.width, image.height])
   if (!(w > 0 && h > 0 && w * h <= 16777216)) return
-  const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
   canvas.getContext('2d').drawImage(image, x, y, w, h, 0, 0, w, h)
@@ -482,6 +537,13 @@ async function paintWeapon(src, box) {
 }
 function build() {
   stage.replaceChildren()
+  if (!current || !!current.extra !== extraMode) {
+    current =
+      rows.find((r) => !!r.extra === extraMode && (r.group || r.label)) ||
+      rows.find((r) => !!r.extra === extraMode) ||
+      rows[0]
+    extraMode = !!current?.extra
+  }
   ui('Guides').onchange()
   for (const r of rows) {
     const menu = r.node.name === 'btn' && r.label && !r.geom.x
@@ -491,7 +553,15 @@ function build() {
     if (menu) b.classList.add('ifMenu')
     if (r.group) b.classList.add('group')
     if (r.node.name === 'level_frame') b.classList.add('radar')
-    if (r.texture) paint(r, b).catch(() => b.classList.add('unresolved'))
+    r.missing = false
+    r.retile = null
+    if (r.texture)
+      paint(r, b).catch(() => {
+        if (!b.isConnected) return
+        r.missing = true
+        b.classList.add('unresolved')
+        r.button?.classList.add('unresolved')
+      })
     if (r.bar) b.classList.add('hudBar')
     if (r.path && r.name === 'static_ammo') b.classList.add('hudAmmo')
     if (r.path && r.name === 'level_frame') paintMap(source, b)
@@ -534,13 +604,17 @@ function render() {
       h = buttonHeight
     }
     r.box.hidden =
+      !visible(r, current) ||
       (!!r.group && current !== r) ||
       (r.pose &&
         r !==
           (current?.pose
             ? current
             : rows.find((q) => q.pose && q.name === 'state_normal') || rows.find((q) => q.pose)))
+    if (r.box.hidden) continue
+    r.retile?.()
     r.box.classList.toggle('on', r === current)
+    r.box.classList.toggle('ifExtra', !!r.extra)
     Object.assign(r.box.style, {
       left: x / 10.24 + '%',
       top: y / 7.68 + '%',
@@ -573,6 +647,11 @@ function render() {
 function select(r) {
   current?.button?.classList.remove('on')
   current = r
+  if (extraMode !== !!r.extra) {
+    extraMode = !!r.extra
+    ui('Find').value = ''
+    buttons()
+  }
   stage.classList.remove('demo')
   ui('Demo').textContent = 'Игровой вид'
   r.button?.classList.add('on')
@@ -617,6 +696,7 @@ function properties() {
   const r = current
   if (!r) return
   lv(props, 'strong', caption(r))
+  if (r.extra) lv(props, 'small', 'Показан только выбранный дополнительный элемент и его составные части.')
   lv(props, 'small', r.name + (r.path ? ' · ' + base(r.path) + '.xml' : ''))
   const fields = lv(props, 'div', '', 'ifNumbers')
   for (const [key, f] of Object.entries(r.geom)) {

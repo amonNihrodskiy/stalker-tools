@@ -1,0 +1,127 @@
+// Layouts describe templates as well as visible widgets. Preview relationships only;
+// original XML ancestry and offsets stay untouched.
+const temporary =
+  /(?:^|_)(?:price_mt_static|tooltip|tips?|hint|popup|properties_box|context_menu|notification|alert|warning|message|error|confirm|loading|tutorial|flashing|quick_info|pick_up_item|speech_menu|car_panel|hit|damage|blood|wound|claws|danger|jammed|autosave|game_saved|cant_walk|not_enough|controller_fx\d*|sleep|invincible|starvation|weapon_jammed|icons_scroll_view|iconed|highlight|hover|pressed|disabled|selected|focus|updated_section)(?:_|$)/i
+const overlayFiles =
+  /(?:custom_msgs|msglog|pda_msg|hit_marker|damage|car_panel|hud_timer|hud_battery|maingame_battery|notification|tutorial|debug|measurement_hud)/
+const links = {
+  dragdrop_bag: 'bag_static',
+  time_static_str: 'time_static',
+  progress_bar_rank: 'progress_back_rank',
+  our_money_static: 'our_bag_static',
+  other_money_static: 'others_bag_static',
+  price_mt_static: 'desc_static',
+  actor_answer_item: 'answers_list',
+  other_answer_item: 'answers_list',
+  question_item: 'questions_list',
+  iconed_answer_item: 'answers_list',
+  iconed_trade_info: 'answers_list',
+}
+export function arrange(rows) {
+  const find = (name) => rows.find((r) => r.node.name === name)
+  const frames = rows.filter((r) => r.node.name === 'frame_line_window')
+  const menus = rows.filter((r) => r.style?.btn_height)
+  let bag,
+    immunity = 0
+  for (const r of rows) {
+    const tag = r.node.name
+    if (!r.path) {
+      let parent
+      if (Object.hasOwn(links, tag)) parent = find(links[tag])
+      if (tag === 'answers_list') parent = frames[0]
+      if (tag === 'questions_list') parent = frames[1]
+      if (tag === 'actor_answer_item') r.offsetY = 70
+      if (/^progress_bar_(health|psy|radiation)$/.test(tag)) parent = find('progress_background')
+      if (/^(our_bag_static|others_bag_static|static)$/.test(tag)) bag = r
+      if (tag === 'dragdrop_list') parent = bag
+      if (/^static_.*_immunity$/.test(tag) && r.parent?.name === 'outfit_info') {
+        parent = find('scroll_view')
+        r.offsetY = immunity++ * 16
+      }
+      for (let ancestor = parent; ancestor; ancestor = ancestor.parent) if (ancestor === r) parent = null
+      if (
+        parent &&
+        (!r.parent || r.parent.name === 'window' || r.parent.name === 'outfit_info') &&
+        parent !== r
+      ) {
+        r.parent = parent
+        r.depth = parent.depth + 1
+      }
+    }
+    if (r.group) continue
+    if (
+      r.stack != null ||
+      temporary.test(tag) ||
+      temporary.test(r.name) ||
+      overlayFiles.test(r.path || '') ||
+      (r.pose && tag !== 'state_normal') ||
+      (r.path && /^(radiation|psy_health|artefact)_static$/.test(tag)) ||
+      (menus.includes(r) && r !== menus[0]) ||
+      (r.path && +r.geom.width?.value >= 900 && +r.geom.height?.value >= 600 && r.texture)
+    )
+      r.extra = r
+  }
+  for (const r of rows) {
+    if (r.extra) continue
+    let parent = r.parent
+    while (parent && !parent.extra) parent = parent.parent
+    if (parent) r.extra = parent.extra
+  }
+}
+export function visible(row, selected) {
+  if (!row.extra) return true
+  for (let r = selected; r; r = r.parent) if (r.extra === row.extra) return true
+  return false
+}
+
+// X-Ray uses either a single sprite, a normal button state, three strips, or nine tiles.
+export function textureParts(sprites, id, vertical = false) {
+  const key = id.trim().toLowerCase()
+  for (const prefix of [key, key + '_e', key + '_enabled', key + '_normal']) {
+    const get = (s) => sprites.get(prefix + s)
+    if (get('')) return { cells: [get('')], cols: 1 }
+    const frame = ['_lt', '_t', '_rt', '_l', '_back', '_r', '_lb', '_b', '_rb'].map(get)
+    if (frame.every(Boolean)) return { cells: frame, cols: 3 }
+    const strip = ['_b', '_back', '_e'].map(get)
+    if (strip.every(Boolean)) return { cells: strip, cols: vertical ? 1 : 3 }
+  }
+}
+export function drawParts(canvas, parts, images, width, height) {
+  const { cells, cols } = parts
+  const rows = cells.length / cols
+  const size = (v, first, last) => {
+    const scale = Math.min(1, v / (first + last))
+    const a = Math.floor(first * scale),
+      b = Math.floor(last * scale)
+    return [a, v - a - b, b]
+  }
+  const w = Math.round(width),
+    h = Math.round(height)
+  if (!(w > 0 && h > 0 && w * h <= 16777216 && w <= 8192 && h <= 8192)) return
+  canvas.width = w
+  canvas.height = h
+  const widths = cols === 1 ? [w] : size(w, cells[0].rect[2], cells[2].rect[2])
+  const heights = rows === 1 ? [h] : size(h, cells[0].rect[3], cells.at(-1).rect[3])
+  const ctx = canvas.getContext('2d')
+  let y = 0,
+    i = 0
+  for (const ch of heights) {
+    let x = 0
+    for (const cw of widths) {
+      const [sx, sy, sw, sh] = cells[i].rect
+      const image = images[i++]
+      if (!(sw >= 1 && sh >= 1)) {
+        x += cw
+        continue
+      }
+      for (let py = 0; py < ch; py += sh)
+        for (let px = 0; px < cw; px += sw) {
+          const dx = Math.min(sw, cw - px),
+            dy = Math.min(sh, ch - py)
+          ctx.drawImage(image, sx, sy, dx, dy, x + px, y + py, dx, dy)
+        }
+      x += cw
+    }
+    y += ch
+  }
+}

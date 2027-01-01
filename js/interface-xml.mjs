@@ -55,12 +55,17 @@ export function layout(file, strings) {
       attr('caption') ||
       attr('label') ||
       attr('text') ||
-      (/^(text|title|caption|label|hint|btn|button)$/.test(node.name) && field(file, node)) ||
+      (/^(text|title|caption|label|hint|phrase|btn|button)$/.test(node.name) && field(file, node)) ||
       null
     const child = node.children.find((n) => n.name === 'text' && !field(file, n, 'x') && !field(file, n, 'y'))
     const label = caption || (child && field(file, child))
-    const tex = node.children.find((n) => n.name === 'texture')
-    const texture = tex && field(file, tex)
+    const tex =
+      node.children.find((n) => n.name === 'texture') ||
+      node.children.find((n) => /^(texture_e|texture_enabled|texture_normal)$/.test(n.name)) ||
+      node.children.find((n) => n.name === 'progress')?.children.find((n) => n.name === 'texture')
+    const texture =
+      (tex && (field(file, tex) || field(file, tex, 'name'))) ||
+      (attr('texture')?.value.match(/[^0-9]/) ? attr('texture') : null)
     const style = {}
     for (const key of [
       'r',
@@ -94,7 +99,11 @@ export function layout(file, strings) {
       row.label = row.localized ? strings.get(label.value) : label
       row.ref = label.value
     }
-    if (node.name === 'texture' || node.name === 'texture_offset') return
+    if (
+      /^texture($|_)/.test(node.name) ||
+      (node.name === 'progress' && !Object.keys(geom).length && parent?.texture)
+    )
+      return
     const visible = Object.keys(geom).length || label || style.btn_height || texture
     if (visible) rows.push(row)
     for (const n of node.children)

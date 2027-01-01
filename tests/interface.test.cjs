@@ -87,3 +87,43 @@ test('HUD combines map, motion and main panels once per aspect ratio', async () 
   assert.match(patch(map, delta), /background x="20"/)
   assert.equal(patch(motion, delta), motion.text)
 })
+
+test('Preview isolates temporary widgets and keeps their children together across layouts', async () => {
+  const { arrange, visible } = await import('../js/interface-preview.mjs')
+  const { layout } = await tools
+  const rows = layout(
+    doc('<window><panel x="1"/><item_tooltip y="1"><icon x="5"/></item_tooltip><warning x="3"/></window>'),
+    new Map(),
+  )
+  arrange(rows)
+  const [panel, tip, icon, warning] = rows
+  assert.deepEqual(
+    rows.filter((r) => visible(r, panel)),
+    [panel],
+  )
+  assert.deepEqual(
+    rows.filter((r) => visible(r, icon)),
+    [panel, tip, icon],
+  )
+  assert.deepEqual(
+    rows.filter((r) => visible(r, warning)),
+    [panel, warning],
+  )
+})
+test('Preview resolves normal button, horizontal and vertical strips and nine-slice frames', async () => {
+  const { textureParts, drawParts } = await import('../js/interface-preview.mjs')
+  const sprites = new Map(
+    'btn_e bar_b bar_back bar_e f_lt f_t f_rt f_l f_back f_r f_lb f_b f_rb'
+      .split(' ')
+      .map((name) => [name, { name, rect: [0, 0, 4, 4] }]),
+  )
+  assert.equal(textureParts(sprites, 'BTN').cells[0].name, 'btn_e')
+  assert.equal(textureParts(sprites, 'bar', true).cols, 1)
+  assert.equal(textureParts(sprites, 'bar').cells.length, 3)
+  const frame = textureParts(sprites, 'f')
+  assert.equal(frame.cells.length, 9)
+  const calls = []
+  drawParts({ getContext: () => ({ drawImage: (...args) => calls.push(args) }) }, frame, frame.cells, 13, 12)
+  assert.equal(calls.length, 12)
+  assert.deepEqual(calls.at(-1).slice(-4), [9, 8, 4, 4])
+})
