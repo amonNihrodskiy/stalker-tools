@@ -2,13 +2,13 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const read = (file) => require('node:fs').readFileSync(__dirname + '/../js/' + file + '.js', 'utf8')
 const cat = read('catalog')
-const { boxCommunity, boxLootModel, logicDocument } = Function(
+const { boxCommunity, boxLootModel, logicDocument, stashRows, stashLine, boxList } = Function(
   'project',
   'check',
   cat.slice(cat.indexOf('const unquote'), cat.indexOf('function profilePaths')) +
     read('logic-docs').split('function logicField')[0] +
     read('box-loot') +
-    ';return {boxCommunity,boxLootModel,logicDocument}',
+    ';return {boxCommunity,boxLootModel,logicDocument,stashRows,stashLine,boxList}',
 )({ logicFiles: new Map() }, assert.ok)
 function example() {
   const docs = new Map(
@@ -55,4 +55,19 @@ test('Invalid ranges cannot be saved even after switching difficulty', () => {
   const m = example()
   m.cards.get('bread').ranges[3] = [3, 2]
   assert.throws(() => m.prepare(), /Мастер/)
+})
+test('Fixed physical boxes exclude community and random boxes exclude explicit items', () => {
+  const items = new Map([['vodka', 5]])
+  const fixed = boxList('community = small_box_ussr ; note\nother = 7', '', items)
+  assert.equal(fixed, '; note\nother = 7\nitems = vodka, 5')
+  assert.equal(boxList(fixed, 'big_box_generic', items), '; note\nother = 7\ncommunity = big_box_generic')
+  assert.equal(boxList('', 'small_box_ussr', new Map()), 'community = small_box_ussr')
+})
+test('Stash supplies preserve condition, attachments and comments when switching to fixed loot', () => {
+  const rows = stashRows('; note\nvodka = 5, prob=0.25\nwpn_ak74 = 1, scope, prob=0.4, cond=0.8 ; custom')
+  assert.equal(rows.length, 2)
+  assert.equal(rows[0].chance, 25)
+  assert.equal(stashLine(rows[0]), 'vodka = 5, prob=0.25')
+  assert.equal(stashLine({ ...rows[0], chance: 100 }), 'vodka = 5')
+  assert.equal(stashLine({ ...rows[1], chance: 100 }), 'wpn_ak74 = 1, scope, cond=0.8 ; custom')
 })

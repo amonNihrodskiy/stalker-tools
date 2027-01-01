@@ -37,7 +37,7 @@ function boxLootModel(docs, community, level) {
     const row = card(id)
     row.added = true
     if (/^ammo_/.test(id)) row.ammo = true
-    row.chance = 10
+    if (!(row.chance >= 1)) row.chance = 10
     if (!row.multiplier) row.multiplier = 1
     return row
   }
@@ -106,30 +106,309 @@ function boxLootModel(docs, community, level) {
 }
 const boxDifficulty = ['Новичок', 'Сталкер', 'Ветеран', 'Мастер']
 
-function mountBoxLoot(panel, input, grid, info, picker) {
-  const host = lv(panel, 'div', '', 'boxLoot')
-  const form = $('fields')
+// [spawn] is evaluated by ALife for each individual item. Preserve weapon
+// attachments, condition and comments when changing counts or probabilities.
+function stashRows(text) {
+  const rows = []
+  text.split('\n').forEach((line, i) => {
+    const m = line.match(/^(\s*)([\w.-]+)(?:\s*=\s*(.*?))?(\s*(?:;|\/\/).*)?\s*$/)
+    if (!m) return
+    const parts = (m[3] || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+    const count = /^\d+$/.test(parts[0]) ? +parts.shift() || 1 : 1
+    const prob = parts.find((s) => /^prob\s*=/i.test(s))
+    const chance = prob ? Number((Number(prob.split('=')[1]) * 100).toFixed(6)) : 100
+    rows.push({
+      id: m[2],
+      count,
+      chance: chance || 100,
+      extra: parts.filter((s) => s !== prob),
+      indent: m[1],
+      comment: m[4] || '',
+      i,
+    })
+  })
+  return rows
+}
+function stashLine(row) {
+  const values = [row.count, ...row.extra]
+  if (row.chance < 100) values.push('prob=' + Number((row.chance / 100).toFixed(8)))
+  return row.indent + row.id + ' = ' + values.join(', ') + row.comment
+}
+function boxList(text, group, stacks) {
+  const lines = []
+  for (const raw of text.split('\n')) {
+    if (!/^\s*(items|community)\s*=/i.test(raw)) {
+      lines.push(raw)
+      continue
+    }
+    const comment = raw.match(/(?:;|\/\/).*/)?.[0]
+    if (comment) lines.push(comment)
+  }
+  if (group) lines.push('community = ' + group)
+  else if (stacks.size) lines.push('items = ' + [...stacks].map(([id, n]) => id + ', ' + n).join(', '))
+  return lines.join('\n').trim()
+}
+function boxPicture(node, id) {
+  const { sprite, title } = metadata({ cls: id, fields: new Map() })
+  const image = lv(node, 'div', '', 'boxPicture')
+  if (sprite) placeIcon(sprite, image)
+  else image.textContent = '◇'
+  lv(node, 'strong', title || id)
+  node.title = id
+}
+function boxPicker(body, exclude, addItem) {
+  const add = lvButton(body, '+ Добавить предмет', () => {
+    add.hidden = true
+    const pick = lv(body, 'div', '', 'boxBody')
+    const search = lv(pick, 'input')
+    search.type = 'search'
+    search.placeholder = 'Название или секция'
+    lvButton(pick, 'Закрыть', () => {
+      pick.remove()
+      add.hidden = false
+    })
+    const choices = lv(pick, 'div', '', 'boxCards')
+    const options = inventoryOptions().filter((o) => !exclude(o.cls.toLowerCase()))
+    function filter() {
+      choices.replaceChildren()
+      const q = search.value.trim().toLowerCase()
+      for (const { cls, title } of options) {
+        if (!(cls + ' ' + title).toLowerCase().includes(q)) continue
+        const b = lvButton(choices, '', () => addItem(cls.toLowerCase()))
+        boxPicture(b, cls)
+        lv(b, 'small', cls)
+      }
+      if (!choices.children.length) lv(choices, 'small', 'Нет подходящих предметов')
+    }
+    search.oninput = filter
+    search.onkeydown = (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        choices.querySelector('button')?.click()
+      }
+    }
+    filter()
+    search.focus()
+  })
+}
+function boxNumber(parent, label, value, min, max, onChange, step = 1) {
+  const n = lv(parent, 'input')
+  n.type = 'number'
+  n.min = min
+  n.max = max
+  n.step = step
+  n.value = value
+  n.required = true
+  n.title = label
+  n.setAttribute('aria-label', label + ' · ' + parent.closest('.boxCard').title)
+  n.oninput = () => {
+    if (n.validity.valid) onChange(n.valueAsNumber)
+  }
+  return n
+}
+function boxStepper(card, label, value, min, max, onChange) {
+  const bar = lv(card, 'div', '', 'boxRange boxChance')
+  lv(bar, 'small', label)
+  const minus = lvButton(bar, '−', () => adjust(-1))
+  const n = boxNumber(bar, label, value, min, max, onChange, label === 'Шанс' ? 'any' : 1)
+  const plus = lvButton(bar, '+', () => adjust(1))
+  minus.title = 'Уменьшить · ' + label
+  plus.title = 'Увеличить · ' + label
+  function adjust(delta) {
+    n.value = Math.min(max, Math.max(min, Number((+n.value + delta).toFixed(6))))
+    n.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+  if (label === 'Шанс') bar.append('%')
+  return n
+}
+const boxPresets = {
+  big_box_generic: 'Большой ящик',
+  big_box_dungeons: 'Подземелья',
+  big_box_arsenal: 'Арсенал',
+  small_box_generic: 'Малый ящик',
+  small_box_ussr: 'Советский',
+  small_box_nato: 'НАТО',
+  small_box_army: 'Армейский',
+  small_box_science: 'Научный',
+}
+function mountBoxLoot(input, stash) {
+  const editor = input.parentElement
+  const panel = document.createElement('section')
+  panel.className = 'inventory boxLoot'
+  editor.replaceWith(panel)
+  const modes = lv(panel, 'div', '', 'boxModes')
+  const host = lv(panel, 'div')
+  const raw = lvButton(panel, 'Изменить LTX', () => {
+    editor.hidden = !editor.hidden
+    raw.textContent = editor.hidden ? 'Изменить LTX' : 'Скрыть LTX'
+  })
+  editor.hidden = true
+  panel.append(editor)
   const level = $('location').value.toLowerCase()
-  let lastText,
-    active,
+  let mode,
+    group,
+    stacks,
     model,
-    difficulty = 1
+    difficulty = 1,
+    loading,
+    epoch = 0
+  const savedChances = new Map()
+  const fixed = lvButton(modes, 'Фиксированный', () => switchMode('fixed'))
+  const random = lvButton(modes, 'Случайный', () => switchMode('random'))
   function notify() {
-    host.dispatchEvent(new Event('input', { bubbles: true }))
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+  }
+  function reset() {
+    savedChances.clear()
+    stacks = inventoryItems('drop_box', input.value)
+    group = boxCommunity(input.value)
+    mode = stash
+      ? stashRows(input.value).some((r) => r.chance < 100)
+        ? 'random'
+        : 'fixed'
+      : group
+        ? 'random'
+        : 'fixed'
+    model = null
+    render()
+  }
+  function switchMode(next) {
+    if (next === mode) return
+    mode = next
+    if (stash) {
+      const lines = input.value.split('\n')
+      for (const row of stashRows(input.value)) {
+        if (mode === 'fixed') savedChances.set(row.i, row.chance)
+        row.chance = mode === 'fixed' ? 100 : (savedChances.get(row.i) ?? 25)
+        lines[row.i] = stashLine(row)
+      }
+      input.value = lines.join('\n')
+    } else if (mode === 'fixed' || group)
+      input.value = boxList(input.value, mode === 'random' ? group : '', stacks)
+    render()
+    notify()
   }
   function render() {
+    const seq = ++epoch
     host.replaceChildren()
-    const details = lv(host, 'details')
-    details.open = true
-    const heading = lv(details, 'summary', 'Случайная добыча')
-    lv(heading, 'small', active + ' · ' + model.cards.size)
-    const body = lv(details, 'div', '', 'boxBody')
+    fixed.setAttribute('aria-pressed', mode === 'fixed')
+    random.setAttribute('aria-pressed', mode === 'random')
+    if (stash || mode === 'fixed') {
+      direct()
+      return
+    }
+    const groups = lv(host, 'details')
+    groups.open = !group
+    lv(groups, 'summary', group ? 'Набор · ' + (boxPresets[group] || group) : 'Выберите набор добычи')
+    const choices = lv(groups, 'div', 'Чтение таблиц…', 'boxPresets')
+    loading ??= (async () => {
+      const docs = new Map(),
+        errors = new Set()
+      await logicTree('config/misc/ph_box_generic.ltx', docs, errors)
+      check(!errors.size, [...errors].join(' · '))
+      return docs
+    })()
+    loading
+      .then((docs) => {
+        if (seq !== epoch || !panel.isConnected) return
+        choices.replaceChildren()
+        const names = new Set([...docs.values()].flatMap((d) => d.sections.map((s) => s.name.toLowerCase())))
+        for (const [key, title] of Object.entries(boxPresets)) {
+          if (!names.has(key)) continue
+          const btn = lvButton(choices, title, () => {
+            if (model?.changed().length && group !== key) {
+              $('propError').textContent = 'Примените изменения набора перед сменой группы.'
+              return
+            }
+            if (group !== key) model = null
+            group = key
+            input.value = boxList(input.value, group, stacks)
+            render()
+            notify()
+          })
+          btn.setAttribute('aria-pressed', key === group)
+          lv(btn, 'small', key)
+        }
+        if (!choices.children.length) choices.textContent = 'Нет стандартных наборов в конфигурации'
+        if (!group) return
+        model ??= boxLootModel(docs, group, level)
+        drawGroup()
+      })
+      .catch((e) => {
+        if (seq === epoch) lv(host, 'small', e.message)
+      })
+  }
+  function direct() {
+    const body = lv(host, 'div', '', 'boxBody')
     lv(
       body,
       'small',
-      'Шансы общие для [' +
-        active +
-        '] и наследников. 0% отключает предмет. Количество общее для всех типов ящиков на выбранной сложности.',
+      mode === 'random'
+        ? 'Шанс проверяется для каждой штуки отдельно. Только для этого тайника.'
+        : 'Только для этого объекта. Все указанные предметы появятся гарантированно.',
+    )
+    const cards = lv(body, 'div', '', 'boxCards')
+    const rows = stash ? stashRows(input.value) : [...stacks].map(([id, count]) => ({ id, count }))
+    function save(row, remove = false) {
+      if (stash) {
+        const lines = input.value.split('\n')
+        const at = row.i ?? (input.value ? lines.length : 0)
+        lines[at] = remove ? row.comment : stashLine(row)
+        input.value = lines.join('\n')
+      } else {
+        if (remove) stacks.delete(row.id)
+        else stacks.set(row.id, row.count)
+        input.value = boxList(input.value, '', stacks)
+      }
+      notify()
+    }
+    for (const row of rows) {
+      const card = lv(cards, 'div', '', 'boxCard')
+      boxPicture(card, row.id)
+      const del = lvButton(card, '×', () => {
+        save(row, true)
+        render()
+      })
+      del.className = 'boxDelete'
+      del.title = 'Убрать предмет'
+      boxStepper(card, 'Кол-во', row.count, 1, 65535, (n) => {
+        row.count = n
+        save(row)
+      })
+      if (mode === 'random') {
+        card.style.setProperty('--chance', row.chance + '%')
+        boxStepper(card, 'Шанс', row.chance, 0.000001, 100, (n) => {
+          row.chance = n
+          card.style.setProperty('--chance', n + '%')
+          save(row)
+        })
+      }
+    }
+    if (!rows.length) lv(body, 'small', 'Добавьте первый предмет и задайте количество.')
+    boxPicker(
+      body,
+      (id) => rows.some((r) => r.id.toLowerCase() === id),
+      (id) => {
+        save({ id, count: 1, chance: mode === 'random' ? 25 : 100, extra: [], comment: '', indent: '' })
+        render()
+        focusLast()
+      },
+    )
+  }
+  function focusLast() {
+    const n = host.querySelector('.boxCard:last-child input')
+    n?.focus()
+    n?.select()
+  }
+  function drawGroup() {
+    const body = lv(host, 'div', '', 'boxBody')
+    lv(
+      body,
+      'small',
+      'Шанс общий для набора и его наследников. Количество общее для всех ящиков на выбранной сложности.',
     )
     const bar = lv(body, 'div', '', 'boxModes')
     boxDifficulty.forEach((name, i) => {
@@ -139,175 +418,92 @@ function mountBoxLoot(panel, input, grid, info, picker) {
       })
       button.setAttribute('aria-pressed', String(difficulty === i))
     })
-    lv(
-      body,
-      'small',
-      'Мин. – макс. × множитель [' +
-        model.location +
-        ']. ' +
-        (model.location !== level ? 'Общий множитель для локаций без своей настройки. ' : '') +
-        'Бросок 1–100 на каждую штуку, для патронов — на всю партию.',
-    )
     const cards = lv(body, 'div', '', 'boxCards')
-    const blocked = lv(body, 'details')
-    const hiddenTitle = lv(blocked, 'summary')
-    const unavailable = lv(blocked, 'div', '', 'boxCards')
-
-    function picture(node, id) {
-      const { sprite, title } = metadata({ cls: id, fields: new Map() })
-      const image = lv(node, 'div', '', 'boxPicture')
-      if (sprite) placeIcon(sprite, image)
-      else image.textContent = '◇'
-      lv(node, 'strong', title || id)
-      node.title = id
-    }
-    function draw(row) {
-      const limited = row.chance < 1 || Math.floor(row.ranges[difficulty][1] * row.multiplier) < 1
-      const card = lv(limited && !row.added ? unavailable : cards, 'div', '', 'boxCard')
-      picture(card, row.id)
-      const chance = lv(card, 'div', '', 'boxRange boxChance')
-      const range = lv(card, 'div', '', 'boxRange')
-      const mult = lv(card, 'label', '×')
-      const result = lv(card, 'small')
-      function update() {
-        card.style.setProperty('--chance', Math.min(100, Math.max(0, row.chance)) + '%')
-        const [a, b] = row.ranges[difficulty].map((v) => Math.floor(v * row.multiplier))
-        const disabled = row.chance < 1 || !b
-        result.textContent = disabled
-          ? !b
-            ? 'Количество 0'
-            : row.chance > 0
-              ? 'Шанс меньше 1%'
-              : 'Отключено'
-          : (a === b ? a : a + '–' + b) +
-            (row.ammo ? ' патр.' : ' попыт.') +
-            (row.chance % 1 ? ' · ' + Math.floor(row.chance) + '%' : '')
-        card.classList.toggle('off', disabled)
-      }
-      function number(parent, label, target, key, max, step = 1) {
-        const n = lv(parent, 'input')
-        n.type = 'number'
-        n.min = 0
-        n.step = step
-        n.max = max
-        n.value = target[key]
-        n.title = label
-        n.setAttribute('aria-label', label + ' · ' + row.id)
-        n.oninput = () => {
-          target[key] = n.valueAsNumber
+    const visible = new Set()
+    for (const row of model.cards.values()) {
+      const range = row.ranges[difficulty]
+      if (row.chance < 1 || Math.floor(range[1] * row.multiplier) < 1) continue
+      visible.add(row.id)
+      const card = lv(cards, 'div', '', 'boxCard')
+      boxPicture(card, row.id)
+      boxStepper(card, 'Шанс', row.chance, 0, 100, (n) => {
+        row.chance = n
+        update()
+      })
+      const limits = lv(card, 'div', '', 'boxRange')
+      lv(limits, 'small', 'От')
+      boxNumber(limits, 'Минимум', range[0], 0, 65535, (n) => {
+        range[0] = n
+        update()
+      })
+      lv(limits, 'small', 'до')
+      boxNumber(limits, 'Максимум', range[1], 0, 65535, (n) => {
+        range[1] = n
+        update()
+      })
+      const result = lv(card, 'small', '', 'boxResult')
+      const settings = lv(card, 'details')
+      lv(settings, 'summary', 'Множитель локации')
+      const mult = lv(settings, 'label', '×')
+      boxNumber(
+        mult,
+        'Множитель локации',
+        row.multiplier,
+        0,
+        65535,
+        (n) => {
+          row.multiplier = n
           update()
-        }
-        return n
+        },
+        'any',
+      )
+      lv(
+        settings,
+        'small',
+        model.location +
+          ' · ×1 сохраняет количество, ×2 удваивает его для всех наборов.' +
+          (model.location !== level ? ' Общая настройка для нескольких локаций.' : ''),
+      )
+      function update() {
+        card.style.setProperty('--chance', row.chance + '%')
+        const [a, b] = range.map((v) => Math.floor(v * row.multiplier))
+        result.textContent =
+          a > b
+            ? 'Проверьте диапазон'
+            : !b || row.chance < 1
+              ? 'Отключено'
+              : (a === b ? a : a + '–' + b) +
+                (row.ammo ? ' патр. за раз' : ' попыт.') +
+                (row.chance % 1 ? ' · ' + Math.floor(row.chance) + '%' : '')
       }
-      const decrease = lvButton(chance, '−', () => adjust(-1))
-      const percent = number(chance, 'Шанс', row, 'chance', 100, 'any')
-      const increase = lvButton(chance, '+', () => adjust(1))
-      decrease.title = 'Уменьшить шанс'
-      increase.title = 'Увеличить шанс'
-      function adjust(delta) {
-        percent.value = Math.min(100, Math.max(0, +(+percent.value + delta).toFixed(6)))
-        percent.dispatchEvent(new Event('input', { bubbles: true }))
-      }
-      chance.append('%')
-      number(range, 'Минимум', row.ranges[difficulty], 0, 65535)
-      range.append('–')
-      number(range, 'Максимум', row.ranges[difficulty], 1, 65535)
-      number(mult, 'Множитель локации', row, 'multiplier', 65535, 'any')
-      mult.append('на карте')
       update()
     }
-    for (const row of model.cards.values()) draw(row)
-    blocked.hidden = !unavailable.children.length
-    hiddenTitle.textContent = 'Не выпадает · ' + unavailable.children.length
-    if (!cards.children.length) lv(cards, 'small', 'На этой сложности и локации нет доступной добычи')
-    const add = lvButton(body, '+ Добавить предмет', () => {
-      add.hidden = true
-      const pick = lv(body, 'div', '', 'boxBody')
-      const search = lv(pick, 'input')
-      search.type = 'search'
-      search.placeholder = 'Название или секция'
-      lvButton(pick, 'Закрыть', () => {
-        pick.remove()
-        add.hidden = false
-      })
-      const choices = lv(pick, 'div', '', 'boxCards')
-      const options = inventoryOptions().filter((o) => !model.cards.has(o.cls.toLowerCase()))
-      function filter() {
-        choices.replaceChildren()
-        const q = search.value.trim().toLowerCase()
-        for (const { cls, title } of options) {
-          if (!(cls + ' ' + title).toLowerCase().includes(q)) continue
-          const b = lvButton(choices, '', () => {
-            model.add(cls.toLowerCase())
-            render()
-            notify()
-            const last = host.querySelector('.boxCard:last-child')
-            last?.scrollIntoView({ block: 'nearest' })
-            last?.querySelector('input')?.focus()
-          })
-          picture(b, cls)
-          lv(b, 'small', cls)
-        }
-        if (!choices.children.length) lv(choices, 'small', 'Нет подходящих предметов')
-      }
-      search.oninput = filter
-      search.onkeydown = (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault()
-          choices.querySelector('button')?.click()
-        }
-      }
-      filter()
-      search.focus()
-    })
+    if (!visible.size) lv(body, 'small', 'Для этой сложности и локации набор пуст.')
+    boxPicker(
+      body,
+      (id) => visible.has(id),
+      (id) => {
+        const row = model.add(id)
+        model.cards.delete(id)
+        model.cards.set(id, row)
+        if (!row.ranges[difficulty][1]) row.ranges[difficulty] = [1, 1]
+        if (Math.floor(row.ranges[difficulty][1] * row.multiplier) < 1) row.multiplier = 1
+        body.remove()
+        drawGroup()
+        notify()
+        focusLast()
+      },
+    )
   }
-  async function sync() {
-    const key = boxCommunity(input.value)
-    if (active === key && key) {
-      lastText = input.value
-      return
-    }
-    if (model?.changed().length && active !== key) {
-      input.value = lastText
-      if (!host.querySelector('.boxNotice'))
-        lv(host, 'small', 'Сначала примените изменения добычи, затем меняйте тип ящика.', 'boxNotice')
-      return
-    }
-    lastText = input.value
-    active = key
-    model = null
-    host.hidden = !key
-    grid.hidden = info.hidden = !!key
-    if (!key) {
-      if (/^[ \t]*community[ \t]*=/im.test(input.value)) {
-        host.hidden = false
-        host.textContent = 'Задан список items. Игра выдаёт его вместо случайной добычи.'
-      }
-      return
-    }
-    picker.hidden = true
-    host.textContent = 'Чтение таблиц добычи…'
-    try {
-      const docs = new Map(),
-        errors = new Set()
-      await logicTree('config/misc/ph_box_generic.ltx', docs, errors)
-      if (!host.isConnected || active !== key) return
-      check(!errors.size, [...errors].join(' · '))
-      model = boxLootModel(docs, key, level)
-      render()
-    } catch (e) {
-      if (active === key) host.textContent = e.message
-    }
-  }
-  form.boxLoot = {
-    dirty: () => !!model?.changed().length,
+  $('fields').boxLoot = {
+    dirty: () => mode === 'random' && !!model?.changed().length,
     prepare() {
-      if (!model?.changed().length) return []
+      check(stash || mode !== 'random' || group, 'Выберите набор случайной добычи')
+      if (mode !== 'random' || !model?.changed().length) return []
       check(local && directory, 'Для изменения таблиц добычи подключите папку игры')
       return model.prepare()
     },
   }
-  input.addEventListener('input', sync)
-  input.addEventListener('change', sync)
-  sync()
+  input.addEventListener('input', reset)
+  reset()
 }

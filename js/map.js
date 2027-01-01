@@ -1271,8 +1271,10 @@ function properties(it, restored = {}) {
     form.append(change)
   }
   const groups = blocks(v.custom_data)
+  const container = r.cls === 'inventory_box' || /INVBOX/.test(settingsFor(catalog, r.cls).class || '')
+  const lootSection = r.fields.has('custom_data') && (container ? 'spawn' : it.kind === 2 || groups.drop_box ? 'drop_box' : '')
   const sections = {
-    spawn: 'Содержимое рюкзака · [spawn]',
+    spawn: container ? 'Содержимое тайника' : 'Содержимое рюкзака · [spawn]',
     drop_box: '[drop_box] · Содержимое ящика',
   }
   const picker = document.createElement('details')
@@ -1293,13 +1295,17 @@ function properties(it, restored = {}) {
     editor.replaceWith(section)
     section.append(title, editor)
     input.setAttribute('aria-label', label)
-    if (key === 'spawn' || key === 'drop_box') inventoryPanel(input, key, label, restored[key] ?? value)
+    if (key === lootSection || (key === 'drop_box' && !container)) {
+      input.value = restored[key] ?? value
+      mountBoxLoot(input, container)
+    } else if (key === 'spawn' || key === 'drop_box') inventoryPanel(input, key, label, restored[key] ?? value)
     else editor.firstChild.remove()
     return input
   }
   for (const [key, label] of Object.entries(sections)) {
     const value = groups[key]?.value || ''
-    if (value || Object.hasOwn(restored, key)) {
+    if (lootSection && key !== lootSection && !value && !Object.hasOwn(restored,key)) continue
+    if (key === lootSection || value || Object.hasOwn(restored, key)) {
       sectionField(key, label, value)
       continue
     }
@@ -1368,7 +1374,10 @@ function properties(it, restored = {}) {
             !/^[ \t]*END[ \t]*$/m.test(input.value) && !Object.keys(blocks(input.value)).length,
             'В поле «' + sections[key] + '» укажите только содержимое секции без основного заголовка и END.',
           )
-          if (part) patches.push({ ...part, text: '\n' + input.value + '\n' })
+          if (part && key === lootSection && !input.value.trim()) {
+            const data = visual?.inline ?? v.custom_data
+            patches.push({start:data.lastIndexOf('\n', part.start - 1)+1, end:part.end, text:''})
+          } else if (part) patches.push({ ...part, text: '\n' + input.value + '\n' })
           else additions.push('[' + key + ']\n' + input.value.trimEnd())
         } else changes[key] = input.value
       }

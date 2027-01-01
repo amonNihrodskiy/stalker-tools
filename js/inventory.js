@@ -46,7 +46,6 @@ function inventoryPanel(input, key, label, initial) {
   const picker = inventoryPicker(change)
   panel.append(heading, grid, info, picker, editor)
   input.value = initial
-  if (key === 'drop_box') mountBoxLoot(panel, input, grid, info, picker)
   function change(cls, amount) {
     clearTimeout(timer)
     input.value = changeStack(key, input.value, cls, amount)

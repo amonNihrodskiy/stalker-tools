@@ -611,3 +611,78 @@ body dialog#properties {
 .boxBody details .boxCards {
   padding: 8px;
 }
+.boxLoot .boxPresets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+  gap: 6px;
+  padding: 8px;
+}
+.boxPresets small {
+  display: block;
+  margin-top: 5px;
+  font-size: 10px;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+.boxPresets [aria-pressed='true'] {
+  background: var(--active);
+  border-color: var(--gold);
+  color: var(--accent);
+}
+.boxLoot .boxCards {
+  grid-template-columns: repeat(auto-fill, minmax(min(178px, 100%), 1fr));
+  gap: 10px;
+}
+.boxLoot .boxCard {
+  position: relative;
+  padding: 12px;
+  gap: 8px;
+  grid-template-rows: 58px minmax(32px, 1fr);
+  border-radius: 7px;
+  align-content: start;
+  background:
+    linear-gradient(to right, var(--gold) var(--chance, 0%), transparent 0) left bottom / 100% 3px no-repeat,
+    linear-gradient(160deg, var(--card), var(--well));
+}
+.boxLoot .boxPicture {
+  height: 58px;
+  background: radial-gradient(ellipse, var(--active), transparent 72%);
+}
+.boxCard .boxPicture canvas {
+  max-height: 56px;
+  filter: drop-shadow(0 3px 3px #0006);
+}
+.boxCard .boxDelete {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  min-height: 24px;
+  padding: 1px;
+  width: 24px;
+}
+.boxCard .boxDelete:hover {
+  color: #ee7658;
+}
+.boxCard .boxRange small {
+  font: 12px sans-serif;
+}
+.boxLoot .boxCard details {
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+}
+.boxLoot .boxCard summary {
+  font-size: 11px;
+  text-align: center;
+  padding: 4px;
+  background: transparent;
+  color: var(--dim);
+}
+.boxCard .boxResult {
+  color: var(--accent);
+  font-weight: bold;
+}
+.boxCard:has(details[open]) {
+  align-self: start;
+}
