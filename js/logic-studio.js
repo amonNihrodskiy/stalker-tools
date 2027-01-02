@@ -638,6 +638,24 @@ function openLogicStudio(it, dlg, seed) {
         'Нужна интерактивная модель соответствующего типа. Для кодового замка подходит physics\\door\\codedoor_key.',
       )
   }
+  function sleepChoice(parent, role, shift) {
+    const box = el(parent, 'div')
+    box.style.flexBasis = '100%'
+    el(box, 'small', 'Поза сна')
+    const pair = el(box, 'div', '', 'campTabs')
+    const key = shift + 'Seated'
+    function paint() {
+      box.hidden = role[shift] !== 'sleep'
+      for (const [i, button] of [...pair.children].entries())
+        button.setAttribute('aria-pressed', String(i === Number(!!role[key])))
+    }
+    sleepPoses.forEach((label, i) => btn(pair, label, () => {
+      role[key] = i === 1
+      paint()
+    }))
+    paint()
+    return paint
+  }
   function roleChoice(parent, opts, value, change, help = {}) {
     const glyph = {
       same: '↻',
@@ -749,11 +767,13 @@ function openLogicStudio(it, dlg, seed) {
                 note.textContent = help[v]
                 simulation.hidden = v === 'same'
                 if (den) settings.hidden = v !== 'home'
+                else updateSleep()
               },
               help,
             )
             control.setAttribute('aria-label', r.name + (day ? ' · День' : ' · Ночь'))
             const note = el(block, 'small', help[r[shift]])
+            const updateSleep = !den && sleepChoice(block, r, shift)
             const simulation = el(block, 'div', '', 'campSimulation')
             simulation.hidden = r[shift] === 'same'
             const buttons = el(simulation, 'div', '', 'campTabs')
@@ -803,10 +823,16 @@ function openLogicStudio(it, dlg, seed) {
           el(line, 'span', 'Маршрут мутанта')
           continue
         }
-        el(line, 'span', byInfo ? 'До' : 'День')
-        roleChoice(line, opts, r.day, (v) => (r.day = v))
-        el(line, 'span', byInfo ? 'После' : 'Ночь')
-        roleChoice(line, { same: byInfo ? 'Без смены' : 'Как днём', ...opts }, r.night, (v) => (r.night = v))
+        for (const shift of ['day', 'night']) {
+          const day = shift === 'day'
+          el(line, 'span', byInfo ? (day ? 'До' : 'После') : (day ? 'День' : 'Ночь'))
+          const choices = day ? opts : { same: byInfo ? 'Без смены' : 'Как днём', ...opts }
+          roleChoice(line, choices, r[shift], (value) => {
+            r[shift] = value
+            updateSleep()
+          })
+          const updateSleep = sleepChoice(line, r, shift)
+        }
       }
       if (human) {
         const more = el(side, 'details')

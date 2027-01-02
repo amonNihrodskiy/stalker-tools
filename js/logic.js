@@ -1,3 +1,5 @@
+const sleepPoses = ['Спать лёжа', 'Дремать сидя']
+
 // SoC expands relative job paths with the smart terrain's name.
 function logicPlan({ name, camp, roles, mode, flag, delay, condition, hit, death }) {
   const paths = [],
@@ -47,7 +49,8 @@ function logicPlan({ name, camp, roles, mode, flag, delay, condition, hit, death
       body = 'center_point = ' + center + '\npath_walk = ' + route('path_walk') + '\nradius = 2'
     } else if (kind === 'sleep') {
       scheme = 'sleeper'
-      body = 'path_main = ' + route('path_main') + '\nwakeable = true'
+      // xr_sleeper selects the sit animation when wakeable is true.
+      body = 'path_main = ' + route('path_main') + '\nwakeable = ' + (role[shift + 'Seated'] === true)
     } else if (kind === 'home') {
       scheme = 'mob_home'
       const { min, max, aggressive } = role[shift + 'Home']

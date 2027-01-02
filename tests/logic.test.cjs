@@ -233,3 +233,17 @@ test('camp search label survives binary compilation without changing the engine 
   assert.equal(campComment('  '), '')
   assert.throws(() => campComment('Мост\n[logic]'))
 })
+
+test('sleep defaults to lying down and supports independent seated shifts for NPCs and camps', () => {
+  for (const camp of [false, true]) {
+    const role = { name: 'esc_mark', day: 'guard', night: 'sleep' }
+    const build = () => logicPlan({ name, camp, roles: [role] })[camp ? 'ltx' : 'logic']
+    assert.match(build(), /path_main = .*_night_main\nwakeable = false/)
+    role.nightSeated = true
+    role.day = 'sleep'
+    assert.match(build(), /_day_main\nwakeable = false[\s\S]*_night_main\nwakeable = true/)
+    role.daySeated = true
+    role.night = 'same'
+    assert.match(build(), /_day_main\nwakeable = true/)
+  }
+})

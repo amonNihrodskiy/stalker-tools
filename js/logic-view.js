@@ -418,7 +418,7 @@ const lvNames = {
   snd: 'Звук',
   light_on: 'Фонари',
   usable: 'Доступность',
-  wakeable: 'Можно разбудить',
+  wakeable: 'Поза сна',
   radius: 'Радиус',
   timeout: 'Задержка',
   point: 'Точка выхода',
@@ -815,6 +815,19 @@ function logicEditField(parent, field, change, sections, camp, section, origin) 
       val,
       set,
     )
+  } else if (key === 'wakeable' && /^(true|false|0|1|yes|no)$/i.test(val)) {
+    const pair = lv(area, 'div', '', 'lvPair')
+    pair.setAttribute('role', 'group')
+    pair.setAttribute('aria-label', name)
+    const initial = /^(true|1|yes)$/i.test(val)
+    sleepPoses.forEach((label, i) => {
+      const seated = i === 1
+      const button = lvButton(pair, label, () => {
+        for (const b of pair.children) b.setAttribute('aria-pressed', String(b === button))
+        set(seated === initial ? val : String(seated))
+      })
+      button.setAttribute('aria-pressed', String(seated === initial))
+    })
   } else if (/^(true|false)$/i.test(val)) {
     const pair = lv(area, 'div', '', 'lvPair')
     pair.setAttribute('role', 'group')
