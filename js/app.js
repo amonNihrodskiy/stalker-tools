@@ -126,12 +126,13 @@ function updateBuildState() {
   if (compiling) return
   const compiled = project?.compiledVersion !== undefined
   const saved = compiled && project.compiledVersion === spawnVersion()
-  const changed = compiled ? !saved : spawnDirty()
+  const repairs = project?.traderRepairs?.length
+  const changed = compiled ? !saved : spawnDirty() || repairs
   $('build').disabled = !project || !changed
   if (saved) buildNotice(project.compiledMessage, 'saved')
   else if (!project || !changed) buildNotice('', 'clean')
   else if ($('buildNotice').dataset.state !== 'error' || project.failedVersion !== spawnVersion())
-    buildNotice('Не забудьте сохранить перед закрытием', 'reminder')
+    buildNotice(repairs ? 'Соберите all.spawn для исправления профилей НПС · ' + repairs : 'Не забудьте сохранить перед закрытием', 'reminder')
 }
 function summary() {
   $('spawnJournal').hidden = !project

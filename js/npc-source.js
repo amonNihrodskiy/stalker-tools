@@ -349,7 +349,44 @@ class NpcSource {
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
   }
-  async save(path, result, keep = new Set()) {
+  // CCharacterInfo resolves [profiles] files before looking up the specific character.
+  async profileWrite(id) {
+    check(/^[\w.:-]+$/.test(id), 'Недопустимый ID профиля')
+    const system = decodeConfig(await this.read('config/system.ltx'))
+    const files = logicField(logicDocument(system), 'profiles', 'files')
+    check(files, 'В system.ltx не задан список [profiles] files')
+    const paths = new Set(files.split(',').map(s => s.trim().toLowerCase().replaceAll('\\', '/')
+      .replace(/^gameplay\//, '').replace(/\.xml$/, '')).filter(Boolean).map(s => 'config/gameplay/' + s + '.xml'))
+    let target, linked = false
+    for (const path of paths) {
+      check(this.paths.has(path), 'Не найден файл профилей · ' + path)
+      const doc = NpcXml.open(await this.read(path))
+      for (const ref of includedProfiles(doc.text, path)) paths.add(ref)
+      for (const root of doc.roots) {
+        if (doc.roots.length === 1 && !root.single && root.name !== 'character' &&
+            (!target || path === 'config/gameplay/npc_profile.xml')) target = { path, doc, root }
+        for (const node of root.name === 'character' ? [root] : root.children) {
+          if (node.name !== 'character') continue
+          const key = node.tag.match(/\sid\s*=\s*["']([^"']+)["']/)?.[1]
+          if (key?.toLowerCase() !== id.toLowerCase()) continue
+          const ref = node.children.find(n => n.name === 'specific_character')
+          check(!linked && key === id && ref && doc.text.slice(ref.body, ref.close).trim() === id,
+            'ID ' + id + ' уже занят другим профилем · ' + path)
+          linked = true
+        }
+      }
+    }
+    if (linked) return null
+    check(target, 'Не найден общий XML для профилей НПС')
+    const { path, doc, root } = target
+    check(!project?.logicFiles?.has(path), 'Сначала сохраните изменения в ' + path)
+    const nl = doc.text.includes('\r\n') ? '\r\n' : '\n'
+    const block = ['\t<character id="' + id + '">', '\t\t<specific_character>' + id + '</specific_character>',
+      '\t</character>', ''].join(nl)
+    const text = doc.text.slice(0, root.close) + nl + block + doc.text.slice(root.close)
+    return { path, before: doc.bytes, after: NpcXml.open(NpcXml.encode(text, doc.encoding)).bytes }
+  }
+  async save(path, result, keep = new Set(), profileId = null) {
     const death = keep.size ? this.death : null
     if (keep.size && !death) throw Error('Нет файла с секцией [keep_items]')
     const patch = death && NpcSupplies.keep(death.bytes, keep)
@@ -364,6 +401,10 @@ class NpcSource {
       await verify(handle, old.bytes, 'XML изменён другой программой. Запись отменена. Перечитайте папку.')
       const translations=result.translations || []
       const writes=translations.map(t=>({path:t.path, before:t.old.bytes, after:t.result.bytes}))
+      if (profileId) {
+        const profile = await this.profileWrite(profileId)
+        if (profile) writes.push(profile)
+      }
       if (death) writes.push({path:death.path,before:death.bytes,after:patch.bytes})
       const done=[]
       try {

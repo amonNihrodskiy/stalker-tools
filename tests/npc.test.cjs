@@ -219,3 +219,23 @@ test('Faction names use bare IDs, preserve CP1251 and escape XML', () => {
   assert.ok(updated.text.includes('Долг &amp; мир'))
   assert.equal(updated.text.match(/<string id=/g).length,2)
 })
+
+test('specific NPC uses a direct profile in the configured registry without duplicating IDs', async () => {
+  const Source = Function('check', 'NpcXml', 'project', 'local', 'defaultSource',
+    ['catalog', 'logic-docs', 'npc-source'].map(k => fs.readFileSync(__dirname + '/../js/' + k + '.js', 'utf8')).join('\n') +
+    '\nreturn NpcSource')((ok, msg) => { if (!ok) throw Error(msg) }, xml, null, true)
+  const path = 'config/gameplay/mod_profiles.xml'
+  const src = new Source(new Map())
+  src.paths.set(path, path)
+  src.root.set('config/system.ltx', new Blob(['[profiles]\r\nfiles = mod_profiles']))
+  const original = '<xml>\r\n<!-- Профили --><character id="random"><class>stalker</class></character>\r\n</xml>'
+  src.root.set(path, new Blob([xml.encode(original, 'windows-1251')]))
+  const change = await src.profileWrite('esc_mark')
+  assert.equal(change.path, path)
+  const updated = xml.open(change.after)
+  assert.ok(updated.text.includes('<!-- Профили -->'))
+  assert.ok(updated.text.includes('<character id="esc_mark">\r\n\t\t<specific_character>esc_mark</specific_character>'))
+  src.root.set(path, new Blob([change.after]))
+  assert.equal(await src.profileWrite('esc_mark'), null)
+  await assert.rejects(src.profileWrite('random'), /занят/)
+})

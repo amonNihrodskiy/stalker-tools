@@ -299,7 +299,7 @@ async function npcModelParts(source, path, images = source) {
           : NpcXml.build(doc, person, values, copyId)
       })
       const extra = pendingKeep.size ? ' + ' + src.death.path : ''
-      await src.save(file.value, result, pendingKeep)
+      await src.save(file.value, result, pendingKeep, copyId)
       doc = result
       publishNpc(file.value, doc.people[i], src)
       refreshCounts()
@@ -371,7 +371,7 @@ async function npcModelParts(source, path, images = source) {
 
     'ID персонажа': 'Уникальный код профиля для спавна и скриптов. Задаётся при создании или копировании. У готового НПС он закреплён, чтобы ссылки продолжали работать.',
     'Имя': 'Введите своё имя или нажмите «Случайное». Игра подберёт имя из выбранного набора при создании НПС. Звание в генераторе не меняет ранг и группировку.',
-    'Класс': 'Связывает профиль с описанием персонажа в npc_profile.xml. Изменение класса может повлиять на подбор случайных НПС.',
+    'Класс': 'Класс используется для подбора случайных НПС. Для спавна конкретного персонажа по ID создаётся отдельный профиль.',
     'Группировка': 'Определяет союзников и противников. Отношения между группировками задаются в game_relations.ltx.',
     'Ранг': 'Числовой показатель опыта. Чем он выше, тем опытнее сталкер. Пороги званий зависят от мода. Кнопки подставляют примерные значения, число можно исправить.',
     'Репутация': 'Как окружающие оценивают персонажа. Отрицательная — дурная слава, 0 — нейтральная, положительная — хорошая. Точные границы задаёт мод.',
@@ -737,6 +737,23 @@ async function npcModelParts(source, path, images = source) {
     id.readOnly = copyId === undefined
     id.oninput = () => { copyId = id.value; controls() }
     field(form, 'class', 'Класс', all().map(p => p.values.class))
+    if (copyId === undefined && src.root.kind === 'directory') {
+      btn(basic, 'Проверить профиль для спавна', async () => {
+        if (busy || dirty()) return message('Сначала сохраните изменения НПС')
+        try {
+          busy = panel.inert = true
+          await allow(src.root, 'readwrite')
+          const link = await src.profileWrite(person.id)
+          if (!link) return message('Профиль уже подключён · ' + person.id)
+          if (!(await compassPrompt('Создать профиль «' + person.id + '» в ' + link.path + '?', 'Создать'))) return
+          await LevelImport.commit(src.root, {
+            before: new Map([[link.path, link.before]]), writes: new Map([[link.path, link.after]]),
+          }, () => {})
+          message('Профиль подключён · ' + person.id)
+        } catch (e) { message(e) }
+        finally { busy = panel.inert = false }
+      })
+    }
     localized(basic, 'bio', 'Биография')
     const skills = section(left, 'Положение в Зоне')
     scale(skills, 'rank', 'Ранг', [['Новичок',0],['Опытный',300],['Ветеран',600],['Мастер',900]])

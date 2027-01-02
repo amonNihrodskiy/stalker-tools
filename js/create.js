@@ -48,8 +48,8 @@ function freshPacket(spec, active) {
   if (human)
     state.push(
       ...int(0),
+      0, // empty specific_character precedes the four trader flags bytes
       ...int(1),
-      0,
       ...string(profile),
       ...int(-1),
       ...int(0x80000001),

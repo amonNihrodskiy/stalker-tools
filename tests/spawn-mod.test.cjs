@@ -57,3 +57,30 @@ test('nonempty client data precedes the spawn ID and survives edits', () => {
   assert.equal(row(parse(edited)).fields.get('position').value, '2,3,4')
   assert.throws(() => parse(edited.slice(0, -1)), /Оборван блок/)
 })
+
+test('OGSR reads the full esc_mark ID after specific_character and four flag bytes', () => {
+  const npc = freshPacket({ kind: 'human', cls: 'stalker', profile: 'esc_mark', visual: 'actors\\test' })
+  const offset = npc.fields.get('money').end
+  // Read independently of the editor parser, in CSE_ALifeTraderAbstract::STATE_Read order.
+  function engineProfile(bytes) {
+    const start = bytes.indexOf(0, offset) + 1 + 4
+    return new TextDecoder().decode(bytes.subarray(start, bytes.indexOf(0, start)))
+  }
+  assert.deepEqual([...npc.raw.slice(offset, offset + 5)], [0, 1, 0, 0, 0])
+  assert.equal(engineProfile(npc.raw), 'esc_mark')
+  const broken = npc.raw.slice()
+  broken.set([1, 0], offset)
+  assert.equal(engineProfile(broken), 'sc_mark')
+  const project = parse(broken)
+  assert.equal(row(project).fields.get('character_profile').value, 'esc_mark')
+  assert.equal(row(project).fields.get('trader_flags').value, '0x1')
+  const fixed = assemble(project, new Map())
+  assert.equal(engineProfile(broken), 'sc_mark')
+  assert.deepEqual(fixed, npc.raw)
+  assert.equal(parse(fixed).traderRepairs.length, 0)
+  const r = row(project)
+  const text = renderSection(r).replace('specific_character = ', 'specific_character = esc_mark')
+  const explicit = assemble(project, new Map([[r, text]]))
+  assert.equal(engineProfile(explicit), 'esc_mark')
+  assert.equal(row(parse(explicit)).fields.get('specific_character').value, 'esc_mark')
+})

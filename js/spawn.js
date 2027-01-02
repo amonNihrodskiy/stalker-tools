@@ -10,9 +10,11 @@ function check(ok, msg = 'Повреждённый файл или неподд�
   if (!ok) throw Error(msg)
 }
 function parse(bytes, vertices = null) {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
+  const originalBytes = bytes
+  let view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
   const u = (i) => view.getUint32(i, true),
     short = (i) => view.getUint16(i, true)
+  const traderRepairs = []
   let section = 'заголовок'
   function chunks(range) {
     check(range, 'Нет блока · ' + section)
@@ -157,10 +159,24 @@ function parse(bytes, vertices = null) {
     }
     let base = alifeAt(start) ? start : null
     if (base === null || last - update - 4 >= 52) {
-      const profile = afterString(start + 8)
+      // Previous COMPASS v118 packets wrote flags=1 before an empty specific_character.
+      const specificEnd = afterString(start + 4)
+      const legacy = !modern && start + 9 < end && u(start + 4) === 1 && bytes[start + 8] === 0
+      const profile = legacy ? start + 9 : specificEnd < 0 ? -1 : specificEnd + 4
       const stats = afterString(profile)
       const candidate = stats < 0 ? -1 : afterString(stats + 12)
-      if (alifeAt(candidate)) base = candidate
+      if (alifeAt(candidate)) {
+        base = candidate
+        if (legacy) {
+          // Retain the unmodified input for backup and disk conflict checks.
+          if (bytes === originalBytes) {
+            bytes = new Uint8Array(bytes)
+            view = new DataView(bytes.buffer)
+          }
+          bytes.set([0, 1], start + 4)
+          traderRepairs.push(start + 4)
+        }
+      }
     }
     const human = base !== null && base !== start
     const level = base === null ? undefined : byVertex(short(base))
@@ -197,8 +213,8 @@ function parse(bytes, vertices = null) {
     function trader() {
       group('cse_alife_trader_abstract')
       int('money')
-      flag('trader_flags')
       str('specific_character')
+      flag('trader_flags')
       str('character_profile')
       int('community_index')
       int('rank')
@@ -479,7 +495,8 @@ function parse(bytes, vertices = null) {
     objects: objects.size,
     paths: paths.size,
     stock,
-    bytes,
+    bytes: originalBytes,
+    traderRepairs,
     vertices,
     table,
     version,
@@ -867,6 +884,7 @@ function assemble(project, drafts) {
   }
   const bytes = project.bytes.slice(),
     view = new DataView(bytes.buffer)
+  for (const pos of project.traderRepairs || []) bytes.set([0, 1], pos)
   let length = bytes.length
   for (const { pos, end, data, sizes } of changes) {
     const delta = data.length - (end - pos)
