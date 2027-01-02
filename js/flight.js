@@ -1689,7 +1689,7 @@
             } catch (err) {
               status.textContent = err.message
             }
-        }
+        } else if (e.button === 0 && (routeSelection || selectedPoints.size)) selectPoints([])
         return
       }
       if (mode || placing) {

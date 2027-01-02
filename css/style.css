@@ -683,9 +683,6 @@ textarea {
 #destCoords {
   font: 14px monospace;
 }
-.routes .filters .row {
-  display: none;
-}
 .routeRow {
   display: flex;
   width: 100%;

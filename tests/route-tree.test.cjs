@@ -30,3 +30,31 @@ test('shared routes are not attributed to an arbitrary NPC', () => {
   }))
   assert.equal(routeOwners(npcs, new Set(['shared']))('shared'), null)
 })
+
+test('bulk visibility affects all points on the current level independently of search and object filters', () => {
+  const hidden = new Set(['other:1'])
+  const routes = [{ points: [{ viewKey: 'a' }, { viewKey: 'b' }] }, { points: [{ viewKey: 'c' }] }]
+  const list = { scrollTop: 120 }
+  const toggle = Function(
+    'project',
+    'routes',
+    '$',
+    'filterRoutes',
+    'hidden',
+    fs.readFileSync(__dirname + '/../js/route-tree.js', 'utf8') +
+      ';routeView().hidden = hidden; return setAllRoutesVisible',
+  )(
+    {},
+    routes,
+    () => list,
+    () => {
+      list.scrollTop = 0
+    },
+    hidden,
+  )
+  toggle(false)
+  assert.deepEqual([...hidden], ['other:1', 'a', 'b', 'c'])
+  toggle(true)
+  assert.deepEqual([...hidden], ['other:1'])
+  assert.equal(list.scrollTop, 120)
+})

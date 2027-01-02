@@ -755,7 +755,7 @@ dialog.boxDialog {
   color: var(--accent);
 }
 
-#categories .routeBranch {
+#categories .routeChildren .routeBranch {
   gap: 4px;
   padding: 3px 3px 3px 0;
   min-height: 32px;

@@ -382,7 +382,9 @@ function routeDown(e) {
     }
   if (hit && e.shiftKey) return togglePoints([hit.p])
   if (hit) selectRoute(hit.t, hit.p)
-  else if (selectedPoints.size) selectPoints([])
+  else if (e.button === 0) return panOrPick(canvas, e, panMap, () => {
+    if (routeMode() && (routeSelection || selectedPoints.size)) selectPoints([])
+  })
   canvas.setPointerCapture(e.pointerId)
   routeGesture = { x: e.offsetX, y: e.offsetY, hit, origin: hit?.p.xyz }
 }

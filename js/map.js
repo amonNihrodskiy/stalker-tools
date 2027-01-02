@@ -153,6 +153,8 @@ function syncMap(keepWorld = false) {
     b.setAttribute('aria-label', b.title)
   }
   $('mapPanel').classList.toggle('routes', routeMode())
+  $('all').title = routeMode() ? 'Показать все точки локации' : 'Показать все категории'
+  $('none').title = routeMode() ? 'Скрыть все точки локации' : 'Скрыть все категории'
   $('find').placeholder = 'Название, имя или ID'
   if (routeMode() && ['scale','stretch','rotate'].includes(modeTool)) document.querySelector('[data-tool=pick]').click()
   $('mapMode').disabled = false
@@ -974,6 +976,7 @@ canvas.ondblclick = (e) => {
   if (it && modeTool === 'pick') properties(it)
 }
 $('all').onclick = () => {
+  if (routeMode()) return setAllRoutesVisible(true)
   typeFilters.clear()
   squadHidden = false
   squadOff.clear()
@@ -981,6 +984,7 @@ $('all').onclick = () => {
   categories()
 }
 $('none').onclick = () => {
+  if (routeMode()) return setAllRoutesVisible(false)
   typeFilters.clear()
   squadHidden = true
   kinds.forEach((_, i) => hiddenKinds.add(i))

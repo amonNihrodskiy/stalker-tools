@@ -73,6 +73,21 @@ function groupRoutes(list) {
   return sorted
 }
 
+function setRouteVisibility(hidden, points, visible) {
+  for (const p of points) {
+    if (visible) hidden.delete(p.viewKey)
+    else hidden.add(p.viewKey)
+  }
+}
+
+function setAllRoutesVisible(visible) {
+  const { hidden } = routeView()
+  for (const route of routes) setRouteVisibility(hidden, route.points, visible)
+  const scroll = $('categories').scrollTop
+  filterRoutes()
+  $('categories').scrollTop = scroll
+}
+
 function routeTree(groups, query, change) {
   const list = $('categories')
   list.replaceChildren()
@@ -97,22 +112,25 @@ function routeTree(groups, query, change) {
         else expanded.delete(id)
         expand(!children.hidden)
       })
-    const box = lv(head, 'input')
+    const container = action ? head : lv(head, 'label')
+    const box = lv(container, 'input')
     box.type = 'checkbox'
     box.setAttribute('aria-label', title)
     controls.push([box, points])
     box.onchange = () => {
-      for (const p of points) {
-        if (box.checked) hidden.delete(p.viewKey)
-        else hidden.add(p.viewKey)
-      }
+      setRouteVisibility(hidden, points, box.checked)
       sync()
     }
-    if (icon !== undefined) head.append(categoryIcon(icon))
-    const text = lvButton(head, title, action || (() => arrow.click()))
-    text.className = 'routeTitle'
-    text.title = title
-    if (id) lv(head, 'small', String(points.length))
+    if (icon !== undefined) {
+      box.style.setProperty('--check-color', kinds[icon][1])
+      container.append(categoryIcon(icon))
+    }
+    if (action) {
+      const text = lvButton(container, title, action)
+      text.className = 'routeTitle'
+      text.title = title
+    } else lv(container, 'span', title)
+    if (id) lv(container, 'small', String(points.length))
     const children = id && lv(parent, 'div', '', 'filterTypes routeChildren')
     function expand(collapsed) {
       children.hidden = collapsed
@@ -139,7 +157,7 @@ function routeTree(groups, query, change) {
     matched.push(...subset)
     const key = fileName('way') + ':' + (owner?.r.id ?? 'other')
     const root = row(
-      list,
+      lv(list, 'div'),
       title,
       group.routes.flatMap((t) => t.points),
       key,
