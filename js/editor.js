@@ -393,6 +393,14 @@ function cloneRow(template, file, initial) {
 async function placeObject(e, hit) {
   const x = hit?.[0] ?? cx + (e.offsetX - canvas.clientWidth / 2) / scale,
     z = hit?.[2] ?? cz - (e.offsetY - canvas.clientHeight / 2) / scale
+  if (placing?.routeName) {
+    try {
+      placeFirstPoint(placing.routeName, x, z, hit?.[1])
+    } catch (error) {
+      $('placementText').textContent = error.message
+    }
+    return
+  }
   let near,
     dist = Infinity
   for (const it of items) {

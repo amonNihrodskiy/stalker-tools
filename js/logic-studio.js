@@ -1472,7 +1472,7 @@ function openLogicStudio(it, dlg, seed) {
 
         $('properties').close()
         for (const o of items) if (updates.has(o.r)) refreshItem(o)
-        $('way').disabled = !entries('way').length
+        $('way').disabled = false
         $('way').textContent = 'Маршруты · ' + entries('way').length
         if (created) revealItem(created)
         refreshAfterEdit(created?.r || it.r)

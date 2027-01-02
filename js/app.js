@@ -270,7 +270,7 @@ function entries(type) {
   return activeRows(fileName(type))
 }
 function showTab(type, keepWorld = false) {
-  tab = entries(type).length ? type : entries('alife').length || !entries('way').length ? 'alife' : 'way'
+  tab = type === 'way' || (!entries('alife').length && entries('way').length) ? 'way' : 'alife'
   $('mapWarning').textContent =
     catalog.warning ||
     (!catalog.vertices && (!project.stock || !levels.includes($('location').value))
@@ -281,7 +281,7 @@ function showTab(type, keepWorld = false) {
       ' Нераспознанных пакетов: ' + project.opaque + '. Сохранены в «Без привязки» (служебные разделы).'
   for (const key of ['alife', 'way']) {
     $(key).textContent = (key === 'alife' ? 'Объекты' : 'Маршруты') + ' · ' + entries(key).length
-    $(key).disabled = !entries(key).length
+    $(key).disabled = key === 'alife' && !entries(key).length && !!entries('way').length
     $(key).classList.toggle('on', tab === key)
   }
   $('filename').textContent =

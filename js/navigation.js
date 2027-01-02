@@ -267,6 +267,12 @@ function filterRoutes() {
   if (!shownRoutes.includes(routeSelection)) routeSelection = pointSelection = null
   const list = $('categories')
   list.replaceChildren()
+  if (!routes.length) {
+    const add = document.createElement('button')
+    add.textContent = '＋ Создать маршрут'
+    add.onclick = () => routeDialog('add')
+    list.append(add)
+  }
   for (const t of shownRoutes) {
     const b = document.createElement('button')
     b.className = 'routeRow'
@@ -303,7 +309,7 @@ function routeInfo() {
       .querySelector('[data-id="' + t.r.id + '"]')
       ?.classList.add('on')
   if (!p) {
-    $('hover').textContent = 'Выберите точку или маршрут слева'
+    $('hover').textContent = routes.length ? 'Выберите точку или маршрут слева' : 'Создайте маршрут и поставьте первую точку на карте'
     return
   }
   showXYZ($('hover'), 'Точка маршрута ' + p.key, p.xyz)
@@ -491,35 +497,78 @@ async function deleteRoute() {
   pushChange({ route: 'delete', file: r.file, id: r.id, label: 'Удаление маршрута' })
   refreshRoutes()
 }
+function placeFirstPoint(name, x, z, y) {
+  const level = $('location').value
+  const state = prepareLevel(level)
+  if (y === undefined) {
+    state.samples ??= samples(level)
+    let best = Infinity
+    for (const { xyz } of state.samples) {
+      const distance = Math.hypot(x - xyz[0], z - xyz[2])
+      if (distance < best) {
+        best = distance
+        y = xyz[1]
+      }
+    }
+  }
+  const xyz = [x, y ?? 0, z]
+  const node = movedVertices(xyz)
+  if (state.lookup) xyz[1] = state.lookup.height(node.level_vertex_id)
+  const r = copyRoute(project, { file: fileName('way'), name, point: { xyz, ...node } })
+  cancelPlacement()
+  pushChange({ route: 'add', file: r.file, id: r.id, label: 'Создание маршрута' })
+  refreshRoutes(r.id)
+}
 function routeDialog(kind) {
   let t = routeSelection || shownRoutes[0] || routes[0]
-  if (!t) return
+  if (!t && kind !== 'add') return
   const dialog = document.createElement('dialog')
   dialog.className = 'compassPrompt routeDialog'
   dialog.innerHTML =
     '<form><strong></strong><section></section><p role="status"></p><footer><button type="button">Отмена</button><button class="primary">Применить</button></footer></form>'
   const form = dialog.firstChild,
     body = form.querySelector('section')
-  form.firstChild.textContent = kind === 'add' ? 'Создать маршрут по образцу' : t.r.name
+  form.firstChild.textContent = kind === 'add' ? 'Создать маршрут' : t.r.name
   form.querySelector('button').onclick = () => dialog.close()
   dialog.onclose = () => dialog.remove()
   let apply
   if (kind === 'add') {
     body.innerHTML =
-      '<label>Образец<select></select></label><label>Новое имя<input required maxlength="120" pattern="[a-zA-Z0-9_]+"></label>Точки и связи скопируются на те же координаты.'
-    const select = body.querySelector('select'),
-      input = body.querySelector('input')
-    for (const [i, row] of routes.entries()) select.add(new Option(row.r.name, i, false, row === t))
-    select.onchange = () => {
-      t = routes[+select.value]
-      input.value = t.r.name + '_copy'
+      '<label>Имя маршрута<input required maxlength="120" pattern="[a-zA-Z0-9_]+" placeholder="esc_patrol"></label>'
+    const input = body.querySelector('input')
+    const submit = form.querySelector('.primary')
+    submit.textContent = 'Выбрать место'
+    let source = null
+    if (t) {
+      const choose = document.createElement('button')
+      choose.type = 'button'
+      choose.textContent = 'С нуля · выбрать образец'
+      choose.onclick = () => questPicker.sections(
+        'Способ создания маршрута',
+        [['new', 'С нуля'], ...routes.map(row => [String(row.r.id), row.r.name])],
+        source ? String(source.r.id) : 'new',
+        key => {
+          source = routes.find(row => String(row.r.id) === key)
+          choose.textContent = source ? 'Копия · ' + source.r.name : 'С нуля · выбрать образец'
+          input.value = source ? source.r.name + '_copy' : ''
+          submit.textContent = source ? 'Скопировать' : 'Выбрать место'
+        },
+      )
+      body.prepend(choose)
     }
-    select.onchange()
     apply = () => {
       const name = input.value
       for (const [file, rows] of project.groups)
         if (file.startsWith('way_'))
-          check(!rows.some((r) => r.name.toLowerCase() === name.toLowerCase()), 'Имя уже занято')
+          check(!rows.some((r) => !project.deletedRoutes.has(r.id) && r.name.toLowerCase() === name.toLowerCase()), 'Имя уже занято')
+      if (!source) {
+        placing = { routeName: name }
+        $('placement').hidden = false
+        $('placementText').textContent = placementHint('Первая точка · ' + name)
+        canvas.style.cursor = 'crosshair'
+        return
+      }
+      t = source
       const r = copyRoute(project, { file: t.r.file, source: t.r.id, name })
       if (drafts.has(t.r)) drafts.set(r, '[' + name + ']' + content(t.r).slice(content(t.r).indexOf('\n')))
       pushChange({ route: 'add', file: r.file, id: r.id, label: 'Создание маршрута' })

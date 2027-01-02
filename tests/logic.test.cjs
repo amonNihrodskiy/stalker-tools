@@ -247,3 +247,19 @@ test('sleep defaults to lying down and supports independent seated shifts for NP
     assert.match(build(), /_day_main\nwakeable = true/)
   }
 })
+
+test('first route can replace the last deleted route before or after rebuilding', () => {
+  const file = 'way_l01_escape.ltx'
+  const point = { xyz: [12, 3, 4], level_vertex_id: 10, game_vertex_id: 83 }
+  for (const rebuild of [false, true]) {
+    let p = parse(freshPacket({ kind: 'camp', cls: 'smart_terrain' }).raw)
+    copyRoute(p, { file, name: 'esc_old', point })
+    p = parse(assemble(p, new Map()))
+    p.deletedRoutes.add(p.groups.get(file)[0].id)
+    if (rebuild) p = parse(assemble(p, new Map()))
+    copyRoute(p, { file, name: 'esc_first', point })
+    const rows = parse(assemble(p, new Map())).groups.get(file)
+    assert.deepEqual(rows.map(r => r.name), ['esc_first'])
+    assert.equal(rows[0].fields.get('p0:position').value, '12,3,4')
+  }
+})

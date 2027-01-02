@@ -142,13 +142,10 @@ function syncMap(keepWorld = false) {
   if (!graphical || $('flight').dataset.level !== $('location').value)
     $('flight').dispatchEvent(new Event('leaveScene'))
   cancelPlacement()
-  const empty = !entries('alife').length && !entries('way').length
-  if (empty) {
-    graphical = true
-    tab = 'alife'
-  }
+  const empty = !entries(tab).length
+  if (empty) graphical = true
   for (const [b, a, w] of [
-    [$('addObject'), 'Новый объект', 'Создать маршрут по образцу'],
+    [$('addObject'), 'Новый объект', 'Создать маршрут'],
     [$('removeMap'), 'Удалить объект', 'Удалить маршрут'],
     [document.querySelector('[data-tool=scale]'), 'Изменить размеры равномерно', 'Масштаб маршрута'],
   ]) {
@@ -158,7 +155,7 @@ function syncMap(keepWorld = false) {
   $('mapPanel').classList.toggle('routes', routeMode())
   $('find').placeholder = 'Название, имя или ID'
   if (routeMode() && ['scale','stretch','rotate'].includes(modeTool)) document.querySelector('[data-tool=pick]').click()
-  $('mapMode').disabled = !entries(tab).length && !empty
+  $('mapMode').disabled = false
   $('ltxMode').disabled = empty
   $('mapMode').classList.toggle('on', graphical && $('flight').hidden)
   $('ltxMode').classList.toggle('on', !graphical)
@@ -789,7 +786,7 @@ canvas.onpointerdown = (e) => {
     markSelected()
     draw()
   }
-  if (routeMode()) return routeDown(e)
+  if (routeMode() && !placing) return routeDown(e)
   if (placing) {
     const source = placing
     panOrPick(canvas, e, panMap, (event) => {
