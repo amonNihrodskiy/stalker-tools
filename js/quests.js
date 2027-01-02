@@ -199,7 +199,7 @@
   let nativeDraft
   function registerTasks(p, bytes, text) {
     const records = taskSections(text).filter((s) => s.title || s.fields.has('condlist_0'))
-    if (!records.length && !nativeTasks.has(p)) return
+    if (!records.length && !nativeTasks.has(p) && !text.startsWith('; '+EditorFiles.marker)) return
     for (const rec of records)
       rec.icon = rec.fields.get(gameId === 'cs' ? 'compass_icon' : 'icon') || 'ui_pda2_mtask_overlay'
     nativeTasks.set(p, { bytes: new Uint8Array(bytes), text })
@@ -713,6 +713,16 @@
       async (p) => {
         if (p !== path && (await discard())) openFile(p)
       },
+      (d) => btn(d, '＋ Новый файл', async () => {
+        if (!(await discard())) return
+        EditorFiles.ask(src, 'quest', ({ path: p, bytes, text, manifest, next, updated }) => {
+          if (nativeTasks.has(manifest)) registerTasks(manifest, next, updated)
+          if (p.endsWith('.ltx')) registerTasks(p, bytes, text)
+          else index(p, NpcXml.open(bytes))
+          d.close()
+          openFile(p)
+        })
+      }),
     )
   function openFile(p, pos = 0) {
     path = p

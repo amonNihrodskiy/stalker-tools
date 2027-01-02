@@ -38,7 +38,8 @@
     dar: 'Лаборатория Х-18',
     general: 'Общие',
   }
-  const area = (p) =>
+  const customFile = (p) => docs.get(p)?.text.includes('<!-- ' + EditorFiles.marker + ' -->')
+  const area = (p) => customFile(p) ? p.split('/').pop() :
     areas[
       p
         .split('/')
@@ -261,9 +262,11 @@
           })
         }
       }
-      check(rows.length, 'В папке игры не найдены диалоги')
+      const empty = [...docs.keys()].find(customFile)
+      check(rows.length || empty, 'В папке игры не найдены диалоги')
       $('talkWork').hidden = false
-      select(rows.find((r) => r.count > 4 && r.count < 15 && /[а-яё]/i.test(r.label)) || rows[0])
+      if (!rows.length) openEmpty(empty)
+      else select(rows.find((r) => r.count > 4 && r.count < 15 && /[а-яё]/i.test(r.label)) || rows[0])
       status(
         skipped.length
           ? 'Пропущены файлы с ошибками разметки · ' + skipped.join(', ')
@@ -301,18 +304,41 @@
     if (actors.has(row.id)) return 'Начинает игрок'
     return row.scripted ? 'По сценарию' : 'Нет привязки'
   }
+  function openEmpty(p) {
+    clearHistory()
+    current = focus = null
+    d = { path: p, phrases: [] }
+    dirty = false
+    file.value = area(p)
+    kind.value = 'other'
+    search.value = ''
+    index()
+    view.replaceChildren()
+    tools.replaceChildren()
+    lv(view, 'p', 'В файле пока нет диалогов. Нажмите «Новый диалог».')
+    controls()
+    status('')
+  }
   function openFilter(button, title, options) {
+    if (button === file) options.unshift(['+', '＋ Новый файл'])
     questPicker.sections(title, options, button.value, async (v) => {
       if (button.value === v || !(await discard())) return
+      if (v === '+') return EditorFiles.ask(src, 'dialog', ({ path, bytes }) => {
+        docs.set(path, NpcXml.open(bytes))
+        openEmpty(path)
+        $('talkNew').click()
+      })
       button.value = v
       search.value = ''
       list.scrollTop = 0
       const group = rows.filter(inSection)
+      if (!group.length) return openEmpty([...docs.keys()].find((p) => area(p) === file.value))
       select(group.find((row) => matchesType(row, kind.value)) || group[0])
     })
   }
   file.onclick = () => {
     const sections = new Map()
+    for (const p of docs.keys()) if (customFile(p)) sections.set(area(p), 0)
     for (const row of rows) {
       const name = area(row.p)
       sections.set(name, (sections.get(name) || 0) + 1)
@@ -393,11 +419,14 @@
     controls()
   }
   $('talkReset').onclick = async () => {
-    if (await discard()) select(current || rows[0])
+    if (!(await discard())) return
+    if (!current && customFile(d.path) && !rows.some(inSection)) openEmpty(d.path)
+    else select(current || rows[0])
   }
   $('talkNew').onclick = async () => {
     if (!(await discard())) return
     const paths = [...new Set(rows.filter(inSection).map((r) => r.p))]
+    if (!paths.length && d?.path) paths.push(d.path)
     let p = current?.p || d.path || paths[0]
     const modal = logicPopup('Новый диалог')
     modal.classList.add('talkModal')

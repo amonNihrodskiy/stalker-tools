@@ -418,6 +418,17 @@ async function npcModelParts(source, path, images = source) {
     if (!src) return
     const d = popup('Файлы персонажей')
     d.classList.add('npShort')
+    btn(d, '＋ Новый файл', async () => {
+      if (!(await leave())) return
+      EditorFiles.ask(src, 'npc', ({ path, bytes }) => {
+        src.docs.set(path, NpcXml.open(bytes))
+        file.add(new Option(path.split('/').pop() + ' · 0', path))
+        file.value = path
+        d.close()
+        switchFile()
+        $('npcNew').click()
+      })
+    })
     const find = el(d, 'input')
     find.placeholder = 'Найти локацию или группу'
     const grid = el(d, 'div', undefined, 'npGrid files')

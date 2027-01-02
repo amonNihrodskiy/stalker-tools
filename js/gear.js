@@ -343,7 +343,7 @@ if (typeof document!=='undefined') (()=>{
           let encoding='utf-8',text
           try {text=new TextDecoder(encoding,{fatal:true,ignoreBOM:true}).decode(bytes)}
           catch {encoding='windows-1251';text=new TextDecoder(encoding).decode(bytes)}
-          if (/^\s*\[[^\]]+\]/m.test(text)) files.set(path,{text,bytes,encoding})
+          if (/^\s*\[[^\]]+\]/m.test(text) || text.startsWith('; '+EditorFiles.marker)) files.set(path,{text,bytes,encoding})
         } catch(e) {if (writable() && e.name!=='NotFoundError') throw e}
       })
       for (const path of [...localized.keys()].sort()) {
@@ -754,7 +754,27 @@ if (typeof document!=='undefined') (()=>{
     const cfg={...current.cfg,...draft.changes}
     const head=add(body,'div',null,'gearHeading')
     add(head,'h2',draft.create?'Новый предмет':current.name)
-    add(head,'small',current.path)
+    if (!draft.create) add(head,'small',current.path)
+    else button(head,'Файл · '+(draft.target||current.path).split('/').pop(),()=>{
+      const d=logicPopup('Файл предмета')
+      d.classList.add('qPicker')
+      function choose(path) {
+        draft.target=path
+        d.close()
+        render()
+        controls()
+      }
+      lvButton(d,'＋ Новый файл',()=>EditorFiles.ask(src,'item',({path,text,bytes,manifest,next,updated})=>{
+        files.set(path,{text,bytes,encoding:'windows-1251'})
+        if(files.has(manifest)) Object.assign(files.get(manifest),{text:updated,bytes:next})
+        choose(path)
+      }))
+      const grid=lv(d,'div','','qTiles')
+      const targets=new Set([current.path])
+      for(const [p,file] of files)
+        if(/^config\/misc\/items_\w+\.ltx$/.test(p) && file.text.startsWith('; '+EditorFiles.marker)) targets.add(p)
+      for(const p of targets) lvButton(grid,p.split('/').pop(),()=>choose(p))
+    })
     const form=add(body,'fieldset')
 
     const top=add(form,'div',null,'gearTop')
@@ -1460,7 +1480,7 @@ if (typeof document!=='undefined') (()=>{
         changes.inv_name=changes.inv_name_short=localize('inv_name',name)
       if (draft.create || draft.description!==JSON.parse(initial).description)
         changes.description=draft.description.trim()?localize('description',draft.description.trim()):'""'
-      const path=current.path,file=files.get(path)
+      const path=(draft.create && draft.target)||current.path,file=files.get(path)
       if (draft.create && (draft.category==='Мультиплеер')!==id.startsWith('mp_'))
         throw Error('Код предмета для мультиплеера должен начинаться с mp_. Для одиночной игры уберите этот префикс.')
       if (draft.create && draft.category==='Арена' && !id.endsWith('_arena'))

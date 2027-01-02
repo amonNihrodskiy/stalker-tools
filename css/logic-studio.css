@@ -1754,3 +1754,14 @@ dialog.lsScene[open] {
   flex: 1;
   padding: 6px 4px;
 }
+
+.lvPopup.editorFile[open] {
+  display: grid;
+  width: min(510px, 94vw);
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.editorFile strong { color: var(--gold); }
+.editorFile small { color: var(--muted); }
+.editorFile p { margin: 0; color: #ffac82; }
+.editorFile p:empty { display: none; }
