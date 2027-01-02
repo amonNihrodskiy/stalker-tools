@@ -18,6 +18,7 @@ async function npcModelParts(source, path, images = source) {
     person,
     v,
     copyId,
+    missingProfile = false,
     page = 0,
     release,
     generation = 0,
@@ -36,6 +37,8 @@ async function npcModelParts(source, path, images = source) {
     return b
   }
   const pendingKeep = new Set()
+  const customFile = () => doc?.text.includes('<!-- ' + EditorFiles.marker + ' -->')
+  const profileHint = () => 'Для подключения профиля ' + person.id + ' нажмите «Сохранить».'
   const dirty = () =>
     !!person && (pendingKeep.size > 0 || copyId !== undefined || JSON.stringify(v) !== JSON.stringify(person.values))
   const leave = () => !dirty() || compassPrompt('Отменить несохранённые изменения НПС?')
@@ -71,7 +74,7 @@ async function npcModelParts(source, path, images = source) {
     remove.title = copyId !== undefined ? 'Сначала сохраните НПС' :
       src && src.root.kind !== 'directory' ? 'Для удаления подключите папку игры' : 'Удалить НПС'
     $('npcReset').disabled = !dirty()
-    $('npcSave').disabled = !dirty() || !src?.ready
+    $('npcSave').disabled = (!dirty() && !missingProfile) || !src?.ready
     $('npcNew').disabled = !doc || dirty()
     $('npcClone').disabled = !person || dirty()
   }
@@ -168,7 +171,7 @@ async function npcModelParts(source, path, images = source) {
           if (next.latestFactions) next.syncFactions(next.latestFactions)
           next.ready = true
           controls()
-          message('')
+          message(missingProfile && !dirty() ? profileHint() : '')
           list()
           if (page === 0 || page === 2 || page === 3 || page === 4 || (!dirty() && !body.contains(document.activeElement)))
             render()
@@ -202,6 +205,17 @@ async function npcModelParts(source, path, images = source) {
   function select(p) {
     pendingKeep.clear()
     person = p
+    missingProfile = false
+    if (p && src.root.kind === 'directory' && customFile()) {
+      src.profileWrite(p.id).then(link => {
+        if (person !== p || copyId !== undefined || !link) return
+        missingProfile = true
+        controls()
+        if (!dirty()) message(profileHint())
+      }).catch(e => {
+        if (person === p && copyId === undefined) message(e)
+      })
+    }
     v = p && structuredClone(p.values)
     copyId = undefined
     status.textContent = ''
@@ -278,9 +292,21 @@ async function npcModelParts(source, path, images = source) {
     finally { busy=panel.inert=false }
   }
   $('npcSave').onclick = async () => {
-    if (!dirty() || busy || !src.ready || panel.querySelector('.npcLayout').inert) return
+    if ((!dirty() && !missingProfile) || busy || !src.ready || panel.querySelector('.npcLayout').inert) return
     try {
       busy = panel.inert = true
+      if (!dirty() && missingProfile) {
+        const link = await src.profileWrite(person.id)
+        if (link) {
+          await allow(src.root, 'readwrite')
+          await LevelImport.commit(src.root, {
+            before: new Map([[link.path, link.before]]), writes: new Map([[link.path, link.after]]),
+          }, () => {})
+        }
+        missingProfile = false
+        controls()
+        return message('Профиль подключён · ' + person.id)
+      }
       if (copyId !== undefined && all().some((p) => p.id.toLowerCase() === copyId.toLowerCase()))
         throw Error('ID уже занят')
       const i = person.template
@@ -299,7 +325,7 @@ async function npcModelParts(source, path, images = source) {
           : NpcXml.build(doc, person, values, copyId)
       })
       const extra = pendingKeep.size ? ' + ' + src.death.path : ''
-      await src.save(file.value, result, pendingKeep, copyId)
+      await src.save(file.value, result, pendingKeep, copyId ?? (customFile() ? person.id : null))
       doc = result
       publishNpc(file.value, doc.people[i], src)
       refreshCounts()
@@ -736,24 +762,56 @@ async function npcModelParts(source, path, images = source) {
     id.id = 'npcId'
     id.readOnly = copyId === undefined
     id.oninput = () => { copyId = id.value; controls() }
-    field(form, 'class', 'Класс', all().map(p => p.values.class))
-    if (copyId === undefined && src.root.kind === 'directory') {
-      btn(basic, 'Проверить профиль для спавна', async () => {
-        if (busy || dirty()) return message('Сначала сохраните изменения НПС')
-        try {
-          busy = panel.inert = true
-          await allow(src.root, 'readwrite')
-          const link = await src.profileWrite(person.id)
-          if (!link) return message('Профиль уже подключён · ' + person.id)
-          if (!(await compassPrompt('Создать профиль «' + person.id + '» в ' + link.path + '?', 'Создать'))) return
-          await LevelImport.commit(src.root, {
-            before: new Map([[link.path, link.before]]), writes: new Map([[link.path, link.after]]),
-          }, () => {})
-          message('Профиль подключён · ' + person.id)
-        } catch (e) { message(e) }
-        finally { busy = panel.inert = false }
-      })
-    }
+    const classField = caption(form, 'Класс')
+    const classButton = btn(classField, v.class || 'Выбрать класс', () => {
+      const d = popup('Класс персонажа')
+      d.classList.add('npShort')
+      const find = el(d, 'input')
+      find.placeholder = 'Поиск по классу, имени или ID НПС'
+      el(d, 'small', 'Чтобы добавить свой класс, введите его название латиницей.')
+      const grid = el(d, 'div', undefined, 'npGrid files')
+      const classes = new Map()
+      for (const npc of all()) {
+        const key = npc.values.class?.trim()
+        if (!key) continue
+        if (!classes.has(key)) classes.set(key, [])
+        classes.get(key).push({ title: name(npc.values), id: npc.id })
+      }
+      if (v.class && !classes.has(v.class)) classes.set(v.class, [])
+      const keys = [...classes.keys()].sort((a, b) =>
+        Number(b === v.class) - Number(a === v.class) ||
+        classes.get(b).length - classes.get(a).length || a.localeCompare(b, 'ru'))
+      function choose(key) {
+        change('class', key)
+        classButton.textContent = key
+        d.close()
+      }
+      function draw() {
+        grid.replaceChildren()
+        const input = find.value.trim(), q = input.toLowerCase()
+        for (const key of keys) {
+          const people = classes.get(key)
+          const match = q && people.find(n => (n.title + ' ' + n.id).toLowerCase().includes(q))
+          if (!key.toLowerCase().includes(q) && !match) continue
+          const b = btn(grid, '', () => choose(key))
+          b.classList.toggle('on', key === v.class)
+          b.setAttribute('aria-pressed', String(key === v.class))
+          el(b, 'strong', key).style.overflowWrap = 'anywhere'
+          const example = match || people[0]
+          if (example) el(b, 'small', example.title + (people.length > 1 ? ' и ещё ' + (people.length - 1) : '')).style.display = 'block'
+        }
+        if (/^[\w.-]+$/.test(input) && !keys.some(k => k.toLowerCase() === q))
+          btn(grid, '＋ Свой класс · ' + input, () => choose(input))
+        if (!grid.children.length) el(grid, 'p', 'Совпадений нет')
+        grid.scrollTop = 0
+      }
+      find.oninput = draw
+      draw()
+      find.focus()
+    })
+    classButton.id = 'npc_class'
+    classButton.setAttribute('aria-haspopup', 'dialog')
+    classButton.disabled = lock(classField, 'class')
     localized(basic, 'bio', 'Биография')
     const skills = section(left, 'Положение в Зоне')
     scale(skills, 'rank', 'Ранг', [['Новичок',0],['Опытный',300],['Ветеран',600],['Мастер',900]])
