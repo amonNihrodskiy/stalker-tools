@@ -320,21 +320,25 @@
     status('')
   }
   function openFilter(button, title, options) {
-    if (button === file) options.unshift(['+', '＋ Новый файл'])
-    questPicker.sections(title, options, button.value, async (v) => {
-      if (button.value === v || !(await discard())) return
-      if (v === '+') return EditorFiles.ask(src, 'dialog', ({ path, bytes }) => {
+    async function createFile(modal) {
+      if (!(await discard())) return
+      EditorFiles.ask(src, 'dialog', ({ path, bytes }) => {
         docs.set(path, NpcXml.open(bytes))
+        modal.close()
         openEmpty(path)
         $('talkNew').click()
       })
+    }
+    async function choose(v) {
+      if (button.value === v || !(await discard())) return
       button.value = v
       search.value = ''
       list.scrollTop = 0
       const group = rows.filter(inSection)
       if (!group.length) return openEmpty([...docs.keys()].find((p) => area(p) === file.value))
       select(group.find((row) => matchesType(row, kind.value)) || group[0])
-    })
+    }
+    questPicker.sections(title, options, button.value, choose, button === file ? createFile : null)
   }
   file.onclick = () => {
     const sections = new Map()

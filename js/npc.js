@@ -418,7 +418,7 @@ async function npcModelParts(source, path, images = source) {
     if (!src) return
     const d = popup('Файлы персонажей')
     d.classList.add('npShort')
-    btn(d, '＋ Новый файл', async () => {
+    async function createFile() {
       if (!(await leave())) return
       EditorFiles.ask(src, 'npc', ({ path, bytes }) => {
         src.docs.set(path, NpcXml.open(bytes))
@@ -428,7 +428,7 @@ async function npcModelParts(source, path, images = source) {
         switchFile()
         $('npcNew').click()
       })
-    })
+    }
     const find = el(d, 'input')
     find.placeholder = 'Найти локацию или группу'
     const grid = el(d, 'div', undefined, 'npGrid files')
@@ -449,6 +449,7 @@ async function npcModelParts(source, path, images = source) {
         el(b, 'strong', fileTitle(path))
       }
       if (!grid.children.length) el(grid, 'p', 'Совпадений нет')
+      EditorFiles.tile(grid, createFile)
     }
     find.oninput = show
     show()

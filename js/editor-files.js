@@ -153,5 +153,10 @@ const EditorFiles = (() => {
     input.oninput()
     input.focus()
   }
-  return { spec, register, create, ask, marker }
+  function tile(grid, action) {
+    const button = lvButton(grid, '', action)
+    lv(button, 'strong', '＋ Новый файл')
+    return button
+  }
+  return { spec, register, create, ask, marker, tile }
 })()

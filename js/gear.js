@@ -764,16 +764,16 @@ if (typeof document!=='undefined') (()=>{
         render()
         controls()
       }
-      lvButton(d,'＋ Новый файл',()=>EditorFiles.ask(src,'item',({path,text,bytes,manifest,next,updated})=>{
-        files.set(path,{text,bytes,encoding:'windows-1251'})
-        if(files.has(manifest)) Object.assign(files.get(manifest),{text:updated,bytes:next})
-        choose(path)
-      }))
       const grid=lv(d,'div','','qTiles')
       const targets=new Set([current.path])
       for(const [p,file] of files)
         if(/^config\/misc\/items_\w+\.ltx$/.test(p) && file.text.startsWith('; '+EditorFiles.marker)) targets.add(p)
       for(const p of targets) lvButton(grid,p.split('/').pop(),()=>choose(p))
+      EditorFiles.tile(grid,()=>EditorFiles.ask(src,'item',({path,text,bytes,manifest,next,updated})=>{
+        files.set(path,{text,bytes,encoding:'windows-1251'})
+        if(files.has(manifest)) Object.assign(files.get(manifest),{text:updated,bytes:next})
+        choose(path)
+      }))
     })
     const form=add(body,'fieldset')
 

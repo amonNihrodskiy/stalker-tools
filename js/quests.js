@@ -666,13 +666,14 @@
       controls()
     }
   }
-  function picker(title, options, done, extra, selection = path, showId = true) {
+  function picker(title, options, done, extra, selection = path, showId = true, createFile) {
     const d = logicPopup(title)
     d.classList.add('qPicker')
     const input = lv(d, 'input')
     input.placeholder = title.startsWith('Раздел') ? 'Найти раздел…' : 'Поиск по названию или ID'
     if (extra) extra(d)
     const items = lv(d, 'div', '', 'qTiles')
+    const createTile = createFile && EditorFiles.tile(items, () => createFile(d))
     function draw() {
       items.replaceChildren()
       const found = options.filter(([k, s]) =>
@@ -696,9 +697,10 @@
             more()
           })
         }
+        if (createTile) items.append(createTile)
       }
-      more()
       if (!found.length) lv(items, 'p', 'Нет совпадений')
+      more()
     }
     input.oninput = draw
     draw()
@@ -713,7 +715,10 @@
       async (p) => {
         if (p !== path && (await discard())) openFile(p)
       },
-      (d) => btn(d, '＋ Новый файл', async () => {
+      null,
+      path,
+      false,
+      async (d) => {
         if (!(await discard())) return
         EditorFiles.ask(src, 'quest', ({ path: p, bytes, text, manifest, next, updated }) => {
           if (nativeTasks.has(manifest)) registerTasks(manifest, next, updated)
@@ -722,7 +727,7 @@
           d.close()
           openFile(p)
         })
-      }),
+      },
     )
   function openFile(p, pos = 0) {
     path = p
@@ -1319,8 +1324,8 @@
   }
   // Dialogue and quest editors keep independent sources, drafts and callback registries.
   window.questPicker = {
-    sections(title, options, active, done) {
-      picker(title, options, done, null, active, false)
+    sections(title, options, active, done, createFile) {
+      picker(title, options, done, null, active, false, createFile)
     },
     describeRule,
     conditions,
