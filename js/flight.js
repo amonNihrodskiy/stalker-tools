@@ -866,7 +866,7 @@
         wayMesh.dispose()
         wayMesh = null
       }
-      wayRefs = (routes || []).flatMap((t) => t.points.map((p) => ({ t, p })))
+      wayRefs = (routes || []).flatMap((t) => t.visiblePoints.map((p) => ({ t, p })))
       if (!wayRefs.length) return
       wayMesh = waypointMesh(T, cube, wayPaint, wayRefs, ({ t, p }) =>
         p === pointSelection || selectedPoints.has(p) ? 0xffcc44 : t === routeSelection ? 0xa0ff55 : 0x35ef49,

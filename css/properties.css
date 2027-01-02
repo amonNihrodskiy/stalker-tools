@@ -754,3 +754,47 @@ dialog.boxDialog {
   justify-content: space-between;
   color: var(--accent);
 }
+
+#categories .routeBranch {
+  gap: 4px;
+  padding: 3px 3px 3px 0;
+  min-height: 32px;
+}
+#categories .routeChildren { margin-left: 12px; padding-left: 5px; }
+#categories .routeBranch .routeTitle {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  height: auto;
+  padding: 6px 2px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-transform: none;
+}
+#categories .routeChildren .routeTitle {font: 12px/1.4 monospace;}
+#categories .routeBranch.on {background: var(--active);}
+#categories .routeBranch.on .routeTitle, #categories .routeTitle:hover {color: var(--accent);}
+#categories .routeBranch[data-point] {padding-left: 6px;}
+#categories .routeBranch input {accent-color: var(--gold);}
+body dialog.compassPrompt.routeCreate {
+  width: min(460px, 94vw);
+  padding: 20px;
+  background: var(--grain), var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--gold);
+  box-shadow: 0 16px 55px #0009;
+}
+.routeCreate form > strong {display: block; padding-bottom: 14px; border-bottom: 1px solid var(--line);}
+.routeCreate section {gap: 8px;}
+.routeCreate label {display: grid; gap: 7px; font-weight: bold;}
+.routeCreate input {box-sizing: border-box; padding: 11px;}
+.routeCreate section button {margin-bottom: 6px; text-align: left; overflow-wrap: anywhere;}
+.routeCreate small, .routeCreate .routeHint {color: var(--dim); font-size: 13px;}
+.routeCreate .routeHint {display: grid; gap: 5px; padding: 12px; margin-top: 6px; background: #0002; border-left: 3px solid var(--gold);}
+.routeCreate .routeHint strong {font-size: 14px;}
+.routeCreate p:empty {display:none;}
+.routeCreate footer {margin-top: 18px;}

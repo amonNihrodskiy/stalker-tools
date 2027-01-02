@@ -1022,7 +1022,7 @@ document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyA') {
     e.preventDefault()
     if (!graphical || !project || routeGesture) return
-    if (routeMode()) selectPoints(shownRoutes.flatMap((t) => t.points))
+    if (routeMode()) selectPoints(shownRoutes.flatMap((t) => t.visiblePoints))
     else selectFilteredObjects(true)
   } else if (e.key === 'Escape' && routeMode() && selectedPoints.size) {
     e.preventDefault()

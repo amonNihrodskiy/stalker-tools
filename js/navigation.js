@@ -194,7 +194,8 @@ function chooseDestination(existing, origin) {
   })
 }
 
-let routes = [],
+let routeGroups = [],
+  routes = [],
   shownRoutes = [],
   routeSelection,
   pointSelection,
@@ -210,6 +211,7 @@ function readRoute(r) {
       .filter(Boolean)
       .map((key) => ({
         key,
+        viewKey: r.file + ':' + r.name + ':' + key,
         name: fields[key + ':name'],
         xyz: nums(fields[key + ':position']),
         targets: [...(fields[key + ':links'] || '').matchAll(/(p\d+)\(([^)]+)\)/g)].map((m) => ({
@@ -226,6 +228,7 @@ function initRoutes() {
   routeSelection = pointSelection = routeGesture = null
   $('find').value = ''
   routes = entries('way').map(readRoute)
+  routeGroups = groupRoutes(routes)
   const pts = routes.flatMap((r) => r.points),
     xx = pts.map((p) => p.xyz[0]),
     zz = pts.map((p) => p.xyz[2])
@@ -256,41 +259,15 @@ function togglePoints(points) {
   selectPoints(next)
 }
 function filterRoutes() {
-  selectedPoints.clear()
-  const q = $('find').value.trim().toLowerCase()
-  shownRoutes = routes.filter(
-    (t) =>
-      t.r.name.toLowerCase().includes(q) ||
-      String(t.r.id) === q ||
-      t.points.some((p) => p.name.toLowerCase().includes(q)),
-  )
-  if (!shownRoutes.includes(routeSelection)) routeSelection = pointSelection = null
-  const list = $('categories')
-  list.replaceChildren()
-  if (!routes.length) {
-    const add = document.createElement('button')
-    add.textContent = '＋ Создать маршрут'
-    add.onclick = () => routeDialog('add')
-    list.append(add)
-  }
-  for (const t of shownRoutes) {
-    const b = document.createElement('button')
-    b.className = 'routeRow'
-    b.dataset.id = t.r.id
-    b.title = t.r.name
-    const label = document.createElement('span'),
-      counter = document.createElement('small')
-    label.textContent = t.r.name
-    counter.textContent = t.points.length
-    b.append(label, counter)
-    b.style.borderLeftColor = t.color
-    b.onclick = (e) => e.shiftKey ? togglePoints(t.points) : selectRoute(t, t.points[0])
-    b.ondblclick = () => selectRoute(t, t.points[0], true)
-    list.append(b)
-  }
-  routeInfo()
-  $('flight').dispatchEvent(new Event('sceneFilter'))
-  draw()
+  routeTree(routeGroups, $('find').value.toLowerCase().trim(), visible => {
+    selectedPoints.clear()
+    shownRoutes = visible
+    if (!visible.includes(routeSelection) || !routeSelection.visiblePoints.includes(pointSelection))
+      routeSelection = pointSelection = null
+    routeInfo()
+    $('flight').dispatchEvent(new Event('sceneFilter'))
+    draw()
+  })
 }
 function routeInfo() {
   markSelected()
@@ -308,8 +285,9 @@ function routeInfo() {
     $('categories')
       .querySelector('[data-id="' + t.r.id + '"]')
       ?.classList.add('on')
+  if (p && t) $('categories').querySelector('[data-point="' + t.r.id + ':' + p.key + '"]')?.classList.add('on')
   if (!p) {
-    $('hover').textContent = routes.length ? 'Выберите точку или маршрут слева' : 'Создайте маршрут и поставьте первую точку на карте'
+    $('hover').textContent = routes.length ? 'Выберите точку или маршрут слева' : 'Нажмите «Создать» на панели и поставьте первую точку на карте'
     return
   }
   showXYZ($('hover'), 'Точка маршрута ' + p.key, p.xyz)
@@ -319,12 +297,14 @@ function routeInfo() {
 }
 function selectRoute(t, p, focus = false) {
   selectedPoints.clear()
-  routeSelection = t
+  if (t && !t.visiblePoints.includes(p)) p = t.visiblePoints[0]
+  routeSelection = p ? t : null
   pointSelection = p
-  if (focus && t?.points.length) {
+  if (focus && p) {
     $('flight').dispatchEvent(new Event('routeFocus'))
-    const xx = t.points.map((v) => v.xyz[0]),
-      zz = t.points.map((v) => v.xyz[2])
+    const focusPoints = focus === 'point' ? [p] : t.visiblePoints
+    const xx = focusPoints.map((v) => v.xyz[0]),
+      zz = focusPoints.map((v) => v.xyz[2])
     const a = Math.min(...xx),
       b = Math.min(...zz),
       c = Math.max(...xx),
@@ -343,10 +323,10 @@ function drawRoutes() {
     ctx.globalAlpha = active ? 1 : routeSelection ? 0.12 : 0.76
     ctx.strokeStyle = active ? '#ffcf63' : t.color
     ctx.lineWidth = active ? 3 : 1.5
-    for (const p of t.points)
+    for (const p of t.visiblePoints)
       for (const link of p.targets) {
         const q = t.byKey.get(link.key)
-        if (!q) continue
+        if (!q || routeView().hidden.has(q.viewKey)) continue
         const x = px(p.xyz[0]),
           y = py(p.xyz[2]),
           a = px(q.xyz[0]),
@@ -367,7 +347,7 @@ function drawRoutes() {
           ctx.restore()
         }
       }
-    for (const p of t.points) {
+    for (const p of t.visiblePoints) {
       const x = px(p.xyz[0]),
         y = py(p.xyz[2])
       ctx.lineWidth = 1.5
@@ -393,7 +373,7 @@ function routeDown(e) {
   let hit,
     dist = 12
   for (const t of shownRoutes)
-    for (const p of t.points) {
+    for (const p of t.visiblePoints) {
       const d = Math.hypot(px(p.xyz[0]) - e.offsetX, py(p.xyz[2]) - e.offsetY)
       if (d < dist) {
         dist = d
@@ -533,23 +513,32 @@ function routeDialog(kind) {
   dialog.onclose = () => dialog.remove()
   let apply
   if (kind === 'add') {
+    dialog.classList.add('routeCreate')
     body.innerHTML =
-      '<label>Имя маршрута<input required maxlength="120" pattern="[a-zA-Z0-9_]+" placeholder="esc_patrol"></label>'
+      '<label>Имя маршрута<input required maxlength="120" pattern="[a-zA-Z0-9_]+" placeholder="Например, esc_patrol" autocomplete="off"></label><small>Латинские буквы, цифры и подчёркивания</small>'
     const input = body.querySelector('input')
     const submit = form.querySelector('.primary')
+    const hint = lv(body, 'div', '', 'routeHint')
+    const location = $('location').selectedOptions[0]?.text || ''
+    lv(hint, 'strong', location)
+    const info = lv(hint, 'span')
+    const prompt = 'Укажите первую точку на карте или на поверхности в 3D.'
+    info.textContent = prompt
+    input.autofocus = true
     submit.textContent = 'Выбрать место'
     let source = null
     if (t) {
       const choose = document.createElement('button')
       choose.type = 'button'
-      choose.textContent = 'С нуля · выбрать образец'
+      choose.textContent = 'Новый маршрут ▾'
       choose.onclick = () => questPicker.sections(
         'Способ создания маршрута',
         [['new', 'С нуля'], ...routes.map(row => [String(row.r.id), row.r.name])],
         source ? String(source.r.id) : 'new',
         key => {
           source = routes.find(row => String(row.r.id) === key)
-          choose.textContent = source ? 'Копия · ' + source.r.name : 'С нуля · выбрать образец'
+          choose.textContent = source ? 'Копия · ' + source.r.name : 'Новый маршрут ▾'
+          info.textContent = source ? 'Скопируются все точки и связи исходного маршрута.' : prompt
           input.value = source ? source.r.name + '_copy' : ''
           submit.textContent = source ? 'Скопировать' : 'Выбрать место'
         },
@@ -603,7 +592,7 @@ function routeDialog(kind) {
       return input
     })
     const pending = new Map()
-    for (const p of t.points)
+    for (const p of t.visiblePoints)
       select.add(new Option(p.key + ' · ' + p.name, p.key, false, p === pointSelection))
     select.onchange = () => {
       const p = t.byKey.get(select.value)
